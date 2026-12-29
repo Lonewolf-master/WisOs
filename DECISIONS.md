@@ -20,21 +20,25 @@ Each design choice, the options and why. Newest first.
 - *A copied password reaches an Android app:* off by default, and the switch must say so.
 
 ## 7. How Android gets onto the PC (29 December 2026)
-**Need:** Android apps that work offline (WOS-FR-017 to 020), only on PCs that can run them.
+**Need:** Android apps (WOS-FR-017 to 020), only on PCs that can run them.
 
 | Option | For | Against |
 |---|---|---|
-| Download Android on first use | ISO stays 0.8 GB smaller | Fails offline; about 1 GB on a slow connection |
-| **Put it in the ISO, switched off** | Works offline; the exact files we tested | ISO grows by about 0.8 GB; uses 2.4 GB on disk even when unused |
-| A second, larger ISO | Small main ISO | Two builds to test and explain |
+| Put it in the ISO, switched off | Works offline from the start | We would have to offer the matching source code (GPL-3.0); ISO grows by about 0.8 GB |
+| **Offer the official download on first login (founder)** | Waydroid gives out the files, not us; small ISO; the user chooses | Needs the internet once, about 1 GB |
+| Use Waydroid's own updater for the download | Newest version by itself | Its server cannot be reached from the founder's connection; versions we have not tested |
 
-**Choices:** the unchanged Waydroid package from Debian backports, and its Android images at fixed checksums, without Google apps. The service is locked until `wistos-android` has run the hardware check. Each app gets its own window.
+**Choices:** we first built option 1; the founder replaced it with option 2 the same day.
+- An installed WistOS asks once, after the first login. "Android apps" in the Start menu asks again whenever the user wants.
+- The files are Waydroid's official ones from SourceForge, at exact versions we tested, checked by SHA-256.
+- A stopped download continues later. People without internet can use files from a USB stick.
+- After setup, Android runs without internet. No Google apps. The service stays locked until the hardware check passes.
 
 **What could fail**
-- *Apps that need Google services:* expect many of them not to work. We must say so, not promise every app.
-- *Apps built only for phone processors (ARM):* they will not run. We ship no translation layer.
-- *Licence:* Waydroid's Android files are GPL-3.0, with a paid licence for closed-source use. Shipping them unchanged is allowed if we also offer the matching source code. **Android is not merged or published until that is solved.**
-- *Android security fixes:* these images do not update by themselves. A new WistOS version must bring new ones.
+- *A slow connection:* about 1 GB took too long in our own test, so the download continues after a break and is never required.
+- *SourceForge removes a file:* the pipeline downloads the same files on every build, so we would notice.
+- *Android security fixes:* the versions are fixed, so each WistOS version must bring a newer list.
+- *Apps that need Google services, or only support ARM phones:* expect many of them not to work.
 - *Some graphics cards:* Android may be slow or fail. Needs tests on real PCs.
 
 ## 6. The island (29 December 2026)

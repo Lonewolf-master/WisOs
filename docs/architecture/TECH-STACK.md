@@ -37,7 +37,7 @@ PSS is a program's own memory plus its fair share of memory used by several prog
 | Agent tools | MCP through `rmcp`, the official Rust library | Works with existing tools | Protocol still changes |
 | Skills | `SKILL.md` + any language, sandboxed | Easy to contribute | Python skills use more memory while running |
 | Listening / speaking | whisper.cpp / Piper or Kokoro | Works on a CPU, offline | Less natural than PersonaPlex |
-| Android apps | Waydroid | Container, so lighter than a VM | Weak NVIDIA support |
+| Android apps, optional download | Waydroid | Container, so lighter than a VM | Weak NVIDIA support |
 | Phone mirroring | scrcpy, UxPlay | Mature | iPhone is view only |
 | Windows apps | Wine first; QEMU/KVM + libvirt + FreeRDP for the rest | The VM is only for PCs that can carry it | VM needs a Windows licence |
 | Browser | Chromium | Security updates from Debian | Uses much memory |
