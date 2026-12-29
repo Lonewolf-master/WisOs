@@ -39,6 +39,7 @@ lb config \
 
 cp -a "$SRC/os/config/." config/
 "$SRC/os/themes.sh" config/includes.chroot
+"$SRC/os/winpodx.sh" config/includes.chroot
 install -D -m 0755 "$SRC/components/hwcheck/wistos-hwcheck" config/includes.chroot/usr/bin/wistos-hwcheck
 install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wistos/features.json
 CARGO_TARGET_DIR="$WORK/rust" cargo build --release --offline --manifest-path "$SRC/components/windows-service/Cargo.toml"

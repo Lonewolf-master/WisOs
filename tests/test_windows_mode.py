@@ -25,7 +25,8 @@ class WindowsMode(unittest.TestCase):
         self.program("wistos-hwcheck", "exit 0")
         self.program("systemctl", f'echo "$*" >>{self.root}/calls; [[ "$*" != *is-active* ]] || cat {self.root}/active 2>/dev/null')
         self.program("systemd-run", f'echo "run $*" >>{self.root}/calls')
-        self.program("wistos-windows", f'echo "windows $* asked=$WISTOS_ASKED" >>{self.root}/calls')
+        for name in ("winpodx", "podman"):
+            self.program(name, f'echo "{name} $*" >>{self.root}/calls')
         self.program("xdg-open", f'echo "open $*" >>{self.root}/calls')
         self.program("xdg-user-dir", f"echo {self.downloads}")
 
@@ -37,7 +38,7 @@ class WindowsMode(unittest.TestCase):
         done = subprocess.run([TOOL, *words], capture_output=True, text=True, timeout=20, env={
             **os.environ, "PATH": f"{self.root}/bin:{os.environ['PATH']}", "HOME": str(self.root / "home"),
             "XDG_DATA_HOME": str(self.root / "data"), "XDG_RUNTIME_DIR": str(self.root / "run"),
-            "WISTOS_SMALLEST_ISO": "40000", "WISTOS_SPARE": str(self.spare)})
+            "WISTOS_SMALLEST_ISO": "40000", "WISTOS_ROOM": str(self.spare)})
         self.assertEqual(done.returncode, code, done.stderr)
         return done.stdout
 
@@ -60,7 +61,7 @@ class WindowsMode(unittest.TestCase):
         self.tool("begin")
         lines = [line for line in self.calls().splitlines() if line.startswith("run ")]
         (self.root / "calls").unlink(missing_ok=True)
-        return lines[-1].split(" work ")[1] if lines else ""
+        return lines[-1].split(" install ")[1] if lines else ""
 
     def test_only_a_finished_windows_11_file_is_used(self):
         self.disc("linuxmint.iso")
@@ -81,7 +82,7 @@ class WindowsMode(unittest.TestCase):
 
     def test_a_full_disk_is_explained(self):
         self.spare = 10 ** 18
-        self.assertIn("70 GB of free space", self.state()["why"])
+        self.assertIn("30 GB of free space", self.state()["why"])
 
     def test_a_running_download_is_shown_and_an_old_one_is_not(self):
         (self.downloads / "Unconfirmed 1.crdownload").write_bytes(b"x" * 5000)
@@ -89,29 +90,28 @@ class WindowsMode(unittest.TestCase):
         os.utime(self.downloads / "Unconfirmed 1.crdownload", (1, 1))
         self.assertEqual(self.state()["downloading"], 0)
 
+    def at(self, step, active, problem=""):
+        (self.root / "active").write_text(active + "\n")
+        (self.windows / "setup.json").write_text(json.dumps({"step": step, "percent": 10, "problem": problem}))
+        return self.state()
+
     def test_pages_follow_what_is_true(self):
-        (self.root / "active").write_text("active\n")
-        self.assertEqual(self.state()["page"], "prepare")
-        (self.windows / "disk.qcow2").write_text("x")
-        self.assertEqual(self.state()["page"], "install")
-        (self.root / "active").write_text("inactive\n")
-        self.assertEqual(self.state()["page"], "stopped")
-        (self.windows / "setup.log").write_text("wistos-ready\n")
-        self.assertEqual(self.state()["page"], "done")
+        self.assertEqual(self.at("check", "active")["page"], "prepare")
+        self.assertEqual(self.at("install", "active")["page"], "install")
+        self.assertEqual(self.at("trim", "inactive")["page"], "stopped")
+        self.assertEqual(self.at("done", "inactive")["page"], "done")
 
     def test_a_failure_reaches_the_window(self):
-        self.program("wistos-windows", "echo 'first line' >&2; echo 'This disc is not a Windows installer.' >&2; exit 1")
-        self.tool("work", "/some/file.iso", code=1)
-        self.assertEqual(self.state()["problem"], "This disc is not a Windows installer.")
+        self.assertEqual(self.at("install", "inactive", "This is Windows Home.")["problem"], "This is Windows Home.")
 
     def test_cancelling_never_removes_a_ready_windows(self):
-        (self.windows / "disk.qcow2").write_text("x")
+        self.at("trim", "inactive")
         self.tool("stop")
-        self.assertIn("windows remove asked=1", self.calls())
+        self.assertIn("winpodx uninstall --purge", self.calls())
         (self.root / "calls").unlink()
-        (self.windows / "setup.log").write_text("wistos-ready\n")
+        self.at("done", "inactive")
         self.tool("stop")
-        self.assertNotIn("remove", self.calls())
+        self.assertNotIn("uninstall", self.calls())
 
     def test_the_page_is_microsofts_own(self):
         self.tool("page")

@@ -1,0 +1,10 @@
+# For Windows programs through WinPodX (os/winpodx.sh). No part of Windows is
+# in the image. FreeRDP is the newer one from Debian backports.
+podman
+podman-compose
+uidmap
+passt
+netavark
+aardvark-dns
+freerdp3-x11
+wmctrl

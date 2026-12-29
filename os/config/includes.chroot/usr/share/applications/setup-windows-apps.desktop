@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Set up Windows programs
+Comment=Run Windows programs in their own windows, with your own Windows licence
+Exec=setup-windows-apps
+# The name that KDE's window runner gives its windows.
+StartupWMClass=org.qt-project.qml
+Icon=computer
+# Hidden until it has been tested with a real Windows.
+NoDisplay=true
+Categories=System;

@@ -9,14 +9,11 @@ import org.kde.plasma.plasma5support as Support
 Controls.ApplicationWindow {
     id: window
 
-    property var now: ({ page: "", problem: "", percent: 0, file: "", downloading: 0, why: "" })
+    property var now: ({ page: "", problem: "", percent: 0, file: "", downloading: 0, why: "", step: "" })
     // The user pressed "Set up": as soon as the file is there, go on.
     property bool wanted: false
     property bool started: false
-    property bool details: false
     property bool stopping: false
-    readonly property bool peeking: details && page === "install"
-    property string picture: ""
     readonly property string page: {
         if (stopping || now.page === "")
             return "wait";
@@ -60,11 +57,8 @@ Controls.ApplicationWindow {
                     window.started = false;
                 if (window.page === "download" && window.now.file !== "" && window.now.problem === "")
                     window.begin();
-            } else if (word === "look") {
-                window.picture = "";
-                window.picture = data.stdout.trim() === "" ? "" : "file://" + data.stdout.trim();
             } else {
-                if (word === "stop") {
+                if (word === "stop" || word === "remove") {
                     window.stopping = false;
                     window.wanted = false;
                 }
@@ -79,13 +73,6 @@ Controls.ApplicationWindow {
         triggeredOnStart: true
         onTriggered: window.tell("state")
     }
-    Timer {
-        interval: 4000
-        running: window.peeking
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: window.tell("look")
-    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -94,13 +81,11 @@ Controls.ApplicationWindow {
 
         Item {
             Layout.fillHeight: true
-            visible: !window.peeking
         }
         Kirigami.Icon {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Kirigami.Units.iconSizes.huge
             Layout.preferredHeight: Kirigami.Units.iconSizes.huge
-            visible: !window.peeking
             source: window.page === "done" ? "emblem-checked" : "computer"
         }
         Kirigami.Heading {
@@ -134,15 +119,6 @@ Controls.ApplicationWindow {
                 })[window.page]
         }
 
-        Image {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: window.peeking
-            fillMode: Image.PreserveAspectFit
-            cache: false
-            source: window.picture
-            Accessible.name: qsTr("What Windows shows now")
-        }
         Controls.ProgressBar {
             Layout.fillWidth: true
             visible: ["download", "prepare", "install", "wait"].includes(window.page)
@@ -153,7 +129,13 @@ Controls.ApplicationWindow {
         Controls.Label {
             Layout.alignment: Qt.AlignHCenter
             visible: window.page === "install" && window.now.percent > 0
-            text: qsTr("About %1%").arg(window.now.percent)
+            text: ({
+                    "create": qsTr("Preparing"),
+                    "install": qsTr("Installing Windows. This takes the longest"),
+                    "trim": qsTr("Removing what you do not need"),
+                    "runtimes": qsTr("Adding parts that programs need"),
+                    "programs": qsTr("Putting programs in your Start menu")
+                })[window.now.step] ?? ""
         }
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -179,7 +161,6 @@ Controls.ApplicationWindow {
         }
         Item {
             Layout.fillHeight: true
-            visible: !window.peeking
         }
 
         RowLayout {
@@ -204,16 +185,9 @@ Controls.ApplicationWindow {
                 onClicked: window.tell("choose")
             }
             Controls.Button {
-                visible: window.page === "install"
-                checkable: true
-                checked: window.details
-                text: qsTr("Details")
-                onToggled: window.details = checked
-            }
-            Controls.Button {
                 visible: window.page === "done"
-                text: qsTr("Settings...")
-                onClicked: window.tell("settings")
+                text: qsTr("Remove Windows...")
+                onClicked: sure.open()
             }
             Controls.Button {
                 visible: ["start", "download", "stopped", "done"].includes(window.page)
@@ -222,8 +196,8 @@ Controls.ApplicationWindow {
                 text: ({
                         "start": qsTr("Set up"),
                         "download": qsTr("Open Microsoft's page"),
-                        "stopped": qsTr("Continue"),
-                        "done": qsTr("Start Windows")
+                        "stopped": qsTr("Try again"),
+                        "done": qsTr("Look for new programs")
                     })[window.page] ?? ""
                 onClicked: {
                     if (window.page === "start") {
@@ -235,7 +209,7 @@ Controls.ApplicationWindow {
                     } else {
                         window.tell(({
                                 "download": "page",
-                                "stopped": "continue",
+                                "stopped": "again",
                                 "done": "programs"
                             })[window.page]);
                     }
@@ -246,21 +220,21 @@ Controls.ApplicationWindow {
 
     Kirigami.PromptDialog {
         id: sure
-        title: qsTr("Cancel setup?")
-        subtitle: qsTr("What was installed so far is removed. The file from Microsoft stays in your Downloads folder.")
+        title: window.page === "done" ? qsTr("Remove Windows?") : qsTr("Cancel setup?")
+        subtitle: window.page === "done" ? qsTr("Windows, its programs and everything saved inside it are deleted. Your folder \"Windows files\" stays.") : qsTr("What was installed so far is removed. The file from Microsoft stays in your Downloads folder.")
         standardButtons: Kirigami.Dialog.NoButton
         customFooterActions: [
             Kirigami.Action {
-                text: qsTr("Keep going")
+                text: window.page === "done" ? qsTr("Keep Windows") : qsTr("Keep going")
                 onTriggered: sure.close()
             },
             Kirigami.Action {
-                text: qsTr("Cancel setup")
+                text: window.page === "done" ? qsTr("Delete Windows") : qsTr("Cancel setup")
                 onTriggered: {
+                    const word = window.page === "done" ? "remove" : "stop";
                     sure.close();
-                    window.details = false;
                     window.stopping = true;
-                    window.tell("stop");
+                    window.tell(word);
                 }
             }
         ]

@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""The Windows setup command: refuses early, in plain words, and changes nothing in a dry run."""
+import importlib.machinery
+import importlib.util
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True  # no cache files in the image folder
+TOOL = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/local/bin/setup-windows-apps"
+loader = importlib.machinery.SourceFileLoader("setup_windows_apps", str(TOOL))
+module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+loader.exec_module(module)
+
+
+class Setup(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root / "bin").mkdir()
+        for tool in ("podman", "podman-compose", "xfreerdp3", "newuidmap", "winpodx"):
+            (self.root / "bin" / tool).write_text(f"#!/bin/sh\necho {tool} >>{self.root}/calls\n")
+            (self.root / "bin" / tool).chmod(0o755)
+        self.disc = self.root / "Win11.iso"
+        self.disc.write_bytes(bytes(32769) + b"CD001" + bytes(100))
+        (self.root / "kvm").touch()
+
+    def dry(self, file=None, **changes):
+        return subprocess.run([TOOL, "install", file or self.disc, "--dry-run"], capture_output=True, text=True, timeout=20, env={
+            **os.environ, "PATH": f"{self.root}/bin:/usr/bin:/bin", "HOME": str(self.root), "XDG_DATA_HOME": str(self.root / "data"),
+            "WISTOS_KVM": str(self.root / "kvm"), "WISTOS_ROOM": "1", **changes})
+
+    def test_a_dry_run_changes_nothing(self):
+        done = self.dry()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("would do: trim", done.stdout)
+        self.assertFalse((self.root / "data").exists())
+        self.assertFalse((self.root / "calls").exists())
+
+    def refused(self, words, **changes):
+        done = self.dry(**changes)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(words, done.stderr)
+
+    def test_a_wrong_file_is_refused(self):
+        (self.root / "page.iso").write_text("<html>")
+        self.refused("not a Windows installer", file=self.root / "page.iso")
+        self.refused("cannot be opened", file=self.root / "missing.iso")
+
+    def test_missing_virtualization_is_explained(self):
+        self.refused("BIOS or UEFI", WISTOS_KVM="/nowhere")
+        (self.root / "kvm").chmod(0)
+        if os.geteuid():
+            self.refused("no access to virtualization")
+
+    def test_a_full_disk_and_a_missing_part_are_explained(self):
+        self.refused("30 GB of free space", WISTOS_ROOM=str(10 ** 18))
+        (self.root / "bin/podman-compose").unlink()
+        self.refused("missing: podman-compose", PATH=str(self.root / "bin") + ":" + os.path.dirname(os.path.realpath("/usr/bin/env")) if not Path("/usr/bin/podman-compose").exists() else str(self.root / "bin"))
+
+    def test_the_pc_keeps_enough_for_itself(self):
+        for memory, threads in ((7.5, 4), (15.5, 8), (31, 12), (62, 32)):
+            windows, share = module.plan(memory, threads)
+            self.assertLessEqual(windows, max(4, memory / 2))
+            self.assertLessEqual(share, max(2, threads // 2))
+
+
+if __name__ == "__main__":
+    unittest.main()
