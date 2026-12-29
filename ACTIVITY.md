@@ -6,7 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
-| 08:20 | Founder: the island belongs at the top centre | The first version sat in the taskbar. Rebuilt as a small floating window |
+| 09:20 | Android: checked the kernel, package and image sizes on GitHub, then built it | Debian's kernel supports it. Images: 1,037 MB to download, 801 MB packed, 2,390 MB on disk |
+| 09:16 | Founder: the island belongs at the top centre | The first version sat in the taskbar. Rebuilt as a small floating window |
+| 09:12 | Founder cancelled the ISO download | Follows progress through pictures instead |
 | 07:35 | Founder asked for a "dynamic island", then features before more design | Wrote a small island of our own. Read four others (Alnyz, atoll, Arvin385, teodorgross); **nothing copied** |
 | 07:20 | Closer look-alike build passed every test, screenshots checked | Merged into `main`. First Docker Hub upload follows if `main` passes too |
 | 07:00 | Founder: likeness must cover menus, positions, fonts and Settings too | Planned in four steps, menus first. Compared nine projects; **nothing copied yet** |

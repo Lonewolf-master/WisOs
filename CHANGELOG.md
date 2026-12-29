@@ -23,10 +23,13 @@ What is finished, what is being tested and what comes next. Read this first when
 | Installer that works offline | WOS-FR-005 | Boot-tested |
 | First-run display and privacy choices | WOS-FR-005 | Not started |
 | Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
-| Android apps | WOS-FR-017 to 020 | Next |
+| Android apps, off until turned on | WOS-FR-017 to 020 | Built; the Android test has not passed yet |
+| Folder and clipboard shared with Android | WOS-FR-015, 016 | Next |
 
 ## Unreleased (0.1.0-dev)
 ### Added
+- Android apps through Waydroid, included in the ISO so they need no internet. Off until turned on, and refused on PCs that fail the hardware check.
+- A pipeline test that starts Android, installs an app, opens it and removes it.
 - `preview.sh`: opens the ISO in a window without installing it.
 - The island: a small pill that shows music and copy progress, with controls when clicked.
 - Windows-familiar desktop: Start menu, pinned apps, tray and clock on a bottom taskbar, with our own wallpaper, colour and Start icon.

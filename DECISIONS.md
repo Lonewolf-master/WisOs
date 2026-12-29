@@ -2,6 +2,23 @@
 
 Each design choice, the options and why. Newest first.
 
+## 7. How Android gets onto the PC (29 December 2026)
+**Need:** Android apps that work offline (WOS-FR-017 to 020), only on PCs that can run them.
+
+| Option | For | Against |
+|---|---|---|
+| Download Android on first use | ISO stays 0.8 GB smaller | Fails offline; about 1 GB on a slow connection |
+| **Put it in the ISO, switched off** | Works offline; the exact files we tested | ISO grows by about 0.8 GB; uses 2.4 GB on disk even when unused |
+| A second, larger ISO | Small main ISO | Two builds to test and explain |
+
+**Choices:** the unchanged Waydroid package from Debian backports, and its Android images at fixed checksums, without Google apps. The service is locked until `wistos-android` has run the hardware check. Each app gets its own window.
+
+**What could fail**
+- *Apps that need Google services:* expect many of them not to work. We must say so, not promise every app.
+- *Apps built only for phone processors (ARM):* they will not run. We ship no translation layer.
+- *Android security fixes:* these images do not update by themselves. A new WistOS version must bring new ones.
+- *Some graphics cards:* Android may be slow or fail. Needs tests on real PCs.
+
 ## 6. The island (29 December 2026)
 **Need:** the founder wants a "dynamic island", then working features before more design.
 
