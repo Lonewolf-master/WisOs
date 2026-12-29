@@ -373,6 +373,29 @@ snap_layouts_work() {
     return 1
 }
 
+settings_pages() {
+    # KDE's own Settings: every page a user expects must be there.
+    local page missing="" folder=/usr/lib/x86_64-linux-gnu/qt6/plugins/plasma/kcms
+    for page in networkmanagement bluetooth pulseaudio kscreen users printer_manager keyboard mouse touchpad \
+        clock regionandlang powerdevilprofilesconfig firewall disks nightlight notifications access sddm; do
+        [[ -n "$(find "$folder" -name "kcm_$page.so" -print -quit)" ]] || missing+=" $page"
+    done
+    if [[ -n "$missing" ]]; then
+        echo "WISTOS-INFO settings pages missing:$missing" >/dev/ttyS0
+        echo "WISTOS-INFO settings pages present: $(find "$folder" -name '*.so' -printf '%f ' | tr '\n' ' ')" >/dev/ttyS0
+        return 1
+    fi
+}
+
+system_tools() {
+    # Task manager, disks, information, logs, disk use, backup, scanner, calculator.
+    local tool missing=""
+    for tool in systemsettings plasma-systemmonitor partitionmanager kinfocenter ksystemlog filelight kup-daemon skanlite kcalc fwupdmgr fprintd-enroll; do
+        command -v "$tool" >/dev/null || missing+=" $tool"
+    done
+    [[ -z "$missing" ]] || { echo "WISTOS-INFO tools missing:$missing" >/dev/ttyS0; return 1; }
+}
+
 first_start_choices() {
     # An installed WistOS asks once, the live preview never does.
     local end=$((SECONDS + 30))
@@ -440,6 +463,8 @@ check compressed-memory grep -q '^/dev/zram0' /proc/swaps
 check security-updates security_updates_only
 check installer-features installer_features
 check first-start first_start_choices
+check settings-pages settings_pages
+check system-tools system_tools
 check window window_opens
 check island island_works
 check snap-layouts snap_layouts_work

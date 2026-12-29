@@ -20,7 +20,8 @@ from pathlib import Path
 
 REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
             "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features",
-            "document-fonts", "screen-reader", "printing", "compressed-memory", "security-updates"}
+            "document-fonts", "screen-reader", "printing", "compressed-memory", "security-updates",
+            "settings-pages", "system-tools"}
 OVMF = Path("/usr/share/OVMF")
 OURS = Path(__file__).resolve().parents[2] / "os/config/includes.chroot"
 
