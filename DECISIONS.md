@@ -33,6 +33,7 @@ Each design choice, the options and why. Newest first.
 **What could fail**
 - *Apps that need Google services:* expect many of them not to work. We must say so, not promise every app.
 - *Apps built only for phone processors (ARM):* they will not run. We ship no translation layer.
+- *Licence:* Waydroid's Android files are GPL-3.0, with a paid licence for closed-source use. Shipping them unchanged is allowed if we also offer the matching source code. **Android is not merged or published until that is solved.**
 - *Android security fixes:* these images do not update by themselves. A new WistOS version must bring new ones.
 - *Some graphics cards:* Android may be slow or fail. Needs tests on real PCs.
 

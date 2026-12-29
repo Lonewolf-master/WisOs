@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:32 | Read the licences behind the Android files | GPL-3.0 or a paid licence, not only Apache-2.0 as first noted. We must offer the source code before publishing |
 | 08:30 | Founder asked if the records and project document are being followed; checked them | Missing from the register: both icon sets and the Android files. Added. Two changelog lines were out of date. Fixed |
 | 08:20 | Android: checked the kernel, package and image sizes on GitHub, then built it | Debian's kernel supports it. Images: 1,037 MB to download, 801 MB packed, 2,390 MB on disk |
 | 08:16 | Founder: the island belongs at the top centre | The first version sat in the taskbar. Rebuilt as a small floating window |
