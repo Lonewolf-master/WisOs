@@ -20,8 +20,11 @@ scripts=(check.sh preview.sh os/themes.sh os/docker/publish.sh tests/docker_pack
     os/config/includes.chroot/usr/bin/wistos-android
     os/config/includes.chroot/usr/bin/wistos-pc
     os/config/includes.chroot/usr/bin/wistos-style)
+shellcheck=koalaman/shellcheck:v0.9.0  # the version GitHub's computers have
 if command -v shellcheck >/dev/null; then
     start shellcheck shellcheck "${scripts[@]}"
+elif docker image inspect "$shellcheck" >/dev/null 2>&1; then
+    start shellcheck docker run --rm --network none -v "$PWD:/mnt:ro" "$shellcheck" "${scripts[@]}"
 else
     echo "note: shellcheck is not installed; it will still run on GitHub"
 fi

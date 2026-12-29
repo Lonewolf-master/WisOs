@@ -273,6 +273,7 @@ android_works() {
             waydroid shell -- ls -la /system/etc/init/wistos.rc /mnt/pass_through/0/emulated/0/WistOS
             waydroid shell -- sh -c 'dmesg | grep -i wistos'
             waydroid shell -- logcat -d | grep -iE 'wistos|init.*mount' | tail -n 10
+            # shellcheck disable=SC2016  # Android fills this in, not WistOS
             waydroid shell -- sh -c 'grep WistOS /proc/$(pidof com.android.providers.media.module)/mounts'
             find /home/wistos/.local/share/waydroid/data/media -maxdepth 2 -ls
             grep -h . /var/lib/waydroid/lxc/waydroid/config_session /var/lib/waydroid/lxc/waydroid/*.log | tail -n 25
