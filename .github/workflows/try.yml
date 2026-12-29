@@ -88,6 +88,7 @@ jobs:
           docker exec pc sh -c 'chmod 0666 /dev/kvm /dev/net/tun; loginctl enable-linger tester; mkdir -p /opt/winpodx'
           docker cp winpodx/. pc:/opt/winpodx
           docker cp tests/winpodx/slice.sh pc:/opt/slice.sh
+          docker cp os/config/includes.chroot/usr/share/wistos/windows/trim.ps1 pc:/opt/trim.ps1
           docker exec pc chown -R tester:tester /opt/winpodx /home/tester
           docker exec -u tester -w /home/tester -e XDG_RUNTIME_DIR=/run/user/1000 pc sh -ec '
             podman info | grep -E "rootless:|graphDriverName|cgroupVersion|networkBackend:"

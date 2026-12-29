@@ -2,6 +2,20 @@
 
 Each design choice, the options and why. Newest first.
 
+## 18. The small Windows (29 December 2026)
+The founder wants a small Windows like Tiny11, not a full one.
+
+| Option | For | Against |
+|---|---|---|
+| Ready-made Tiny11 from archive.org | One click, about 8 GB installed | Changed by a stranger, from November 2025, and nothing says it may be shared |
+| Tiny11's own scripts on the user's file | Known result | They have no licence, so we may not copy them. They need a Windows PC |
+| Rebuild Microsoft's file on Linux | Small from the start | Removing apps from outside means editing Windows' internal lists by hand |
+| **Trim right after installing, with Microsoft's own tools** (founder chose our own; the method is ours) | Simple, repeatable, keeps updates and WebView2 | The installing itself still needs about 15 GB for a while |
+
+- Founder's choices: no Microsoft Store and no antivirus. **Risk accepted:** nothing in Windows warns of harmful programs. So Windows sees one shared folder only, and never the whole home folder.
+- Windows Update stays on.
+- No finished Windows is ever published, on Docker Hub or elsewhere. WistOS holds only the tools.
+
 ## 17. WinPodX replaces our own Windows mode (29 December 2026)
 **Founder's decision:** use WinPodX as the base, not WinApps, and never show a full Windows desktop. This replaces decisions 12, 13, 15 and 16 where they differ.
 
@@ -24,7 +38,7 @@ Read at commit `c17842d` (0.13.0, MIT, last release 18 December 2026). It still 
 | Replaces a part of Windows' remote desktop (rdprrap), for 25 connections at once | Microsoft's licence limits this. An update can break it, and antivirus programs may flag it | Left out. The test checks whether programs can share one connection instead |
 | Windows sees the whole home folder, including SSH keys | A harmful program could read or change everything | One chosen folder |
 | Downloads Windows by itself | Decision 16: the user gets it from Microsoft | The user's own file (`--win-iso`) |
-| Offers Tiny11 | A changed Windows from an unknown maker | Not offered. We trim the user's own file |
+| Offers a ready-made Tiny11 | A changed Windows from an unknown maker | Not offered. See decision 18 |
 | Never pauses (0 = off); pausing keeps the memory in use | Uses 6 GB all the time | Pause, later stop |
 | Can hide that it is a virtual PC | Made to get past checks in other programs | Stays off |
 

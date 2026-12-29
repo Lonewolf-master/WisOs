@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:50 | Founder: a small Windows that we make from the user's own Microsoft file, not the ready-made Tiny11. No Store, no antivirus. Microsoft 365, small tools and business programs first. WinPodX goes into the WistOS image | Trimming script written, first test started. A finished Windows file never goes on Docker Hub: only Microsoft may share it |
+| 20:30 | Third WinPodX test: Windows accepted Notepad's connection but **showed no window**, and closed the session after 33 seconds | Notepad is a Store program, which WinPodX opens through a script that ends at once. The next test tries ordinary programs, then Notepad again |
 | 19:51 | Second WinPodX test: a real Windows 11 installed by itself on Debian 13 in under 15 minutes, 14 GB on disk, 51 programs in the Start menu, with no changed Windows system files. Then it **stopped before opening Notepad** | A fault in my test: a Windows command reports an error when it worked. Fixed |
 | 19:22 | First WinPodX test **failed** before Windows started: my container file had a name Docker does not look for | Fixed. Cheap steps now run before the 7 GB download |
 | 19:12 | Founder: use WinPodX instead of our own Windows code. Read it (commit `c17842d`, MIT) and wrote a test that opens Notepad with a real Windows on GitHub | **Nothing copied yet.** Decision 17 lists the defaults that WistOS must change |

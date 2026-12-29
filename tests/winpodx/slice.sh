@@ -1,7 +1,8 @@
 #!/bin/bash
 # The smallest proof that WinPodX works on Debian 13: one Windows, one helper,
 # one Start menu entry, and Notepad in its own window. Runs as a normal user.
-# Usage: slice.sh WINDOWS.iso   (WinPodX itself is expected in /opt/winpodx)
+# Then the same with our small Windows.
+# Usage: slice.sh WINDOWS.iso   (WinPodX and trim.ps1 are expected in /opt)
 set -euo pipefail
 iso="$1"
 out="$HOME/results"
@@ -29,14 +30,14 @@ inside() {
 import sys
 from winpodx.core.agent import AgentClient
 from winpodx.core.config import Config
-r = AgentClient(Config.load()).exec(sys.argv[1] + '\ncmd /c exit 0', timeout=60)
+r = AgentClient(Config.load()).exec(sys.argv[1] + '\ncmd /c exit 0', timeout=280)
 print(r.stdout, r.stderr)
 sys.exit(0 if r.ok else 1)
 PY
 }
 # Waits until a window with this text in its name or class is shown.
 window() {
-    for _ in $(seq 60); do
+    for _ in $(seq 35); do
         if wmctrl -lxG 2>/dev/null | grep -i -- "$1"; then return 0; fi
         sleep 2
     done
@@ -66,45 +67,114 @@ free -m | tee "$out/memory-ready.txt"
 # shellcheck disable=SC2016  # PowerShell's $PID, not the shell's
 inside '(Get-CimInstance Win32_OperatingSystem).Caption; query session; "helper session: " + (Get-Process -Id $PID).SessionId; "patched: " + (Test-Path "C:\Program Files\RDP Wrapper")' | tee "$out/inside.txt"
 winpodx app list | tee "$out/apps.txt"
-entry="$(grep -l -i '^Name=Notepad' "$HOME"/.local/share/applications/*.desktop | head -1)"
-desktop-file-validate "$entry" || true
-say "Start menu entry: $(grep ^Exec= "$entry")"
-name="$(sed -n 's/^Exec=.* app run \([^ ]*\).*/\1/p' "$entry" | head -1)"
 
-say "Opening Notepad"
-winpodx app run "$name" > "$out/notepad.txt" 2>&1 &
-window notepad | tee "$out/window.txt"
-say "Notepad has its own window"
-sleep 8
-picture notepad
+failed=""
+# Notes a result and goes on, so that one run answers every question.
+check() {
+    local what="$1"
+    shift
+    if "$@"; then say "yes  $what"; else say "NO   $what"; failed="$failed; $what"; fi
+}
+# shellcheck disable=SC2016  # PowerShell's $_
+who='query session; Get-Process | Where-Object { $_.SessionId -gt 0 } | Sort-Object SessionId | Select-Object Name, SessionId, MainWindowTitle | Format-Table | Out-String -Width 150'
+# Opens a program from its Start menu entry and waits for its window.
+opens() {
+    local app="$1" text="$2" shown=1 began
+    began=$(date +%s)
+    winpodx app run "$app" >> "$out/runs.txt" 2>&1 &
+    if window "$text" >> "$out/windows.txt"; then shown=0; say "     $app: window after $(($(date +%s) - began)) seconds"; fi
+    sleep 5
+    picture "$3"
+    { echo "== $3"; wmctrl -lxG; } >> "$out/windows.txt" 2>&1
+    { echo "== $3"; inside "$who"; } >> "$out/sessions.txt" 2>&1 || true
+    return "$shown"
+}
+close_all() {
+    pkill -f xfreerdp3 || true
+    inside 'Stop-Process -Name charmap,msinfo32,notepad,7zFM -Force -ErrorAction SilentlyContinue' > /dev/null 2>&1 || true
+    sleep 6
+}
+second_program() {
+    inside 'Start-Process C:\Windows\System32\msinfo32.exe' > /dev/null || return 1
+    window 'system information' >> "$out/windows.txt"
+}
+helper_answers() {
+    for _ in $(seq 60); do
+        if inside 'exit 0' > /dev/null 2>&1; then return 0; fi
+        sleep 5
+    done
+    return 1
+}
+# shellcheck disable=SC2016  # PowerShell's variables
+size() { say "     $1: $(du -sh --exclude='*.iso' "$HOME/windows" | cut -f1) on disk; inside: $(inside '$o = Get-CimInstance Win32_OperatingSystem; $v = Get-Volume C; "{0:n1} GB used, {1:n1} GB memory in use" -f (($v.Size - $v.SizeRemaining) / 1GB), (($o.TotalVisibleMemorySize - $o.FreePhysicalMemory) / 1MB)' | tr -d '\r' | head -1)"; }
 
-# Can a second program share the first one's connection? Windows then needs no
-# change to its own system files. Nothing here decides whether the test passes.
-say "Opening a second program over the same connection"
-inside 'Start-Process C:\Windows\System32\charmap.exe; Start-Sleep 4; Get-Process charmap,notepad | Select-Object Name,SessionId | Out-String; query session' | tee "$out/second.txt" || true
-if window 'character map' | tee "$out/window2.txt"; then say "SECOND PROGRAM: yes, both have a window"; else say "SECOND PROGRAM: no window"; fi
+say "1. Normal Windows"
+size before
+check "an ordinary program opens in its own window" opens character-map 'character map' ordinary
+check "a second program shares the connection" second_program
 picture two-programs
+close_all
+check "a Store program opens (Notepad)" opens notepad notepad store-program
+close_all
 
-say "Can Windows reach this PC and the network around it?"
+say "2. Can Windows reach this PC and the network around it?"
 python3 -m http.server 8099 --bind 0.0.0.0 -d "$HOME/WinShare" > /dev/null 2>&1 &
 for address in $(hostname -I) 10.0.2.2; do
-    inside "(Test-NetConnection $address -Port 8099 -WarningAction SilentlyContinue).TcpTestSucceeded" | sed "s/^/$address: /" | tee -a "$out/network.txt" || true
+    say "     $address: $(inside "(Test-NetConnection $address -Port 8099 -WarningAction SilentlyContinue).TcpTestSucceeded" | head -1 || true)"
 done
 
-say "Pausing and waking"
-pkill -f xfreerdp3 || true
-sleep 5
-python3 -c 'from winpodx.core.config import Config; from winpodx.core.daemon import suspend_pod; assert suspend_pod(Config.load())'
-podman inspect --format '{{.State.Status}}' winpodx-windows | tee "$out/paused.txt"
-grep -q paused "$out/paused.txt"
-free -m > "$out/memory-paused.txt"
-began=$(date +%s)
-winpodx app run "$name" > "$out/notepad-again.txt" 2>&1 &
-window notepad
-say "Woke and opened Notepad in $(( $(date +%s) - began )) seconds"
-picture after-pause
-pkill -f xfreerdp3 || true
+say "3. Making Windows small"
+trim="$(base64 -w0 /opt/trim.ps1)"
+inside "New-Item -ItemType Directory C:\\ProgramData\\WistOS -Force | Out-Null
+[IO.File]::WriteAllBytes('C:\\ProgramData\\WistOS\\trim.ps1', [Convert]::FromBase64String('$trim'))
+schtasks /Create /F /TN WistOSTrim /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\ProgramData\\WistOS\\trim.ps1'
+schtasks /Run /TN WistOSTrim" > "$out/trim-start.txt" 2>&1 || true
+trimmed() {
+    for _ in $(seq 120); do
+        if inside 'Test-Path C:\ProgramData\WistOS\trim.done' 2>/dev/null | grep -q True; then return 0; fi
+        sleep 15
+    done
+    return 1
+}
+check "trimming finished" trimmed
+inside 'Get-Content C:\ProgramData\WistOS\trim.json' > "$out/trim.json" 2>&1 || true
+inside 'Get-Content C:\ProgramData\WistOS\trim.log -Tail 200' > "$out/trim.log" 2>&1 || true
+# Visual C++, from Microsoft, and 7-Zip as a small everyday program.
+# shellcheck disable=SC2016
+inside '[Net.ServicePointManager]::SecurityProtocol = "Tls12"; $ProgressPreference = "SilentlyContinue"
+Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile C:\vc.exe -UseBasicParsing
+$p = Start-Process C:\vc.exe "/install /quiet /norestart" -Wait -PassThru; "Visual C++: " + $p.ExitCode' >> "$out/runtimes.txt" 2>&1 || true
+# shellcheck disable=SC2016
+inside '$ProgressPreference = "SilentlyContinue"; Invoke-WebRequest https://www.7-zip.org/a/7z2409-x64.msi -OutFile C:\7z.msi -UseBasicParsing
+$p = Start-Process msiexec "/i C:\7z.msi /qn" -Wait -PassThru; "7-Zip: " + $p.ExitCode
+"WebView2: " + (Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue).pv' >> "$out/runtimes.txt" 2>&1 || true
+cat "$out/runtimes.txt"
 
-say "Shutting down"
-winpodx pod stop
+say "4. Small Windows, started again"
+winpodx pod restart > "$out/restart.txt" 2>&1 || true
+check "the helper answers after a restart" helper_answers
+sleep 45
+size after
+inside '"defender: " + (Get-Service WinDefend -ErrorAction SilentlyContinue).Status; "update: " + (Get-Service wuauserv).StartType; "remote desktop: " + (Get-Service TermService).Status' | tee "$out/after.txt" || true
+winpodx app refresh > "$out/refresh.txt" 2>&1 || true
+winpodx app list > "$out/apps-after.txt" 2>&1 || true
+say "     programs in the Start menu: $(($(wc -l < "$out/apps-after.txt") - 2))"
+check "Notepad opens in its own window" opens notepad notepad notepad
+close_all
+check "7-Zip opens in its own window" opens 7-zip-file-manager '7-zip' small-tool
+close_all
+
+say "5. Pausing and waking"
+pauses() {
+    python3 -c 'from winpodx.core.config import Config; from winpodx.core.daemon import suspend_pod; assert suspend_pod(Config.load())' &&
+        [ "$(podman inspect --format '{{.State.Status}}' winpodx-windows)" = paused ]
+}
+check "Windows pauses" pauses
+check "it wakes when a program is opened" opens character-map 'character map' after-pause
+close_all
+check "Windows shuts down" winpodx pod stop
+if [ -n "$failed" ]; then
+    say "NOT PASSED${failed}"
+    exit 1
+fi
 say "PASSED"
