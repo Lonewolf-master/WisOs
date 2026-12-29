@@ -5,6 +5,7 @@ Also attaches a second disk that stands in for a borrowed PC's internal drive,
 and fails if the image writes to it (requirement WOS-FR-010).
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -21,6 +22,7 @@ REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firew
             "installer", "disk-encryption-tool", "hardware-check", "window", "island",
             "document-fonts", "screen-reader", "printing", "compressed-memory", "security-updates"}
 OVMF = Path("/usr/share/OVMF")
+OURS = Path(__file__).resolve().parents[2] / "os/config/includes.chroot"
 
 
 def parse(log):
@@ -85,6 +87,21 @@ def command(iso, firmware, work, disk, serial, memory, extra=()):
     return cmd
 
 
+def refresh(work):
+    """QEMU options that put our newest files over those in a finished ISO.
+
+    Saves a full build while fixing one of our own scripts. New packages and
+    build steps still need one.
+    """
+    disc = work / "new.iso"
+    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISTOSNEW", "-o", disc, OURS], check=True)
+    unit = ("[Service]\nExecStartPre=/bin/sh -c 'mkdir -p /run/new && mount -o ro /dev/disk/by-label/WISTOSNEW /run/new"
+            " && cp -r --no-preserve=ownership --preserve=mode /run/new/. /'\n")
+    encoded = base64.b64encode(unit.encode()).decode()
+    return ("-drive", f"file={disc},format=raw,if=virtio,readonly=on", "-smbios",
+            f"type=11,value=io.systemd.credential.binary:systemd.unit-dropin.wistos-selftest.service={encoded}")
+
+
 def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096,
         required=REQUIRED, settle=8, extra=()):
     out = Path(out).resolve()
@@ -138,6 +155,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
     parser.add_argument("--android", type=Path, metavar="FOLDER",
                         help="also set up Android from the zip files in FOLDER, and install an app in it")
+    parser.add_argument("--refresh", action="store_true", help="use this folder's own files instead of the ISO's")
     args = parser.parse_args()
     if not args.iso.is_file():
         parser.error(f"{args.iso} does not exist")
@@ -149,7 +167,10 @@ def main():
         more = {"memory": 12288, "required": REQUIRED | {"android"},
                 "extra": ("-fw_cfg", "name=opt/wistos/test,string=android",
                           "-drive", f"file={disc},format=raw,if=virtio,readonly=on")}
-    found = run(args.iso, args.firmware, args.timeout, args.out, **more)
+    with tempfile.TemporaryDirectory(prefix="wistos-refresh-") as tmp:
+        if args.refresh:
+            more["extra"] = (*more.get("extra", ()), *refresh(Path(tmp)))
+        found = run(args.iso, args.firmware, args.timeout, args.out, **more)
     print("FAIL: " + "; ".join(found) if found else f"PASS ({args.firmware})")
     return 1 if found else 0
 

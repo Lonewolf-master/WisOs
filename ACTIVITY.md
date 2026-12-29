@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:25 | Android from the download version: started offline in 70 s, installed, listed and opened an outside app in its own window. Removing failed again | Waydroid's removal does nothing on Android 13. Now opens Android's own confirm window. Added a quick test that reuses a finished ISO |
 | 09:05 | Island build failed its new keyboard check in all six runs | The island was fine in the pictures; the check called the wrong command. Reproduced and fixed in a two-minute job instead of a full build |
 | 08:49 | The new package check failed: scrcpy is not where the register said | Found in "contrib". Took it out and corrected the register |
 | 08:49 | Founder: no office suite; apps can be installed online | Also took out the calculator, media player, scanning, disk space and partition apps |

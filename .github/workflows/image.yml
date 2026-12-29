@@ -4,6 +4,7 @@ name: WistOS image
 # build a second time.
 on:
   push:
+    branches-ignore: ["try/**"]  # see try.yml
     paths-ignore: ["docs/**", "**.md", "**.docx"]
   schedule:
     - cron: "17 3 * * 1"  # Mondays: catches Debian updates that break the image

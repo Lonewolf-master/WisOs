@@ -41,6 +41,7 @@ What is finished, what is being tested and what comes next. Read this first when
 - Compressed memory, so 8 GB PCs fill up later.
 - A one-minute pipeline check that all listed packages can be installed together.
 - Android apps through Waydroid. WistOS asks once after the first login; saying yes downloads about 1 GB, and after that Android works without internet. Refused on PCs that fail the hardware check.
+- A quick test on GitHub (`try/` branches) that puts our newest files over a finished ISO, for minutes instead of a full build.
 - A pipeline test that starts Android, installs an app, opens it and removes it.
 - `preview.sh`: opens the ISO in a window without installing it.
 - The island: a small pill at the top centre that shows music and copy progress, with controls when clicked.

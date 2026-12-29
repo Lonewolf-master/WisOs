@@ -104,8 +104,18 @@ case "${1:-open}" in
         ;;
     remove)
         [[ -n "${2:-}" ]] || fail "Say which app: wistos-android remove NAME (see wistos-android list)"
+        [[ "$2" =~ ^[A-Za-z0-9_.]+$ ]] || fail "$2 is not an app's package name."
         start
-        waydroid app remove "$2"
+        installed() { waydroid app list | grep -qx "packageName: $1"; }
+        installed "$2" || fail "$2 is not installed."
+        # Waydroid's own "app remove" does nothing on Android 13, so open
+        # Android's window that asks the user to confirm.
+        waydroid app intent android.intent.action.DELETE "package:$2"
+        for _ in $(seq 60); do
+            if ! installed "$2"; then say "Removed."; exit 0; fi
+            sleep 1
+        done
+        say "The app is still installed."
         ;;
     list)
         start
