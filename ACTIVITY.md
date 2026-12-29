@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:50 | Multi-distro test (52620647888): **PASSED**, picture checked. Debian 13, Ubuntu 24.04, Fedora 43 and Arch at once, no special rights, shared home folder, own package tool, one window each | 31 to 39 seconds each with download; stop and start 1.2 seconds. Only the base is proven; DistroBridge itself is not built |
+| 21:50 | Proton test, run 4 (52620745654): programs install and open closed off | NOT PASSED only because the privacy check could not see its answer. Check rewritten, run 5 started |
 | 21:47 | Founder's WinPodX specification saved and compared with WinPodX. Started a test that the image is ready for Debian, Ubuntu, Fedora and Arch programs at once (`try/distros`) | Memory per program is not possible (one shared Windows); backup is missing in WinPodX |
 | 21:47 | Proton test, run 3: opening `.exe` closed off from the user's files | **NOT PASSED:** nothing started, because the runtime could not write its lock file. One check also said "cannot read" although nothing had run. Both fixed, run 4 started |
 | 21:41 | Proton test, run 2 (52619277002): **PASSED**, pictures checked. Notepad++ and 7-Zip (64 and 32-bit) install, open, close and open again, also without a network. First window after 16 seconds, later 3 to 4 | Costs 1.6 GB for Proton, 703 MB for its runtime and about 300 MB for each program. **A Windows program can read the user's files**, so programs must be closed off |
