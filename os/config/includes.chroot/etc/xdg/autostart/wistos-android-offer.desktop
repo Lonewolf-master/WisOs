@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Offer Android apps
+Exec=wistos-android offer
+NoDisplay=true
+OnlyShowIn=KDE;

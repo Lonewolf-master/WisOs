@@ -48,7 +48,7 @@ class Profiles(unittest.TestCase):
                 f.flush()
                 return subprocess.run([HERE / "wistos-hwcheck", "--facts", f.name, *extra],
                                       capture_output=True, text=True)
-        self.assertEqual(ask(pc(), "--feature", "android").returncode, 0)
+        self.assertEqual(ask(pc(), "--feature", "android").returncode, 0)  # its download is a note, not a block
         self.assertEqual(ask(pc(), "--feature", "nonsense").returncode, 1)
         self.assertEqual(ask(pc(), "--feature", "macos_vm").returncode, 2)
         self.assertEqual(ask(pc(), "--feature", "agents").returncode, 2)  # planned, not built yet

@@ -24,7 +24,7 @@ class ImageConfig(unittest.TestCase):
     def test_scripts_are_executable(self):
         for path in ("hooks/normal/0500-wistos.hook.chroot", "includes.chroot/usr/lib/wistos/selftest",
                      "includes.chroot/usr/bin/wistos-style", "includes.chroot/usr/bin/wistos-android",
-                     "includes.chroot/usr/lib/wistos/android-setup", "../android.sh"):
+                     "includes.chroot/usr/lib/wistos/android-setup", "includes.chroot/usr/lib/wistos/android-download"):
             self.assertTrue((CONFIG / path).stat().st_mode & 0o100, path)
 
     def test_style_files_agree(self):
@@ -110,6 +110,7 @@ class ImageConfig(unittest.TestCase):
         setup = (CONFIG / "includes.chroot/usr/lib/wistos/android-setup").read_text()
         self.assertLess(setup.index("\nwistos-hwcheck"), setup.index("systemctl unmask"))
         self.assertNotRegex(setup, r"ufw (disable|default|reset)")
+        self.assertNotIn("android-images.json", (CONFIG.parent / "build.sh").read_text())  # never shipped in the ISO
         for entry in (CONFIG / "includes.chroot/usr/local/share/applications").glob("*.desktop"):
             self.assertRegex(entry.read_text(), r"(?m)^Exec=wistos-android", entry.name)
 

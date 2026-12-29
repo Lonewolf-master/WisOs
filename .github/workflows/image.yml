@@ -84,10 +84,12 @@ jobs:
           name: wistos-iso
           path: out
       - run: cd out && sha256sum -c SHA256SUMS
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
       - name: Allow this user to use hardware virtualization
         run: sudo chmod 0666 /dev/kvm
-      - run: python3 tests/boot/boot_test.py out/wistos-amd64.iso --android --timeout 1100
+      - name: Download Android with the same program users have
+        run: python3 os/config/includes.chroot/usr/lib/wistos/android-download android-files
+      - run: python3 tests/boot/boot_test.py out/wistos-amd64.iso --android android-files --timeout 1100
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -138,7 +138,10 @@ android_works() {
     # Locked until our setup has run, so nothing can skip the hardware check.
     [[ "$(systemctl is-enabled waydroid-container.service)" == masked ]] || { echo "WISTOS-INFO android: was not locked" >/dev/ttyS0; return 1; }
     while true; do
-        /usr/lib/wistos/android-setup >/run/android-setup.log 2>&1 || break
+        # The test brings the Android files on a disc, because it has no network.
+        mkdir -p /run/android-files
+        mount -o ro /dev/disk/by-label/ANDROIDFILES /run/android-files
+        /usr/lib/wistos/android-setup /run/android-files >/run/android-setup.log 2>&1 || break
         step=start
         as_user systemd-run --user --collect --unit=wistos-android --setenv=WAYLAND_DISPLAY waydroid session start || break
         end=$((SECONDS + 400))

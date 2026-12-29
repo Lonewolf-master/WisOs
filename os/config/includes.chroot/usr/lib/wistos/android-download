@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Download Waydroid's official Android files. Needs a network.
+
+Runs as the normal user. Continues where it stopped, shows its progress like a
+file copy, and keeps a file only if its SHA-256 matches the version we tested.
+"""
+import argparse
+import hashlib
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+LIST = Path(__file__).resolve().parents[2] / "share/wistos/android-images.json"
+BLOCK = 256 * 1024
+
+
+class Progress:
+    """A KDE progress entry, when there is a desktop to show it on."""
+
+    def __init__(self, total):
+        self.total, self.view, self.cancelled, self.shown = total, None, False, -1
+        try:
+            import dbus
+            import dbus.mainloop.glib
+            from gi.repository import GLib
+            dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+            bus = dbus.SessionBus()
+            server = dbus.Interface(bus.get_object("org.kde.kuiserver", "/JobViewServer"),
+                                    "org.kde.JobViewServerV2")
+            path = server.requestView("wistos-android", 1, dbus.Dictionary({}, signature="sv"))
+            self.view = dbus.Interface(bus.get_object("org.kde.kuiserver", path), "org.kde.JobViewV3")
+            self.view.connect_to_signal("cancelRequested", self.cancel)
+            self.dbus, self.loop = dbus, GLib.MainContext.default()
+        except Exception as error:  # no desktop: progress goes to the terminal only
+            print(f"No progress window: {type(error).__name__}", file=sys.stderr)
+
+    def cancel(self):
+        self.cancelled = True
+
+    def update(self, done):
+        percent = min(100, done * 100 // self.total)
+        if self.view:
+            while self.loop.iteration(False):
+                pass
+        if self.cancelled:
+            raise KeyboardInterrupt
+        if percent == self.shown:
+            return
+        self.shown = percent
+        print(f"\r{percent}%", end="", file=sys.stderr, flush=True)
+        if self.view:
+            self.view.update(self.dbus.Dictionary(
+                {"title": "Downloading Android", "percent": self.dbus.UInt32(percent)}, signature="sv"))
+
+    def finish(self, message=""):
+        print(file=sys.stderr)
+        if self.view:
+            self.view.terminate(self.dbus.UInt32(1 if message else 0), message,
+                                self.dbus.Dictionary({}, signature="sv"))
+
+
+def matches(path, item):
+    if not path.is_file() or path.stat().st_size != item["size"]:
+        return False
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest() == item["sha256"]
+
+
+def fetch(item, folder, progress, before, tries, pause):
+    target, part = folder / item["zip"], folder / (item["zip"] + ".part")
+    if matches(target, item):
+        return
+    failures = damaged = 0
+    while True:
+        have = part.stat().st_size if part.exists() else 0
+        if have > item["size"]:
+            part.unlink()
+            have = 0
+        if have < item["size"]:
+            request = urllib.request.Request(item["url"], headers={
+                "User-Agent": "curl/8", **({"Range": f"bytes={have}-"} if have else {})})
+            try:
+                with urllib.request.urlopen(request, timeout=60) as answer:
+                    # A server that ignores "Range" starts again from the beginning.
+                    keep = have and answer.status == 206
+                    have = have if keep else 0
+                    with part.open("ab" if keep else "wb") as f:
+                        while block := answer.read(BLOCK):
+                            f.write(block)
+                            have += len(block)
+                            failures = 0
+                            if have > item["size"]:
+                                raise ValueError("the server sent more than expected")
+                            progress.update(before + have)
+            except (urllib.error.URLError, OSError, ValueError) as error:
+                last = error
+            else:
+                last = "the connection closed early"
+        if part.exists() and part.stat().st_size == item["size"]:
+            if matches(part, item):
+                part.replace(target)
+                return
+            part.unlink()
+            last = "the file was damaged"
+            damaged += 1  # counted apart: a full download resets "failures"
+            if damaged == 2:
+                raise OSError(f"{item['zip']} arrived damaged twice")
+        failures += 1
+        if failures >= tries:
+            raise OSError(f"could not download {item['zip']}: {last}")
+        time.sleep(pause * failures)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--list", type=Path, default=LIST)
+    parser.add_argument("--tries", type=int, default=8, help="failures in a row before giving up")
+    parser.add_argument("--pause", type=float, default=3)
+    args = parser.parse_args()
+    items = json.loads(args.list.read_text())
+    args.folder.mkdir(parents=True, exist_ok=True)
+    progress, before = Progress(sum(i["size"] for i in items)), 0
+    try:
+        for item in items:
+            fetch(item, args.folder, progress, before, args.tries, args.pause)
+            before += item["size"]
+            progress.update(before)
+    except KeyboardInterrupt:
+        progress.finish("Stopped. It will continue from here next time.")
+        return 3
+    except OSError as error:
+        progress.finish(str(error))
+        print(error, file=sys.stderr)
+        return 1
+    progress.finish()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
