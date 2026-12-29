@@ -8,7 +8,7 @@ out="$HOME/results"
 base="$HOME/.local/share/wistos/windows-apps"
 export DISPLAY=:9 GAMEID=umu-default UMU_LOG=1
 # The full path of one version: the short name would fetch the newest one.
-export PROTONPATH="$base/proton/GE-Proton11-20"
+export PROTONPATH="$base/proton/GE-Proton11-20-x86_64"
 mkdir -p "$out" "$base/proton" "$base/programs"
 say() { printf '%s  %s  %s\n' "$(date -u +%H:%M:%S)" "$mode" "$*" | tee -a "$out/steps.txt"; }
 finish() {

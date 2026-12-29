@@ -28,12 +28,14 @@ truncate -s 40000 /home/person/windows.iso
 printf CD001 | dd of=/home/person/windows.iso bs=1 seek=32769 conv=notrunc status=none
 as_person() { runuser -u person -- env HOME=/home/person PATH=/usr/local/bin:/usr/bin:/bin "$@"; }
 newer_freerdp() { dpkg --compare-versions "$(dpkg-query -W -f '${Version}' freerdp3-x11)" ge 3.29; }
-nothing_from_microsoft() { ! find /image \( -iname '*.iso' -o -iname '*.qcow2' -o -iname '*.vhd*' -o -iname '*.wim' -o -iname '*.esd' -o -iname '*.exe' -o -iname '*.msi' \) | grep .; }
+# The two .exe files that are allowed are WinPodX's own free tools (MIT).
+nothing_from_microsoft() { ! find /image \( -iname '*.iso' -o -iname '*.qcow2' -o -iname '*.vhd*' -o -iname '*.wim' -o -iname '*.esd' -o -iname '*.exe' -o -iname '*.msi' \) | grep -vE '/config/oem/reverse-open/shim/bin/(rcedit|winpodx-reverse-open-shim)\.exe$' | grep .; }
 owned_by_root() { ! find /opt/winpodx /usr/local/bin \( ! -user root -o -perm /022 \) ! -type l | grep .; }
 dry_run() {
     touch /tmp/kvm && chmod 666 /tmp/kvm
+    find /home/person | sort > /tmp/before
     as_person env WISTOS_KVM=/tmp/kvm WISTOS_ROOM=1 setup-windows-apps install /home/person/windows.iso --dry-run
-    [ ! -e /home/person/.config/winpodx ] && [ ! -e /home/person/.local/share/wistos ]
+    find /home/person | sort | diff /tmp/before -
 }
 refuses_root() { ! setup-windows-apps install /home/person/windows.iso --dry-run; }
 
