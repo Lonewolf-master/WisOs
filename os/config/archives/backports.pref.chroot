@@ -1,0 +1,4 @@
+Explanation: Debian 13 itself has FreeRDP 3.15; Windows programs are tested with the newer one.
+Package: freerdp3-x11 freerdp-x11 libfreerdp* libwinpr*
+Pin: release n=trixie-backports
+Pin-Priority: 990

@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: github.ref != 'refs/heads/try/winpodx' && github.ref != 'refs/heads/try/proton'
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -54,6 +54,15 @@ jobs:
           name: android-results-${{ matrix.machine }}
           path: boot-results/
           retention-days: 14
+
+  # What the image holds for Windows programs, checked without any Windows.
+  image-parts:
+    name: WinPodX parts of the image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm -v "$PWD:/wistos:ro" debian:trixie /wistos/tests/winpodx/image_parts.sh
 
   # Windows programs through WinPodX, with a real Windows: Microsoft's free
   # 90-day test version, fetched from Microsoft and thrown away afterwards.

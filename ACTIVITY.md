@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:35 | Checked the founder's WinPodX brief against what is built. Added a check of all image parts in a clean Debian 13 (`tests/winpodx/image_parts.sh`) | **Bug found and fixed:** the image would have got FreeRDP 3.15 from Debian 13 instead of the tested 3.34.1 from backports |
 | 21:32 | Founder accepted the Proton review: reuse most of it, before DistroBridge. Pushed `try/proton`: umu 1.4.4, GE-Proton 11-20, 7-Zip (64 and 32-bit) and Notepad++ on a clean Debian 13, then again without a network | Running. umu is GPL-3.0 and used unchanged as its own package |
 | 21:25 | Founder's specification for Proton (Windows games without Windows) saved and reviewed. Looked up licence and activity of Steam, umu, GE-Proton, Heroic, Lutris, Bottles and others | **Nothing copied, nothing built yet.** Starts after WinPodX passes. Wine-GE is archived, so not used |
 | 21:15 | Founder's specification for DistroBridge (programs from other Linux versions) saved and reviewed. Read Distrobox 1.8.1.2 (GPL-3.0) | **Nothing copied, nothing built yet.** Starts after WinPodX passes. Distrobox gives its containers full access to the PC, which the specification forbids |
