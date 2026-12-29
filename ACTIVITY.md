@@ -7,7 +7,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 | Time | Activity | Result |
 |---|---|---|
 | 05:46 | Install tests **failed** for the four-style and look-alike builds, under BIOS and UEFI | A fault in the test, not the image: its stand-in for the disk page had the wrong name, so the installer refused to start. Renamed it. A startup error now ends the test at once instead of after 14 minutes |
-| 05:31 | Look-alike build passed BIOS and UEFI boot tests | Screenshots still to be checked |
+| 05:31 | Look-alike build passed BIOS and UEFI boot tests | Icons look right in Classic and Centred. The window buttons were not visible: the test window closed before the picture was taken. Fixed, and an open window is now a required check |
 | 05:15 | Founder gave a decision process | Installed as the `senior-architect` skill. Choices now go in `DECISIONS.md` |
 | 05:14 | Four-style build passed BIOS and UEFI boot tests | Classic and Centred screenshots checked. Install tests still running |
 | 05:00 | Founder asked for icons and screens exactly like Windows and macOS | Checked Wild OS: it uses the free Fluent icon set and its own logo, not Microsoft's files. We will do the same |

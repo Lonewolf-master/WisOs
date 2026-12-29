@@ -98,6 +98,16 @@ styles_switch() {
     if [[ -d /run/live/medium && -d /sys/firmware/efi ]]; then switch_style centred; fi
 }
 
+window_opens() {
+    # Leaves a window open so the screenshot also shows its frame and icons.
+    # It runs in the user's own session: systemd ends whatever this script
+    # started itself as soon as the script finishes.
+    as_user systemd-run --user --collect --unit=wistos-window \
+        --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP dolphin || return 1
+    sleep 6
+    as_user systemctl --user is-active wistos-window.service
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wistos-hwcheck --json
@@ -118,8 +128,6 @@ check network-manager systemctl is-active NetworkManager.service
 check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
+check window window_opens
 echo "WISTOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
-# Open a window so the screenshot also shows its frame and icons.
-as_user dolphin >/dev/null 2>&1 &
-sleep 6
 echo "WISTOS-RESULT $result"
