@@ -27,7 +27,7 @@ PSS is a program's own memory plus its fair share of memory used by several prog
 | Base | Debian 13, KDE Plasma 6.3, Wayland | Stable, long support, familiar layout | Newest KDE features |
 | Image | live-build, Calamares, GitHub Actions | Already written; build being tested | Slow builds |
 | Updates | apt + Btrfs snapshots | Undo a bad update without a second system copy | Less strict than a read-only OS |
-| Background services | **Rust** | Small, fast, prevents most memory bugs | Slower to learn and compile |
+| Background services | **Rust** | Small, fast, prevents most memory bugs | Slower to compile |
 | Desktop screens | **QML + Kirigami**, thin C++ host | Shares libraries with Plasma, looks native | Fewer web developers can help |
 | Services talking | **D-Bus** | Linux standard; identifies the caller; works with polkit | Not for large data |
 | Policy service | Rust, separate process, polkit for approval | No AI inside; reuses the system's password prompt | More design work |
@@ -91,7 +91,8 @@ This is tight. So on 8 GB: load the model only when asked, unload it when idle, 
 Not chosen yet. First candidate: Qwen3.5-4B, reported as Apache-2.0 with a 2.74 GB compressed file. The tool-use scores I found come from vendors and blogs, so we test candidates ourselves on real WistOS tasks and an 8 GB PC.
 
 ## Main risks
-- **Two languages (Rust and QML) are a lot to learn.** Keep the boundary simple: QML shows, Rust decides.
+- **Most code is written by an AI agent, and the founder does not review code.** Automatic tests, CodeRabbit and hands-on checks by the founder must catch mistakes. Security parts need an outside expert review before release.
+- **Two languages (Rust and QML) must work together.** Keep the boundary simple: QML shows, Rust decides.
 - **We become responsible for llama.cpp updates.**
 - **The 8 GB plan may fail when measured.** Fallback: a smaller model, or agents only from 12 GB.
 
