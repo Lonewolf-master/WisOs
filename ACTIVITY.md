@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:25 | Founder's specification for Proton (Windows games without Windows) saved and reviewed. Looked up licence and activity of Steam, umu, GE-Proton, Heroic, Lutris, Bottles and others | **Nothing copied, nothing built yet.** Starts after WinPodX passes. Wine-GE is archived, so not used |
 | 21:15 | Founder's specification for DistroBridge (programs from other Linux versions) saved and reviewed. Read Distrobox 1.8.1.2 (GPL-3.0) | **Nothing copied, nothing built yet.** Starts after WinPodX passes. Distrobox gives its containers full access to the PC, which the specification forbids |
 | 20:42 | Founder: a small Windows that we make from the user's own Microsoft file, not the ready-made Tiny11. No Store, no antivirus. Microsoft 365, small tools and business programs first. WinPodX goes into the WistOS image | Trimming script written, first test started. A finished Windows file never goes on Docker Hub: only Microsoft may share it |
 | 20:30 | Third WinPodX test: Windows accepted Notepad's connection but **showed no window**, and closed the session after 33 seconds | Notepad is a Store program, which WinPodX opens through a script that ends at once. The next test tries ordinary programs, then Notepad again |
