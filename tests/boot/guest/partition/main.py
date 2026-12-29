@@ -42,6 +42,7 @@ def prepare():
     storage.insert("firmwareType", "efi" if efi else "bios")
     storage.insert("bootLoader", {"installPath": "/boot/efi" if efi else DISK})
     storage.insert("packagechooser_style", "side" if efi else "dock")
+    storage.insert("packagechooser_features", "android" if efi else "none")
     if efi:
         storage.insert("efiSystemPartition", "/boot/efi")
     return None

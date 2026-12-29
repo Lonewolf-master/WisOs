@@ -84,6 +84,23 @@ class Profiles(unittest.TestCase):
         self.assertFalse(hw.evaluate(pc(), FEATURES)["notes"])
 
 
+class InstallerPage(unittest.TestCase):
+    def page(self, **changes):
+        return hw.installer_page(hw.evaluate(pc(**changes), FEATURES))
+
+    def test_only_finished_features_that_fit_are_offered(self):
+        self.assertEqual([i["id"] for i in self.page()["items"]], ["none", "android"])
+        self.assertEqual([i["id"] for i in self.page(disk=40.0)["items"]], ["none"])
+
+    def test_blocked_features_come_with_a_reason(self):
+        text = self.page(ram=7.5)["items"][0]["description"]
+        self.assertIn("Windows VM: needs 14.5 GiB RAM, found 7.5", text)
+
+    def test_macos_is_never_mentioned(self):
+        for ram in (7.5, 64.0):
+            self.assertNotIn("macos", json.dumps(self.page(ram=ram)).lower())
+
+
 class ReadingHardware(unittest.TestCase):
     def fake_root(self, tmp):
         root = Path(tmp)

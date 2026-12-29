@@ -81,7 +81,9 @@ case "${1:-open}" in
         wistos-hwcheck --feature android >/dev/null || exit 0
         mkdir -p "$(dirname "$asked")"
         touch "$asked"
-        kdialog --title "$title" --yesno "Do you want to use Android apps on this PC? This needs one download of about 1 GB. You can also do it later from the Start menu." \
+        # The installer may have asked already.
+        if [[ -e /var/lib/wistos/choices/android-no ]]; then exit 0; fi
+        [[ -e /var/lib/wistos/choices/android-yes ]] || kdialog --title "$title" --yesno "Do you want to use Android apps on this PC? This needs one download of about 1 GB. You can also do it later from the Start menu." \
             --yes-label "Set up Android" --no-label "Not now" || exit 0
         turn_on
         say "Android is ready. Open it from the Start menu. The Android folder in your home folder is shared with it: every Android app can read and change what you put there."

@@ -372,6 +372,18 @@ first_start_choices() {
     [[ -e /home/wistos/.config/wistos/welcome-done ]]
 }
 
+installer_features() {
+    # Live: the page was written by the hardware check. Installed: the answer
+    # was saved (the install test answers yes under UEFI and no under BIOS).
+    if [[ -d /run/live/medium ]]; then
+        python3 -c 'import json; json.load(open("/etc/calamares/modules/features.conf"))'
+    elif [[ -d /sys/firmware/efi ]]; then
+        [[ -e /var/lib/wistos/choices/android-yes ]]
+    else
+        [[ -e /var/lib/wistos/choices/android-no ]]
+    fi
+}
+
 document_fonts() {
     # Same letter widths, so documents from Windows keep their layout.
     fc-match Calibri | grep -qi carlito && fc-match Cambria | grep -qi caladea && fc-match Arial | grep -qi liberation
@@ -410,6 +422,7 @@ check screen-reader test -x /usr/bin/orca
 check printing systemctl is-active cups.socket
 check compressed-memory grep -q '^/dev/zram0' /proc/swaps
 check security-updates security_updates_only
+check installer-features installer_features
 check first-start first_start_choices
 check window window_opens
 check island island_works
