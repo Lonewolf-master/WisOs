@@ -125,7 +125,7 @@ with tempfile.NamedTemporaryFile("w", suffix=".js") as f:
     f.write("const w = workspace.activeWindow; callDBus(\"%s\", \"/Test\", \"org.wistos.Test\", \"tell\", w ? String(w.resourceClass) : \"none\");" % bus.get_unique_name())
     f.flush()
     kwin = dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting"), "org.kde.kwin.Scripting")
-    number = kwin.loadScript(f.name, "wistos-test")
+    number = kwin.loadScript(f.name, "wistos-test", signature="ss")
     dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting/Script%d" % number), "org.kde.kwin.Script").run()
     GLib.timeout_add_seconds(10, loop.quit)
     loop.run()
@@ -151,7 +151,7 @@ time.sleep(120)
     as_user systemctl --user is-active wistos-fake-copy.service || return 1
     # The island must not take the keyboard from the window in use.
     local active
-    active="$(active_window)"
+    active="$(active_window 2>&1 | tail -n 1)"
     if [[ "$active" != *dolphin* ]]; then echo "WISTOS-INFO the keyboard went to: $active" >/dev/ttyS0; return 1; fi
     # A widget with a mistake still leaves the panel running, so read its log.
     if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
