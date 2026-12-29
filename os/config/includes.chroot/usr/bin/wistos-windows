@@ -90,8 +90,10 @@ start() {
     # Windows 11 asks for a security chip (TPM) and Secure Boot. This one is
     # made of software, and belongs to this virtual PC only.
     swtpm socket --tpm2 --tpmstate "dir=$home/tpm" --ctrl "type=unixio,path=$run/tpm" --terminate --daemon 9>&-
+    # Without vmx and svm, Windows does not run its own virtual machine layer
+    # inside this one, which would make it slow.
     exec qemu-system-x86_64 -name "Windows" -machine q35,smm=on,vmport=off -enable-kvm \
-        -cpu host,hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_time,hv_vpindex,hv_synic,hv_stimer \
+        -cpu host,-vmx,-svm,hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_time,hv_vpindex,hv_synic,hv_stimer \
         -smp "$(processors)" -m "$(memory_mb)" \
         -global driver=cfi.pflash01,property=secure,value=on \
         -drive "if=pflash,format=raw,readonly=on,file=$firmware/OVMF_CODE_4M.ms.fd" \

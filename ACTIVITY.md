@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:22 | Founder asked how Wild OS runs Windows. Cloned its Windows parts (commit `972562b`, GPL-3.0) to a local folder that is never pushed, and read them | **No code copied.** One idea used: no virtualization inside Windows, for speed |
 | 11:14 | First version of the Windows VM written and started on this PC with Secure Boot firmware and an empty disc | Not tried with a real Windows installer or the security chip, and hidden in the menu until then. **Nothing copied** from other projects |
 | 11:08 | Founder asked for the macOS VM from the blueprint. Read the blueprint and checked Linux Subsystem for macOS and Darling again | **Not built; nothing copied.** The VM stays locked until there is a signed agreement with Apple. Darling, which needs no macOS, was suggested instead |
 | 11:04 | Batch 1 written on this PC: snap layouts, first-start choices, installer page from the hardware check | Local tests pass. Nothing pushed until the running build is green (founder). This PC has no KDE, so the windows are untested |
