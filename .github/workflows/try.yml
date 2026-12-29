@@ -18,6 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
+    if: github.ref != 'refs/heads/try/winpodx'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -52,4 +53,57 @@ jobs:
         with:
           name: android-results-${{ matrix.machine }}
           path: boot-results/
+          retention-days: 14
+
+  # Windows programs through WinPodX, with a real Windows: Microsoft's free
+  # 90-day test version, fetched from Microsoft and thrown away afterwards.
+  winpodx:
+    name: Notepad through WinPodX
+    if: github.ref == 'refs/heads/try/winpodx'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      WINPODX: c17842d443a7321eb4b027f22082c0a7652064b4  # 0.13.0, MIT
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Prepare the machine
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo chmod 0666 /dev/kvm
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo modprobe tun
+          df -h /; free -m
+      - name: Get WinPodX without the part that changes Windows' own files
+        run: |
+          git init -q winpodx && cd winpodx
+          git fetch -q --depth 1 https://github.com/kernalix7/winpodx.git "$WINPODX" && git checkout -q FETCH_HEAD
+          rm config/oem/rdprrap-*.zip config/oem/rdprrap_version.txt
+      - name: Get the test version of Windows from Microsoft
+        run: |
+          mkdir iso
+          curl -fL --retry 5 -sS -o iso/windows.iso 'https://go.microsoft.com/fwlink/?linkid=2334167&clcid=0x409&culture=en-us&country=us'
+          ls -l iso
+      - name: Start a Debian 13 with a normal user
+        run: |
+          docker build -t debian-desktop tests/winpodx
+          docker volume create home
+          docker run -d --name pc --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp \
+            -v home:/home/tester debian-desktop
+          sleep 5
+          docker exec pc sh -c 'chmod 0666 /dev/kvm /dev/net/tun; loginctl enable-linger tester; mkdir -p /opt/winpodx'
+          docker cp winpodx/. pc:/opt/winpodx
+          docker cp tests/winpodx/slice.sh pc:/opt/slice.sh
+          docker cp iso/windows.iso pc:/home/tester/windows.iso && rm iso/windows.iso
+          docker exec pc chown -R tester:tester /opt/winpodx /home/tester
+      - name: Notepad in its own window
+        run: |
+          docker exec -u tester -w /home/tester -e HOME=/home/tester -e XDG_RUNTIME_DIR=/run/user/1000 \
+            -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus pc /opt/slice.sh /home/tester/windows.iso
+      - if: always()
+        run: docker cp pc:/home/tester/results results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: winpodx-results
+          path: results/
           retention-days: 14

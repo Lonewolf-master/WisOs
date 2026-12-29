@@ -1,0 +1,12 @@
+# A small Debian 13 with a normal user and a screen nobody sees, to try WinPodX.
+FROM docker.io/library/debian:trixie
+RUN echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends systemd systemd-sysv dbus-user-session libpam-systemd \
+      podman podman-compose uidmap passt aardvark-dns netavark fuse-overlayfs crun iproute2 iptables nftables procps \
+      python3 ca-certificates curl xvfb openbox wmctrl xdotool x11-utils imagemagick desktop-file-utils libnotify-bin \
+ && apt-get install -y --no-install-recommends -t trixie-backports freerdp3-x11 \
+ && useradd -m -s /bin/bash tester \
+ && printf '#!/bin/sh\nPYTHONPATH=/opt/winpodx/src exec python3 -m winpodx "$@"\n' > /usr/local/bin/winpodx \
+ && chmod 755 /usr/local/bin/winpodx
+CMD ["/sbin/init"]

@@ -2,6 +2,32 @@
 
 Each design choice, the options and why. Newest first.
 
+## 17. WinPodX replaces our own Windows mode (29 December 2026)
+**Founder's decision:** use WinPodX as the base, not WinApps, and never show a full Windows desktop. This replaces decisions 12, 13, 15 and 16 where they differ.
+
+Read at commit `c17842d` (0.13.0, MIT, last release 18 December 2026). It still runs a real Windows 11 in the background, as ours did; no Windows program can be shown this way without one. It adds much that we had not built: finding programs, icons, file types, repair, growing the disk, many languages.
+
+| Order of work | For | Against |
+|---|---|---|
+| Remove our code first, then add WinPodX | Clean | Nothing to fall back on if it fails |
+| **Prove Notepad first, then remove ours** | Matches the founder's brief | Two versions for a short time; ours stays switched off |
+
+| Where to prove it | For | Against |
+|---|---|---|
+| The founder's PC | Real hardware | 14 GB free, too little |
+| **GitHub's machines, with Microsoft's free 90-day test version** | Real Windows, repeatable, nothing for the founder to do | Not real hardware; about an hour |
+
+**What WistOS must set differently from WinPodX's defaults**
+
+| WinPodX's default | Why it does not fit | WistOS |
+|---|---|---|
+| Replaces a part of Windows' remote desktop (rdprrap), for 25 connections at once | Microsoft's licence limits this. An update can break it, and antivirus programs may flag it | Left out. The test checks whether programs can share one connection instead |
+| Windows sees the whole home folder, including SSH keys | A harmful program could read or change everything | One chosen folder |
+| Downloads Windows by itself | Decision 16: the user gets it from Microsoft | The user's own file (`--win-iso`) |
+| Offers Tiny11 | A changed Windows from an unknown maker | Not offered. We trim the user's own file |
+| Never pauses (0 = off); pausing keeps the memory in use | Uses 6 GB all the time | Pause, later stop |
+| Can hide that it is a virtual PC | Made to get past checks in other programs | Stays off |
+
 ## 16. The Windows mode window and how Windows is fetched (29 December 2026)
 **Need:** one friendly window that sets Windows up, with no technical words (founder).
 
