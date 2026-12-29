@@ -21,7 +21,7 @@ Each design choice, the options and why. Newest first.
 - *Someone has no internet to install apps:* the ISO still has files, documents, pictures, text and a browser.
 
 ## 8. Sharing a folder and the clipboard with Android (29 December 2026)
-**Planned, not built.** It starts after Android itself passes its test.
+**The folder is built and being tested. The clipboard is not built.**
 **Need:** move files between WistOS and Android apps, and copy and paste between them, with the user in control (WOS-FR-015, 016).
 
 | Option for files | For | Against |
@@ -35,6 +35,7 @@ Each design choice, the options and why. Newest first.
 **What could fail**
 - *Android and WistOS use different file owners:* files made on one side could be read-only on the other. The test must write from both sides.
 - *A program swaps the folder for a link to private files:* the shared folder's location must belong to the system, not the user.
+- *Android keeps an old copy of a file the PC has changed:* seen in a test. Android's storage layer never looks again at a file's size. The folder is therefore connected directly, past that layer. **The cost:** Android's storage permission does not guard this folder, so every Android app can read and change what is in it. The user must be told this.
 - *A copied password reaches an Android app:* off by default, and the switch must say so.
 
 ## 7. How Android gets onto the PC (29 December 2026)

@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:04 | Shared folder: Android did not see a line the PC added to a file Android had made. An older version of the check had missed this | Android remembers file sizes forever. Read its source, then connected the folder directly, as Android does for `Android/data`. Being tested |
+| 10:01 | Android and the small features passed every test and their pictures were checked | Merged into `main` |
 | 09:33 | Quick Android test passed: start (64 s), install, list, open and remove, with no network | 5.7 GB memory in use in the live preview, which also keeps Android's 2.4 GB of files in memory. An installed PC still needs measuring |
 | 09:27 | Island passed every test and its pictures were checked | Merged into `main` |
 | 09:25 | Android from the download version: started offline in 70 s, installed, listed and opened an outside app in its own window. Removing failed again | Waydroid's removal does nothing on Android 13. Now opens Android's own confirm window. Added a quick test that reuses a finished ISO |

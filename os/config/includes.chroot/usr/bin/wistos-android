@@ -83,7 +83,7 @@ case "${1:-open}" in
         kdialog --title "$title" --yesno "Do you want to use Android apps on this PC? This needs one download of about 1 GB. You can also do it later from the Start menu." \
             --yes-label "Set up Android" --no-label "Not now" || exit 0
         turn_on
-        say "Android is ready. Open it from the Start menu. The Android folder in your home folder is shared with it."
+        say "Android is ready. Open it from the Start menu. The Android folder in your home folder is shared with it: every Android app can read and change what you put there."
         ;;
     install)
         file="${2:-}"

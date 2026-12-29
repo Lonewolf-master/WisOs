@@ -23,14 +23,15 @@ What is finished, what is being tested and what comes next. Read this first when
 | Installer that works offline | WOS-FR-005 | Boot-tested |
 | First-run display and privacy choices | WOS-FR-005 | Not started |
 | Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
-| Android apps, an optional download | WOS-FR-017 to 020 | Built; the Android test has not passed yet |
+| Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not |
 | My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |
 | Drive health and printing | WOS-FR-012, 032 | Built; needs real hardware to test |
 | Automatic security updates | WOS-FR-030, 033 | Built. Undoing an update is not built |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
-| Folder and clipboard shared with Android | WOS-FR-015, 016 | Next |
+| Folder shared with Android | WOS-FR-015 | Built, being tested |
+| Clipboard shared with Android, off at first | WOS-FR-016 | Next |
 
 ## Unreleased (0.1.0-dev)
 ### Added
