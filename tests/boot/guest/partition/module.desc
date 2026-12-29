@@ -1,6 +1,6 @@
 ---
 type: "job"
-name: "answers"
+name: "partition"
 interface: "python"
 script: "main.py"
 noconfig: true

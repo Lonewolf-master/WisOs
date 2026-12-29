@@ -37,10 +37,19 @@ class Settings(unittest.TestCase):
     def test_only_the_question_pages_are_replaced(self):
         text = settings.unattended(STOCK)
         steps = [line.strip("- ") for line in text.splitlines() if line.startswith("  - ")]
-        self.assertEqual(steps, ["answers", "mount", "unpackfs", "localecfg", "account", "bootloader", "umount", "done"])
+        self.assertEqual(steps, ["partition", "mount", "unpackfs", "localecfg", "account", "bootloader", "umount", "done"])
         self.assertNotIn("show:", text)
         self.assertIn("branding: wistos", text)
-        self.assertIn("/run/wistos-modules", text)
+        # First match wins, so the disk stand-in must be found before the real one.
+        self.assertIn("modules-search: [ /run/wistos-modules, local,", text)
+
+    def test_stand_ins_can_be_loaded(self):
+        """Calamares skips a module whose folder and name differ."""
+        copied = (HERE / "boot/guest/install.sh").read_text()
+        for name in ("partition", "account", "done"):
+            desc = (HERE / "boot/guest" / name / "module.desc").read_text()
+            self.assertIn(f'name: "{name}"', desc)
+            self.assertIn(f'"$here/{name}"', copied)
 
     def test_unknown_layout_is_refused(self):
         with self.assertRaises(ValueError):

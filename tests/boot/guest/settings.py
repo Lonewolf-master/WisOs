@@ -2,7 +2,10 @@
 import re
 import sys
 
-REPLACE = {"partition": "answers", "users": "account", "locale": None, "keyboard": None}
+# The stand-in for the disk page keeps the name "partition": the bootloader step
+# refuses to load without a module of that name. Calamares uses the first match,
+# so the test's folder is searched before the real modules.
+REPLACE = {"partition": "partition", "users": "account", "locale": None, "keyboard": None}
 
 
 def unattended(text):
@@ -14,7 +17,7 @@ def unattended(text):
     names = [REPLACE.get(n, n) for n in names]
     lines = "".join(f"  - {n}\n" for n in names + ["done"] if n)
     branding = re.search(r"^branding:.*$", text, re.M).group(0)
-    head = re.sub(r"^modules-search:.*$", "modules-search: [ local, /usr/lib/calamares/modules, /run/wistos-modules ]",
+    head = re.sub(r"^modules-search:.*$", "modules-search: [ /run/wistos-modules, local, /usr/lib/calamares/modules ]",
                   head, flags=re.M)
     return f"{head}sequence:\n- exec:\n{lines}{branding}\nprompt-install: false\ndont-chroot: false\n"
 

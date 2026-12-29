@@ -8,7 +8,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 [[ "$(systemd-detect-virt --vm)" =~ ^(kvm|qemu)$ ]] || { echo "WISTOS-INSTALL fail not-a-vm"; exit 1; }
 
 mkdir -p /run/wistos-modules
-cp -r "$here/answers" "$here/account" "$here/done" /run/wistos-modules/
+cp -r "$here/partition" "$here/account" "$here/done" /run/wistos-modules/
 python3 "$here/settings.py" /etc/calamares/settings.conf || { echo "WISTOS-INSTALL fail settings"; exit 1; }
 
 log=/run/calamares-test.log
@@ -21,7 +21,7 @@ for ((i = 0; i < 840; i += 3)); do
         echo "WISTOS-INSTALL pass"
         exit 0
     fi
-    if grep -qE 'Installation failed|JobError|FATAL' "$log" || ! kill -0 "$pid" 2>/dev/null; then break; fi
+    if grep -qE 'Installation failed|JobError|FATAL|STARTUP: failed modules' "$log" || ! kill -0 "$pid" 2>/dev/null; then break; fi
     sleep 3
 done
 tail -n 120 "$log"
