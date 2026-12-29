@@ -29,6 +29,10 @@ class Verdict(unittest.TestCase):
         self.assertEqual(boot_test.verdict(GOOD.replace("WISTOS-CHECK firewall pass\r\n", "")),
                          ["check missing: firewall"])
 
+    def test_only_known_requests_are_followed(self):
+        log = "WISTOS-ASK picture snap-layouts\r\nWISTOS-ASK click 353 156\r\nWISTOS-ASK picture ../x\r\nWISTOS-ASK quit\r\n"
+        self.assertEqual(boot_test.requests(log), ["picture snap-layouts", "click 353 156"])
+
     def test_silence_fails(self):
         self.assertTrue(boot_test.verdict("kernel panic"))
 
