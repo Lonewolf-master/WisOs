@@ -2,6 +2,24 @@
 
 Each design choice, the options and why. Newest first.
 
+## 20. Earlier versions of the home folder (29 December 2026)
+**Approved by the founder, not built yet.** Comes after WinPodX and Proton.
+
+| Option | For | Against |
+|---|---|---|
+| Git | Known, exact history | Made for code: slow and large with photos, videos and games |
+| Timeshift, which we use for the system | Already there | Goes back as a whole; made for the system, not for single files |
+| **Snapper on Btrfs** | Finished, in Debian 13, quick, keeps only changes | We write the right-click menu and the timing |
+
+- Every hour if something changed (kept 24 hours), daily (7 days), weekly (4 weeks), and before a new Windows program is opened for the first time (7 days).
+- Old ones go automatically, sooner when the disk gets full.
+- The Windows disk and downloaded game files are left out: they change a lot and would fill the disk.
+- Right-click, "Earlier versions": brings back one file and leaves the rest alone.
+
+**What could fail**
+- *It is taken for a backup:* it is on the same disk. The window must say so and point to KDE's backup tool.
+- *A harmful program deletes the snapshots:* they must belong to root, so that programs of the user can read but not delete them.
+
 ## 19. One system, one storage (29 December 2026)
 **Founder's decision:** WistOS joins all kinds of systems into one universal system. Programs from WistOS, Windows, Android and other Linux versions work on the same files. They are not walled off from each other.
 
@@ -18,7 +36,7 @@ Each design choice, the options and why. Newest first.
 - Still true: no program from another system runs as root on the PC.
 - For a program the user does not trust there is a separate, optional way to open it closed off (`windows-app try`).
 
-**What could fail:** the small Windows has no antivirus, and now one harmful program can damage all files. Walls are not the answer here, so being able to go back is: automatic snapshots of the home folder. Proposed to the founder.
+**What could fail:** the small Windows has no antivirus, and now one harmful program can damage all files. Walls are not the answer here, so being able to go back is: automatic snapshots of the home folder. **Approved by the founder**, see decision 20.
 
 ## 18. The small Windows (29 December 2026)
 The founder wants a small Windows like Tiny11, not a full one.

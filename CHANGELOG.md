@@ -40,6 +40,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Windows programs through WinPodX, with a small Windows | WOS-FR-027 | Being tested with a real Windows. It replaces our own Windows mode above |
 | DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | FR-D01 to D37, to be added to the SRS | Planned, after WinPodX passes |
 | Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Planned, after WinPodX passes |
+| Earlier versions of files in the home folder | To be added to the SRS | Planned, after WinPodX and Proton |
 | Folder shared with Android | WOS-FR-015 | Works: passed the full build |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |
 
