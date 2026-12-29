@@ -2,6 +2,22 @@
 
 Each design choice, the options and why. Newest first.
 
+## 12. Windows VM, step 1 (29 December 2026)
+**Need:** run Windows programs with the user's own licence (WOS-FR-027).
+
+| Option | For | Against |
+|---|---|---|
+| libvirt, as in the tech stack | Many tools use it | A service with high rights, and more to set up |
+| Quickemu (MIT) | Mature | Also downloads Windows and other systems, which we do not want |
+| **QEMU, started by our own small command** | Runs with the user's own rights; about 150 lines | We maintain the options ourselves |
+
+**Choices:** the user brings Microsoft's installer file and a licence; WistOS downloads no Windows. The parts are installed from Debian when needed, so the ISO does not grow. Windows gets at most half of the memory. Showing single Windows programs as normal windows is step 2.
+
+**What could fail**
+- *Opening it twice damages the disk:* a lock allows one at a time.
+- *A setup overwrites an existing Windows:* refused; removing it is a separate step with a question.
+- *Windows does not accept the virtual PC:* unknown until tried with a real installer.
+
 ## 11. Batch 1: snap layouts, first-start choices, installer features (29 December 2026)
 | Snap layouts | For | Against |
 |---|---|---|

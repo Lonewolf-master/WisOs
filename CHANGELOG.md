@@ -31,6 +31,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Automatic security updates | WOS-FR-030, 033 | Built. Undoing an update is not built |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
+| Windows VM, step 1: Windows in its own window | WOS-FR-027 | Built, hidden. Needs a test with a real Windows installer |
 | Folder shared with Android | WOS-FR-015 | Passed the quick test; full build next |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Passed the quick test; full build next |
 

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Installs the parts that run a virtual PC, from Debian. Runs as root, takes no
+# choices from the caller, and checks the hardware again itself.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive PATH=/usr/sbin:/usr/bin:/sbin:/bin
+wistos-hwcheck --feature windows_vm >&2
+apt-get update -q
+apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-system-gui qemu-utils ovmf swtpm

@@ -19,6 +19,7 @@ scripts=(check.sh preview.sh os/themes.sh os/docker/publish.sh tests/docker_pack
     os/config/includes.chroot/usr/lib/wistos/android-share
     os/config/includes.chroot/usr/bin/wistos-android
     os/config/includes.chroot/usr/bin/wistos-pc
+    os/config/includes.chroot/usr/bin/wistos-windows os/config/includes.chroot/usr/lib/wistos/windows-setup
     os/config/includes.chroot/usr/bin/wistos-style)
 shellcheck=koalaman/shellcheck:v0.9.0  # the version GitHub's computers have
 if command -v shellcheck >/dev/null; then
