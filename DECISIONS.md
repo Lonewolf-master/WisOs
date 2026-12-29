@@ -2,6 +2,22 @@
 
 Each design choice, the options and why. Newest first.
 
+## 5. Copy every layer of the familiar desktops (29 December 2026)
+**Need:** the founder wants menus, icon positions, fonts and Settings to feel like Windows and macOS too, not only the main screen.
+
+| Option | For | Against |
+|---|---|---|
+| Install one complete look-alike pack | Fastest; everything matches | The ones found are new, with few users, and run commands with full user access |
+| **Pick a part per layer, reviewed and fixed to one commit** | Small, testable, replaceable | More work to make parts match |
+| Write every part ourselves | Full control | Slowest |
+
+**First candidates, code size checked but not run yet:** Tiled Menu (Classic; its internet features must be removed), a small menu of our own (Centred; OnzeMenu is from 2023 and lists no Plasma 6 version), AppBay (Dock app grid; runs no commands and uses no network), Control Station (quick settings).
+
+**What could fail**
+- *A widget breaks after a KDE update or stops the panel loading:* fixed commits, a boot test that opens each menu, and KDE's own menu as fallback.
+- *A widget goes online or runs commands:* read the code and remove that part before it ships.
+- *KDE's Settings app cannot be rearranged:* add our own front page with familiar categories that opens KDE's pages.
+
 ## 4. How close the look-alikes go (29 December 2026)
 **Need:** the pitch says unfamiliar screens stop people leaving Windows 10, so a close likeness is the point (founder).
 

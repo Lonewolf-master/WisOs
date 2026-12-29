@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 07:20 | Closer look-alike build passed every test, screenshots checked | Merged into `main`. First Docker Hub upload follows if `main` passes too |
+| 07:00 | Founder: likeness must cover menus, positions, fonts and Settings too | Planned in four steps, menus first. Compared nine projects; **nothing copied yet** |
 | 06:50 | Checked the Dock and Side screenshots before merging | Found an App Store-like logo on the Templates folder and window buttons on the wrong side. Fixed both, then checked the icon sets by eye and removed more hidden logos |
 | 06:48 | Founder: a close likeness is the goal, see the pitch | Brought back WhiteSur's Mac-style app icons, without real company logos |
 | 06:45 | Look-alike build passed everything, including offline installs under BIOS and UEFI | First full pass of the installer |

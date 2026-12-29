@@ -10,12 +10,16 @@ What is finished, what is being tested and what comes next. Read this first when
 | ISO build pipeline | WOS-FR-001 | Boot-tested |
 | Hardware check | WOS-FR-038 | Boot-tested; not connected to the installer |
 | No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
-| Windows-familiar desktop | WOS-FR-003 | Built |
-| Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Built |
-| Look-alike icons and window buttons | WOS-FR-003, 036 | Built |
-| Choose a style while installing | WOS-FR-036 | Built |
-| Snap layouts, adapted from Wild OS | WOS-FR-004 | Next. Basic snapping already comes with KDE Plasma |
-| Installer that works offline | WOS-FR-005 | Built |
+| Windows-familiar desktop | WOS-FR-003 | Boot-tested |
+| Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Boot-tested |
+| Look-alike icons and window buttons | WOS-FR-003, 036 | Boot-tested |
+| Full likeness, step 1: Start menus and Launchpad-style app grid | WOS-FR-003, 036 | Next |
+| Full likeness, step 2: fonts, spacing, icon positions, right-click menus | WOS-FR-003, 036 | Planned |
+| Full likeness, step 3: quick settings and notifications panel | WOS-FR-003, 036 | Planned |
+| Full likeness, step 4: Settings app layout | WOS-FR-003, 036 | Planned |
+| Choose a style while installing | WOS-FR-036 | Saving the choice is install-tested; the page itself is not |
+| Snap layouts, adapted from Wild OS | WOS-FR-004 | After the full likeness steps. Basic snapping already comes with KDE Plasma |
+| Installer that works offline | WOS-FR-005 | Boot-tested |
 | First-run display and privacy choices | WOS-FR-005 | Not started |
 | Encrypted portable SSD | WOS-FR-008, 011 | Not started |
 | Android apps | WOS-FR-017 to 020 | Not started |
@@ -25,7 +29,7 @@ What is finished, what is being tested and what comes next. Read this first when
 - Windows-familiar desktop: Start menu, pinned apps, tray and clock on a bottom taskbar, with our own wallpaper, colour and Start icon.
 - Four desktop styles: Classic (Start on the left), Centred (Start in the middle), Dock (menu bar on top, dock below) and Side (our own dark look with one slim bar on the left).
 - Look-alike icons and window buttons: Fluent for Classic and Centred, WhiteSur for Dock, now with its app and settings icons. Free GPL-3.0 sets, with company logos removed.
-- Each `main` build that passes every test is packed for Docker Hub as `chidaluwisdomorima/wisos`. Not published yet: it needs an access token.
+- Each `main` build that passes every test is packed for Docker Hub as `chidaluwisdomorima/wisos`. The first upload follows the merge of this feature.
 - A style page in the installer, and "Change desktop style" to switch later.
 - `ACTIVITY.md`, a log of the work behind each feature.
 - Boot tests for the desktop style and the version number.
