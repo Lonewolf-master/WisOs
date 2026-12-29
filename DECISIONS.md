@@ -2,6 +2,17 @@
 
 Each design choice, the options and why. Newest first.
 
+## 10. One full build for several features (29 December 2026)
+**Need:** the founder finds the builds too slow. Each feature cost two full builds, one on its branch and one on `main`, of about 25 minutes each.
+
+| Option | For | Against |
+|---|---|---|
+| One build per feature | A failure points to one feature | Two builds for every feature |
+| **Batches of about three, each feature checked first with the quick test** | About a third of the full builds | A failure must be traced to a feature |
+| One very large batch | Fewest builds | Hard to find what broke, and long waits before the founder can try anything |
+
+**Choices:** each feature stays a separate commit, so one that fails can be taken out. Risky work, such as updates with undo and disk encryption, still gets its own build.
+
 ## 9. Small everyday features (29 December 2026)
 **Need:** the founder asked for small, easy features while the large builds run.
 
@@ -21,7 +32,7 @@ Each design choice, the options and why. Newest first.
 - *Someone has no internet to install apps:* the ISO still has files, documents, pictures, text and a browser.
 
 ## 8. Sharing a folder and the clipboard with Android (29 December 2026)
-**Planned, not built.** It starts after Android itself passes its test.
+**Both are built and being tested.**
 **Need:** move files between WistOS and Android apps, and copy and paste between them, with the user in control (WOS-FR-015, 016).
 
 | Option for files | For | Against |
@@ -35,7 +46,19 @@ Each design choice, the options and why. Newest first.
 **What could fail**
 - *Android and WistOS use different file owners:* files made on one side could be read-only on the other. The test must write from both sides.
 - *A program swaps the folder for a link to private files:* the shared folder's location must belong to the system, not the user.
+- *Android keeps an old copy of a file the PC has changed:* seen in a test. Android's storage layer never looks again at a file's size. The folder is therefore connected directly, past that layer. **The cost:** Android's storage permission does not guard this folder, so every Android app can read and change what is in it. The user must be told this.
+- *Android's storage is not ready yet, or restarts:* seen in a test, on a slower start. A small helper inside Android waits, connects the folder and keeps checking every 15 seconds. Until it is connected, Android apps see an empty folder that they cannot write to.
 - *A copied password reaches an Android app:* off by default, and the switch must say so.
+
+**How the clipboard connects (29 December 2026).** Waydroid needs a helper module called `pyclip`, which Debian does not have.
+
+| Option | For | Against |
+|---|---|---|
+| Add `pyclip` from the internet | Made for this | A package from outside Debian to keep safe and updated |
+| Our own helper with `wl-clipboard` | Works on other desktops | One more package, and we must skip passwords ourselves |
+| **Our own helper that asks Klipper, KDE's clipboard program** | No new package; Klipper leaves out what password managers mark as secret | Works only on KDE |
+
+The helper looks at the user's switch on every use, so turning it off works at once. **Still a risk:** a password copied by hand, or from a program that does not mark it, looks like any other text. The switch says so.
 
 ## 7. How Android gets onto the PC (29 December 2026)
 **Need:** Android apps (WOS-FR-017 to 020), only on PCs that can run them.

@@ -157,6 +157,7 @@ time.sleep(120)
     if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
 }
 
+# "waydroid shell" always reports success, so look at what it prints instead.
 android_state() { # package: where Android runs this app from
     waydroid shell pm path "$1" | tr -d '\r' | sed -n '1s/^package://p'
 }
@@ -176,9 +177,79 @@ press_in_android() { # text tries: presses a button by its words, or else with k
     fi
 }
 
+android_shares_a_folder() {
+    # Both sides must be able to read and change what the other one made.
+    local app found here=/home/wistos/Android there=/storage/emulated/0/WistOS
+    local place=" /mnt/user/0/emulated/0/WistOS "
+    connected() {
+        local try
+        for try in $(seq 30); do
+            if [[ -n "$(waydroid shell -- grep "$place" /proc/mounts)" ]]; then echo "connected at try $try"; return 0; fi
+            sleep 2
+        done
+        return 1
+    }
+    in_android() { waydroid shell -u 2000 -g 9997 -- sh -c "$1"; }
+    exec 3>/run/android-share.log
+    {
+        set -x
+        connected || return 1
+        # The helper must connect it again when Android's storage restarts.
+        waydroid shell -- umount /mnt/user/0/emulated/0/WistOS | cat
+        [[ -z "$(waydroid shell -- grep "$place" /proc/mounts)" ]] || return 1
+        connected || return 1
+        as_user bash -c "echo from-pc >$here/pc.txt"
+        [[ "$(in_android "cat $there/pc.txt" | tr -d '\r')" == from-pc ]] || return 1
+        in_android "echo android-adds >>$there/pc.txt; echo from-android >$there/phone.txt"
+        sleep 2
+        as_user grep -q android-adds $here/pc.txt || return 1
+        [[ "$(as_user cat $here/phone.txt)" == from-android ]] || return 1
+        as_user bash -c "echo pc-adds >>$here/phone.txt" || return 1
+        [[ -n "$(in_android "grep pc-adds $there/phone.txt")" ]] || return 1
+        # The same from inside a running app, which has its own view of storage.
+        app="$(waydroid shell pidof org.billthefarmer.notes | tr -d '\r')"
+        [[ -n "$app" ]] || return 1
+        [[ -n "$(waydroid shell -- grep pc-adds "/proc/$app/root$there/phone.txt")" ]] || return 1
+        # A program on the PC often saves by swapping in a new file.
+        as_user bash -c "echo swapped >$here/.new && mv $here/.new $here/phone.txt" || return 1
+        [[ "$(in_android "cat $there/phone.txt" | tr -d '\r')" == swapped ]] || return 1
+        # Nothing else from the home folder may be there, not even for Android's
+        # own administrator. The shared file shows that the search itself works.
+        as_user bash -c "echo secret >/home/wistos/Documents/wistos-private.txt"
+        found="$(waydroid shell -- find / -path /proc -prune -o -path /sys -prune -o -name wistos-private.txt -print -o -name phone.txt -print 2>/dev/null)"
+        [[ "$found" == *phone.txt* && "$found" != *wistos-private* ]] || return 1
+        set +x
+    } >&3 2>&1
+}
+
+android_shares_the_clipboard() {
+    # Uses the same calls as Android's own clipboard. "service call" prints the
+    # text in quotes with a dot after each letter, spread over several lines.
+    from_pc() { waydroid shell -- service call waydroidclipboard 2 | grep -o "'.*'" | tr -d "'.\r\n"; }
+    klipper() { as_user busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper "$@"; }
+    exec 3>/run/android-clipboard.log
+    {
+        set -x
+        waydroid shell -- service check waydroidclipboard | cat
+        klipper setClipboardContents s copiedonpc
+        klipper getClipboardContents
+        # Off at first: Android gets nothing and changes nothing.
+        [[ "$(from_pc)" != *copiedonpc* ]] || return 1
+        waydroid shell -- service call waydroidclipboard 1 s16 toosoon | cat
+        [[ "$(klipper getClipboardContents)" == *copiedonpc* ]] || return 1
+        as_user wistos-android clipboard on
+        [[ "$(from_pc)" == *copiedonpc* ]] || return 1
+        waydroid shell -- service call waydroidclipboard 1 s16 copiedinandroid | cat
+        [[ "$(klipper getClipboardContents)" == *copiedinandroid* ]] || return 1
+        as_user wistos-android clipboard off
+        [[ "$(from_pc)" != *copiedinandroid* ]] || return 1
+        set +x
+    } >&3 2>&1
+}
+
 android_works() {
     # Turns Android on without a network, then installs, opens and removes an app.
-    local end try app=org.billthefarmer.notes step=setup
+    local end try state app=org.billthefarmer.notes step=setup
     # Locked until our setup has run, so nothing can skip the hardware check.
     [[ "$(systemctl is-enabled waydroid-container.service)" == masked ]] || { echo "WISTOS-INFO android: was not locked" >/dev/ttyS0; return 1; }
     while true; do
@@ -204,12 +275,26 @@ android_works() {
         step=list
         as_user wistos-android list | grep -q "$app" || break
         step=open
-        as_user waydroid app launch $app
-        end=$((SECONDS + 40))
-        until waydroid shell pidof $app; do
-            ((SECONDS < end)) || break 2
-            sleep 2
+        # Right after it starts, Android can lose this request without an error.
+        # Ask again, as a user would, but report it with Android's state.
+        for try in 1 2 3; do
+            state="$(waydroid shell -- am get-started-user-state 0 | tr -d '\r')"
+            as_user waydroid app launch $app
+            end=$((SECONDS + 20))
+            until [[ -n "$(waydroid shell pidof $app)" ]]; do
+                if ((SECONDS >= end)); then
+                    echo "WISTOS-INFO android: did not open the app at try $try (user state: $state)" >/dev/ttyS0
+                    continue 2
+                fi
+                sleep 2
+            done
+            break
         done
+        [[ -n "$(waydroid shell pidof $app)" ]] || break
+        step=share
+        android_shares_a_folder || { set +x; break; }
+        step=clipboard
+        android_shares_the_clipboard || { set +x; break; }
         step=remove
         for try in 1 2 3 4; do
             as_user timeout 25 wistos-android remove $app &
@@ -228,6 +313,24 @@ android_works() {
     {
         echo "WISTOS-INFO android: failed at step $step"
         cat /run/android-press.log
+        cat /run/android-share.log
+        cat /run/android-clipboard.log
+        ls -la /home/wistos/Android /var/lib/wistos/android-share/
+        # Through "cat", because Waydroid's output does not reach a serial port.
+        {
+            waydroid shell -- ls -la /data/media /data/media/0 /data/media/0/WistOS
+            waydroid shell -- ls -la /storage/emulated/0
+            waydroid shell -u 2000 -g 9997 -- ls -la /storage/emulated/0/WistOS
+            waydroid shell -- grep -E 'media|emulated|WistOS|/data' /proc/mounts
+            waydroid shell -- ls -la /system/etc/init/wistos.rc /system/etc/wistos-share.sh /mnt/pass_through/0/emulated/0/WistOS
+            waydroid shell -- getprop init.svc.wistos-share
+            waydroid shell -- sh -c 'dmesg | grep -i wistos'
+            waydroid shell -- logcat -d | grep -iE 'wistos|init.*mount' | tail -n 10
+            # shellcheck disable=SC2016  # Android fills this in, not WistOS
+            waydroid shell -- sh -c 'grep WistOS /proc/$(pidof com.android.providers.media.module)/mounts'
+            find /home/wistos/.local/share/waydroid/data/media -maxdepth 2 -ls
+            grep -h . /var/lib/waydroid/lxc/waydroid/config_session /var/lib/waydroid/lxc/waydroid/*.log | tail -n 25
+        } 2>&1 | cat
         waydroid shell -- dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6
         waydroid shell -- logcat -d -t 400 | grep -iE 'uninstall|PendingIntent|WayDroidService|AndroidRuntime' | tail -n 20
         tail -n 40 /run/android-setup.log /var/lib/waydroid/waydroid.log

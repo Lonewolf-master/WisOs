@@ -4,11 +4,13 @@
 #   wistos-android install FILE install or update an app from an .apk file
 #   wistos-android remove NAME  remove an app, by its package name
 #   wistos-android list         list installed apps
+#   wistos-android clipboard [on|off]  copy and paste between WistOS and Android
 #   wistos-android stop         stop Android and free its memory
 #   wistos-android setup FOLDER turn it on with Android files you already have
 set -eu
 title="Android apps"
 images=/var/lib/wistos/android-images
+share=/var/lib/wistos/android-share
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/wistos-android"
 
 say() { if [[ -t 1 ]]; then echo "$1"; else kdialog --title "$title" --msgbox "$1"; fi; }
@@ -50,6 +52,8 @@ turn_on() {
 
 start() {
     turn_on
+    # A folder in the home folder that Android also sees, as "WistOS".
+    if [[ -d $share && ! -e "$HOME/Android" && ! -L "$HOME/Android" ]]; then ln -s $share "$HOME/Android"; fi
     if booted; then return; fi
     systemd-run --user --quiet --collect --unit=wistos-android waydroid session start || true
     for _ in $(seq 120); do
@@ -80,7 +84,7 @@ case "${1:-open}" in
         kdialog --title "$title" --yesno "Do you want to use Android apps on this PC? This needs one download of about 1 GB. You can also do it later from the Start menu." \
             --yes-label "Set up Android" --no-label "Not now" || exit 0
         turn_on
-        say "Android is ready. Open it from the Start menu."
+        say "Android is ready. Open it from the Start menu. The Android folder in your home folder is shared with it: every Android app can read and change what you put there."
         ;;
     install)
         file="${2:-}"
@@ -121,6 +125,27 @@ case "${1:-open}" in
         start
         waydroid app list | sed -n 's/^Name: //p; s/^packageName: /    /p'
         ;;
+    clipboard)
+        # Off until the user turns it on. pyclip.py looks for this file each time.
+        switch="${XDG_CONFIG_HOME:-$HOME/.config}/wistos/android-clipboard"
+        want="${2:-}"
+        if [[ -z "$want" && -t 0 ]]; then
+            if [[ -e "$switch" ]]; then echo on; else echo off; fi
+            exit 0
+        elif [[ -z "$want" ]]; then
+            state=off
+            if [[ -e "$switch" ]]; then state=on; fi
+            code=0
+            kdialog --title "$title" --yesnocancel "Copy and paste between WistOS and Android apps? It is $state now. While it is on, Android apps can read what you copy in WistOS, which can include passwords." \
+                --yes-label "Turn on" --no-label "Turn off" || code=$?
+            case $code in 0) want=on ;; 1) want=off ;; *) exit 0 ;; esac
+        fi
+        case "$want" in
+            on) mkdir -p "$(dirname "$switch")"; touch "$switch" ;;
+            off) rm -f "$switch" ;;
+            *) fail "Use: wistos-android clipboard on, or off." ;;
+        esac
+        ;;
     stop) waydroid session stop ;;
-    *) sed -n '2,8s/^# \?//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,9s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

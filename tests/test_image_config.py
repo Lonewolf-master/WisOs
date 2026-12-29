@@ -114,6 +114,11 @@ class ImageConfig(unittest.TestCase):
         for entry in (CONFIG / "includes.chroot/usr/local/share/applications").glob("*.desktop"):
             self.assertRegex(entry.read_text(), r"(?m)^Exec=wistos-android", entry.name)
 
+    def test_android_sees_one_shared_folder_only(self):
+        share = (CONFIG / "includes.chroot/usr/lib/wistos/android-share").read_text()
+        self.assertEqual(re.findall(r"lxc\.mount\.entry = (\S+)", share), ["$share"])
+        self.assertIn("share=/var/lib/wistos/android-share\n", share)
+
     def test_android_command_refuses_a_file_that_is_not_an_app(self):
         import subprocess
         tool = CONFIG / "includes.chroot/usr/bin/wistos-android"

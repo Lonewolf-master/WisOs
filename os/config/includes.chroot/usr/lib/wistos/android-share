@@ -1,0 +1,60 @@
+#!/bin/bash
+# Shares one folder between WistOS and Android, and nothing else.
+#   android-share UID   create the folder for this user (during setup)
+#   android-share       connect it again; runs before Android starts, because
+#                       a Waydroid update writes its settings anew
+# The folder belongs to the system's own path, so a program of the user cannot
+# swap it for a link to private files.
+set -euo pipefail
+share=/var/lib/wistos/android-share
+config=/var/lib/waydroid/lxc/waydroid/config
+media=1023  # Android's fixed group for shared storage
+apps=9997   # Android's fixed group that every app is in
+entry="lxc.mount.entry = $share data/media/0/WistOS none bind,create=dir,optional 0 0"
+
+if [[ -n "${1:-}" && ! -d $share ]]; then
+    getent passwd "$1" >/dev/null
+    mkdir -m 0770 $share
+    chown "$1:$media" $share
+    chmod 2770 $share
+    # Files made on either side stay usable on both.
+    for kind in "" d:; do
+        setfacl -m "${kind}u:$1:rwx,${kind}g:$media:rwx,${kind}g:$apps:rwx,${kind}o::-" $share
+    done
+fi
+if [[ ! -d $share || ! -f $config ]]; then exit 0; fi
+if ! grep -qxF "$entry" $config; then echo "$entry" >>$config; fi
+
+# Android remembers the size of every file in shared storage and never looks
+# again, so it would miss changes made on the PC and could save an old copy over
+# them. Android/data avoids that by being connected directly; so does our folder.
+# Android's storage appears some time after Android says it has started, and
+# comes back empty if its media program restarts. So a small helper inside
+# Android waits for it, connects the folder, and keeps looking.
+# Waydroid adds the files in its "overlay" folder to the Android system.
+system=/var/lib/waydroid/overlay/system/etc
+mkdir -p $system/init
+cat >$system/wistos-share.sh <<'HELPER'
+# The first place is for Android's media program, the second is what apps see.
+while true; do
+    pause=15
+    for place in /mnt/pass_through/0/emulated /mnt/user/0/emulated; do
+        if grep -q " $place/0/WistOS " /proc/mounts; then continue; fi
+        pause=2
+        if grep -q " $place " /proc/mounts && [ -d $place/0/WistOS ]; then
+            mount -o bind /data/media/0/WistOS $place/0/WistOS
+        fi
+    done
+    sleep $pause
+done
+HELPER
+cat >$system/init/wistos.rc <<'RC'
+service wistos-share /system/bin/sh /system/etc/wistos-share.sh
+    user root
+    group root
+    disabled
+
+on property:sys.boot_completed=1
+    start wistos-share
+RC
+chmod 0644 $system/wistos-share.sh $system/init/wistos.rc
