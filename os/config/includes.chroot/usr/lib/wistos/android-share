@@ -9,6 +9,7 @@ set -euo pipefail
 share=/var/lib/wistos/android-share
 config=/var/lib/waydroid/lxc/waydroid/config
 media=1023  # Android's fixed group for shared storage
+apps=9997   # Android's fixed group that every app is in
 entry="lxc.mount.entry = $share data/media/0/WistOS none bind,create=dir,optional 0 0"
 
 if [[ -n "${1:-}" && ! -d $share ]]; then
@@ -17,18 +18,23 @@ if [[ -n "${1:-}" && ! -d $share ]]; then
     chown "$1:$media" $share
     chmod 2770 $share
     # Files made on either side stay usable on both.
-    setfacl -m "u:$1:rwx,g:$media:rwx,d:u:$1:rwx,d:g:$media:rwx,d:o::-" $share
+    for kind in "" d:; do
+        setfacl -m "${kind}u:$1:rwx,${kind}g:$media:rwx,${kind}g:$apps:rwx,${kind}o::-" $share
+    done
 fi
 if [[ ! -d $share || ! -f $config ]]; then exit 0; fi
 if ! grep -qxF "$entry" $config; then echo "$entry" >>$config; fi
 
-# Apps see storage through a second view (pass_through) that leaves out folders
-# connected from outside. Android's own start-up program connects ours there.
+# Android remembers the size of every file in shared storage and never looks
+# again, so it would miss changes made on the PC and could save an old copy over
+# them. Android/data avoids that by being connected directly; so does our folder.
+# The first line is for Android's media program, the second is what apps see.
 # Waydroid adds the files in its "overlay" folder to the Android system.
 rules=/var/lib/waydroid/overlay/system/etc/init
 mkdir -p $rules
 cat >$rules/wistos.rc <<'RC'
 on property:sys.boot_completed=1
     mount none /data/media/0/WistOS /mnt/pass_through/0/emulated/0/WistOS bind
+    mount none /data/media/0/WistOS /mnt/user/0/emulated/0/WistOS bind
 RC
 chmod 0644 $rules/wistos.rc
