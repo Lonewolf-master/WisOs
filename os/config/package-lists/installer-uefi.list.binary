@@ -1,8 +1,7 @@
+grub-efi
 grub-efi-amd64
 grub-efi-amd64-signed
-grub-efi
 shim-signed
-grub-pc
 cryptsetup
 cryptsetup-initramfs
 keyutils

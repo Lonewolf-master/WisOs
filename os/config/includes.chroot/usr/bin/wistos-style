@@ -1,18 +1,35 @@
 #!/bin/bash
-# Switch the taskbar layout: wistos-style classic|centred
+# Switch the desktop style: wistos-style classic|centred|dock|side
 # With no choice given, asks in a small window. Files, apps and open windows
-# are not touched; only the taskbar and desktop widgets go back to defaults.
+# are not touched; only panels and desktop widgets go back to defaults.
+# "--default STYLE" is used by the installer (as root) to set what new users get.
 set -eu
+defaults="${WISTOS_DEFAULTS:-/usr/share/wistos/xdg/kdeglobals}"
+
+package_of() {
+    case "$1" in
+        classic) echo org.wistos.desktop ;;
+        centred) echo org.wistos.centred ;;
+        dock) echo org.wistos.dock ;;
+        side) echo org.wistos.wistos ;;
+        *) echo "Use: wistos-style classic|centred|dock|side" >&2; return 2 ;;
+    esac
+}
+
+if [[ "${1:-}" == --default ]]; then
+    package="$(package_of "${2:-}")"
+    printf '[KDE]\nLookAndFeelPackage=%s\n' "$package" >"$defaults"
+    exit 0
+fi
+
 choice="${1:-}"
 if [[ -z "$choice" ]]; then
     choice="$(kdialog --title "Desktop style" --menu \
-        "Choose a taskbar. Changes you made to the taskbar will be reset." \
-        classic "Classic: Start on the left" \
-        centred "Centred: Start in the middle")" || exit 0
+        "Choose a style. Changes you made to the panels will be reset." \
+        classic "Classic: taskbar with Start on the left" \
+        centred "Centred: taskbar with Start in the middle" \
+        dock "Dock: menu bar on top, dock below" \
+        side "Side: the WistOS look, slim bar on the left")" || exit 0
 fi
-case "$choice" in
-    classic) package=org.wistos.desktop ;;
-    centred) package=org.wistos.centred ;;
-    *) echo "Use: wistos-style classic|centred" >&2; exit 2 ;;
-esac
+package="$(package_of "$choice")"
 exec plasma-apply-lookandfeel --apply "$package" --resetLayout

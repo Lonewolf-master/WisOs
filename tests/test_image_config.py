@@ -30,7 +30,7 @@ class ImageConfig(unittest.TestCase):
         import json
         share = CONFIG / "includes.chroot/usr/share"
         style = share / "plasma/look-and-feel/org.wistos.desktop"
-        for name, folder in (("org.wistos.desktop", style), ("org.wistos.centred", style.parent / "org.wistos.centred"), ("WistOS", share / "wallpapers/WistOS")):
+        for name, folder in (("org.wistos.desktop", style), *((i, style.parent / i) for i in ("org.wistos.centred", "org.wistos.dock", "org.wistos.wistos")), ("WistOS", share / "wallpapers/WistOS")):
             self.assertEqual(json.loads((folder / "metadata.json").read_text())["KPlugin"]["Id"], name)
         self.assertIn("LookAndFeelPackage=org.wistos.desktop", (share / "wistos/xdg/kdeglobals").read_text())
         for folder, spacers in ((style, 0), (style.parent / "org.wistos.centred", 2)):
@@ -54,8 +54,34 @@ class ImageConfig(unittest.TestCase):
         self.assertEqual(float(re.search(r"requiredStorage: (\S+)", welcome).group(1)), system["disk"])
 
     def test_boot_loaders_are_on_the_iso_for_offline_installs(self):
-        names = (CONFIG / "package-lists/installer.list.binary").read_text().split()
+        lists = [f.read_text().split() for f in CONFIG.glob("package-lists/installer-*.list.binary")]
+        # These two refuse to be installed together, so one list cannot hold both.
+        self.assertFalse([names for names in lists if {"grub-efi", "grub-pc"} <= set(names)])
+        names = sum(lists, [])
         self.assertLessEqual({"grub-efi", "grub-pc", "cryptsetup-initramfs", "keyutils"}, set(names))
+
+    def test_every_style_is_offered_everywhere(self):
+        share = CONFIG / "includes.chroot/usr/share"
+        styles = {"classic", "centred", "dock", "side"}
+        modules = CONFIG / "includes.chroot/etc/calamares/modules"
+        self.assertEqual(set(re.findall(r"- id: (\w+)", (modules / "style.conf").read_text())), styles)
+        self.assertEqual(set(re.findall(r"--default (\w+)", (modules / "setstyle.conf").read_text())), styles)
+        self.assertEqual({p.stem for p in (share / "wistos/styles").glob("*.png")}, styles)
+        self.assertEqual(len(list((share / "plasma/look-and-feel").glob("org.wistos.*"))), len(styles))
+
+    def test_installer_can_save_each_style(self):
+        import os
+        import subprocess
+        import tempfile
+        tool = CONFIG / "includes.chroot/usr/bin/wistos-style"
+        with tempfile.NamedTemporaryFile("r") as f:
+            env = {**os.environ, "WISTOS_DEFAULTS": f.name}
+            for style, package in (("classic", "desktop"), ("centred", "centred"), ("dock", "dock"), ("side", "wistos")):
+                subprocess.run([tool, "--default", style], env=env, check=True)
+                self.assertIn(f"LookAndFeelPackage=org.wistos.{package}\n", Path(f.name).read_text())
+            before = Path(f.name).read_text()
+            self.assertNotEqual(subprocess.run([tool, "--default", "bad"], env=env, capture_output=True).returncode, 0)
+            self.assertEqual(Path(f.name).read_text(), before)
 
     def test_no_install_test_code_ships_in_the_image(self):
         for path in CONFIG.rglob("*"):

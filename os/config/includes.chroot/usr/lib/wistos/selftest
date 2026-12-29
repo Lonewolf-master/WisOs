@@ -32,26 +32,52 @@ style_applied() {
         ((SECONDS < end)) || return 1
         sleep 2
     done
+    wait_for_style "$(default_style)" || return 1
     ! pgrep -f plasma-welcome
+}
+
+style_now() {
+    # Each layout leaves its own mark in the saved panel settings.
+    local layout=/home/wistos/.config/plasma-org.kde.plasma.desktop-appletsrc
+    grep -q '^icon=wistos-start' "$layout" || return 1
+    if grep -q '^plugin=org.kde.plasma.appmenu' "$layout"; then echo dock
+    elif grep -q '^plugin=org.kde.plasma.panelspacer' "$layout"; then echo centred
+    elif grep -q '^location=5' "$layout"; then echo side
+    else echo classic; fi
+}
+
+wait_for_style() {
+    local end=$((SECONDS + 40))
+    until [[ "$(style_now)" == "$1" ]]; do
+        ((SECONDS < end)) || return 1
+        sleep 2
+    done
 }
 
 switch_style() {
     runuser -u wistos -- env XDG_RUNTIME_DIR="/run/user/$(id -u wistos)" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u wistos)/bus" \
         XDG_CONFIG_DIRS=/usr/share/wistos/xdg:/etc/xdg QT_QPA_PLATFORM=offscreen wistos-style "$1" || return 1
-    local layout=/home/wistos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 40))
-    while ((SECONDS < end)); do
-        if grep -q 'plugin=org.kde.plasma.panelspacer' "$layout"; then now=centred; else now=classic; fi
-        [[ "$now" == "$1" ]] && grep -q '^icon=wistos-start' "$layout" && return 0
-        sleep 2
-    done
-    return 1
+    wait_for_style "$1"
+}
+
+default_style() {
+    case "$(sed -n 's/^LookAndFeelPackage=//p' /usr/share/wistos/xdg/kdeglobals)" in
+        org.wistos.desktop) echo classic ;;
+        org.wistos.wistos) echo side ;;
+        org.wistos.*) sed -n 's/^LookAndFeelPackage=org.wistos.//p' /usr/share/wistos/xdg/kdeglobals ;;
+        *) return 1 ;;
+    esac
 }
 
 styles_switch() {
-    switch_style centred || return 1
-    # Finish on a different layout per firmware, so the screenshots show both.
-    [[ -d /sys/firmware/efi ]] || switch_style classic
+    local first style
+    first="$(default_style)" || return 1
+    for style in classic centred dock side "$first"; do
+        switch_style "$style" || { echo "WISTOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; return 1; }
+    done
+    # Finish on another layout in one live test, so the screenshots show more styles.
+    if [[ -d /run/live/medium && -d /sys/firmware/efi ]]; then switch_style centred; fi
 }
 
 hwcheck_runs() {

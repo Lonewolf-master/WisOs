@@ -17,7 +17,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
-    live-build debootstrap ca-certificates xorriso squashfs-tools dosfstools mtools
+    live-build debootstrap apt-utils ca-certificates xorriso squashfs-tools dosfstools mtools
 
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"

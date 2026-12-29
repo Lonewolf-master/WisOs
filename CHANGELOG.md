@@ -11,7 +11,8 @@ What is finished, what is being tested and what comes next. Read this first when
 | Hardware check | WOS-FR-038 | Boot-tested; not connected to the installer |
 | No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
 | Windows-familiar desktop | WOS-FR-003 | Built |
-| Classic (left) and centred taskbar layouts | WOS-FR-003 | Built |
+| Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Built |
+| Choose a style while installing | WOS-FR-036 | Built |
 | Snap layouts, adapted from Wild OS | WOS-FR-004 | Next. Basic snapping already comes with KDE Plasma |
 | Installer that works offline | WOS-FR-005 | Built |
 | First-run display and privacy choices | WOS-FR-005 | Not started |
@@ -21,7 +22,9 @@ What is finished, what is being tested and what comes next. Read this first when
 ## Unreleased (0.1.0-dev)
 ### Added
 - Windows-familiar desktop: Start menu, pinned apps, tray and clock on a bottom taskbar, with our own wallpaper, colour and Start icon.
-- Two taskbar layouts, Classic (Start on the left) and Centred (Start in the middle), and "Change desktop style" to switch.
+- Four desktop styles: Classic (Start on the left), Centred (Start in the middle), Dock (menu bar on top, dock below) and Side (our own dark look with one slim bar on the left).
+- A style page in the installer, and "Change desktop style" to switch later.
+- `ACTIVITY.md`, a log of the work behind each feature.
 - Boot tests for the desktop style and the version number.
 - WistOS installer: language, keyboard, user, disk and optional encryption, with our name and colours. It checks RAM and disk space first.
 - Install test: installs WistOS on an empty virtual disk with no internet, then starts it from that disk.
