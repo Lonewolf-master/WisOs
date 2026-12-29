@@ -28,7 +28,9 @@ What is finished, what is being tested and what comes next. Read this first when
 | My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |
 | Drive health and printing | WOS-FR-012, 032 | Built; needs real hardware to test |
-| Automatic security updates | WOS-FR-030, 033 | Built. Undoing an update is not built |
+| Automatic security updates | WOS-FR-030, 033 | Built. Undo is the next line |
+| Undo an update with Timeshift | WOS-FR-030 | Built, not tested in WistOS yet |
+| Standard system tools and settings pages | WOS-FR-032 | Built, not tested in WistOS yet |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows VM, step 1: Windows in its own window | WOS-FR-027 | Built, hidden. Needs a test with a real Windows installer |

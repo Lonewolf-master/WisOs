@@ -33,6 +33,30 @@ After=display-manager.service
 [Service]
 ExecStart=/usr/lib/wistos/selftest
 """
+# Changes the system after a snapshot and undoes that. The next start must not
+# have the change, and must still have the personal file.
+UNDO_UNIT = """[Unit]
+Description=WistOS undo test
+After=multi-user.target
+[Service]
+Type=oneshot
+StandardOutput=file:/dev/ttyS0
+StandardError=inherit
+ExecStart=/bin/bash -c 'findmnt -no SOURCE,FSROOT /; /usr/lib/wistos/snapshot "undo test" || cat /run/wistos-snapshot.log; \
+  touch /etc/wistos-changed /home/wistos/personal; device=$$(findmnt -nvo SOURCE /); \
+  timeshift --list --btrfs --scripted --snapshot-device $$device; \
+  name=$$(timeshift --list --btrfs --scripted --snapshot-device $$device | grep "undo test" | grep -oE "[0-9]{4}(-[0-9]{2}){2}_[0-9]{2}(-[0-9]{2}){2}" | tail -1); \
+  echo "WISTOS-INFO going back to $$name"; \
+  timeshift --restore --btrfs --scripted --yes --skip-grub --snapshot-device $$device --snapshot "$$name"; sync; echo WISTOS-UNDONE'
+"""
+AFTER_UNIT = """[Unit]
+Description=WistOS check after undo
+After=display-manager.service
+[Service]
+Type=oneshot
+StandardOutput=file:/dev/ttyS0
+ExecStart=/bin/bash -c 'sleep 5; if [[ ! -e /etc/wistos-changed && -e /home/wistos/personal ]] && systemctl is-active display-manager.service; then echo WISTOS-UNDO pass; else ls -l /etc/wistos-changed /home/wistos; echo WISTOS-UNDO fail; fi'
+"""
 
 
 def start_unit(text):
@@ -80,7 +104,7 @@ def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", 
 def run(iso, firmware, out, memory=4096):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    logs = {n: out / f"{n}-{firmware}.log" for n in ("live", "install", "installed")}
+    logs = {n: out / f"{n}-{firmware}.log" for n in ("live", "install", "installed", "undo", "after-undo")}
     for log in logs.values():
         log.write_text("")
     with tempfile.TemporaryDirectory(prefix="wistos-install-", dir=out) as tmp:
@@ -105,7 +129,15 @@ def run(iso, firmware, out, memory=4096):
               out / f"installed-{firmware}.png", firmware=firmware)
         text = logs["installed"].read_text(errors="replace")
         print(text)
-        return [f"installed system: {problem}" for problem in boot_test.verdict(text)]
+        found = [f"installed system: {problem}" for problem in boot_test.verdict(text)]
+
+        for name, unit, sign in (("undo", UNDO_UNIT, r"^WISTOS-UNDONE|reboot: "), ("after-undo", AFTER_UNIT, r"^WISTOS-UNDO (pass|fail)")):
+            cmd = boot_test.command(None, firmware, work, disk, logs[name], memory, start_unit(unit))
+            watch(cmd, logs[name], sign, 240, work, out / f"{name}-{firmware}.png", firmware=firmware)
+            print(logs[name].read_text(errors="replace")[-6000:])
+        if not re.search(r"^WISTOS-UNDO pass", logs["after-undo"].read_text(errors="replace"), re.M):
+            found.append("a change to the system could not be undone")
+        return found
 
 
 def main():

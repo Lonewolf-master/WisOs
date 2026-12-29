@@ -79,6 +79,8 @@ setup() {
     fi
     why="$("$answers" "$iso" "$home/answers.iso" "$home/password" 2>&1)" || { rm -f "$home/answers.iso" "$home/password"; fail "Windows was not set up. ${why##*$'\n'}"; }
     cp $firmware/OVMF_VARS_4M.ms.fd "$home/firmware-settings.fd"
+    # On Btrfs, a disk that changes all the time must not be copied on each write.
+    chattr +C "$home" 2>/dev/null || true
     qemu-img create -q -f qcow2 "$home/disk.qcow2" "${disk_gb}G"
     realpath "$iso" >"$home/installer"
 }

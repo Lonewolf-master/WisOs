@@ -32,8 +32,8 @@ def prepare():
     command("sfdisk", "--wipe", "always", DISK, input=layout(efi))
     command("udevadm", "settle")
     root = DISK + ("2" if efi else "1")
-    command("mkfs.ext4", "-qF", root)
-    partitions = [entry(root, "/", "ext4")]
+    command("mkfs.btrfs", "-qf", root)  # what our partition.conf chooses
+    partitions = [entry(root, "/", "btrfs")]
     if efi:
         command("mkfs.vfat", "-F32", DISK + "1")
         partitions.append(entry(DISK + "1", "/boot/efi", "fat32"))

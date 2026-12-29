@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:06 | Undo for updates written with Timeshift and Btrfs, on its own branch | The install test now changes the system, goes back and starts again to check |
+| 13:06 | Compared WistOS with the standard tools of a desktop system | Most were already there through KDE. Added the missing ones: logs, disk use, VPN, scanner, printer drivers, colours, app permissions, screen rotation, calculator |
 | 12:55 | Founder: study Wild OS and write our own, do not connect their code | Their packages are out. Making a full list of what theirs does, to rebuild from |
 | 12:55 | Founder wants all of Wild OS's Windows features, with the virtual PC hidden | Wrote a recipe to reuse their packages, then took it out on the founder's decision |
 | 12:30 | Windows VM: Windows installs by itself from the user's own installer file | Read how Wild OS (GPL-3.0) does it and wrote our own; no code copied. Tested with a stand-in disc and a real virtual PC, not yet with a real Windows installer |

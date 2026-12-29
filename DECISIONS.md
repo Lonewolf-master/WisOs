@@ -2,6 +2,25 @@
 
 Each design choice, the options and why. Newest first.
 
+## 14. Undo a bad update (29 December 2026)
+
+| Option | For | Against |
+|---|---|---|
+| **Timeshift on Btrfs** | Finished, in Debian, has its own window; a snapshot is instant and small | New installations use Btrfs in place of ext4 |
+| Timeshift with file copies on ext4 | No change of disk format | Slow, and needs many GB |
+| Snapper | Works with Btrfs too | Made for experts; needs a different disk layout |
+
+**Chosen: Timeshift on Btrfs**, as the tech stack already planned.
+
+- A snapshot is made before programs are installed, updated or removed. The newest five are kept, and the user's own are never deleted.
+- Personal files are never part of it, so going back does not lose documents.
+- Large files that change all the time, such as a Windows disk, are slower on Btrfs. Windows mode must turn off copy-on-write for its folder.
+
+What could go wrong:
+- *WistOS does not start after an update:* the user starts the WistOS USB stick and goes back with Timeshift there. Choosing a snapshot in the start menu is not built.
+- *A snapshot fails:* the update continues, because a security fix matters more.
+- *It is not a backup:* a broken disk loses the snapshots too. Personal files are backed up with Kup, in Settings.
+
 ## 13. Windows programs: our own Windows mode, with every feature of Wild OS's (29 December 2026)
 
 The founder wants all features of Wild OS's Windows mode, with nothing of the virtual PC showing, written by us.

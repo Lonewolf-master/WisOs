@@ -45,3 +45,5 @@ kcalc
 nano
 curl
 bash-completion
+# Undo a bad update
+timeshift

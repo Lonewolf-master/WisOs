@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs inside the image while it is being built.
 set -e
-chmod 0755 /usr/bin/wistos-hwcheck /usr/bin/wistos-style /usr/bin/wistos-android /usr/bin/wistos-pc /usr/lib/wistos/selftest /usr/lib/wistos/android-setup /usr/lib/wistos/android-download /usr/lib/wistos/android-share
+chmod 0755 /usr/bin/wistos-hwcheck /usr/bin/wistos-style /usr/bin/wistos-android /usr/bin/wistos-pc /usr/lib/wistos/selftest /usr/lib/wistos/android-setup /usr/lib/wistos/android-download /usr/lib/wistos/android-share /usr/lib/wistos/snapshot
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 systemctl enable ufw.service apparmor.service NetworkManager.service wistos-selftest.service
@@ -17,6 +17,10 @@ systemctl mask waydroid-container.service
 rm -rf /var/lib/waydroid
 mkdir -p /var/lib/waydroid /var/lib/wistos/android-images /usr/share/waydroid-extra
 ln -sfn /var/lib/wistos/android-images /usr/share/waydroid-extra/images
+
+# Undoing an update needs both. Without them the build must stop.
+test -x /usr/bin/timeshift
+test -x /usr/bin/btrfs
 
 # Installer: use our name and colours, and refuse very short passwords.
 sed -i 's/^branding: .*/branding: wistos/' /etc/calamares/settings.conf
