@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:21 | Quick test of copy and paste with Android passed: nothing passes while it is off, both directions work when on, and turning it off works at once | Tested through the calls Android's clipboard uses, not by hand in an app. Skipping passwords is not tested. Full build started |
+| 10:11 | The shared folder's full build stopped at the script checker | GitHub has an older version than the local one. The local check now uses the same version |
 | 10:08 | Quick test of the shared folder passed: both sides see each other's changes, also from inside a running app, and a private file in Documents was not found anywhere in Android | Full build started |
 | 10:04 | Shared folder: Android did not see a line the PC added to a file Android had made. An older version of the check had missed this | Android remembers file sizes forever. Read its source, then connected the folder directly, as Android does for `Android/data`. Being tested |
 | 10:01 | Android and the small features passed every test and their pictures were checked | Merged into `main` |
