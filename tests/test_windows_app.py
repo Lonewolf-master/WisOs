@@ -64,9 +64,11 @@ class WindowsApp(unittest.TestCase):
         self.assertNotIn("/run/user/7/bus", " ".join(self.app.closed_off(file, self.home)))
 
     def test_shared_parts_cannot_be_changed(self):
-        shown = self.shown(self.file("Downloads/tool.exe"))
-        self.assertIn(("--ro-bind", str(self.app.PROTON)), shown)
-        self.assertIn(("--ro-bind", str(self.app.RUNTIME)), shown)
+        file = self.file("Downloads/tool.exe")
+        self.assertIn(("--ro-bind", str(self.app.PROTON)), self.shown(file))
+        self.assertNotIn(("--bind", str(self.app.RUNTIME)), self.shown(file))
+        words = self.app.closed_off(file, self.home)
+        self.assertEqual(words[words.index("--tmp-overlay") + 1], str(self.app.RUNTIME))
 
 
 if __name__ == "__main__":

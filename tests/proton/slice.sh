@@ -20,11 +20,12 @@ finish() {
 trap finish EXIT
 
 failed=""
-# A closed-off program must not see this file.
+# A closed-off program must not see this file. The words ran-on-Windows_NT appear
+# only when the program really ran, so a failed start cannot look like a pass.
 reach() {
-    cp "$base"/proton/*/files/lib/wine/x86_64-windows/cmd.exe "$HOME/Downloads/cmd.exe" || { say "NO   cmd.exe not found"; failed=1; return; }
-    /opt/windows-app open "$HOME/Downloads/cmd.exe" /c "echo started & type $1" > "$out/reach-closed.txt" 2>&1 || true
-    if ! grep -q started "$out/reach-closed.txt"; then say "NO   the reach test did not run"; failed=1
+    cp -f "$base"/proton/*/files/lib/wine/x86_64-windows/cmd.exe "$HOME/Downloads/cmd.exe" || { say "NO   cmd.exe not found"; failed=1; return; }
+    /opt/windows-app open "$HOME/Downloads/cmd.exe" /c "echo ran-on-%OS% & type $1" > "$out/reach-closed.txt" 2>&1 || true
+    if ! grep -q ran-on-Windows_NT "$out/reach-closed.txt"; then say "NO   the reach test did not run"; failed=1
     elif grep -q "private words" "$out/reach-closed.txt"; then say "NO   a closed-off program can read $1"; failed=1
     else say "yes  a closed-off program cannot read $1"; fi
 }

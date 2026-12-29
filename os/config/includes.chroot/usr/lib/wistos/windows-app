@@ -78,8 +78,11 @@ def closed_off(file, prefix):
     screen = os.environ.get("WAYLAND_DISPLAY", "wayland-0")
     for socket in (session / screen, session / "pulse/native", Path("/tmp/.X11-unix"), Path(os.environ.get("XAUTHORITY") or "/none")):
         words += ["--ro-bind-try", str(socket), str(socket)]
-    for place in (PROTON, RUNTIME):
-        words += ["--ro-bind", str(place), str(place)]
+    words += ["--ro-bind", str(PROTON), str(PROTON)]
+    # The runtime writes lock files into its own folder. They go to a layer in
+    # memory that disappears with the program, so no program can change the
+    # runtime for the others.
+    words += ["--overlay-src", str(RUNTIME), "--tmp-overlay", str(RUNTIME)]
     for place in (prefix, SHARED):
         words += ["--bind", str(place), str(place)]
     if not file.is_relative_to(prefix):
