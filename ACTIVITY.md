@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:47 | Founder's WinPodX specification saved and compared with WinPodX. Started a test that the image is ready for Debian, Ubuntu, Fedora and Arch programs at once (`try/distros`) | Memory per program is not possible (one shared Windows); backup is missing in WinPodX |
+| 21:47 | Proton test, run 3: opening `.exe` closed off from the user's files | **NOT PASSED:** nothing started, because the runtime could not write its lock file. One check also said "cannot read" although nothing had run. Both fixed, run 4 started |
 | 21:41 | Proton test, run 2 (52619277002): **PASSED**, pictures checked. Notepad++ and 7-Zip (64 and 32-bit) install, open, close and open again, also without a network. First window after 16 seconds, later 3 to 4 | Costs 1.6 GB for Proton, 703 MB for its runtime and about 300 MB for each program. **A Windows program can read the user's files**, so programs must be closed off |
 | 21:39 | Real Windows test, run 4 (52610260058): installing, trimming, Visual C++, 7-Zip setup, restart, pause and shutdown worked | **NOT PASSED: no program opened a window.** Each connection ended after 33 seconds. Likely cause: WinPodX asks for several sign-ins, which needs rdprrap (left out). Now one shared sign-in; run 5 pushed to `try/winpodx` |
 | 21:39 | Proton test, run 1: stopped at unpacking, because the folder has `-x86_64` in its name | Fixed, run 2 started. Image check (`image_parts.sh`): run 1 found two faults in the check itself, run 2 passed |
