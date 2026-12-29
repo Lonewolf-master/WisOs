@@ -19,20 +19,23 @@ What is finished, what is being tested and what comes next. Read this first when
 | Full likeness, step 3: quick settings and notifications panel | WOS-FR-003, 036 | Later |
 | Full likeness, step 4: Settings app layout | WOS-FR-003, 036 | Later |
 | Choose a style while installing | WOS-FR-036 | Saving the choice is install-tested; the page itself is not |
-| Snap layouts: Meta+Z, then choose a place | WOS-FR-004 | Passed the quick test, with a real mouse click |
+| Snap layouts: Meta+Z, then choose a place | WOS-FR-004 | Works: passed the full build, live and installed, with a real mouse click |
 | Installer that works offline | WOS-FR-005 | Boot-tested |
-| First-start choices: screen size and privacy | WOS-FR-005 | Built, not tested in WistOS yet |
-| Installer page with the features this PC can run | WOS-FR-038 | Built, not tested in WistOS yet |
+| First-start choices: screen size and privacy | WOS-FR-005 | The window appears once on an installed WistOS (full build). Choosing in it is not tested in WistOS yet |
+| Installer page with the features this PC can run | WOS-FR-038 | The page's list is right and installing works (full build). Clicking through the page is not tested yet |
 | Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
 | Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not. Known fault: right after Android starts, an app sometimes needs a second click |
 | My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |
 | Drive health and printing | WOS-FR-012, 032 | Built; needs real hardware to test |
-| Automatic security updates | WOS-FR-030, 033 | Built. Undoing an update is not built |
+| Automatic security updates | WOS-FR-030, 033 | Built. Undo is the next line |
+| Undo an update with Timeshift | WOS-FR-030 | Built, not tested in WistOS yet |
+| Standard system tools and settings pages | WOS-FR-032 | Built, not tested in WistOS yet |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
-| Folder shared with Android | WOS-FR-015 | Passed the quick test; full build next |
-| Clipboard shared with Android, off at first | WOS-FR-016 | Passed the quick test; full build next |
+| Windows VM, step 1: Windows in its own window | WOS-FR-027 | Built, hidden. Needs a test with a real Windows installer |
+| Folder shared with Android | WOS-FR-015 | Works: passed the full build |
+| Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |
 
 ## Unreleased (0.1.0-dev)
 ### Added

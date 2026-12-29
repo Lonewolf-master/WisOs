@@ -1,0 +1,169 @@
+#!/bin/bash
+# Windows in a window, for programs that only exist for Windows.
+#   wistos-windows               start Windows (sets it up the first time)
+#   wistos-windows setup [ISO]   set it up from Microsoft's installer file
+#   wistos-windows password      show the password of the account in Windows
+#   wistos-windows stop          ask Windows to shut down
+#   wistos-windows remove        delete this Windows and everything in it
+# The user brings the installer and the licence. WistOS downloads no Windows.
+set -eu
+title="Windows"
+home="${XDG_DATA_HOME:-$HOME/.local/share}/wistos/windows"
+run="${XDG_RUNTIME_DIR:-/tmp}/wistos-windows"
+firmware=/usr/share/OVMF
+disk_gb=80   # the file starts small and grows
+answers="${WISTOS_ANSWERS:-/usr/lib/wistos/windows-answers}"
+group=wistos-windows  # the firewall keeps this group away from the home network
+spare_gb=70  # free space needed before setting up
+
+say() { if [[ -t 1 ]]; then echo "$1"; else kdialog --title "$title" --msgbox "$1"; fi; }
+fail() { if [[ -t 2 ]]; then echo "$1" >&2; else kdialog --title "$title" --error "$1"; fi; exit 1; }
+sure() {
+    if [[ -t 0 ]]; then read -rp "$1 [y/N] " answer; [[ "$answer" == [yY]* ]]; else kdialog --title "$title" --warningcontinuecancel "$1"; fi
+}
+# The virtual PC holds this lock for as long as it runs.
+running() { [[ -e "$run/lock" ]] && ! flock -n "$run/lock" true; }
+
+qmp() { # Sends one command to the running virtual PC.
+    python3 - "$run/qmp" "$1" <<'PY'
+import json, socket, sys
+name, _, key = sys.argv[2].partition(" ")
+wanted = {"execute": name}
+if key:
+    wanted["arguments"] = {"keys": [{"type": "qcode", "data": key}]}
+with socket.socket(socket.AF_UNIX) as s:
+    s.settimeout(5)
+    s.connect(sys.argv[1])
+    lines = s.makefile("rw")
+    lines.readline()
+    for command in ({"execute": "qmp_capabilities"}, wanted):
+        lines.write(json.dumps(command) + "\n")
+        lines.flush()
+        if "error" in json.loads(lines.readline()):
+            sys.exit(1)
+PY
+}
+
+# Half of the PC's memory and processor, but never more than Windows needs to
+# feel normal, so WistOS stays usable next to it.
+memory_mb() {
+    local half
+    half=$(($(awk '/^MemTotal/{print $2}' /proc/meminfo) / 2048))
+    echo $((half > 8192 ? 8192 : half))
+}
+processors() { local half=$(($(nproc) / 2)); echo $((half > 8 ? 8 : half < 2 ? 2 : half)); }
+
+has_parts() {
+    local part
+    for part in qemu-system-x86_64 qemu-img swtpm 7z xorriso; do command -v $part >/dev/null || return 1; done
+    [[ -e $firmware/OVMF_CODE_4M.ms.fd ]]
+}
+
+setup() {
+    local why iso="${1:-}" free
+    why="$(wistos-hwcheck --feature windows_vm)" || fail "Windows cannot run on this PC: $why"
+    [[ ! -e "$home/disk.qcow2" ]] || fail "Windows is already set up. To start over, remove it first."
+    mkdir -p "$home"
+    free=$(($(df --output=avail -k "$home" | tail -n 1) / 1048576))
+    ((free >= spare_gb)) || fail "Windows needs $spare_gb GB of free space, and $free GB is free."
+    if [[ -z "$iso" ]]; then
+        [[ ! -t 0 ]] || fail "Say where the Windows installer is: wistos-windows setup FILE.iso"
+        say "You need two things: the Windows 11 installer file (ISO) from microsoft.com/software-download/windows11, and your own Windows 11 Pro licence. Choose the file in the next window."
+        iso="$(kdialog --title "Windows installer file" --getopenfilename "$HOME" "*.iso")" || exit 0
+    fi
+    # Every Windows installer disc has this marking in its header.
+    [[ -f "$iso" && "$(dd if="$iso" bs=1 skip=32769 count=5 2>/dev/null)" == CD001 ]] || fail "$(basename "$iso") is not an installer disc file."
+    sure "Installing Windows means that you accept Microsoft's licence terms for Windows 11 (microsoft.com/useterms). Do you accept them?" || exit 0
+    if ! has_parts; then
+        why="$(pkexec /usr/lib/wistos/windows-setup 2>&1 >/dev/null)" || fail "The parts for Windows were not installed. This step needs internet. ${why##*$'\n'}"
+    fi
+    why="$("$answers" "$iso" "$home/answers.iso" "$home/password" 2>&1)" || { rm -f "$home/answers.iso" "$home/password"; fail "Windows was not set up. ${why##*$'\n'}"; }
+    cp $firmware/OVMF_VARS_4M.ms.fd "$home/firmware-settings.fd"
+    # On Btrfs, a disk that changes all the time must not be copied on each write.
+    chattr +C "$home" 2>/dev/null || true
+    qemu-img create -q -f qcow2 "$home/disk.qcow2" "${disk_gb}G"
+    realpath "$iso" >"$home/installer"
+}
+
+installed() { grep -qs wistos-ready "$home/setup.log"; }
+
+# Microsoft's disc starts only if someone presses a key within a few seconds.
+press_a_key() {
+    local _
+    for _ in {1..25}; do
+        sleep 1
+        qmp "send-key spc" 2>/dev/null || true
+    done
+}
+
+start() {
+    # The virtual PC must run in its own group, because the firewall looks at
+    # that. Without the firewall, Windows does not start at all.
+    if [[ "$(id -gn)" != "$group" ]]; then
+        if [[ "${1:-}" == again ]]; then fail "Windows could not be separated from your home network, so it was not started."; fi
+        systemctl is-active --quiet wistos-windows-firewall.service || fail "The firewall for Windows is off, so Windows was not started. Restart the PC and try again."
+        exec sg "$group" -c "exec $(printf '%q' "$0") again"
+    fi
+    local installer="" disc=()
+    # Once Windows is installed, it no longer needs the discs. The one with the
+    # answers holds the password, so it goes away.
+    if installed; then rm -f "$home/answers.iso" "$home/installer"; fi
+    if [[ -e "$home/installer" ]]; then
+        installer="$(<"$home/installer")"
+        [[ -f "$installer" ]] || fail "Windows is not installed yet and its installer file is gone: $installer. Put it back, or remove this Windows and start over."
+        # shellcheck disable=SC2054  # the commas belong to QEMU's options
+        disc=(-drive "if=none,id=disc,media=cdrom,readonly=on,format=raw,file=${installer//,/,,}" -device ide-cd,bus=ide.0,drive=disc,bootindex=2
+            -drive "if=none,id=answers,media=cdrom,readonly=on,format=raw,file=${home//,/,,}/answers.iso" -device ide-cd,bus=ide.1,drive=answers
+            -chardev "file,id=setup,path=${home//,/,,}/setup.log" -serial chardev:setup)
+    fi
+    mkdir -p "$home/tpm" "$run"
+    chmod 700 "$home" "$run"
+    exec 9>"$run/lock"
+    flock -n 9 || { say "Windows is already running."; return; }
+    rm -f "$run/qmp"
+    # Windows 11 asks for a security chip (TPM) and Secure Boot. This one is
+    # made of software, and belongs to this virtual PC only.
+    swtpm socket --tpm2 --tpmstate "dir=$home/tpm" --ctrl "type=unixio,path=$run/tpm" --terminate --daemon 9>&-
+    if [[ -n "$installer" ]]; then press_a_key 9>&- & fi
+    # Without vmx and svm, Windows does not run its own virtual machine layer
+    # inside this one, which would make it slow.
+    exec qemu-system-x86_64 -name "Windows" -machine q35,smm=on,vmport=off -enable-kvm \
+        -cpu host,-vmx,-svm,hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_time,hv_vpindex,hv_synic,hv_stimer \
+        -smp "$(processors)" -m "$(memory_mb)" \
+        -global driver=cfi.pflash01,property=secure,value=on \
+        -drive "if=pflash,format=raw,readonly=on,file=$firmware/OVMF_CODE_4M.ms.fd" \
+        -drive "if=pflash,format=raw,file=${home//,/,,}/firmware-settings.fd" \
+        -chardev "socket,id=tpm,path=$run/tpm" -tpmdev emulator,id=tpm0,chardev=tpm -device tpm-crb,tpmdev=tpm0 \
+        -drive "if=none,id=main,format=qcow2,discard=unmap,file=${home//,/,,}/disk.qcow2" \
+        -device nvme,drive=main,serial=wistos,bootindex=1 "${disc[@]}" \
+        -nic user,model=e1000e,ipv6=off -device qemu-xhci -device usb-tablet -rtc base=localtime \
+        -qmp "unix:$run/qmp,server=on,wait=off" -vga std -display "${WISTOS_DISPLAY:-gtk}"
+}
+
+case "${1:-open}" in
+    open)
+        if [[ ! -e "$home/disk.qcow2" ]]; then setup; fi
+        start
+        ;;
+    again) start again ;;  # called by start itself, inside the group
+    setup)
+        setup "${2:-}"
+        say "Ready. Start Windows from the Start menu. It installs by itself, which can take an hour. Then enter your own Windows 11 Pro key in its settings."
+        ;;
+    password)
+        [[ -e "$home/password" ]] || fail "There is no Windows yet."
+        say "The account in Windows is WistOS, with this password: $(<"$home/password")"
+        ;;
+    stop)
+        running || fail "Windows is not running."
+        qmp system_powerdown
+        ;;
+    remove)
+        running && fail "Shut Windows down first."
+        [[ -e "$home/disk.qcow2" ]] || fail "There is no Windows to remove."
+        sure "Delete this Windows, with all programs and files inside it? This cannot be undone." || exit 0
+        rm -rf "$home/disk.qcow2" "$home/firmware-settings.fd" "$home/tpm" "$home/installer" "$home/answers.iso" "$home/password" "$home/setup.log"
+        say "Removed."
+        ;;
+    *) sed -n '2,7s/^# \?//p' "$0" >&2; exit 2 ;;
+esac

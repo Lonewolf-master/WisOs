@@ -6,6 +6,16 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:06 | Undo for updates written with Timeshift and Btrfs, on its own branch | The install test now changes the system, goes back and starts again to check |
+| 13:06 | Compared WistOS with the standard tools of a desktop system | Most were already there through KDE. Added the missing ones: logs, disk use, VPN, scanner, printer drivers, colours, app permissions, screen rotation, calculator |
+| 12:55 | Founder: study Wild OS and write our own, do not connect their code | Their packages are out. Making a full list of what theirs does, to rebuild from |
+| 12:55 | Founder wants all of Wild OS's Windows features, with the virtual PC hidden | Wrote a recipe to reuse their packages, then took it out on the founder's decision |
+| 12:30 | Windows VM: Windows installs by itself from the user's own installer file | Read how Wild OS (GPL-3.0) does it and wrote our own; no code copied. Tested with a stand-in disc and a real virtual PC, not yet with a real Windows installer |
+| 12:25 | Batch 1 passed its full build: start-up, installation (BIOS and UEFI) and Android. Pictures checked | Merged into `main` as PR #7. The live desktop's log during installation showed snap layouts failing: my test never delivered the click there, because it read another log. Fixed on batch 2 |
+| 12:25 | Windows firewall rules tested with real connections in a container | Windows' group reaches the internet and name lookup, but not this PC or the home network. Other programs are not affected |
+| 12:22 | Windows VM: a firewall keeps it away from this PC and the home network, and Windows does not start without it | Written ourselves; the idea is also in Wild OS. The start checks pass. The rules themselves still need their test with real connections, because the connection was too slow to fetch the tools |
+| 11:22 | Founder asked how Wild OS runs Windows. Cloned its Windows parts (commit `972562b`, GPL-3.0) to a local folder that is never pushed, and read them | **No code copied.** One idea used: no virtualization inside Windows, for speed |
+| 11:14 | First version of the Windows VM written and started on this PC with Secure Boot firmware and an empty disc | Not tried with a real Windows installer or the security chip, and hidden in the menu until then. **Nothing copied** from other projects |
 | 11:50 | Snap layouts: a real click moved the window to the left half, on three machines | Batch 1's full build started |
 | 11:42 | The new click test failed on three machines: snap layouts never appeared, although the first check had passed | Qt holds back a window inside another element until that has a window. Confirmed in Qt's source; the picker is now the outermost element |
 | 11:36 | Batch 1, quick test on three machines: everything passed except the installer page, which needs a whole new ISO | The snap layouts check only proved that it opens. The test now takes its picture and clicks a place with a mouse |

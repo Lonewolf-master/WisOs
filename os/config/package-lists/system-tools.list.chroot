@@ -1,0 +1,49 @@
+# The tools of a traditional system, all standard Debian and KDE parts.
+# Many came along with KDE already. They are named here so that a change in
+# Debian cannot take them away silently.
+# Settings, task manager, disks, system information, logs, disk use
+systemsettings
+plasma-systemmonitor
+partitionmanager
+kinfocenter
+ksystemlog
+filelight
+# Users, sign-in screen, passwords, fingerprint
+accountsservice
+kde-config-sddm
+kwalletmanager
+fprintd
+libpam-fprintd
+# Backup of personal files, firmware updates, app permissions
+kup-backup
+fwupd
+kde-config-flatpak
+# Printers without their own driver, scanners, colour profiles
+printer-driver-all
+ipp-usb
+sane-airscan
+skanlite
+colord-kde
+# Power modes, screen rotation, Thunderbolt, mobile internet, VPN
+power-profiles-daemon
+iio-sensor-proxy
+plasma-thunderbolt
+modemmanager
+network-manager-openvpn
+# Files: drives from Windows and cameras, network folders, search, system files
+ntfs-3g
+exfatprogs
+kio-extras
+kio-fuse
+kio-admin
+kfind
+ffmpegthumbs
+kdegraphics-thumbnailers
+# Phone link, calculator, terminal basics
+kdeconnect
+kcalc
+nano
+curl
+bash-completion
+# Undo a bad update
+timeshift

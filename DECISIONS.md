@@ -2,6 +2,59 @@
 
 Each design choice, the options and why. Newest first.
 
+## 14. Undo a bad update (29 December 2026)
+
+| Option | For | Against |
+|---|---|---|
+| **Timeshift on Btrfs** | Finished, in Debian, has its own window; a snapshot is instant and small | New installations use Btrfs in place of ext4 |
+| Timeshift with file copies on ext4 | No change of disk format | Slow, and needs many GB |
+| Snapper | Works with Btrfs too | Made for experts; needs a different disk layout |
+
+**Chosen: Timeshift on Btrfs**, as the tech stack already planned.
+
+- A snapshot is made before programs are installed, updated or removed. The newest five are kept, and the user's own are never deleted.
+- Personal files are never part of it, so going back does not lose documents.
+- Large files that change all the time, such as a Windows disk, are slower on Btrfs. Windows mode must turn off copy-on-write for its folder.
+
+What could go wrong:
+- *WistOS does not start after an update:* the user starts the WistOS USB stick and goes back with Timeshift there. Choosing a snapshot in the start menu is not built.
+- *A snapshot fails:* the update continues, because a security fix matters more.
+- *It is not a backup:* a broken disk loses the snapshots too. Personal files are backed up with Kup, in Settings.
+
+## 13. Windows programs: our own Windows mode, with every feature of Wild OS's (29 December 2026)
+
+The founder wants all features of Wild OS's Windows mode, with nothing of the virtual PC showing, written by us.
+
+| Option | For | Against |
+|---|---|---|
+| Use their packages | Fastest | Still changing every day; ties WistOS to their system; GPL-3.0 |
+| **Study theirs, write our own** (founder) | Ours to shape, one style of code, no dependence on them | Slower; we find some of their problems again |
+
+How:
+- We write down what each feature does, then build from that list. No code is copied or translated, so ours is not bound to their licence.
+- Finished, stable projects still do the heavy work: QEMU, FreeRDP, swtpm and KDE. FreeRDP must be 3.32 or newer (Debian backports has 3.34), because Wild OS found that 3.15 draws only the first picture of a window.
+- The service that starts, pauses and stops Windows is written in Rust. The helper inside Windows is small and added only where Windows' own tools are not enough.
+- The user downloads Windows from Microsoft's website. We do not imitate a browser to get around Microsoft's block.
+
+## 12. Windows VM, step 1 (29 December 2026)
+**Need:** run Windows programs with the user's own licence (WOS-FR-027).
+
+| Option | For | Against |
+|---|---|---|
+| libvirt, as in the tech stack | Many tools use it | A service with high rights, and more to set up |
+| Quickemu (MIT) | Mature | Also downloads Windows and other systems, which we do not want |
+| **QEMU, started by our own small command** | Runs with the user's own rights; about 150 lines | We maintain the options ourselves |
+
+**Choices:** the user brings Microsoft's installer file and a licence; WistOS downloads no Windows. The parts are installed from Debian when needed, so the ISO does not grow. Windows gets at most half of the memory. Showing single Windows programs as normal windows is step 2.
+
+**What could fail**
+- *Opening it twice damages the disk:* a lock allows one at a time.
+- *A setup overwrites an existing Windows:* refused; removing it is a separate step with a question.
+- *A virus in Windows reaches other PCs at home:* the virtual PC runs in its own group, and a firewall lets that group reach the internet only. IPv6 is off for it, because home devices can have public IPv6 addresses. If the firewall is off, Windows does not start.
+- *Installing asks too many questions:* a small second disc answers them. The user accepts Microsoft's licence in WistOS first and enters their own key later in Windows. Microsoft's published key on the disc only selects the Pro edition and does not activate it.
+- *The password on that disc leaks:* it is random, readable by the user only, and the disc is deleted at the next start after Windows reports that it is installed. The password itself stays in a private file, because the user needs it.
+- *Windows does not accept the virtual PC:* unknown until tried with a real installer.
+
 ## 11. Batch 1: snap layouts, first-start choices, installer features (29 December 2026)
 | Snap layouts | For | Against |
 |---|---|---|
