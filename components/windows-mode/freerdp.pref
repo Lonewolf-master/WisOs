@@ -1,0 +1,4 @@
+Explanation: Windows mode needs FreeRDP 3.32 or newer. Nothing else comes from here.
+Package: src:freerdp3
+Pin: release n=trixie-backports
+Pin-Priority: 600
