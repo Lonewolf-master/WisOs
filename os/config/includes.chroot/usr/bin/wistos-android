@@ -9,6 +9,7 @@
 set -eu
 title="Android apps"
 images=/var/lib/wistos/android-images
+share=/var/lib/wistos/android-share
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/wistos-android"
 
 say() { if [[ -t 1 ]]; then echo "$1"; else kdialog --title "$title" --msgbox "$1"; fi; }
@@ -50,6 +51,8 @@ turn_on() {
 
 start() {
     turn_on
+    # A folder in the home folder that Android also sees, as "WistOS".
+    if [[ -d $share && ! -e "$HOME/Android" && ! -L "$HOME/Android" ]]; then ln -s $share "$HOME/Android"; fi
     if booted; then return; fi
     systemd-run --user --quiet --collect --unit=wistos-android waydroid session start || true
     for _ in $(seq 120); do
@@ -80,7 +83,7 @@ case "${1:-open}" in
         kdialog --title "$title" --yesno "Do you want to use Android apps on this PC? This needs one download of about 1 GB. You can also do it later from the Start menu." \
             --yes-label "Set up Android" --no-label "Not now" || exit 0
         turn_on
-        say "Android is ready. Open it from the Start menu."
+        say "Android is ready. Open it from the Start menu. The Android folder in your home folder is shared with it."
         ;;
     install)
         file="${2:-}"

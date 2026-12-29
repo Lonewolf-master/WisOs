@@ -1,0 +1,22 @@
+#!/bin/bash
+# Shares one folder between WistOS and Android, and nothing else.
+#   android-share UID   create the folder for this user (during setup)
+#   android-share       connect it again; runs before Android starts, because
+#                       a Waydroid update writes its settings anew
+# The folder belongs to the system's own path, so a program of the user cannot
+# swap it for a link to private files.
+set -euo pipefail
+share=/var/lib/wistos/android-share
+config=/var/lib/waydroid/lxc/waydroid/config
+media=1023  # Android's fixed group for shared storage
+entry="lxc.mount.entry = $share data/media/0/WistOS none bind,create=dir,optional 0 0"
+
+if [[ -n "${1:-}" && ! -d $share ]]; then
+    getent passwd "$1" >/dev/null
+    mkdir -m 0770 $share
+    chown "$1:$media" $share
+    chmod 2770 $share
+    # Files made on either side stay usable on both.
+    setfacl -m "u:$1:rwx,g:$media:rwx,d:u:$1:rwx,d:g:$media:rwx,d:o::-" $share
+fi
+if [[ -d $share && -f $config ]] && ! grep -qxF "$entry" $config; then echo "$entry" >>$config; fi

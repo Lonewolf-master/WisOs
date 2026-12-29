@@ -16,6 +16,7 @@ start() {
 scripts=(check.sh preview.sh os/themes.sh os/docker/publish.sh tests/docker_pack_test.sh tests/packages_test.sh os/build.sh os/build-in-container.sh
     os/config/hooks/normal/0500-wistos.hook.chroot tests/boot/guest/install.sh
     os/config/includes.chroot/usr/lib/wistos/selftest os/config/includes.chroot/usr/lib/wistos/android-setup
+    os/config/includes.chroot/usr/lib/wistos/android-share
     os/config/includes.chroot/usr/bin/wistos-android
     os/config/includes.chroot/usr/bin/wistos-pc
     os/config/includes.chroot/usr/bin/wistos-style)

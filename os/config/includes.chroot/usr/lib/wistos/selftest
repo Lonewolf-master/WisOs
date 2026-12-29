@@ -176,6 +176,27 @@ press_in_android() { # text tries: presses a button by its words, or else with k
     fi
 }
 
+android_shares_a_folder() {
+    # Both sides must be able to read and change what the other one made.
+    local here=/home/wistos/Android there=/storage/emulated/0/WistOS
+    in_android() { waydroid shell -u 2000 -g 9997 -- sh -c "$1"; }
+    exec 3>/run/android-share.log
+    {
+        set -x
+        as_user bash -c "echo from-pc >$here/pc.txt"
+        [[ "$(in_android "cat $there/pc.txt" | tr -d '\r')" == from-pc ]] || return 1
+        in_android "echo android-adds >>$there/pc.txt; echo from-android >$there/phone.txt"
+        sleep 2
+        as_user grep -q android-adds $here/pc.txt || return 1
+        [[ "$(as_user cat $here/phone.txt)" == from-android ]] || return 1
+        as_user bash -c "echo pc-adds >>$here/phone.txt" || return 1
+        in_android "grep pc-adds $there/phone.txt" || return 1
+        # Nothing else from the home folder may be there.
+        ! waydroid shell -- ls /home/wistos || return 1
+        set +x
+    } >&3 2>&1
+}
+
 android_works() {
     # Turns Android on without a network, then installs, opens and removes an app.
     local end try app=org.billthefarmer.notes step=setup
@@ -210,6 +231,8 @@ android_works() {
             ((SECONDS < end)) || break 2
             sleep 2
         done
+        step=share
+        android_shares_a_folder || { set +x; break; }
         step=remove
         for try in 1 2 3 4; do
             as_user timeout 25 wistos-android remove $app &
@@ -228,6 +251,11 @@ android_works() {
     {
         echo "WISTOS-INFO android: failed at step $step"
         cat /run/android-press.log
+        cat /run/android-share.log
+        ls -la /home/wistos/Android /var/lib/wistos/android-share/
+        waydroid shell -- ls -la /data/media/0 /storage/emulated/0 /data/media/0/WistOS
+        tail -n 5 /var/lib/waydroid/lxc/waydroid/config
+        waydroid shell -- grep -E 'media|emulated|WistOS' /proc/mounts
         waydroid shell -- dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6
         waydroid shell -- logcat -d -t 400 | grep -iE 'uninstall|PendingIntent|WayDroidService|AndroidRuntime' | tail -n 20
         tail -n 40 /run/android-setup.log /var/lib/waydroid/waydroid.log
