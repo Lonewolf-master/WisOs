@@ -88,6 +88,12 @@ class ImageConfig(unittest.TestCase):
             if path.is_file() and path.suffix != ".png":
                 self.assertNotIn("WISTOS-INSTALL", path.read_text(), path)
 
+    def test_only_tested_main_builds_are_published(self):
+        workflow = (CONFIG.parent.parent / ".github/workflows/image.yml").read_text()
+        job = workflow.split("\n  publish:\n")[1]
+        self.assertIn("needs: [boot, install]", job)
+        self.assertIn("if: github.ref == 'refs/heads/main'", job)
+
     def test_selftest_reports_every_required_check(self):
         import sys
         sys.path.insert(0, str(Path(__file__).parent / "boot"))
