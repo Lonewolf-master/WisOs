@@ -108,6 +108,31 @@ window_opens() {
     as_user systemctl --user is-active wistos-window.service
 }
 
+active_window() {
+    # Asks KDE's window manager which program has the keyboard.
+    as_user timeout 20 python3 -c '
+import dbus, dbus.service, dbus.mainloop.glib, tempfile
+from gi.repository import GLib
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+bus, loop = dbus.SessionBus(), GLib.MainLoop()
+class Answer(dbus.service.Object):
+    @dbus.service.method("org.wistos.Test", in_signature="s")
+    def tell(self, name):
+        print(name)
+        loop.quit()
+answer = Answer(bus, "/Test")
+with tempfile.NamedTemporaryFile("w", suffix=".js") as f:
+    f.write("const w = workspace.activeWindow; callDBus(\"%s\", \"/Test\", \"org.wistos.Test\", \"tell\", w ? String(w.resourceClass) : \"none\");" % bus.get_unique_name())
+    f.flush()
+    kwin = dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting"), "org.kde.kwin.Scripting")
+    number = kwin.loadScript(f.name, "wistos-test")
+    dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting/Script%d" % number), "org.kde.kwin.Script").run()
+    GLib.timeout_add_seconds(10, loop.quit)
+    loop.run()
+    kwin.unloadScript("wistos-test")
+'
+}
+
 island_works() {
     # Pretends to copy files, so the island has progress to show. The job ends
     # by itself when this small program stops.
@@ -124,6 +149,10 @@ time.sleep(120)
 ' || return 1
     sleep 5
     as_user systemctl --user is-active wistos-fake-copy.service || return 1
+    # The island must not take the keyboard from the window in use.
+    local active
+    active="$(active_window)"
+    if [[ "$active" != *dolphin* ]]; then echo "WISTOS-INFO the keyboard went to: $active" >/dev/ttyS0; return 1; fi
     # A widget with a mistake still leaves the panel running, so read its log.
     if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
 }
