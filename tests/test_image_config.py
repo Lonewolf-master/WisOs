@@ -128,21 +128,6 @@ class ImageConfig(unittest.TestCase):
                 program = re.search(r"(?m)^Exec=(\S+)", entry.read_text()).group(1)
                 self.assertTrue((CONFIG / "includes.chroot/usr/bin" / program).stat().st_mode & 0o100, entry.name)
 
-    def test_phone_help_appears_when_no_phone_is_connected(self):
-        import os
-        import subprocess
-        import tempfile
-        tool = CONFIG / "includes.chroot/usr/bin/wistos-phone"
-        with tempfile.TemporaryDirectory() as tmp:
-            adb = Path(tmp) / "adb"
-            adb.write_text('#!/bin/sh\nprintf "List of devices attached\\n$STATE"\n')
-            adb.chmod(0o755)
-            for state, expected in (("", "USB debugging"), ("abc\\tunauthorized\\n", "tap Allow, then")):
-                env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "STATE": state}
-                result = subprocess.run(["script", "-qec", str(tool), "/dev/null"], env=env, capture_output=True, text=True, timeout=20)
-                self.assertEqual(result.returncode, 1)
-                self.assertIn(expected, result.stdout)
-
     def test_no_install_test_code_ships_in_the_image(self):
         for path in CONFIG.rglob("*"):
             if path.is_file() and path.suffix != ".png":

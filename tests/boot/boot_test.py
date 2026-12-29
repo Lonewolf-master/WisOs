@@ -19,7 +19,7 @@ from pathlib import Path
 
 REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
             "installer", "disk-encryption-tool", "hardware-check", "window", "island",
-            "everyday-apps", "printing", "compressed-memory", "security-updates"}
+            "document-fonts", "screen-reader", "printing", "compressed-memory", "security-updates"}
 OVMF = Path("/usr/share/OVMF")
 
 

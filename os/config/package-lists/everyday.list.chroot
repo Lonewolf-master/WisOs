@@ -1,14 +1,9 @@
-# Printing and scanning
+# Only what the system itself needs. Apps come from the app store (founder).
+# Printing
 cups
 print-manager
-skanpage
-# Disk health, free space and partitions
+# Drive health in Settings
 plasma-disks
-filelight
-partitionmanager
-# Everyday apps that work offline
-kcalc
-haruna
 # Same letter widths as Calibri, Cambria, Arial and Times New Roman, so
 # documents from Windows keep their layout. Plus emoji.
 fonts-crosextra-carlito
@@ -21,6 +16,3 @@ orca
 systemd-zram-generator
 # Security fixes install by themselves
 unattended-upgrades
-# Phone screen on the PC, from Debian backports
-scrcpy
-adb

@@ -213,12 +213,9 @@ asked_for() { # The virtual PC can ask for one extra test, see boot_test.py.
     [[ "$(cat /sys/firmware/qemu_fw_cfg/by_name/opt/wistos/test/raw)" == "$1" ]]
 }
 
-everyday_apps() {
-    local app
-    for app in kcalc haruna skanpage filelight partitionmanager orca scrcpy adb wistos-pc wistos-phone; do
-        command -v "$app" || { echo "WISTOS-INFO missing app: $app" >/dev/ttyS0; return 1; }
-    done
-    fc-match Calibri | grep -qi carlito && fc-match Arial | grep -qi liberation
+document_fonts() {
+    # Same letter widths, so documents from Windows keep their layout.
+    fc-match Calibri | grep -qi carlito && fc-match Cambria | grep -qi caladea && fc-match Arial | grep -qi liberation
 }
 
 security_updates_only() {
@@ -249,7 +246,8 @@ check network-manager systemctl is-active NetworkManager.service
 check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
-check everyday-apps everyday_apps
+check document-fonts document_fonts
+check screen-reader test -x /usr/bin/orca
 check printing systemctl is-active cups.socket
 check compressed-memory grep -q '^/dev/zram0' /proc/swaps
 check security-updates security_updates_only

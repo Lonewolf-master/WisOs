@@ -13,5 +13,5 @@ deb http://security.debian.org/debian-security trixie-security main non-free-fir
     mapfile -t names < <(grep -hvE "^(#|$)" /config/package-lists/*.list.chroot)
     apt-get install -s "${names[@]}" >/tmp/plan || { tail -n 20 /tmp/plan; exit 1; }
     echo "All ${#names[@]} packages can be installed together ($(grep -c ^Inst /tmp/plan) with everything they need)."
-    grep -E "^Inst (scrcpy|waydroid|systemd-zram-generator|cups-browsed) " /tmp/plan
+    grep -E "^Inst (waydroid|systemd-zram-generator|cups-browsed) " /tmp/plan
 '

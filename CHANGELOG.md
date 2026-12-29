@@ -24,19 +24,18 @@ What is finished, what is being tested and what comes next. Read this first when
 | First-run display and privacy choices | WOS-FR-005 | Not started |
 | Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
 | Android apps, an optional download | WOS-FR-017 to 020 | Built; the Android test has not passed yet |
-| My phone: Android screen on the PC over USB | WOS-FR-039 | Built; needs a test with a real phone |
+| My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |
-| Drive health, printing and scanning | WOS-FR-012, 032 | Built; needs real hardware to test |
+| Drive health and printing | WOS-FR-012, 032 | Built; needs real hardware to test |
 | Automatic security updates | WOS-FR-030, 033 | Built. Undoing an update is not built |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
-| Everyday apps, Windows-size fonts, screen reader | WOS-FR-013, NFR-014 | Built |
+| Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Folder and clipboard shared with Android | WOS-FR-015, 016 | Next |
 
 ## Unreleased (0.1.0-dev)
 ### Added
-- "My phone": shows and controls an Android phone over USB (scrcpy), with steps on screen when no phone is found.
 - "About this PC": what the PC can run, free space and whether the disk is encrypted.
-- Printing, scanning, drive health, disk space, partitions, a calculator, a media player and a screen reader.
+- Printing, drive health in Settings and a screen reader.
 - Fonts with the same widths as Calibri, Cambria, Arial and Times New Roman, so Windows documents keep their layout.
 - Debian's security fixes install by themselves, except on metered connections and in the live preview.
 - Compressed memory, so 8 GB PCs fill up later.
