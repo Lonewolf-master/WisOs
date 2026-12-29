@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:42 | The new click test failed on three machines: snap layouts never appeared, although the first check had passed | Qt holds back a window inside another element until that has a window. Confirmed in Qt's source; the picker is now the outermost element |
 | 11:36 | Batch 1, quick test on three machines: everything passed except the installer page, which needs a whole new ISO | The snap layouts check only proved that it opens. The test now takes its picture and clicks a place with a mouse |
 | 11:27 | The version with the shared folder and copy and paste passed every test and its pictures were checked | Merged into `main` |
 | 11:08 | Founder asked for the macOS VM from the blueprint. Read the blueprint and checked Linux Subsystem for macOS and Darling again | **Not built; nothing copied.** The VM stays locked until there is a signed agreement with Apple. Darling, which needs no macOS, was suggested instead |

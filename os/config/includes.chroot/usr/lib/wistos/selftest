@@ -368,7 +368,9 @@ snap_layouts_work() {
         return `${ok ? "snapped" : "wrong"} ${w.resourceClass} ${g.x},${g.y} ${g.width}x${g.height} of ${a.width}x${a.height}`;
     })()' 2>&1 | tail -n 1)"
     echo "WISTOS-INFO snap layouts: $result" >/dev/ttyS0
-    [[ "$result" == "snapped "*dolphin* ]]
+    [[ "$result" == "snapped "*dolphin* ]] && return
+    journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 15 >/dev/ttyS0
+    return 1
 }
 
 first_start_choices() {
