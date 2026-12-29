@@ -12,7 +12,8 @@ The founder wants a small Windows like Tiny11, not a full one.
 | Rebuild Microsoft's file on Linux | Small from the start | Removing apps from outside means editing Windows' internal lists by hand |
 | **Trim right after installing, with Microsoft's own tools** (founder chose our own; the method is ours) | Simple, repeatable, keeps updates and WebView2 | The installing itself still needs about 15 GB for a while |
 
-- Founder's choices: no Microsoft Store and no antivirus. **Risk accepted:** nothing in Windows warns of harmful programs. So Windows sees one shared folder only, and never the whole home folder.
+- Founder's choices: no antivirus. The Microsoft Store was out at first, then **kept**, because any program that needs no strong graphics card should be able to run.
+- **Risk accepted:** nothing in Windows warns of harmful programs. So Windows sees one shared folder only, and never the whole home folder.
 - Windows Update stays on.
 - No finished Windows is ever published, on Docker Hub or elsewhere. WistOS holds only the tools.
 

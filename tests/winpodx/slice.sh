@@ -163,6 +163,8 @@ check "Notepad opens in its own window" opens notepad notepad notepad
 close_all
 check "7-Zip opens in its own window" opens 7-zip-file-manager '7-zip' small-tool
 close_all
+check "the Microsoft Store opens in its own window" opens microsoft-store 'store' store
+close_all
 
 say "5. Pausing and waking"
 pauses() {
