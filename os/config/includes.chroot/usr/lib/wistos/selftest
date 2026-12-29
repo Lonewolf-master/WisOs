@@ -253,9 +253,16 @@ android_works() {
         cat /run/android-press.log
         cat /run/android-share.log
         ls -la /home/wistos/Android /var/lib/wistos/android-share/
-        waydroid shell -- ls -la /data/media/0 /storage/emulated/0 /data/media/0/WistOS
-        tail -n 5 /var/lib/waydroid/lxc/waydroid/config
-        waydroid shell -- grep -E 'media|emulated|WistOS' /proc/mounts
+        # Through "cat", because Waydroid's output does not reach a serial port.
+        {
+            waydroid shell -- ls -la /data/media /data/media/0 /data/media/0/WistOS
+            waydroid shell -- ls -la /storage/emulated/0
+            waydroid shell -u 2000 -g 9997 -- ls -la /storage/emulated/0/WistOS
+            waydroid shell -- grep -E 'media|emulated|WistOS|/data' /proc/mounts
+            waydroid shell -- sh -c 'grep WistOS /proc/$(pidof com.android.providers.media.module)/mounts'
+            find /home/wistos/.local/share/waydroid/data/media -maxdepth 2 -ls
+            grep -h . /var/lib/waydroid/lxc/waydroid/config_session /var/lib/waydroid/lxc/waydroid/*.log | tail -n 25
+        } 2>&1 | cat
         waydroid shell -- dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6
         waydroid shell -- logcat -d -t 400 | grep -iE 'uninstall|PendingIntent|WayDroidService|AndroidRuntime' | tail -n 20
         tail -n 40 /run/android-setup.log /var/lib/waydroid/waydroid.log
