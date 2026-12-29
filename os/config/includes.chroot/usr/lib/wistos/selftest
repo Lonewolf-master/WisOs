@@ -163,7 +163,7 @@ android_state() { # package: where Android runs this app from
 
 android_works() {
     # Turns Android on without a network, then installs, opens and removes an app.
-    local end apk app=com.android.calculator2 step=setup
+    local end app=org.billthefarmer.notes step=setup
     # Locked until our setup has run, so nothing can skip the hardware check.
     [[ "$(systemctl is-enabled waydroid-container.service)" == masked ]] || { echo "WISTOS-INFO android: was not locked" >/dev/ttyS0; return 1; }
     while true; do
@@ -179,22 +179,32 @@ android_works() {
             sleep 3
         done
         echo "WISTOS-INFO android: started, $SECONDS s after the test began" >/dev/ttyS0
+        # A small app from outside Android itself, on the same disc.
         step=install
-        apk="$(android_state $app)"
-        [[ "$apk" == /product/* || "$apk" == /system/* ]] || break
-        waydroid shell cat "$apk" >/tmp/test.apk
+        cp /run/android-files/test.apk /tmp/test.apk
         chmod 0644 /tmp/test.apk
+        [[ -z "$(android_state $app)" ]] || break
         as_user script -qec "wistos-android install /tmp/test.apk" /dev/null
         [[ "$(android_state $app)" == /data/app/* ]] || break
+        step=list
+        as_user wistos-android list | grep -q "$app" || break
+        step=open
+        as_user waydroid app launch $app
+        end=$((SECONDS + 40))
+        until waydroid shell pidof $app; do
+            ((SECONDS < end)) || break 2
+            sleep 2
+        done
         step=remove
         as_user wistos-android remove $app
-        sleep 5
-        [[ "$(android_state $app)" == "$apk" ]] || break
-        step=open
+        end=$((SECONDS + 30))
+        while [[ -n "$(android_state $app)" ]]; do
+            ((SECONDS < end)) || break 2
+            sleep 2
+        done
+        # Leave an Android window open for the picture.
         as_user waydroid app launch com.android.settings
-        as_user waydroid app launch $app
         sleep 20
-        waydroid shell pidof $app || break
         echo "WISTOS-INFO android memory: $(free -m | awk '/^Mem/{print $3 " MB used of " $2}')" >/dev/ttyS0
         return 0
     done
