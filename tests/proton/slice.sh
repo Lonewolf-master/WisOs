@@ -20,6 +20,14 @@ finish() {
 trap finish EXIT
 
 failed=""
+# A closed-off program must not see this file.
+reach() {
+    cp "$base"/proton/*/files/lib/wine/x86_64-windows/cmd.exe "$HOME/Downloads/cmd.exe" || { say "NO   cmd.exe not found"; failed=1; return; }
+    /opt/windows-app open "$HOME/Downloads/cmd.exe" /c "echo started & type $1" > "$out/reach-closed.txt" 2>&1 || true
+    if ! grep -q started "$out/reach-closed.txt"; then say "NO   the reach test did not run"; failed=1
+    elif grep -q "private words" "$out/reach-closed.txt"; then say "NO   a closed-off program can read $1"; failed=1
+    else say "yes  a closed-off program cannot read $1"; fi
+}
 # Notes a result and goes on, so that one run answers every question.
 check() {
     local what="$1"
@@ -30,6 +38,7 @@ check() {
 run() {
     local prefix="$base/programs/$1"
     shift
+    if [ -n "${WISTOS:-}" ]; then /opt/windows-app open "$@"; return; fi
     mkdir -p "$prefix"
     WINEPREFIX="$prefix" umu-run "$@"
 }
@@ -81,6 +90,23 @@ if [ "$mode" = online ]; then
     run npp cmd.exe /c type "Z:\\home\\tester\\private.txt" > "$out/reach.txt" 2>&1 || true
     if grep -q "private words" "$out/reach.txt"; then say "     a Windows program CAN read the user's files"; else say "     a Windows program could not read the user's files"; fi
 fi
+# The same through the command that WistOS uses, closed off from the user's files.
+app=/opt/windows-app
+if [ "$mode" = online ]; then
+    rm -rf "$PROTONPATH" "$HOME/.local/share/umu"  # as on a new PC
+    check "WistOS gets Proton ready" env WISTOS_PROTON_FILE=/opt/files/proton.tar.gz "$app" prepare
+    mkdir -p "$HOME/Downloads" && cp /opt/files/7z-x64.exe "$HOME/Downloads/7-Zip setup.exe"
+    check "WistOS runs an installer" "$app" open "$HOME/Downloads/7-Zip setup.exe" /S > "$out/closed-install.log" 2>&1
+    cp "$HOME/private.txt" "$HOME/Downloads/private.txt"
+    for place in 'Z:\home\tester\private.txt' 'Z:\home\tester\Downloads\private.txt'; do
+        reach "$place"
+    done
+fi
+installed="$(find "$base/programs" -path '*7-zip-setup-*' -name 7zFM.exe | head -1)"
+say "     installed at: $installed"
+through_wistos() { WISTOS=1 opens none '7-zip' closed-off "$installed"; }
+check "WistOS opens the installed program, closed off" through_wistos
+WISTOS=1 check "Notepad++ opens, closed off" opens none 'notepad++' closed-off-notepad "$HOME/npp/notepad++.exe"
 free -m > "$out/$mode-memory.txt"
 [ -z "$failed" ] || { say "NOT PASSED"; exit 1; }
 say "PASSED"

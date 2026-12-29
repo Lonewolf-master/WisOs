@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Opens a Windows program (.exe or .msi) through Proton, without Windows.
+
+    windows-app prepare              get Proton and its runtime, once (about 2.3 GB on disk)
+    windows-app open FILE [WORDS]    open a program, closed off from the user's files
+    windows-app reset FILE           throw away the program's own Windows folder
+
+Each program has its own Windows folder. It sees that folder, the shared folder
+"Windows files" and the file that was opened, and nothing else of the user's.
+umu-launcher runs Proton outside Steam; bubblewrap closes the program off.
+"""
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import urllib.request
+from pathlib import Path
+
+VERSION = "GE-Proton11-20-x86_64"
+SOURCE = "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-20/GE-Proton11-20-x86_64.tar.gz"
+SHA256 = "7a5212a5ef8329daebd726afa45db6281f8e9d7d7b1f9da17db3020f8c22bff1"
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+BASE = DATA / "wistos/windows-apps"
+PROTON = BASE / "proton" / VERSION
+RUNTIME = DATA / "umu"
+READY = BASE / "ready"
+SHARED = HOME / "Windows files"
+# Folders that hold many unrelated things: a program from there gets its own
+# file only, not its neighbours.
+CROWDED = {HOME, *(HOME / name for name in ("Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos"))}
+
+
+class Problem(Exception):
+    """Something the user can understand and act on."""
+
+
+def kind(file):
+    try:
+        with open(file, "rb") as opened:
+            start = opened.read(8)
+    except OSError as error:
+        raise Problem("This file cannot be opened.") from error
+    if start[:2] == b"MZ":
+        return "exe"
+    if start == bytes.fromhex("d0cf11e0a1b11ae1"):
+        return "msi"
+    raise Problem("This is not a Windows program.")
+
+
+def own_folder(file):
+    name = re.sub(r"[^a-z0-9]+", "-", file.stem.lower()).strip("-")[:40] or "program"
+    return BASE / "programs" / f"{name}-{hashlib.sha256(str(file).encode()).hexdigest()[:8]}"
+
+
+def settings(prefix):
+    """The surroundings of the program, without the way to the user's session."""
+    keep = {key: value for key, value in os.environ.items() if key != "DBUS_SESSION_BUS_ADDRESS"}
+    # The full path of one version, and no updates: what works today must work
+    # tomorrow, also without a network.
+    return {**keep, "WINEPREFIX": str(prefix), "PROTONPATH": str(PROTON), "GAMEID": "umu-default", "UMU_RUNTIME_UPDATE": "0"}
+
+
+def closed_off(file, prefix):
+    """The bubblewrap command, as separate words and never as one shell text."""
+    session = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+    words = ["bwrap", "--die-with-parent", "--new-session", "--unshare-pid",
+             "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", "--proc", "/proc"]
+    for hidden in dict.fromkeys(("/home", "/root", "/media", "/mnt", "/srv", "/tmp", "/run/user", "/run/media", str(HOME))):
+        if Path(hidden).is_dir():
+            words += ["--tmpfs", hidden]
+    words += ["--perms", "0700", "--dir", str(session)]
+    # Screen and sound, but not the message bus: over it a program could start
+    # others outside.
+    screen = os.environ.get("WAYLAND_DISPLAY", "wayland-0")
+    for socket in (session / screen, session / "pulse/native", Path("/tmp/.X11-unix"), Path(os.environ.get("XAUTHORITY") or "/none")):
+        words += ["--ro-bind-try", str(socket), str(socket)]
+    for place in (PROTON, RUNTIME):
+        words += ["--ro-bind", str(place), str(place)]
+    for place in (prefix, SHARED):
+        words += ["--bind", str(place), str(place)]
+    if not file.is_relative_to(prefix):
+        if file.parent in CROWDED or file.parent in HOME.parents:
+            words += ["--ro-bind", str(file), str(file)]
+        else:
+            words += ["--bind", str(file.parent), str(file.parent)]
+    return [*words, "--chdir", str(prefix), "--"]
+
+
+def prepare():
+    if READY.exists() and READY.read_text() == VERSION:
+        return
+    if not shutil.which("umu-run") or not shutil.which("bwrap"):
+        raise Problem("A part of WistOS is missing: umu-launcher or bubblewrap.")
+    parent = PROTON.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(parent).free < 5 * 10 ** 9:
+        raise Problem("This needs 5 GB of free space the first time. Make some room and try again.")
+    if not (PROTON / "proton").exists():
+        part = parent / "download"
+        given = os.environ.get("WISTOS_PROTON_FILE")
+        try:
+            with (open(given, "rb") if given else urllib.request.urlopen(SOURCE, timeout=60)) as source, open(part, "wb") as target:
+                shutil.copyfileobj(source, target, 1 << 20)
+            with open(part, "rb") as opened:
+                if hashlib.file_digest(opened, "sha256").hexdigest() != SHA256:
+                    raise Problem("The download was damaged. Please try again.")
+            unpacked = parent / "unpacking"
+            shutil.rmtree(unpacked, ignore_errors=True)
+            with tarfile.open(part) as archive:
+                archive.extractall(unpacked, filter="tar")
+            (unpacked / VERSION).rename(PROTON)
+            unpacked.rmdir()
+        except (OSError, tarfile.TarError) as error:
+            raise Problem("Proton could not be downloaded. Check the internet connection and try again.") from error
+        finally:
+            part.unlink(missing_ok=True)
+    # umu gets its runtime from Valve the first time it runs something. This is
+    # a small program of Proton itself, so it need not be closed off.
+    first = BASE / "first"
+    first.mkdir(exist_ok=True)
+    surroundings = settings(first)
+    del surroundings["UMU_RUNTIME_UPDATE"]
+    done = subprocess.run(["umu-run", "cmd.exe", "/c", "exit"], env=surroundings, check=False)
+    shutil.rmtree(first, ignore_errors=True)
+    if done.returncode or not RUNTIME.is_dir():
+        raise Problem("The second download did not finish. Check the internet connection and try again.")
+    READY.write_text(VERSION)
+
+
+def open_program(file, more):
+    program = ["msiexec", "/i", str(file)] if kind(file) == "msi" else [str(file)]
+    prepare()
+    prefix = own_folder(file)
+    if file.is_relative_to(BASE / "programs"):  # something that was installed earlier
+        prefix = BASE / "programs" / file.relative_to(BASE / "programs").parts[0]
+    prefix.mkdir(parents=True, exist_ok=True)
+    SHARED.mkdir(exist_ok=True)
+    return subprocess.run([*closed_off(file, prefix), "umu-run", *program, *more], env=settings(prefix), check=False).returncode
+
+
+def main():
+    if os.geteuid() == 0:
+        sys.exit("Windows programs never run as root.")
+    match sys.argv[1:]:
+        case ["prepare"]:
+            prepare()
+        case ["open", file, *more]:
+            sys.exit(open_program(Path(file).resolve(), more))
+        case ["reset", file]:
+            shutil.rmtree(own_folder(Path(file).resolve()), ignore_errors=True)
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Problem as problem:
+        sys.exit(str(problem))
