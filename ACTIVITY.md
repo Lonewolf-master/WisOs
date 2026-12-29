@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 17:35 | Windows mode window written, and clicked through with KDE's parts in a container | Every button sent the right order. Found and fixed: the last page was broken when "Details" was open. Not tested with a real Windows, or on the WistOS desktop |
+| 16:55 | `main` with Windows mode, step 3 (PR #10) passed everything | On Docker Hub as `latest` and `0.1.0-dev-d99df4e`, 2.58 GB |
 | 16:23 | Windows mode, step 3 merged into `main` as PR #10, after its full build passed and its pictures were checked | Still switched off. Not tested with a real Windows |
 | 15:34 | `main` with Windows mode up to pausing (PR #9) passed everything | On Docker Hub as `latest` and `0.1.0-dev-5699aea`, 2.58 GB |
 | 14:10 | Windows mode, step 3 finished except repair: "opening" window, settings, and open programs kept when signing out | Found while reading it again and fixed: a saved Windows only loads with the same memory and processor size, so the size is now kept with it; and a shutdown could have been paused half way |

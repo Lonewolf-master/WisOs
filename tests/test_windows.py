@@ -93,10 +93,10 @@ class Windows(unittest.TestCase):
         self.with_disk()
         self.program("qemu-system-x86_64", f"touch {self.root}/started")
         self.program("systemctl", "exit 3")
-        self.assertIn("firewall for Windows is off", self.through_terminal("open", answer="").stdout)
+        self.assertIn("firewall for Windows is off", self.through_terminal("install", answer="").stdout)
         self.program("systemctl", "exit 0")
         self.program("sg", 'exec bash -c "$3"')  # the group is refused
-        self.assertIn("could not be separated", self.through_terminal("open", answer="").stdout)
+        self.assertIn("could not be separated", self.through_terminal("install", answer="").stdout)
         self.assertFalse((self.root / "started").exists())
 
     def hidden(self):
@@ -183,7 +183,7 @@ answers=(idle never folders Music memory 4096 memory auto); [[ -n "${{answers[n]
         self.assertEqual((self.disk.parent / "answers.iso").stat().st_mode & 0o77, 0)  # it holds the password
         errors = self.root / "errors"
         with errors.open("w") as log:
-            pc = subprocess.Popen([SCRIPT], env=self.environment(), stderr=log, stdin=subprocess.DEVNULL)
+            pc = subprocess.Popen([SCRIPT, "install"], env=self.environment(), stderr=log, stdin=subprocess.DEVNULL)
         self.addCleanup(pc.wait)
         self.addCleanup(pc.kill)
         for _ in range(50):
@@ -201,7 +201,7 @@ answers=(idle never folders Music memory 4096 memory auto); [[ -n "${{answers[n]
                 answer = json.loads(lines.readline())
         self.assertEqual(answer["return"]["status"], "running")
         lines.close()
-        self.assertIn("already running", self.through_terminal("open", answer="").stdout)
+        self.assertIn("already running", self.through_terminal("install", answer="").stdout)
         self.assertIn("Shut Windows down first", self.through_terminal("remove", answer="y").stdout)
         self.assertTrue(self.disk.exists())
         self.assertEqual(self.ask("stop").returncode, 0)  # still reachable after the second start

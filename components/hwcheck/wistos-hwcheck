@@ -164,7 +164,8 @@ def main(argv=None):
             print(f"wistos-hwcheck: no feature called {args.feature!r}", file=sys.stderr)
             return 1
         allowed = found["verdict"] == "fits" and found["state"] != "planned"
-        print("; ".join(found["reasons"]) or found["needs"] or ("ok" if allowed else "not in this version yet"))
+        waiting = "" if found["state"] != "planned" else "not in this version of WistOS yet"
+        print("; ".join(found["reasons"]) or waiting or found["needs"] or ("ok" if allowed else "not available"))
         return 0 if allowed else 2
     if args.installer:
         print(json.dumps(installer_page(result), indent=2))

@@ -2,6 +2,28 @@
 
 Each design choice, the options and why. Newest first.
 
+## 16. The Windows mode window and how Windows is fetched (29 December 2026)
+**Need:** one friendly window that sets Windows up, with no technical words (founder).
+
+| Way to get Windows | For | Against |
+|---|---|---|
+| Download it in the background, posing as a browser | No clicks | Microsoft tries to block this, and it breaks when the page changes |
+| **Open Microsoft's page, notice the finished file and go on** (founder) | Microsoft's normal way, lasts longer | The user chooses the language and clicks Download |
+
+| Way to draw the window | Added to the ISO |
+|---|---|
+| Python with PySide6 | 15 MB download |
+| Python with PyQt6 (GPL) | 3 MB download |
+| **KDE's QML runner, with a small helper program** | 0.04 MB download |
+
+**Kept clear on purpose:** the window says that Windows comes from Microsoft and needs a Windows 11 Pro licence, and the user accepts Microsoft's terms there. The virtual PC is not mentioned.
+
+**What could go wrong, and the answer**
+- *The wrong file is used:* only a large, finished Windows 11 file for normal PCs is taken by itself. The disc is checked again before anything is installed. The user can also choose a file.
+- *Windows Setup hangs where nobody sees it:* "Details" shows a picture of what Windows shows.
+- *The progress is not exact:* Windows gives no numbers, so it follows how much was written, and stays below 100% until Windows reports that it is ready.
+- *Cancel is pressed by mistake:* it asks first, and never removes a Windows that is ready.
+
 ## 15. Giving memory back when Windows is unused (29 December 2026)
 | Option | For | Against |
 |---|---|---|

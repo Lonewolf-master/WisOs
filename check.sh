@@ -33,7 +33,7 @@ fi
 if [[ -x /usr/lib/qt6/bin/qmlformat ]]; then
     while read -r file; do
         start "qml.$(basename "$(dirname "${file%/contents/*}/x")").$(basename "$file")" /usr/lib/qt6/bin/qmlformat "$file"
-    done < <(find os/config -name '*.qml' \( -path '*/plasmoids/*' -o -path '*/kwin/*' \))
+    done < <(find os/config -name '*.qml' \( -path '*/plasmoids/*' -o -path '*/kwin/*' -o -path '*/windows-mode/*' \))
 else
     echo "note: qmlformat is not installed; it will still run on GitHub"
 fi

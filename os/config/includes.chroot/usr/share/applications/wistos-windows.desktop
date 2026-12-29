@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Windows
+Name=Windows mode
 Comment=Run Windows programs with your own Windows licence
 Exec=wistos-windows
+# The name that KDE's window runner gives its windows.
+StartupWMClass=org.qt-project.qml
 Icon=computer
 # Hidden until it has been tested with a real Windows.
 NoDisplay=true

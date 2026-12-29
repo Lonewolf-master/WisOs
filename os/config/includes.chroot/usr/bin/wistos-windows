@@ -1,6 +1,6 @@
 #!/bin/bash
 # Windows in a window, for programs that only exist for Windows.
-#   wistos-windows               start Windows (sets it up the first time)
+#   wistos-windows               open the Windows mode window
 #   wistos-windows setup [ISO]   set it up from Microsoft's installer file
 #   wistos-windows file PATH     open a Windows program or installer from your files
 #   wistos-windows settings      memory, processor, shared folders and pausing
@@ -19,9 +19,13 @@ service="${WISTOS_WINDOWS_SERVICE:-/usr/lib/wistos/windows-service}"
 group=wistos-windows  # the firewall keeps this group away from the home network
 spare_gb=70  # free space needed before setting up
 
-say() { if [[ -t 1 ]]; then echo "$1"; else kdialog --title "$title" --msgbox "$1"; fi; }
-fail() { if [[ -t 2 ]]; then echo "$1" >&2; else kdialog --title "$title" --error "$1"; fi; exit 1; }
+# Set by the Windows mode window, which has asked the user already. Messages
+# then go back to it, and no other windows open.
+asked="${WISTOS_ASKED:-}"
+say() { if [[ -t 1 || -n "$asked" ]]; then echo "$1"; else kdialog --title "$title" --msgbox "$1"; fi; }
+fail() { if [[ -t 2 || -n "$asked" ]]; then echo "$1" >&2; else kdialog --title "$title" --error "$1"; fi; exit 1; }
 sure() {
+    if [[ -n "$asked" ]]; then return; fi
     if [[ -t 0 ]]; then read -rp "$1 [y/N] " answer; [[ "$answer" == [yY]* ]]; else kdialog --title "$title" --warningcontinuecancel "$1"; fi
 }
 # The virtual PC holds this lock for as long as it runs.
@@ -218,13 +222,12 @@ settings() {
 
 case "${1:-open}" in
     open)
-        if [[ ! -e "$home/disk.qcow2" ]]; then setup; fi
-        if installed; then
-            systemctl --user start wistos-windows.service || fail "Windows could not be started."
-            say "Your Windows programs are in the Start menu."
-        else
-            start
-        fi
+        exec qml6 --apptype widget /usr/share/wistos/windows-mode/Main.qml
+        ;;
+    install)
+        [[ -e "$home/disk.qcow2" ]] || fail "Set Windows up first."
+        if installed; then fail "Windows is already installed."; fi
+        start
         ;;
     hidden) start hidden ;;  # called by the service
     again) start ${2:+hidden} again ;;  # called by start itself, inside the group

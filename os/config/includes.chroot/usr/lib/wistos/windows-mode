@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""What the "Windows mode" window shows and does.
+
+    windows-mode state      where we are, as JSON
+    windows-mode page       open Microsoft's download page in the browser
+    windows-mode choose     let the user point at the file
+    windows-mode begin      set Windows up with the file that was found
+    windows-mode continue   go on after a stop
+    windows-mode stop       stop, and remove what was made so far
+    windows-mode look       make a picture of what Windows shows
+    windows-mode programs   start Windows, so its programs reach the Start menu
+    windows-mode settings   memory, shared folders and so on
+
+The window sends only these fixed words. The work itself is done by the
+wistos-windows command. The user downloads Windows from Microsoft in their own
+browser; we only notice when the file is there.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "wistos/windows"
+RUN = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "wistos-windows-mode"
+PAGE = "https://www.microsoft.com/software-download/windows11"
+UNIT = "wistos-windows-setup.service"
+GB = 10 ** 9
+SMALLEST = int(os.environ.get("WISTOS_SMALLEST_ISO", 4 * GB))  # Windows 11 is larger than this
+INSTALLED = 20 * GB  # about how much is written until Windows is ready
+SPARE = int(os.environ.get("WISTOS_SPARE", 70 * 2 ** 30))  # the same number as in wistos-windows
+
+
+def run(*command):
+    return subprocess.run(command, capture_output=True, text=True, check=False)
+
+
+def downloads():
+    folder = run("xdg-user-dir", "DOWNLOAD").stdout.strip() if shutil.which("xdg-user-dir") else ""
+    return Path(folder) if folder else Path.home() / "Downloads"
+
+
+def is_disc(file):
+    try:
+        with file.open("rb") as disc:
+            disc.seek(32769)
+            return disc.read(5) == b"CD001"
+    except OSError:
+        return False
+
+
+def found():
+    """The installer file: the one the user chose, or the newest that fits."""
+    try:
+        chosen = Path((RUN / "chosen").read_text())
+        if is_disc(chosen):
+            return chosen
+    except OSError:
+        pass
+    fitting = []
+    for file in downloads().glob("*.[iI][sS][oO]"):
+        name = file.name.lower()
+        try:
+            facts = file.stat()
+        except OSError:
+            continue
+        # The file for ARM computers does not start on this PC. A file that
+        # changed just now may still be copied.
+        if name.startswith("win") and "11" in name and "arm" not in name and facts.st_size >= SMALLEST \
+                and time.time() - facts.st_mtime > 3 and is_disc(file):
+            fitting.append((facts.st_mtime, file))
+    return max(fitting)[1] if fitting else None
+
+
+def downloading():
+    """Bytes that arrived of a download that is still running, or 0."""
+    sizes = [0]
+    for ending in ("*.crdownload", "*.part"):
+        for file in downloads().glob(ending):
+            try:
+                facts = file.stat()
+            except OSError:
+                continue
+            # Old, broken downloads stay in the folder. Theirs do not grow.
+            if time.time() - facts.st_mtime < 60:
+                sizes.append(facts.st_size)
+    return max(sizes)
+
+
+def active():
+    return run("systemctl", "--user", "is-active", UNIT).stdout.strip() in ("active", "activating")
+
+
+def text(file):
+    try:
+        return file.read_text(errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def state():
+    disk, log = HOME / "disk.qcow2", text(HOME / "setup.log")
+    answer = {"page": "start", "problem": text(RUN / "problem"), "percent": 0, "file": "", "downloading": 0, "why": ""}
+    if active():
+        answer["page"] = "install" if disk.exists() else "prepare"
+        if disk.exists():
+            # Windows Setup gives no numbers to the outside, so this follows how
+            # much it has written. It never says 100 before Windows reports.
+            answer["percent"] = min(95, disk.stat().st_blocks * 512 * 100 // INSTALLED)
+        if "wistos-failed" in log:
+            answer["problem"] = "Windows was installed, but it could not be prepared for WistOS."
+        return answer
+    if "wistos-ready" in log and disk.exists():
+        return {**answer, "page": "done", "problem": ""}
+    if disk.exists():
+        return {**answer, "page": "stopped"}
+    check = run("wistos-hwcheck", "--feature", "windows_vm")
+    if check.returncode:
+        answer["why"] = check.stdout.strip() or "This PC cannot run Windows programs."
+        return answer
+    place = next(p for p in (HOME, *HOME.parents) if p.exists())
+    free = shutil.disk_usage(place).free
+    if free < SPARE:
+        answer["why"] = f"Windows needs 70 GB of free space. This PC has {free // 2 ** 30} GB free."
+        return answer
+    file = found()
+    return {**answer, "file": str(file) if file else "", "downloading": downloading()}
+
+
+def in_background(*words):
+    """Goes on when the window is closed."""
+    RUN.mkdir(mode=0o700, parents=True, exist_ok=True)
+    (RUN / "problem").unlink(missing_ok=True)
+    run("systemctl", "--user", "reset-failed", UNIT)
+    done = run("systemd-run", "--user", "--collect", f"--unit={UNIT}", "--setenv=WISTOS_ASKED=1",
+               "--setenv=WISTOS_DISPLAY=none", sys.argv[0], *words)
+    if done.returncode:
+        (RUN / "problem").write_text("Setting up could not be started.")
+
+
+def work(*words):
+    """Runs in the background: each step, until one fails."""
+    for step in ([["setup", *words]] if words else []) + [["install"]]:
+        done = run("wistos-windows", *step)
+        if done.returncode:
+            lines = done.stderr.strip().splitlines() or ["Windows stopped before it was ready."]
+            RUN.mkdir(mode=0o700, parents=True, exist_ok=True)
+            (RUN / "problem").write_text(lines[-1][:300])
+            sys.exit(1)
+
+
+def choose():
+    file = run("kdialog", "--title", "Windows mode", "--getopenfilename", str(downloads()), "*.iso").stdout.strip()
+    if not file:
+        return
+    RUN.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if is_disc(Path(file)):
+        (RUN / "problem").unlink(missing_ok=True)
+        (RUN / "chosen").write_text(file)
+    else:
+        (RUN / "problem").write_text("That file is not a Windows installer.")
+
+
+def stop():
+    run("systemctl", "--user", "stop", UNIT)
+    # Never touches a Windows that is ready: it may hold the user's work.
+    if "wistos-ready" not in text(HOME / "setup.log") and (HOME / "disk.qcow2").exists():
+        subprocess.run(["wistos-windows", "remove"], env={**os.environ, "WISTOS_ASKED": "1"}, capture_output=True, check=False)
+    shutil.rmtree(RUN, ignore_errors=True)
+
+
+def look():
+    import socket
+    RUN.mkdir(mode=0o700, parents=True, exist_ok=True)
+    order = {"execute": "screendump", "arguments": {"filename": str(RUN / "screen.png"), "format": "png"}}
+    try:
+        with socket.socket(socket.AF_UNIX) as pc:
+            pc.settimeout(5)
+            pc.connect(str(RUN.parent / "wistos-windows/qmp"))
+            lines = pc.makefile("rw")
+            lines.readline()
+            for command in ({"execute": "qmp_capabilities"}, order):
+                lines.write(json.dumps(command) + "\n")
+                lines.flush()
+                lines.readline()
+    except OSError:
+        return
+    print(RUN / "screen.png")
+
+
+def main():
+    word, *rest = sys.argv[1:] or ["state"]
+    if word == "state":
+        print(json.dumps(state()))
+    elif word == "page":
+        run("xdg-open", PAGE)
+    elif word == "choose":
+        choose()
+    elif word == "begin":
+        file = found()
+        if file:
+            in_background("work", str(file))
+    elif word == "continue":
+        in_background("work")
+    elif word == "work":
+        work(*rest)
+    elif word == "stop":
+        stop()
+    elif word == "look":
+        look()
+    elif word == "programs":
+        run("systemctl", "--user", "start", "wistos-windows.service")
+    elif word == "settings":
+        run("wistos-windows", "settings")
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
