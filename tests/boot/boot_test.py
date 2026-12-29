@@ -144,7 +144,7 @@ def main():
     if args.android:
         disc = args.android.resolve() / "disc.iso"
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "ANDROIDFILES", "-o", disc,
-                        *args.android.resolve().glob("*.zip")], check=True)
+                        *args.android.resolve().glob("*.zip"), args.android.resolve() / "test.apk"], check=True)
         more = {"memory": 12288, "required": REQUIRED | {"android"},
                 "extra": ("-fw_cfg", "name=opt/wistos/test,string=android",
                           "-drive", f"file={disc},format=raw,if=virtio,readonly=on")}
