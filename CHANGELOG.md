@@ -23,7 +23,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Installer that works offline | WOS-FR-005 | Boot-tested |
 | First-run display and privacy choices | WOS-FR-005 | Not started |
 | Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
-| Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not |
+| Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not. Known fault: right after Android starts, an app sometimes needs a second click |
 | My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |
 | Drive health and printing | WOS-FR-012, 032 | Built; needs real hardware to test |

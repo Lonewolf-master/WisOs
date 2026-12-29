@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:57 | Shared folder fix, on three machines: two passed everything, one with a slow start. The third could not open the test app | Android lost the request to open the app, probably because it was still starting. **Open fault**, also in the version on Docker Hub: a second click should open the app. The test now reports each lost request |
 | 10:50 | Full build with the shared folder and copy and paste failed one test: the folder was empty in Android | A timing fault that three earlier runs did not show. The folder was connected before Android's storage was ready. A small helper now waits, connects it, and reconnects it if it is lost. Quick tests now run on three machines at once |
 | 10:43 | Founder: builds take too long, so build in batches | About three features share one full build, after a quick test of each |
 | 10:29 | The version with Android passed every test and reached Docker Hub | `latest` and `0.1.0-dev-7b54f56`, 2.55 GB |

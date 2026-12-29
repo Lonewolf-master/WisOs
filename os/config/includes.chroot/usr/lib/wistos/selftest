@@ -249,7 +249,7 @@ android_shares_the_clipboard() {
 
 android_works() {
     # Turns Android on without a network, then installs, opens and removes an app.
-    local end try app=org.billthefarmer.notes step=setup
+    local end try state app=org.billthefarmer.notes step=setup
     # Locked until our setup has run, so nothing can skip the hardware check.
     [[ "$(systemctl is-enabled waydroid-container.service)" == masked ]] || { echo "WISTOS-INFO android: was not locked" >/dev/ttyS0; return 1; }
     while true; do
@@ -275,12 +275,22 @@ android_works() {
         step=list
         as_user wistos-android list | grep -q "$app" || break
         step=open
-        as_user waydroid app launch $app
-        end=$((SECONDS + 40))
-        until [[ -n "$(waydroid shell pidof $app)" ]]; do
-            ((SECONDS < end)) || break 2
-            sleep 2
+        # Right after it starts, Android can lose this request without an error.
+        # Ask again, as a user would, but report it with Android's state.
+        for try in 1 2 3; do
+            state="$(waydroid shell -- am get-started-user-state 0 | tr -d '\r')"
+            as_user waydroid app launch $app
+            end=$((SECONDS + 20))
+            until [[ -n "$(waydroid shell pidof $app)" ]]; do
+                if ((SECONDS >= end)); then
+                    echo "WISTOS-INFO android: did not open the app at try $try (user state: $state)" >/dev/ttyS0
+                    continue 2
+                fi
+                sleep 2
+            done
+            break
         done
+        [[ -n "$(waydroid shell pidof $app)" ]] || break
         step=share
         android_shares_a_folder || { set +x; break; }
         step=clipboard
