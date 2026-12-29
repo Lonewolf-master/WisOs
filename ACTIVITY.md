@@ -6,7 +6,6 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
-| 12:50 | Founder wants all of Wild OS's Windows features, with the virtual PC hidden | Reusing their packages (wildos-ui, wildos-rdp, wildos-winmode at 972562b, GPL-3.0) in place of our own small version. Recipe written, not built yet |
 | 12:30 | Windows VM: Windows installs by itself from the user's own installer file | Read how Wild OS (GPL-3.0) does it and wrote our own; no code copied. Tested with a stand-in disc and a real virtual PC, not yet with a real Windows installer |
 | 12:25 | Batch 1 passed its full build: start-up, installation (BIOS and UEFI) and Android. Pictures checked | Merged into `main` as PR #7. The live desktop's log during installation showed snap layouts failing: my test never delivered the click there, because it read another log. Fixed on batch 2 |
 | 12:25 | Windows firewall rules tested with real connections in a container | Windows' group reaches the internet and name lookup, but not this PC or the home network. Other programs are not affected |

@@ -2,28 +2,6 @@
 
 Each design choice, the options and why. Newest first.
 
-## 13. Windows programs: reuse Wild OS Windows mode (29 December 2026)
-
-The founder wants every feature of Wild OS's Windows mode, with nothing of the virtual PC showing.
-
-| Option | For | Against |
-|---|---|---|
-| Write our own (decision 12) | Small, no foreign licence | Would take very long to reach all their features |
-| **Reuse their packages at a fixed version** | All features, already used on Debian 13 and Plasma 6 | About 20,000 lines we did not write; GPL-3.0 |
-| Copy parts into our program | Less code | Loses updates, and mixes licences |
-
-**Chosen: reuse.** They stay separate packages under GPL-3.0, built by `components/windows-mode/`.
-
-What we change:
-- The name people see is WistOS. Notices of who wrote it stay.
-- No automatic download of Windows: Microsoft blocks it, and theirs passes itself off as a browser. The user downloads the file on Microsoft's website.
-- Drivers come from Fedora, not from Wild OS's server.
-
-What could go wrong:
-- *Extras that need other Wild OS programs* (the Settings page, some dialogs, the opening animation) will not work at first. Each gets a WistOS version or is hidden.
-- *A new version breaks our changes:* `prepare.py` stops when a change no longer fits.
-- *Our own version (decision 12)* stays hidden until theirs works, and is then removed.
-
 ## 12. Windows VM, step 1 (29 December 2026)
 **Need:** run Windows programs with the user's own licence (WOS-FR-027).
 
