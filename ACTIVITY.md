@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:04 | Batch 1 written on this PC: snap layouts, first-start choices, installer page from the hardware check | Local tests pass. Nothing pushed until the running build is green (founder). This PC has no KDE, so the windows are untested |
 | 10:57 | Shared folder fix, on three machines: two passed everything, one with a slow start. The third could not open the test app | Android lost the request to open the app, probably because it was still starting. **Open fault**, also in the version on Docker Hub: a second click should open the app. The test now reports each lost request |
 | 10:50 | Full build with the shared folder and copy and paste failed one test: the folder was empty in Android | A timing fault that three earlier runs did not show. The folder was connected before Android's storage was ready. A small helper now waits, connects it, and reconnects it if it is lost. Quick tests now run on three machines at once |
 | 10:43 | Founder: builds take too long, so build in batches | About three features share one full build, after a quick test of each |
