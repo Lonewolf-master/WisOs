@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:18 | Windows mode, step 2: a hidden Windows, one shared connection, a helper inside Windows and Start menu entries | Our own code: a Rust service without outside libraries, and two small PowerShell scripts. Tested with a stand-in Windows only. The end-to-end test found that a successful action was reported as a failure; fixed |
 | 13:06 | Undo for updates written with Timeshift and Btrfs, on its own branch | The install test now changes the system, goes back and starts again to check |
 | 13:06 | Compared WistOS with the standard tools of a desktop system | Most were already there through KDE. Added the missing ones: logs, disk use, VPN, scanner, printer drivers, colours, app permissions, screen rotation, calculator |
 | 12:55 | Founder: study Wild OS and write our own, do not connect their code | Their packages are out. Making a full list of what theirs does, to rebuild from |

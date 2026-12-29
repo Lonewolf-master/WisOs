@@ -17,7 +17,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
-    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools
+    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools cargo
 
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"
@@ -41,6 +41,8 @@ cp -a "$SRC/os/config/." config/
 "$SRC/os/themes.sh" config/includes.chroot
 install -D -m 0755 "$SRC/components/hwcheck/wistos-hwcheck" config/includes.chroot/usr/bin/wistos-hwcheck
 install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wistos/features.json
+CARGO_TARGET_DIR="$WORK/rust" cargo build --release --offline --manifest-path "$SRC/components/windows-service/Cargo.toml"
+install -D -m 0755 "$WORK/rust/release/windows-service" config/includes.chroot/usr/lib/wistos/windows-service
 echo "WistOS $VERSION" > config/includes.chroot/etc/wistos-release
 chmod 0755 config/hooks/normal/0500-wistos.hook.chroot config/includes.chroot/usr/lib/wistos/selftest
 

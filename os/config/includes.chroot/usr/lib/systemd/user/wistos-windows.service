@@ -1,0 +1,9 @@
+[Unit]
+Description=Windows programs
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/lib/wistos/windows-service serve
+# Let Windows shut down properly before it is stopped.
+ExecStop=/bin/sh -c '/usr/bin/wistos-windows stop; for i in $(seq 60); do kill -0 $MAINPID 2>/dev/null || break; sleep 1; done'
+TimeoutStopSec=70

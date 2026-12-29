@@ -34,6 +34,9 @@ How:
 - We write down what each feature does, then build from that list. No code is copied or translated, so ours is not bound to their licence.
 - Finished, stable projects still do the heavy work: QEMU, FreeRDP, swtpm and KDE. FreeRDP must be 3.32 or newer (Debian backports has 3.34), because Wild OS found that 3.15 draws only the first picture of a window.
 - The service that starts, pauses and stops Windows is written in Rust. The helper inside Windows is small and added only where Windows' own tools are not enough.
+- Windows 11 allows one connection at a time, so all programs share one. Its first program is our helper, which has no window and starts the others.
+- WistOS and the helper talk over a virtual serial line, with a few simple commands. It needs no extra driver in Windows. Names coming from Windows are not trusted: a Start menu entry holds a cleaned name and a number, never a command from Windows.
+- Windows sees Documents and Downloads only, unless the user lists other folders. A harmful Windows program can change every file in a shared folder.
 - The user downloads Windows from Microsoft's website. We do not imitate a browser to get around Microsoft's block.
 
 ## 12. Windows VM, step 1 (29 December 2026)
