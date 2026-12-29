@@ -37,6 +37,9 @@ if [[ -x /usr/lib/qt6/bin/qmlformat ]]; then
 else
     echo "note: qmlformat is not installed; it will still run on GitHub"
 fi
+if command -v cargo >/dev/null; then
+    start rust bash -c 'cd components/windows-service && cargo fmt --check && cargo clippy -q --offline --all-targets -- -D warnings && cargo test -q --offline'
+fi
 for test in tests/test_*.py; do
     name="$(basename "$test" .py)"
     if [[ $name == test_boot_harness ]]; then

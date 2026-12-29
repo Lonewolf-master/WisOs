@@ -10,6 +10,7 @@ import ctypes
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,7 @@ from xml.sax.saxutils import escape
 # learn.microsoft.com/windows-server/get-started/kms-client-activation-keys
 CHOOSE_PRO = "W269N-WFGWX-YVC9B-4J6C9-T83GX"
 ACCOUNT = "WistOS"
+WINDOWS_SIDE = Path(__file__).resolve().parents[2] / "share/wistos/windows"
 PARTS = {
     "windowsPE": ("Microsoft-Windows-International-Core-WinPE", "Microsoft-Windows-Setup"),
     "specialize": ("Microsoft-Windows-Shell-Setup",),
@@ -94,7 +96,8 @@ def answers(setup_language, language, password, zone):
                            + (f"<TimeZone>{escape(zone)}</TimeZone>" if zone else ""),
         ("oobeSystem", 0): international,
         # ProtectYourPC 3: do not send Microsoft the optional usage data.
-        # The last command tells WistOS, over a serial line, that all is done.
+        # The last command runs setup.ps1, which prepares Windows, tells WistOS
+        # that all is done and shuts Windows down.
         ("oobeSystem", 1): f"""
         <OOBE><HideEULAPage>true</HideEULAPage><HideOnlineAccountScreens>true</HideOnlineAccountScreens>
           <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE><ProtectYourPC>3</ProtectYourPC></OOBE>
@@ -102,7 +105,7 @@ def answers(setup_language, language, password, zone):
           <Group>Administrators</Group><Name>{ACCOUNT}</Name></LocalAccount></LocalAccounts></UserAccounts>
         <AutoLogon>{secret}<Enabled>true</Enabled><LogonCount>9999</LogonCount><Username>{ACCOUNT}</Username></AutoLogon>
         <FirstLogonCommands><SynchronousCommand wcm:action="add"><Order>1</Order>
-          <CommandLine>cmd.exe /c echo wistos-ready&gt;COM1</CommandLine></SynchronousCommand></FirstLogonCommands>""",
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; ((Get-Volume -FileSystemLabel ANSWERS).DriveLetter + ':\setup.ps1')"</CommandLine></SynchronousCommand></FirstLogonCommands>""",
     }
     passes = ""
     for step, names in PARTS.items():
@@ -128,6 +131,8 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         text = answers(closest(language, languages), language, password, windows_time_zone())
         Path(folder, "autounattend.xml").write_text(text, encoding="utf-8")
+        for script in WINDOWS_SIDE.glob("*.ps1"):
+            shutil.copy(script, folder)
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-J", "-R", "-V", "ANSWERS", "-o", target, folder], check=True)
     Path(password_file).write_text(password + "\n", encoding="utf-8")
 

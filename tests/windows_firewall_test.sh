@@ -23,7 +23,12 @@ docker run --rm --network bridge --cap-add NET_ADMIN -v "$PWD/os/config/includes
             \$g = getgrnam(shift); \$( = \$g; \$) = \"\$g \$g\";
             exit(IO::Socket::INET->new(PeerAddr => shift, PeerPort => shift, Timeout => 3) ? 0 : 1)" "$@"
     }
+    # This PC may reach a server that runs as the Windows group, and gets its
+    # answer. That is how the program windows arrive.
+    perl -MIO::Socket::INET -e "\$g = getgrnam(\"wistos-windows\"); \$( = \$g; \$) = \"\$g \$g\"; \$s = IO::Socket::INET->new(LocalAddr => \"127.0.0.1\", LocalPort => 9090, Listen => 9) or die; while (\$c = \$s->accept) { print \$c \"hi\n\" }" &
+    sleep 1
     failed=0
+    if [[ "$(perl -MIO::Socket::INET -e "alarm 3; print IO::Socket::INET->new(PeerAddr => \"127.0.0.1\", PeerPort => 9090)->getline")" == hi ]]; then echo "ok answers to this PC"; else echo "WRONG no answer to this PC"; failed=1; fi
     try() { # yes|no GROUP ADDRESS PORT
         local want=$1 got=no; shift
         if reaches "$@"; then got=yes; fi

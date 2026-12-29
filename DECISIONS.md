@@ -2,6 +2,21 @@
 
 Each design choice, the options and why. Newest first.
 
+## 15. Giving memory back when Windows is unused (29 December 2026)
+| Option | For | Against |
+|---|---|---|
+| Only pause it | Wakes at once | Keeps all its memory |
+| Shut it down | Simple, frees everything | A full Windows start each time |
+| **Pause, then save to disk** | Quick at first, then frees everything and continues where it was | Needs disk space, and an old saved state could damage Windows |
+
+**Chosen:** pause after 2 minutes, save after 12, or earlier when less than 10% of memory is free. The user can change the times or switch it off.
+
+**What could go wrong, and the answer**
+- *An old state loaded onto a changed disk damages Windows.* The saved file is deleted before Windows runs again, so it can be used only once.
+- *A half-written or damaged file.* Only a complete file gets the real name. If it cannot be loaded, Windows starts normally; no program was open.
+- *A full disk.* It does not save with less than 12 GB free, and stays paused.
+- *The virtual disk is SATA, not NVMe,* because QEMU cannot save a virtual PC with NVMe. It may be slower; not measured yet.
+
 ## 14. Undo a bad update (29 December 2026)
 
 | Option | For | Against |
@@ -34,6 +49,9 @@ How:
 - We write down what each feature does, then build from that list. No code is copied or translated, so ours is not bound to their licence.
 - Finished, stable projects still do the heavy work: QEMU, FreeRDP, swtpm and KDE. FreeRDP must be 3.32 or newer (Debian backports has 3.34), because Wild OS found that 3.15 draws only the first picture of a window.
 - The service that starts, pauses and stops Windows is written in Rust. The helper inside Windows is small and added only where Windows' own tools are not enough.
+- Windows 11 allows one connection at a time, so all programs share one. Its first program is our helper, which has no window and starts the others.
+- WistOS and the helper talk over a virtual serial line, with a few simple commands. It needs no extra driver in Windows. Names coming from Windows are not trusted: a Start menu entry holds a cleaned name and a number, never a command from Windows.
+- Windows sees Documents and Downloads only, unless the user lists other folders. A harmful Windows program can change every file in a shared folder.
 - The user downloads Windows from Microsoft's website. We do not imitate a browser to get around Microsoft's block.
 
 ## 12. Windows VM, step 1 (29 December 2026)

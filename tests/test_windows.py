@@ -29,6 +29,7 @@ class Windows(unittest.TestCase):
         self.bin.mkdir()
         self.program("wistos-hwcheck", "echo 'needs 14.5 GiB RAM, found 7.5'; exit ${BLOCKED:-0}")
         self.program("swtpm", "exit 0")
+        self.program("xfreerdp3", "exit 0")
         self.program("systemctl", "exit ${FIREWALL_OFF:-0}")
         # Stand-in for the real group: "sg" notes it, and "id" reads the note.
         self.program("sg", 'IN_GROUP=$1 exec bash -c "$3"')
