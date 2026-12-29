@@ -13,6 +13,7 @@ finish() {
     code=$?
     [ "$code" = 0 ] || say "FAILED (code $code)"
     picture end
+    cp -r "$XDG_RUNTIME_DIR/winpodx" "$out/connections" 2>/dev/null || true
     podman logs winpodx-windows > "$out/windows-container.txt" 2>&1 || true
     cp "$HOME"/.local/share/applications/*.desktop "$out/" 2>/dev/null || true
     jobs -p | xargs -r kill 2>/dev/null || true
@@ -20,13 +21,15 @@ finish() {
 }
 trap finish EXIT
 
-# Runs a PowerShell script inside Windows, through the helper.
+# Runs a PowerShell script inside Windows, through the helper. The last line is
+# there because some Windows commands, such as query, report an error when they
+# worked.
 inside() {
     python3 - "$1" <<'PY'
 import sys
 from winpodx.core.agent import AgentClient
 from winpodx.core.config import Config
-r = AgentClient(Config.load()).exec(sys.argv[1], timeout=60)
+r = AgentClient(Config.load()).exec(sys.argv[1] + '\ncmd /c exit 0', timeout=60)
 print(r.stdout, r.stderr)
 sys.exit(0 if r.ok else 1)
 PY
@@ -66,7 +69,7 @@ winpodx app list | tee "$out/apps.txt"
 entry="$(grep -l -i '^Name=Notepad' "$HOME"/.local/share/applications/*.desktop | head -1)"
 desktop-file-validate "$entry" || true
 say "Start menu entry: $(grep ^Exec= "$entry")"
-name="$(sed -n 's/^Exec=.* app run \([^ ]*\).*/\1/p' "$entry" | tr -d '"')"
+name="$(sed -n 's/^Exec=.* app run \([^ ]*\).*/\1/p' "$entry" | head -1)"
 
 say "Opening Notepad"
 winpodx app run "$name" > "$out/notepad.txt" 2>&1 &
