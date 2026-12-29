@@ -1,0 +1,70 @@
+name: WistOS image
+
+on:
+  push:
+    paths-ignore: ["docs/**", "**.md", "**.docx"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md", "**.docx"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    name: Quick checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso shellcheck
+      - run: ./check.sh
+
+  build:
+    name: Build ISO
+    needs: quick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Free disk space on the temporary runner
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc && df -h /
+      - run: ./os/build-in-container.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wistos-iso
+          path: out/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  boot:
+    name: Boot test (${{ matrix.firmware }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wistos-iso
+          path: out
+      - run: cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - name: Allow this user to use hardware virtualization
+        run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/boot_test.py out/wistos-amd64.iso --firmware ${{ matrix.firmware }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: boot-results-${{ matrix.firmware }}
+          path: boot-results/
+          retention-days: 14

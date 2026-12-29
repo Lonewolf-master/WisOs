@@ -1,0 +1,8 @@
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-misc-nonfree
+firmware-sof-signed
+intel-microcode
+amd64-microcode

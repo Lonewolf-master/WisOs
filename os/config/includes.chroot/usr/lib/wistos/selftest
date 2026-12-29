@@ -1,0 +1,45 @@
+#!/bin/bash
+# Reports the state of a freshly booted image on the first serial port.
+# tests/boot/boot_test.py reads these lines. Changes nothing on the system.
+set -u
+WAIT="${WISTOS_SELFTEST_WAIT:-240}"
+exec >/dev/ttyS0 2>/dev/null
+result=pass
+
+check() {
+    local name="$1"; shift
+    if "$@" >/dev/null 2>&1; then
+        echo "WISTOS-CHECK $name pass"
+    else
+        echo "WISTOS-CHECK $name fail"
+        result=fail
+    fi
+}
+
+desktop_up() {
+    local end=$((SECONDS + WAIT))
+    while ((SECONDS < end)); do
+        pgrep -x plasmashell && return 0
+        sleep 2
+    done
+    return 1
+}
+
+hwcheck_runs() {
+    # Exit code 2 means "this PC is too small", which is a valid answer here.
+    wistos-hwcheck --json
+    case $? in 0 | 2) return 0 ;; *) return 1 ;; esac
+}
+
+echo
+echo "WISTOS-CHECK version $(cat /etc/wistos-release)"
+check desktop desktop_up
+check firewall grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
+check firewall-service systemctl is-active ufw.service
+check apparmor aa-enabled --quiet
+check network-manager systemctl is-active NetworkManager.service
+check installer test -x /usr/bin/calamares
+check disk-encryption-tool test -x /usr/sbin/cryptsetup
+check hardware-check hwcheck_runs
+echo "WISTOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
+echo "WISTOS-RESULT $result"
