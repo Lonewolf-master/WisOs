@@ -17,7 +17,7 @@ import tempfile
 import time
 from pathlib import Path
 
-REQUIRED = {"release", "desktop", "style", "style-switch", "firewall", "firewall-service", "apparmor", "network-manager",
+REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
             "installer", "disk-encryption-tool", "hardware-check"}
 OVMF = Path("/usr/share/OVMF")
 

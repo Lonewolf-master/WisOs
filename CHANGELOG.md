@@ -12,6 +12,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
 | Windows-familiar desktop | WOS-FR-003 | Built |
 | Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Built |
+| Look-alike icons and window buttons | WOS-FR-003, 036 | Built |
 | Choose a style while installing | WOS-FR-036 | Built |
 | Snap layouts, adapted from Wild OS | WOS-FR-004 | Next. Basic snapping already comes with KDE Plasma |
 | Installer that works offline | WOS-FR-005 | Built |
@@ -23,6 +24,7 @@ What is finished, what is being tested and what comes next. Read this first when
 ### Added
 - Windows-familiar desktop: Start menu, pinned apps, tray and clock on a bottom taskbar, with our own wallpaper, colour and Start icon.
 - Four desktop styles: Classic (Start on the left), Centred (Start in the middle), Dock (menu bar on top, dock below) and Side (our own dark look with one slim bar on the left).
+- Look-alike icons and window buttons: Fluent for Classic and Centred, WhiteSur for Dock. Free GPL-3.0 sets, with company logos removed.
 - A style page in the installer, and "Change desktop style" to switch later.
 - `ACTIVITY.md`, a log of the work behind each feature.
 - Boot tests for the desktop style and the version number.

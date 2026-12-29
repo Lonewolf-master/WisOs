@@ -3,13 +3,13 @@ widgetStyle=Breeze
 
 [kdeglobals][General]
 ColorScheme=BreezeLight
-AccentColor=15,118,110
+AccentColor=0,122,255
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=WhiteSur-light
 
 [plasmarc][Theme]
-name=default
+name=WhiteSur
 
 [Wallpaper]
 Image=WistOS
@@ -18,8 +18,8 @@ Image=WistOS
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__WhiteSur
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 

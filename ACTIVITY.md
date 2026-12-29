@@ -6,6 +6,10 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 05:15 | Founder gave a decision process | Installed as the `senior-architect` skill. Choices now go in `DECISIONS.md` |
+| 05:14 | Four-style build passed BIOS and UEFI boot tests | Classic and Centred screenshots checked. Install tests still running |
+| 05:00 | Founder asked for icons and screens exactly like Windows and macOS | Checked Wild OS: it uses the free Fluent icon set and its own logo, not Microsoft's files. We will do the same |
+| 04:58 | First desktop style passed BIOS and UEFI tests | Checked the screenshot and merged it into `main` |
 | 04:50 | Founder asked for every desktop style together, chosen while installing | Added Dock and Side styles, a style page in the installer, and tests that try all four |
 | 04:47 | Installer build **failed** | The build machine lacked `apt-utils`. Also split the BIOS and UEFI boot loader lists, which would have failed next |
 | 04:46 | Pushed the Centred layout and a style switcher | Quick checks passed; full test replaced by the newer push |
@@ -23,5 +27,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 | Project | What | Licence | Status |
 |---|---|---|---|
 | Wild OS | Nothing so far. Snap layouts planned | GPL-3.0-or-later | Read online only |
+| Fluent icons, Fluent KDE | Folder, file and app icons; window buttons | GPL-3.0 | Fetched while building, commits in `os/themes.sh` |
+| WhiteSur icons, WhiteSur KDE | Folder and file icons; window buttons; panel theme. Its app icons are left out | GPL-3.0 | Same |
 
 Debian, KDE Plasma and Calamares are installed as normal Debian packages, not copied.

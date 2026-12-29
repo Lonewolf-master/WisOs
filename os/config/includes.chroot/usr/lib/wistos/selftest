@@ -54,10 +54,28 @@ wait_for_style() {
     done
 }
 
-switch_style() {
-    runuser -u wistos -- env XDG_RUNTIME_DIR="/run/user/$(id -u wistos)" \
+as_user() {
+    runuser -u wistos -- env XDG_RUNTIME_DIR="/run/user/$(id -u wistos)" WAYLAND_DISPLAY=wayland-0 \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u wistos)/bus" \
-        XDG_CONFIG_DIRS=/usr/share/wistos/xdg:/etc/xdg QT_QPA_PLATFORM=offscreen wistos-style "$1" || return 1
+        XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 \
+        XDG_CONFIG_DIRS=/usr/share/wistos/xdg:/etc/xdg "$@"
+}
+
+theme_files_exist() {
+    # Every icon set and window frame a style names must be in the image.
+    local defaults name found=0
+    for defaults in /usr/share/plasma/look-and-feel/org.wistos.*/contents/defaults; do
+        name="$(sed -n '/Icons\]/,/^$/s/^Theme=//p' "$defaults")"
+        [[ -s "/usr/share/icons/$name/index.theme" ]] || return 1
+        name="$(sed -n 's/^theme=__aurorae__svg__//p' "$defaults")"
+        [[ -z "$name" || -s "/usr/share/aurorae/themes/$name/decoration.svg" ]] || return 1
+        found=$((found + 1))
+    done
+    ((found == 4))
+}
+
+switch_style() {
+    as_user QT_QPA_PLATFORM=offscreen wistos-style "$1" || return 1
     wait_for_style "$1"
 }
 
@@ -92,6 +110,7 @@ check release grep -Eq '^WistOS [0-9]+\.[0-9]+\.[0-9]+' /etc/wistos-release
 check desktop desktop_up
 check style style_applied
 check style-switch styles_switch
+check theme-files theme_files_exist
 check firewall grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 check firewall-service systemctl is-active ufw.service
 check apparmor aa-enabled --quiet
@@ -100,4 +119,7 @@ check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
 echo "WISTOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
+# Open a window so the screenshot also shows its frame and icons.
+as_user dolphin >/dev/null 2>&1 &
+sleep 6
 echo "WISTOS-RESULT $result"

@@ -3,10 +3,10 @@ widgetStyle=Breeze
 
 [kdeglobals][General]
 ColorScheme=BreezeLight
-AccentColor=15,118,110
+AccentColor=0,120,212
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=Fluent-yellow-light
 
 [plasmarc][Theme]
 name=default
@@ -18,8 +18,8 @@ Image=WistOS
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__Fluent-round-light-solid
 ButtonsOnLeft=M
 ButtonsOnRight=IAX
 
