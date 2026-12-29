@@ -19,4 +19,16 @@ if [[ -n "${1:-}" && ! -d $share ]]; then
     # Files made on either side stay usable on both.
     setfacl -m "u:$1:rwx,g:$media:rwx,d:u:$1:rwx,d:g:$media:rwx,d:o::-" $share
 fi
-if [[ -d $share && -f $config ]] && ! grep -qxF "$entry" $config; then echo "$entry" >>$config; fi
+if [[ ! -d $share || ! -f $config ]]; then exit 0; fi
+if ! grep -qxF "$entry" $config; then echo "$entry" >>$config; fi
+
+# Apps see storage through a second view (pass_through) that leaves out folders
+# connected from outside. Android's own start-up program connects ours there.
+# Waydroid adds the files in its "overlay" folder to the Android system.
+rules=/var/lib/waydroid/overlay/system/etc/init
+mkdir -p $rules
+cat >$rules/wistos.rc <<'RC'
+on property:sys.boot_completed=1
+    mount none /data/media/0/WistOS /mnt/pass_through/0/emulated/0/WistOS bind
+RC
+chmod 0644 $rules/wistos.rc
