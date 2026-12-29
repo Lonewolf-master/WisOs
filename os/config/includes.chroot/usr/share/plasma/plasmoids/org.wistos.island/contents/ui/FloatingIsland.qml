@@ -10,11 +10,12 @@ PlasmaCore.Dialog {
     property bool open: false
     readonly property rect screenArea: island.screenArea
 
-    // This type stays above normal windows but below a full-screen video.
-    type: PlasmaCore.Dialog.AppletPopup
+    // KDE treats this like a panel that windows may go under: it stays above
+    // normal windows, below a full-screen video, and never takes the keyboard.
+    type: PlasmaCore.Dialog.Dock
     location: PlasmaCore.Types.Floating
     backgroundHints: PlasmaCore.Dialog.NoBackground
-    flags: Qt.WindowDoesNotAcceptFocus
+    flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
     hideOnWindowDeactivate: false
     visible: island.floating && island.active
     onVisibleChanged: {
