@@ -34,7 +34,7 @@ pub fn simple(socket: &Path, name: &str) -> io::Result<String> {
 }
 
 /// Writes the paused virtual PC to a file, or fails without harm.
-pub fn save(socket: &Path, file: &Path) -> io::Result<()> {
+pub fn save(socket: &Path, file: &Path, longest: Duration) -> io::Result<()> {
     let name = file
         .to_str()
         .filter(|name| !name.contains(['"', '\\']))
@@ -48,7 +48,11 @@ pub fn save(socket: &Path, file: &Path) -> io::Result<()> {
         socket,
         &format!(r#"{{"execute": "migrate", "arguments": {{"uri": "file:{name}"}}}}"#),
     )?;
-    wait_for(Duration::from_secs(300), || simple(socket, "query-migrate"))
+    let done = wait_for(longest, || simple(socket, "query-migrate"));
+    if done.is_err() {
+        let _ = simple(socket, "migrate_cancel");
+    }
+    done
 }
 
 /// Waits until a saved virtual PC is completely back in memory.

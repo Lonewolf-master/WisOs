@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 
 /// The longest line accepted from Windows or from a request.
 const LONGEST: u64 = 8192;
+/// Signing out may not take longer than systemd allows.
+const LEAVING: Duration = Duration::from_secs(75);
 /// Requests kept while Windows starts.
 const WAITING: usize = 50;
 
@@ -31,6 +33,8 @@ struct State {
     power: Power,
     /// When a program was last open or asked for.
     busy: Instant,
+    /// The "opening" window is on the screen.
+    opening: bool,
 }
 
 struct Service {
@@ -102,8 +106,24 @@ impl Service {
         let loaded = qmp::loaded(&qemu);
         fs::remove_file(self.places.home.join("saved"))?;
         fs::File::open(&self.places.home)?.sync_all()?;
-        loaded?;
+        let open = self.places.home.join("open");
+        let windows = fs::read_to_string(&open)
+            .ok()
+            .and_then(|count| count.trim().parse().ok())
+            .unwrap_or(0);
+        let _ = fs::remove_file(open);
+        if let Err(error) = loaded {
+            if windows > 0 {
+                notify("Windows could not continue where it was. Work that was not saved may be lost.");
+            }
+            return Err(error);
+        }
         self.order("cont")?;
+        let mut state = self.state();
+        state.power = Power::Running;
+        state.windows = windows;
+        state.busy = Instant::now();
+        drop(state);
         // The helper is still running in there. It does not say hello again.
         let line = self.state().line.as_ref().and_then(|line| line.try_clone().ok());
         self.ready(line);
@@ -124,7 +144,7 @@ impl Service {
             let done = match policy.step(state.power, state.busy.elapsed(), free) {
                 Step::Nothing => Ok(()),
                 Step::Pause => self.order("stop").map(|()| state.power = Power::Paused),
-                Step::Save => self.save(),
+                Step::Save => self.save(0, Duration::from_secs(300)),
             };
             if let Err(error) = done {
                 eprintln!("resting: {error}");
@@ -135,18 +155,23 @@ impl Service {
     }
 
     /// Writes the paused Windows to disk and ends it. Call it with the state held.
-    fn save(&self) -> io::Result<()> {
+    /// `windows`: how many programs are open in it.
+    fn save(&self, windows: usize, longest: Duration) -> io::Result<()> {
         let home = &self.places.home;
         let (part, saved) = (home.join("saved.part"), home.join("saved"));
         enough_space(home)?;
+        if windows > 0 {
+            fs::write(home.join("open"), windows.to_string())?;
+        }
         // Only a complete state gets the real name.
-        let done = qmp::save(&self.places.run.join("qmp"), &part)
+        let done = qmp::save(&self.places.run.join("qmp"), &part, longest)
             .and_then(|()| fs::File::open(&part)?.sync_all())
             .and_then(|()| fs::rename(&part, &saved))
             .and_then(|()| fs::File::open(home)?.sync_all());
         if done.is_err() {
             let _ = fs::remove_file(&part);
             let _ = fs::remove_file(&saved);
+            let _ = fs::remove_file(home.join("open"));
             return done;
         }
         // From here on, this Windows must not run again.
@@ -154,20 +179,41 @@ impl Service {
         self.order("quit")
     }
 
-    /// The user signs out. Without open programs, saving is quicker than a shutdown.
-    fn leave(&self) -> Result<String, String> {
-        let state = self.state();
-        let failed = |error: io::Error| error.to_string();
-        if state.helper.is_some() && state.windows == 0 && self.order("stop").and_then(|()| self.save()).is_ok() {
-            return Ok(String::new());
+    /// The state, once Windows has been read back completely.
+    fn awake(&self) -> MutexGuard<'_, State> {
+        loop {
+            let state = self.state();
+            if state.power != Power::Waking || self.ended() {
+                return state;
+            }
+            drop(state);
+            thread::sleep(Duration::from_millis(50));
         }
+    }
+
+    /// The user signs out. Open programs are saved as they are, so unsaved work
+    /// is still there next time and nobody has to answer a question.
+    fn leave(&self) -> Result<String, String> {
+        let mut state = self.awake();
+        if state.helper.is_some() && state.power != Power::Stopping {
+            match self.order("stop").and_then(|()| self.save(state.windows, LEAVING)) {
+                Ok(()) => return Ok(String::new()),
+                Err(error) => eprintln!("saving: {error}"),
+            }
+        }
+        self.shut_down(&mut state)
+    }
+
+    fn shut_down(&self, state: &mut State) -> Result<String, String> {
+        let failed = |error: io::Error| error.to_string();
+        state.power = Power::Stopping;
         self.order("cont").map_err(failed)?;
         self.order("system_powerdown").map_err(failed)?;
         Ok(String::new())
     }
 
     /// Answers one request from a program on this PC.
-    fn answer(&self, request: &str) -> Result<String, String> {
+    fn answer(self: &Arc<Self>, request: &str) -> Result<String, String> {
         match request.split_once('\t').unwrap_or((request, "")) {
             ("run", key) => {
                 let app = self.state().apps.iter().find(|app| app.key() == key).cloned();
@@ -190,6 +236,7 @@ impl Service {
                 Ok(String::new())
             }
             ("leave", _) => self.leave(),
+            ("shutdown", _) => self.shut_down(&mut self.awake()),
             ("status", _) => {
                 let state = self.state();
                 Ok(match (&state.helper, state.power) {
@@ -203,9 +250,43 @@ impl Service {
     }
 
     /// The first program takes a while, because Windows has to start.
-    fn tell_when_slow(&self, name: &str) {
-        if self.state().helper.is_none() {
-            notify(&format!("Opening {name}. The first one takes a little longer."));
+    fn tell_when_slow(self: &Arc<Self>, name: &str) {
+        let mut state = self.state();
+        if state.helper.is_some() || state.opening {
+            return;
+        }
+        state.opening = true;
+        let text = format!("Opening {name}. The first one takes a little longer.");
+        let service = self.clone();
+        thread::spawn(move || service.show_opening(&text));
+    }
+
+    /// Shows KDE's own progress window until the program is there.
+    fn show_opening(&self, text: &str) {
+        let shown = Command::new("kdialog")
+            .args(["--title", "Windows programs", "--progressbar", text, "0"])
+            .output();
+        let (start, mut answered) = (Instant::now(), None);
+        while !self.ended() && start.elapsed() < Duration::from_secs(300) {
+            thread::sleep(Duration::from_millis(200));
+            let state = self.state();
+            if !state.opening {
+                break;
+            }
+            // A program can also start without a new window. Do not wait for ever.
+            if state.helper.is_some() && answered.get_or_insert_with(Instant::now).elapsed() > Duration::from_secs(20) {
+                break;
+            }
+        }
+        self.state().opening = false;
+        // kdialog answers with where its window can be reached: a name and a path.
+        let place = shown
+            .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+            .unwrap_or_default();
+        if let Some((name, path)) = place.split_once(' ') {
+            let _ = Command::new("busctl")
+                .args(["--user", "call", name, path, "org.kde.kdialog.ProgressDialog", "close"])
+                .status();
         }
     }
 
@@ -226,12 +307,20 @@ impl Service {
             }
             ("windows", count) => {
                 let mut state = self.state();
-                state.windows = count.parse().unwrap_or(0);
-                state.busy = Instant::now();
+                let count = count.parse().unwrap_or(0);
+                if count > state.windows {
+                    state.opening = false;
+                }
+                // Said every few seconds, so the same "none" again is no activity.
+                if count > 0 || count != state.windows {
+                    state.busy = Instant::now();
+                }
+                state.windows = count;
             }
             ("failed", why) => {
                 let why: String = why.chars().filter(|c| !c.is_control()).take(200).collect();
                 eprintln!("Windows: {why}");
+                self.state().opening = false;
                 notify("Windows could not open that program.");
             }
             _ => {}
@@ -320,7 +409,7 @@ fn read_line(reader: &mut impl BufRead) -> io::Result<Option<String>> {
     Ok(Some(String::from_utf8_lossy(&bytes).trim_end_matches(['\r', '\n']).to_string()))
 }
 
-/// Saving needs as much space as Windows has memory, at most. Leave the user some too.
+/// Saving needs as much space as Windows has memory, at most. Leave the user 4 GB.
 fn enough_space(folder: &Path) -> io::Result<()> {
     let answer = Command::new("df").args(["--output=avail", "-k"]).arg(folder).output()?;
     let free: u64 = String::from_utf8_lossy(&answer.stdout)
@@ -328,8 +417,11 @@ fn enough_space(folder: &Path) -> io::Result<()> {
         .last()
         .and_then(|line| line.trim().parse().ok())
         .unwrap_or(0);
-    if free < 12 * 1024 * 1024 {
-        return Err(io::Error::other("less than 12 GB of free space"));
+    // The script notes how much memory it gave: "megabytes processors".
+    let size = fs::read_to_string(folder.join("size")).unwrap_or_default();
+    let memory: u64 = size.split_whitespace().next().and_then(|word| word.parse().ok()).unwrap_or(8192);
+    if free < (memory + 4096) * 1024 {
+        return Err(io::Error::other("not enough free space"));
     }
     Ok(())
 }
@@ -390,8 +482,9 @@ pub fn serve(places: Places) -> Result<(), String> {
             waiting: Vec::new(),
             apps: apps::load(&places.home.join("apps")),
             windows: 0,
-            power: Power::Running,
+            power: if saved { Power::Waking } else { Power::Running },
             busy: Instant::now(),
+            opening: false,
         }),
         ended: AtomicBool::new(false),
         places,
@@ -417,12 +510,13 @@ pub fn serve(places: Places) -> Result<(), String> {
 
     if saved {
         if let Err(error) = service.wake(&mut windows) {
-            // No program was open in it, so a normal start loses nothing.
+            // The user was told if programs were open in it.
             eprintln!("continuing: {error}");
             let _ = windows.kill();
             let _ = windows.wait();
             let _ = fs::remove_file(service.places.run.join("qmp"));
             windows = start_windows(port)?;
+            service.state().power = Power::Running;
         }
     }
     let choice = fs::read_to_string(service.places.home.join("idle")).ok();

@@ -15,6 +15,8 @@ Each design choice, the options and why. Newest first.
 - *An old state loaded onto a changed disk damages Windows.* The saved file is deleted before Windows runs again, so it can be used only once.
 - *A half-written or damaged file.* Only a complete file gets the real name. If it cannot be loaded, Windows starts normally; no program was open.
 - *A full disk.* It does not save with less than 12 GB free, and stays paused.
+- *Unsaved work when the PC shuts down.* A question at that moment is unreliable. Windows is saved with its programs open, and continues at the next sign-in. If saving fails (no space, or more than 75 seconds), Windows is shut down normally, and unsaved work can be lost.
+- *A different size.* A saved Windows loads only with the same memory and processors, so both are kept with it. New settings apply after a full shutdown.
 - *The virtual disk is SATA, not NVMe,* because QEMU cannot save a virtual PC with NVMe. It may be slower; not measured yet.
 
 ## 14. Undo a bad update (29 December 2026)

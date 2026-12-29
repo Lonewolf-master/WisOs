@@ -4,9 +4,13 @@ use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Power {
+    /// Its saved state is being read. It must not run before that file is gone.
+    Waking,
     Running,
     /// Uses no processor time, but still its memory.
     Paused,
+    /// Shutting down for good. Never pause it half way.
+    Stopping,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

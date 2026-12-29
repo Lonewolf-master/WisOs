@@ -5,6 +5,7 @@
 //!   windows-service file PATH    open a file or an installer in Windows
 //!   windows-service status       say what is happening
 //!   windows-service leave        put Windows away, because the user signs out
+//!   windows-service shutdown     shut Windows down completely
 //!
 //! Windows allows one connection at a time. So all programs share one: its
 //! first program is our helper, which has no window and starts the others.
@@ -108,7 +109,9 @@ fn act() -> Result<String, String> {
             ask(&places, &format!("file\t{whole}"), true)
         }
         [word @ ("status" | "leave")] => ask(&places, word, false),
-        _ => Err("Use: windows-service serve | run ID | file PATH | status | leave".into()),
+        // A saved Windows has to be woken first.
+        ["shutdown"] => ask(&places, "shutdown", places.home.join("saved").exists()),
+        _ => Err("Use: windows-service serve | run ID | file PATH | status | leave | shutdown".into()),
     }
 }
 

@@ -5,5 +5,6 @@ PartOf=graphical-session.target
 [Service]
 ExecStart=/usr/lib/wistos/windows-service serve
 # Saves Windows, or lets it shut down properly, before it is stopped.
-ExecStop=/bin/sh -c '/usr/lib/wistos/windows-service leave; for i in $(seq 60); do kill -0 $MAINPID 2>/dev/null || break; sleep 1; done'
-TimeoutStopSec=70
+ExecStop=/bin/sh -c '/usr/lib/wistos/windows-service leave; for i in $(seq 100); do kill -0 $MAINPID 2>/dev/null || break; sleep 1; done'
+# Less than the two minutes that systemd gives a user who signs out.
+TimeoutStopSec=110

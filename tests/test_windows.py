@@ -99,6 +99,44 @@ class Windows(unittest.TestCase):
         self.assertIn("could not be separated", self.through_terminal("open", answer="").stdout)
         self.assertFalse((self.root / "started").exists())
 
+    def hidden(self):
+        """How many megabytes and processors the hidden Windows gets."""
+        self.program("qemu-system-x86_64", f'echo "$@" >{self.root}/arguments')
+        done = self.ask("hidden", WISTOS_WINDOWS_PORT="1")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        words = (self.root / "arguments").read_text().split()
+        return words[words.index("-m") + 1], words[words.index("-smp") + 1], "-incoming" in words
+
+    def test_a_saved_windows_keeps_its_size(self):
+        self.with_disk()
+        home = self.disk.parent
+        (home / "setup.log").write_text("wistos-ready\n")
+        (home / "memory").write_text("1500\n")
+        (home / "processors").write_text("1\n")
+        self.assertEqual(self.hidden(), ("1500", "1", False))
+        (home / "saved").touch()
+        (home / "memory").write_text("1600\n")
+        self.assertEqual(self.hidden(), ("1500", "1", True))
+        (home / "saved").unlink()
+        self.assertEqual(self.hidden(), ("1600", "1", False))
+        # A number this PC cannot give, or nonsense, means the normal size.
+        for wrong in ("99999999", "0", "a[$(touch hacked)]"):
+            (home / "memory").write_text(wrong)
+            self.assertGreater(int(self.hidden()[0]), 1600)
+
+    def test_settings_are_kept(self):
+        self.with_disk()
+        (self.root / "home/Music").mkdir(parents=True)
+        self.program("kdialog", f'''echo "$@" >>{self.root}/shown
+n=$(cat {self.root}/n 2>/dev/null || echo 0); echo $((n + 1)) >{self.root}/n
+answers=(idle never folders Music memory 4096 memory auto); [[ -n "${{answers[n]:-}}" ]] && echo "${{answers[n]}}"''')
+        self.assertEqual(self.ask("settings", HOME=str(self.root / "home")).returncode, 0)
+        home = self.disk.parent
+        self.assertEqual((home / "idle").read_text(), "never\n")
+        self.assertEqual((home / "folders").read_text(), "Music\n")
+        self.assertFalse((home / "memory").exists())
+        self.assertIn("Music Music off", (self.root / "shown").read_text())
+
     def test_wrong_file_and_full_disk_are_refused(self):
         self.iso.write_text("not a disc")
         self.assertIn("not an installer disc", self.through_terminal("setup", f"'{self.iso}'", answer="").stdout)
