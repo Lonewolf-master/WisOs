@@ -47,6 +47,8 @@ class ImageConfig(unittest.TestCase):
         self.assertEqual(json.loads((island / "metadata.json").read_text())["KPlugin"]["Id"], island.name)
         for layout in (share / "look-and-feel").glob("org.wistos.*/contents/layouts/*.js"):
             self.assertEqual(layout.read_text().count('addWidget("org.wistos.island")'), 1, layout)
+        dock = (share / "look-and-feel/org.wistos.dock/contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+        self.assertIn('island.writeConfig("floating", false)', dock)  # its menu bar is already at the top
         for source in island.rglob("*.qml"):
             self.assertNotRegex(source.read_text(), r"XMLHttpRequest|https?://|executable|Qt\.openUrl", source)
 

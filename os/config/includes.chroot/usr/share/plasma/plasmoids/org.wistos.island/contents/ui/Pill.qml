@@ -1,4 +1,4 @@
-// The pill in the panel. On a side panel there is only room for the icon.
+// The pill itself. On a side panel there is only room for the icon.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -9,9 +9,11 @@ MouseArea {
     id: pill
     required property var island
 
-    readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    signal detailsRequested
+
+    property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool idle: !island.active
-    readonly property bool shown: !idle || Plasmoid.configuration.alwaysVisible
+    property bool shown: true
     readonly property real thickness: vertical ? width : height
     property real wanted: !shown ? 0
         : vertical ? thickness
@@ -34,7 +36,7 @@ MouseArea {
         if (mouse.button === Qt.MiddleButton) {
             island.togglePlay();
         } else {
-            island.expanded = !island.expanded;
+            detailsRequested();
         }
     }
     Accessible.role: Accessible.Button

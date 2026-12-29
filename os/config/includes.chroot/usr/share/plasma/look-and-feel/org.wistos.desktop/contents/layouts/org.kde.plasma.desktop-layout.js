@@ -26,7 +26,8 @@ apps.writeConfig("launchers", [
 ]);
 
 bar.addWidget("org.kde.plasma.marginsseparator");
-// Our own widget: hidden until music plays or something is being copied.
+// Our own widget. It floats at the top middle of the screen, not in this bar,
+// and only shows while music plays or something is being copied.
 bar.addWidget("org.wistos.island");
 bar.addWidget("org.kde.plasma.systemtray");
 bar.addWidget("org.kde.plasma.digitalclock");

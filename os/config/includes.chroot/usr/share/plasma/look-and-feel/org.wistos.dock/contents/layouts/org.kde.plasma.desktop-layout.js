@@ -28,6 +28,7 @@ function addSpacer() {
 addSpacer();
 var island = menuBar.addWidget("org.wistos.island");
 island.currentConfigGroup = ["General"];
+island.writeConfig("floating", false);
 island.writeConfig("alwaysVisible", true);
 addSpacer();
 menuBar.addWidget("org.kde.plasma.systemtray");

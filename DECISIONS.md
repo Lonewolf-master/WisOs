@@ -10,7 +10,7 @@ Each design choice, the options and why. Newest first.
 | Install a finished one | Many features | 4,000 to 39,000 lines; most go online for weather or lyrics, or run shell commands |
 | **Write a small widget from KDE's own parts** | About 250 lines, offline, no commands | Fewer features at first |
 
-**Choices:** music and copy progress only, because KDE already shows notifications. In Dock it sits in the middle of the menu bar; in the other styles it is in the taskbar and hides when idle. We call it "the island", because "Dynamic Island" is Apple's name.
+**Choices:** music and copy progress only, because KDE already shows notifications. In Dock it sits in the middle of the menu bar; in the other styles it floats at the top middle of the screen and hides when idle (founder: top centre everywhere). It stays above windows, so it can cover the middle of a maximised window's title, but not a full-screen video. We call it "the island", because "Dynamic Island" is Apple's name.
 
 **What could fail**
 - *A KDE update breaks it:* the boot test looks for errors in every style.
