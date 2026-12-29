@@ -2,6 +2,7 @@
 # Windows in a window, for programs that only exist for Windows.
 #   wistos-windows               start Windows (sets it up the first time)
 #   wistos-windows setup [ISO]   set it up from Microsoft's installer file
+#   wistos-windows password      show the password of the account in Windows
 #   wistos-windows stop          ask Windows to shut down
 #   wistos-windows remove        delete this Windows and everything in it
 # The user brings the installer and the licence. WistOS downloads no Windows.
@@ -11,6 +12,7 @@ home="${XDG_DATA_HOME:-$HOME/.local/share}/wistos/windows"
 run="${XDG_RUNTIME_DIR:-/tmp}/wistos-windows"
 firmware=/usr/share/OVMF
 disk_gb=80   # the file starts small and grows
+answers="${WISTOS_ANSWERS:-/usr/lib/wistos/windows-answers}"
 group=wistos-windows  # the firewall keeps this group away from the home network
 spare_gb=70  # free space needed before setting up
 
@@ -25,13 +27,17 @@ running() { [[ -e "$run/lock" ]] && ! flock -n "$run/lock" true; }
 qmp() { # Sends one command to the running virtual PC.
     python3 - "$run/qmp" "$1" <<'PY'
 import json, socket, sys
+name, _, key = sys.argv[2].partition(" ")
+wanted = {"execute": name}
+if key:
+    wanted["arguments"] = {"keys": [{"type": "qcode", "data": key}]}
 with socket.socket(socket.AF_UNIX) as s:
     s.settimeout(5)
     s.connect(sys.argv[1])
     lines = s.makefile("rw")
     lines.readline()
-    for command in ("qmp_capabilities", sys.argv[2]):
-        lines.write(json.dumps({"execute": command}) + "\n")
+    for command in ({"execute": "qmp_capabilities"}, wanted):
+        lines.write(json.dumps(command) + "\n")
         lines.flush()
         if "error" in json.loads(lines.readline()):
             sys.exit(1)
@@ -49,7 +55,7 @@ processors() { local half=$(($(nproc) / 2)); echo $((half > 8 ? 8 : half < 2 ? 2
 
 has_parts() {
     local part
-    for part in qemu-system-x86_64 qemu-img swtpm; do command -v $part >/dev/null || return 1; done
+    for part in qemu-system-x86_64 qemu-img swtpm 7z xorriso; do command -v $part >/dev/null || return 1; done
     [[ -e $firmware/OVMF_CODE_4M.ms.fd ]]
 }
 
@@ -67,12 +73,25 @@ setup() {
     fi
     # Every Windows installer disc has this marking in its header.
     [[ -f "$iso" && "$(dd if="$iso" bs=1 skip=32769 count=5 2>/dev/null)" == CD001 ]] || fail "$(basename "$iso") is not an installer disc file."
+    sure "Installing Windows means that you accept Microsoft's licence terms for Windows 11 (microsoft.com/useterms). Do you accept them?" || exit 0
     if ! has_parts; then
         why="$(pkexec /usr/lib/wistos/windows-setup 2>&1 >/dev/null)" || fail "The parts for Windows were not installed. This step needs internet. ${why##*$'\n'}"
     fi
+    why="$("$answers" "$iso" "$home/answers.iso" "$home/password" 2>&1)" || { rm -f "$home/answers.iso" "$home/password"; fail "Windows was not set up. ${why##*$'\n'}"; }
     cp $firmware/OVMF_VARS_4M.ms.fd "$home/firmware-settings.fd"
     qemu-img create -q -f qcow2 "$home/disk.qcow2" "${disk_gb}G"
     realpath "$iso" >"$home/installer"
+}
+
+installed() { grep -qs wistos-ready "$home/setup.log"; }
+
+# Microsoft's disc starts only if someone presses a key within a few seconds.
+press_a_key() {
+    local _
+    for _ in {1..25}; do
+        sleep 1
+        qmp "send-key spc" 2>/dev/null || true
+    done
 }
 
 start() {
@@ -84,11 +103,16 @@ start() {
         exec sg "$group" -c "exec $(printf '%q' "$0") again"
     fi
     local installer="" disc=()
-    if [[ -e "$home/installer" ]]; then installer="$(<"$home/installer")"; fi
-    # Keep the disc in the drive until the user moves or deletes the file.
-    if [[ -f "$installer" ]]; then
+    # Once Windows is installed, it no longer needs the discs. The one with the
+    # answers holds the password, so it goes away.
+    if installed; then rm -f "$home/answers.iso" "$home/installer"; fi
+    if [[ -e "$home/installer" ]]; then
+        installer="$(<"$home/installer")"
+        [[ -f "$installer" ]] || fail "Windows is not installed yet and its installer file is gone: $installer. Put it back, or remove this Windows and start over."
         # shellcheck disable=SC2054  # the commas belong to QEMU's options
-        disc=(-drive "if=none,id=disc,media=cdrom,readonly=on,format=raw,file=${installer//,/,,}" -device ide-cd,drive=disc,bootindex=2)
+        disc=(-drive "if=none,id=disc,media=cdrom,readonly=on,format=raw,file=${installer//,/,,}" -device ide-cd,bus=ide.0,drive=disc,bootindex=2
+            -drive "if=none,id=answers,media=cdrom,readonly=on,format=raw,file=${home//,/,,}/answers.iso" -device ide-cd,bus=ide.1,drive=answers
+            -chardev "file,id=setup,path=${home//,/,,}/setup.log" -serial chardev:setup)
     fi
     mkdir -p "$home/tpm" "$run"
     chmod 700 "$home" "$run"
@@ -98,6 +122,7 @@ start() {
     # Windows 11 asks for a security chip (TPM) and Secure Boot. This one is
     # made of software, and belongs to this virtual PC only.
     swtpm socket --tpm2 --tpmstate "dir=$home/tpm" --ctrl "type=unixio,path=$run/tpm" --terminate --daemon 9>&-
+    if [[ -n "$installer" ]]; then press_a_key 9>&- & fi
     # Without vmx and svm, Windows does not run its own virtual machine layer
     # inside this one, which would make it slow.
     exec qemu-system-x86_64 -name "Windows" -machine q35,smm=on,vmport=off -enable-kvm \
@@ -121,7 +146,11 @@ case "${1:-open}" in
     again) start again ;;  # called by start itself, inside the group
     setup)
         setup "${2:-}"
-        say "Ready. Start Windows from the Start menu, and press a key when it asks, to begin installing."
+        say "Ready. Start Windows from the Start menu. It installs by itself, which can take an hour. Then enter your own Windows 11 Pro key in its settings."
+        ;;
+    password)
+        [[ -e "$home/password" ]] || fail "There is no Windows yet."
+        say "The account in Windows is WistOS, with this password: $(<"$home/password")"
         ;;
     stop)
         running || fail "Windows is not running."
@@ -131,8 +160,8 @@ case "${1:-open}" in
         running && fail "Shut Windows down first."
         [[ -e "$home/disk.qcow2" ]] || fail "There is no Windows to remove."
         sure "Delete this Windows, with all programs and files inside it? This cannot be undone." || exit 0
-        rm -rf "$home/disk.qcow2" "$home/firmware-settings.fd" "$home/tpm" "$home/installer"
+        rm -rf "$home/disk.qcow2" "$home/firmware-settings.fd" "$home/tpm" "$home/installer" "$home/answers.iso" "$home/password" "$home/setup.log"
         say "Removed."
         ;;
-    *) sed -n '2,6s/^# \?//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,7s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

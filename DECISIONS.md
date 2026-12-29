@@ -17,6 +17,8 @@ Each design choice, the options and why. Newest first.
 - *Opening it twice damages the disk:* a lock allows one at a time.
 - *A setup overwrites an existing Windows:* refused; removing it is a separate step with a question.
 - *A virus in Windows reaches other PCs at home:* the virtual PC runs in its own group, and a firewall lets that group reach the internet only. IPv6 is off for it, because home devices can have public IPv6 addresses. If the firewall is off, Windows does not start.
+- *Installing asks too many questions:* a small second disc answers them. The user accepts Microsoft's licence in WistOS first and enters their own key later in Windows. Microsoft's published key on the disc only selects the Pro edition and does not activate it.
+- *The password on that disc leaks:* it is random, readable by the user only, and the disc is deleted at the next start after Windows reports that it is installed. The password itself stays in a private file, because the user needs it.
 - *Windows does not accept the virtual PC:* unknown until tried with a real installer.
 
 ## 11. Batch 1: snap layouts, first-start choices, installer features (29 December 2026)

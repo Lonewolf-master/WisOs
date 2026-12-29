@@ -5,7 +5,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive PATH=/usr/sbin:/usr/bin:/sbin:/bin
 wistos-hwcheck --feature windows_vm >&2
 apt-get update -q
-apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-system-gui qemu-utils ovmf swtpm nftables
+apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-system-gui qemu-utils ovmf swtpm nftables 7zip xorriso
 # The virtual PC runs in this group, and the firewall keeps the group away from
 # this PC and the home network. pkexec says which user asked.
 getent group wistos-windows >/dev/null || groupadd --system wistos-windows
