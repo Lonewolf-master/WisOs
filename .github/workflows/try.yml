@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts"]'), github.ref) }}
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -161,5 +161,35 @@ jobs:
         if: always()
         with:
           name: proton-results
+          path: results/
+          retention-days: 14
+
+  # Is the image ready for programs from other Linux versions?
+  distros:
+    name: Four Linux versions side by side
+    if: github.ref == 'refs/heads/try/distros'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start a Debian 13 with the container packages of the image
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo modprobe tun
+          docker build -t distros -f tests/distros/Containerfile .
+          docker run -d --name pc --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp -v home:/home/tester \
+            -v "$PWD/tests/distros/foundation.sh:/opt/foundation.sh:ro" distros
+          sleep 5
+          docker exec pc sh -c 'chmod 0666 /dev/net/tun; loginctl enable-linger tester; chown tester:tester /home/tester'
+      - name: Programs from Debian, Ubuntu, Fedora and Arch
+        run: |
+          docker exec -u tester -w /home/tester -e HOME=/home/tester -e XDG_RUNTIME_DIR=/run/user/1000 \
+            -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus pc timeout 900 /opt/foundation.sh
+      - if: always()
+        run: docker cp pc:/home/tester/results results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: distros-results
           path: results/
           retention-days: 14

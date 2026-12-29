@@ -1,0 +1,12 @@
+# A Debian 13 with the container packages of the WistOS image and nothing more
+# of that kind, a normal user, and a screen nobody sees. Built from the root of
+# the repository, so that it uses the image's own package list.
+FROM docker.io/library/debian:trixie
+COPY os/config/archives/backports.list.chroot /etc/apt/sources.list.d/backports.list
+COPY os/config/archives/backports.pref.chroot /etc/apt/preferences.d/backports.pref
+COPY os/config/package-lists/windows.list.chroot /tmp/list
+RUN apt-get update \
+ && grep -v '^#' /tmp/list | xargs apt-get install -y --no-install-recommends \
+      systemd systemd-sysv dbus-user-session libpam-systemd ca-certificates xvfb openbox imagemagick x11-utils \
+ && useradd -m -s /bin/bash tester
+CMD ["/sbin/init"]
