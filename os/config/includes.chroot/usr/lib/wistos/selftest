@@ -157,6 +157,7 @@ time.sleep(120)
     if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
 }
 
+# "waydroid shell" always reports success, so look at what it prints instead.
 android_state() { # package: where Android runs this app from
     waydroid shell pm path "$1" | tr -d '\r' | sed -n '1s/^package://p'
 }
@@ -178,7 +179,7 @@ press_in_android() { # text tries: presses a button by its words, or else with k
 
 android_shares_a_folder() {
     # Both sides must be able to read and change what the other one made.
-    local here=/home/wistos/Android there=/storage/emulated/0/WistOS
+    local found here=/home/wistos/Android there=/storage/emulated/0/WistOS
     in_android() { waydroid shell -u 2000 -g 9997 -- sh -c "$1"; }
     exec 3>/run/android-share.log
     {
@@ -190,9 +191,12 @@ android_shares_a_folder() {
         as_user grep -q android-adds $here/pc.txt || return 1
         [[ "$(as_user cat $here/phone.txt)" == from-android ]] || return 1
         as_user bash -c "echo pc-adds >>$here/phone.txt" || return 1
-        in_android "grep pc-adds $there/phone.txt" || return 1
-        # Nothing else from the home folder may be there.
-        ! waydroid shell -- ls /home/wistos || return 1
+        [[ -n "$(in_android "grep pc-adds $there/phone.txt")" ]] || return 1
+        # Nothing else from the home folder may be there, not even for Android's
+        # own administrator. The shared file shows that the search itself works.
+        as_user bash -c "echo secret >/home/wistos/Documents/wistos-private.txt"
+        found="$(waydroid shell -- find / -path /proc -prune -o -path /sys -prune -o -name wistos-private.txt -print -o -name phone.txt -print 2>/dev/null)"
+        [[ "$found" == *phone.txt* && "$found" != *wistos-private* ]] || return 1
         set +x
     } >&3 2>&1
 }
@@ -227,7 +231,7 @@ android_works() {
         step=open
         as_user waydroid app launch $app
         end=$((SECONDS + 40))
-        until waydroid shell pidof $app; do
+        until [[ -n "$(waydroid shell pidof $app)" ]]; do
             ((SECONDS < end)) || break 2
             sleep 2
         done
