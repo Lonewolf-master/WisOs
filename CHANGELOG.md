@@ -8,7 +8,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Feature | Requirement | Status |
 |---|---|---|
 | ISO build pipeline | WOS-FR-001 | Boot-tested |
-| Hardware check | WOS-FR-038 | Boot-tested; not connected to the installer |
+| Hardware check | WOS-FR-038 | Boot-tested, and used by the installer page |
 | No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
 | Windows-familiar desktop | WOS-FR-003 | Boot-tested |
 | Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Boot-tested |
@@ -28,9 +28,9 @@ What is finished, what is being tested and what comes next. Read this first when
 | My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |
 | Drive health and printing | WOS-FR-012, 032 | Built; needs real hardware to test |
-| Automatic security updates | WOS-FR-030, 033 | Built. Undo is the next line |
-| Undo an update with Timeshift | WOS-FR-030 | Built, not tested in WistOS yet |
-| Standard system tools and settings pages | WOS-FR-032 | Built, not tested in WistOS yet |
+| Automatic security updates | WOS-FR-030, 033 | Built |
+| Undo an update with Timeshift | WOS-FR-030 | Works: the full build changed the system, went back and restarted. Using Timeshift's own window is not tested |
+| Standard system tools and settings pages | WOS-FR-032 | All present in the full build. Scanners, VPN and other devices need real hardware to test |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows mode, step 1: installs by itself, kept away from the home network | WOS-FR-027 | Built, switched off. Needs a test with a real Windows installer |
