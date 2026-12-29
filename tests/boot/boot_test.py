@@ -54,23 +54,60 @@ def make_host_disk(path):
     return digest(path)
 
 
-def screenshot(sock_path, target):
+def talk(sock_path, *commands):
+    """Sends commands to QEMU, one after the other."""
     with socket.socket(socket.AF_UNIX) as s:
         s.settimeout(10)
         s.connect(str(sock_path))
         stream = s.makefile("rw")
         stream.readline()
-        for command in ({"execute": "qmp_capabilities"},
-                        {"execute": "screendump", "arguments": {"filename": str(target), "format": "png"}}):
+        for command in ({"execute": "qmp_capabilities"}, *commands):
             stream.write(json.dumps(command) + "\n")
             stream.flush()
             while not {"return", "error"} & json.loads(stream.readline()).keys():
                 pass
 
 
+def screenshot(sock_path, target):
+    talk(sock_path, {"execute": "screendump", "arguments": {"filename": str(target), "format": "png"}})
+
+
+def click(sock_path, x, y):
+    """Clicks the left mouse button. x and y are thousandths of the screen."""
+    def send(*events):
+        talk(sock_path, {"execute": "input-send-event", "arguments": {"events": list(events)}})
+
+    send(*({"type": "abs", "data": {"axis": axis, "value": value * 32767 // 1000}}
+           for axis, value in (("x", x), ("y", y))))
+    for down in (True, False):
+        time.sleep(0.3)
+        send({"type": "btn", "data": {"button": "left", "down": down}})
+
+
+def requests(log):
+    """What the test inside the image asks us to do from outside."""
+    return re.findall(r"^WISTOS-ASK (picture [a-z-]+|click \d+ \d+)\s*$", log, re.M)
+
+
+def fulfil(log, answered, sock_path, out, firmware):
+    """Does what is newly asked in the log. Returns how many were done so far."""
+    asked = requests(log)
+    for request in asked[answered:]:
+        what, *values = request.split()
+        try:
+            if what == "picture":
+                screenshot(sock_path, out / f"{values[0]}-{firmware}.png")
+            else:
+                click(sock_path, *map(int, values))
+        except (OSError, ValueError) as error:
+            print(f"{request} failed: {error}")
+    return len(asked)
+
+
 def command(iso, firmware, work, disk, serial, memory, extra=()):
     cmd = ["qemu-system-x86_64", "-machine", "q35", "-smp", "2", "-m", str(memory),
            "-display", "none", "-vga", "std", "-nic", "none", "-no-reboot",
+           "-device", "qemu-xhci", "-device", "usb-tablet",
            "-serial", f"file:{serial}", "-qmp", f"unix:{work}/qmp,server,nowait",
            "-drive", f"file={disk},format=raw,if=virtio",
            *extra]
@@ -113,7 +150,7 @@ def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096
         host_disk = work / "host.img"
         before = make_host_disk(host_disk)
         vm = subprocess.Popen(command(Path(iso).resolve(), firmware, work, host_disk, serial, memory, extra))
-        found, started = [], time.monotonic()
+        found, started, answered = [], time.monotonic(), 0
         try:
             while parse(serial.read_text(errors="replace"))[1] is None:
                 if vm.poll() is not None:
@@ -122,6 +159,7 @@ def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096
                 if time.monotonic() - started > timeout:
                     found.append(f"no result within {timeout} seconds")
                     break
+                answered = fulfil(serial.read_text(errors="replace"), answered, work / "qmp", out, firmware)
                 time.sleep(1)
             print(f"Waited {time.monotonic() - started:.0f} s")
             if vm.poll() is None:

@@ -6,15 +6,17 @@ import org.kde.kirigami as Kirigami
 import org.kde.kwin
 import "layouts.js" as Layouts
 
-Item {
+// The window must be the outermost element. Inside an Item, Qt waits for that
+// Item's own window before showing it, and a script never has one.
+Window {
     id: root
 
     property var target: null
     property rect area
 
     function toggle() {
-        if (picker.visible) {
-            close();
+        if (visible) {
+            dismiss();
             return;
         }
         const window = Workspace.activeWindow;
@@ -23,18 +25,18 @@ Item {
 
         target = window;
         area = Workspace.clientArea(KWin.MaximizeArea, window);
-        picker.visible = true;
+        visible = true;
     }
 
-    function close() {
-        picker.visible = false;
+    function dismiss() {
+        visible = false;
         target = null;
     }
 
     function snap(zone) {
         const window = target;
         const place = Layouts.place(zone, area);
-        close();
+        dismiss();
         if (!window)
             return;
 
@@ -42,6 +44,14 @@ Item {
         window.frameGeometry = Qt.rect(place.x, place.y, place.width, place.height);
         Workspace.activeWindow = window;
     }
+
+    visible: false
+    color: "transparent"
+    flags: Qt.BypassWindowManagerHint | Qt.FramelessWindowHint
+    x: area.x
+    y: area.y
+    width: area.width
+    height: area.height
 
     ShortcutHandler {
         name: "WistOS Snap Layouts"
@@ -53,78 +63,66 @@ Item {
     Connections {
         function onWindowRemoved(window) {
             if (window === root.target)
-                root.close();
+                root.dismiss();
         }
 
         target: Workspace
     }
 
-    Window {
-        id: picker
+    MouseArea {
+        anchors.fill: parent
+        onClicked: root.dismiss()
+    }
 
-        visible: false
-        color: "transparent"
-        flags: Qt.BypassWindowManagerHint | Qt.FramelessWindowHint
-        x: root.area.x
-        y: root.area.y
-        width: root.area.width
-        height: root.area.height
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Kirigami.Units.gridUnit * 3
+        width: choices.width + Kirigami.Units.gridUnit * 2
+        height: choices.height + Kirigami.Units.gridUnit * 2
+        radius: Kirigami.Units.gridUnit / 2
+        color: Kirigami.Theme.backgroundColor
+        border.color: Kirigami.Theme.disabledTextColor
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.close()
-        }
+        Grid {
+            id: choices
 
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: Kirigami.Units.gridUnit * 3
-            width: choices.width + Kirigami.Units.gridUnit * 2
-            height: choices.height + Kirigami.Units.gridUnit * 2
-            radius: Kirigami.Units.gridUnit / 2
-            color: Kirigami.Theme.backgroundColor
-            border.color: Kirigami.Theme.disabledTextColor
+            anchors.centerIn: parent
+            columns: 3
+            spacing: Kirigami.Units.gridUnit
 
-            Grid {
-                id: choices
+            Repeater {
+                model: Layouts.all
 
-                anchors.centerIn: parent
-                columns: 3
-                spacing: Kirigami.Units.gridUnit
+                Item {
+                    id: layout
 
-                Repeater {
-                    model: Layouts.all
+                    required property var modelData
 
-                    Item {
-                        id: layout
+                    width: Kirigami.Units.gridUnit * 8
+                    height: width * 9 / 16
 
-                        required property var modelData
+                    Repeater {
+                        model: layout.modelData
 
-                        width: Kirigami.Units.gridUnit * 8
-                        height: width * 9 / 16
+                        Rectangle {
+                            id: zone
 
-                        Repeater {
-                            model: layout.modelData
+                            required property var modelData
 
-                            Rectangle {
-                                id: zone
+                            x: layout.width * modelData[0] / 12 + 2
+                            y: layout.height * modelData[1] / 12 + 2
+                            width: layout.width * modelData[2] / 12 - 4
+                            height: layout.height * modelData[3] / 12 - 4
+                            radius: 4
+                            color: mouse.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.alternateBackgroundColor
+                            border.color: Kirigami.Theme.disabledTextColor
 
-                                required property var modelData
+                            MouseArea {
+                                id: mouse
 
-                                x: layout.width * modelData[0] / 12 + 2
-                                y: layout.height * modelData[1] / 12 + 2
-                                width: layout.width * modelData[2] / 12 - 4
-                                height: layout.height * modelData[3] / 12 - 4
-                                radius: 4
-                                color: mouse.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.alternateBackgroundColor
-                                border.color: Kirigami.Theme.disabledTextColor
-
-                                MouseArea {
-                                    id: mouse
-
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    onClicked: root.snap(zone.modelData)
-                                }
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: root.snap(zone.modelData)
                             }
                         }
                     }

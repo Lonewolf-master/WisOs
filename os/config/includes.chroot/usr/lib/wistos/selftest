@@ -108,9 +108,9 @@ window_opens() {
     as_user systemctl --user is-active wistos-window.service
 }
 
-active_window() {
-    # Asks KDE's window manager which program has the keyboard.
+ask_kwin() { # Prints the answer of KDE's window manager to a line of script.
     as_user timeout 20 python3 -c '
+import sys
 import dbus, dbus.service, dbus.mainloop.glib, tempfile
 from gi.repository import GLib
 dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
@@ -122,7 +122,7 @@ class Answer(dbus.service.Object):
         loop.quit()
 answer = Answer(bus, "/Test")
 with tempfile.NamedTemporaryFile("w", suffix=".js") as f:
-    f.write("const w = workspace.activeWindow; callDBus(\"%s\", \"/Test\", \"org.wistos.Test\", \"tell\", w ? String(w.resourceClass) : \"none\");" % bus.get_unique_name())
+    f.write("callDBus(\"%s\", \"/Test\", \"org.wistos.Test\", \"tell\", String(%s));" % (bus.get_unique_name(), sys.argv[1]))
     f.flush()
     kwin = dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting"), "org.kde.kwin.Scripting")
     number = kwin.loadScript(f.name, "wistos-test", signature="ss")
@@ -130,8 +130,10 @@ with tempfile.NamedTemporaryFile("w", suffix=".js") as f:
     GLib.timeout_add_seconds(10, loop.quit)
     loop.run()
     kwin.unloadScript("wistos-test")
-'
+' "$1"
 }
+
+active_window() { ask_kwin 'workspace.activeWindow ? workspace.activeWindow.resourceClass : "none"'; }
 
 island_works() {
     # Pretends to copy files, so the island has progress to show. The job ends
@@ -346,15 +348,29 @@ asked_for() { # The virtual PC can ask for one extra test, see boot_test.py.
     [[ "$(cat /sys/firmware/qemu_fw_cfg/by_name/opt/wistos/test/raw)" == "$1" ]]
 }
 
-snap_layouts_open() {
-    # Opens and closes the picker by its shortcut. Clicking a place is not tested.
-    local try
+snap_layouts_work() {
+    # The program outside the virtual PC takes a picture and moves the mouse.
     [[ "$(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s org.wistos.snap)" == "b true" ]] || return 1
-    for try in open close; do
-        as_user busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "WistOS Snap Layouts" || return 1
-        sleep 2
-    done
+    as_user busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "WistOS Snap Layouts" || return 1
+    sleep 2
+    echo "WISTOS-ASK picture snap-layouts" >/dev/ttyS0
+    sleep 4
+    # The left half in the first layout, on a screen of 1280 by 800.
+    echo "WISTOS-ASK click 353 156" >/dev/ttyS0
+    sleep 5
     if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.snap/.*\.qml' >/dev/ttyS0; then return 1; fi
+    local result
+    # shellcheck disable=SC2016  # this is JavaScript
+    result="$(ask_kwin '(() => {
+        const w = workspace.activeWindow, a = workspace.clientArea(KWin.MaximizeArea, w), g = w.frameGeometry;
+        const near = (one, two) => Math.abs(one - two) < 2;
+        const ok = near(g.x, a.x) && near(g.y, a.y) && near(g.width, a.width / 2) && near(g.height, a.height);
+        return `${ok ? "snapped" : "wrong"} ${w.resourceClass} ${g.x},${g.y} ${g.width}x${g.height} of ${a.width}x${a.height}`;
+    })()' 2>&1 | tail -n 1)"
+    echo "WISTOS-INFO snap layouts: $result" >/dev/ttyS0
+    [[ "$result" == "snapped "*dolphin* ]] && return
+    journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 15 >/dev/ttyS0
+    return 1
 }
 
 first_start_choices() {
@@ -426,7 +442,7 @@ check installer-features installer_features
 check first-start first_start_choices
 check window window_opens
 check island island_works
-check snap-layouts snap_layouts_open
+check snap-layouts snap_layouts_work
 if asked_for android; then
     check android android_works
 fi

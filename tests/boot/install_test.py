@@ -45,15 +45,17 @@ def start_unit(text):
     return options
 
 
-def watch(cmd, log, pattern, timeout, work, picture, settle=8):
+def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios"):
     """Run a VM until the log matches. Return the match, or None."""
     vm = subprocess.Popen(cmd)
     started = time.monotonic()
-    found = None
+    found, answered = None, 0
     try:
         while found is None and vm.poll() is None and time.monotonic() - started < timeout:
             time.sleep(2)
-            found = re.search(pattern, log.read_text(errors="replace"), re.M)
+            text = log.read_text(errors="replace")
+            answered = boot_test.fulfil(text, answered, work / "qmp", picture.parent, firmware)
+            found = re.search(pattern, text, re.M)
         print(f"Waited {time.monotonic() - started:.0f} s")
         if vm.poll() is None:
             time.sleep(settle)
@@ -97,7 +99,7 @@ def run(iso, firmware, out, memory=4096):
 
         cmd = boot_test.command(None, firmware, work, disk, logs["installed"], memory, start_unit(CHECK_UNIT))
         watch(cmd, logs["installed"], r"^WISTOS-RESULT (pass|fail)", 420, work,
-              out / f"installed-{firmware}.png")
+              out / f"installed-{firmware}.png", firmware=firmware)
         text = logs["installed"].read_text(errors="replace")
         print(text)
         return [f"installed system: {problem}" for problem in boot_test.verdict(text)]
