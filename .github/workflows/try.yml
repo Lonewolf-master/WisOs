@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: github.ref != 'refs/heads/try/winpodx'
+    if: github.ref != 'refs/heads/try/winpodx' && github.ref != 'refs/heads/try/proton'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -111,5 +111,49 @@ jobs:
         if: always()
         with:
           name: winpodx-results
+          path: results/
+          retention-days: 14
+
+  # Windows programs through Proton: no Windows, no Steam. Then once more
+  # without a network, because installed programs must also open offline.
+  proton:
+    name: Windows programs through Proton
+    if: github.ref == 'refs/heads/try/proton'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get umu, Proton and three free programs
+        run: |
+          mkdir -p tests/proton/umu files
+          get() { curl -fsSL --retry 3 -o "$1" "https://github.com/$2" && echo "$3  $1" | sha256sum -c; }
+          umu=Open-Wine-Components/umu-launcher/releases/download/1.4.4
+          get tests/proton/umu/umu-launcher.deb $umu/umu-launcher_1.4.4-1_all_debian-13.deb 11a22c8125787e861355bf93953783f61420840fae6e9c0fd43c28dc01e0a947
+          get tests/proton/umu/python3-umu-launcher.deb $umu/python3-umu-launcher_1.4.4-1_amd64_debian-13.deb 602c4ac7210a54b835530f927b10c2781e51e294b1cf46448006e48fae66f232
+          get files/proton.tar.gz GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-20/GE-Proton11-20-x86_64.tar.gz 7a5212a5ef8329daebd726afa45db6281f8e9d7d7b1f9da17db3020f8c22bff1
+          get files/npp.zip notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.zip cbcefa34677e10fe6dd19802f7d6b3b9860cd6de62afeaae7680e09c51b47779
+          get files/7z-x64.exe ip7z/7zip/releases/download/26.06/7z2606-x64.exe 9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec
+          get files/7z-x86.exe ip7z/7zip/releases/download/26.06/7z2606.exe 5e38f80c3752de43887e7a99ad10668c14bf64dcc929a636510b54616ea7dec7
+      - name: Start a Debian 13 with a normal user
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          docker build -t debian-proton -f tests/proton/Containerfile tests/proton
+          docker run -d --name pc --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp -v home:/home/tester \
+            -v "$PWD/files:/opt/files:ro" -v "$PWD/tests/proton/slice.sh:/opt/slice.sh:ro" debian-proton
+          sleep 5
+          docker exec pc sh -c 'loginctl enable-linger tester; chown tester:tester /home/tester'
+      - name: Windows programs in their own windows
+        run: |
+          docker exec -u tester -w /home/tester -e HOME=/home/tester -e XDG_RUNTIME_DIR=/run/user/1000 pc timeout 1500 /opt/slice.sh online
+      - name: The same without a network
+        run: |
+          docker network disconnect bridge pc
+          docker exec -u tester -w /home/tester -e HOME=/home/tester -e XDG_RUNTIME_DIR=/run/user/1000 pc timeout 900 /opt/slice.sh offline
+      - if: always()
+        run: docker cp pc:/home/tester/results results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: proton-results
           path: results/
           retention-days: 14
