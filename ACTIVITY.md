@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 19:22 | First WinPodX test **failed** before Windows started: my container file had a name Docker does not look for | Fixed. Cheap steps now run before the 7 GB download |
 | 19:12 | Founder: use WinPodX instead of our own Windows code. Read it (commit `c17842d`, MIT) and wrote a test that opens Notepad with a real Windows on GitHub | **Nothing copied yet.** Decision 17 lists the defaults that WistOS must change |
 | 19:03 | Founder asked for Graphify, to use fewer tokens. Installed version 0.9.137 (Apache-2.0) for this project only | A map of the code, made on this PC. Not part of WistOS and not pushed |
 | 17:35 | Windows mode window written, and clicked through with KDE's parts in a container | Every button sent the right order. Found and fixed: the last page was broken when "Details" was open. Not tested with a real Windows, or on the WistOS desktop |
