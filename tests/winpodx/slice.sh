@@ -60,6 +60,7 @@ kill "$ticker"
 say "Windows is ready, using $(du -sh --exclude='*.iso' "$HOME/windows" | cut -f1) on disk"
 free -m | tee "$out/memory-ready.txt"
 
+# shellcheck disable=SC2016  # PowerShell's $PID, not the shell's
 inside '(Get-CimInstance Win32_OperatingSystem).Caption; query session; "helper session: " + (Get-Process -Id $PID).SessionId; "patched: " + (Test-Path "C:\Program Files\RDP Wrapper")' | tee "$out/inside.txt"
 winpodx app list | tee "$out/apps.txt"
 entry="$(grep -l -i '^Name=Notepad' "$HOME"/.local/share/applications/*.desktop | head -1)"
