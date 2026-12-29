@@ -1,0 +1,18 @@
+# Only what the system itself needs. Apps come from the app store (founder).
+# Printing
+cups
+print-manager
+# Drive health in Settings
+plasma-disks
+# Same letter widths as Calibri, Cambria, Arial and Times New Roman, so
+# documents from Windows keep their layout. Plus emoji.
+fonts-crosextra-carlito
+fonts-crosextra-caladea
+fonts-liberation
+fonts-noto-color-emoji
+# Screen reader
+orca
+# Compressed memory, for 8 GB PCs
+systemd-zram-generator
+# Security fixes install by themselves
+unattended-upgrades

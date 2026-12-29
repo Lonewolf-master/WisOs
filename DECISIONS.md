@@ -2,6 +2,63 @@
 
 Each design choice, the options and why. Newest first.
 
+## 9. Small everyday features (29 December 2026)
+**Need:** the founder asked for small, easy features while the large builds run.
+
+| Option | For | Against |
+|---|---|---|
+| Write our own tools | Our own look | More code to maintain for solved problems |
+| **Debian and KDE packages, with one tiny helper** | Maintained by others, small, offline | Mixed look until the design work |
+
+**Choices**
+- *Updates:* only security fixes install by themselves. Larger updates stay the user's choice until an update can be undone.
+- *Printing:* `cups-browsed` is locked, because it accepts offers from the whole network and had serious holes in 2024. Some old network printers must be added by hand.
+- *Apps:* no office suite or other optional apps in the ISO. Users install them online (founder).
+- *Phone screen:* taken out again. scrcpy is in Debian's "contrib" section, because it needs a part from outside Debian. That part needs its own review.
+
+**What could fail**
+- *An automatic fix breaks something:* rare for security fixes, but there is no undo yet. Snapshots are on the board.
+- *Someone has no internet to install apps:* the ISO still has files, documents, pictures, text and a browser.
+
+## 8. Sharing a folder and the clipboard with Android (29 December 2026)
+**Planned, not built.** It starts after Android itself passes its test.
+**Need:** move files between WistOS and Android apps, and copy and paste between them, with the user in control (WOS-FR-015, 016).
+
+| Option for files | For | Against |
+|---|---|---|
+| Share the whole home folder | Nothing to explain | Every Android app with file access could read everything |
+| **Share one folder made for this** | Small, clear limit | The user must move files into it |
+| Copy files through a window | No shared folder at all | Slow, and makes two copies |
+
+**Choices:** one shared folder and nothing else from the home folder. The clipboard uses the part Waydroid already has, with an on/off switch, and stays **off** at first, because passwords are often copied.
+
+**What could fail**
+- *Android and WistOS use different file owners:* files made on one side could be read-only on the other. The test must write from both sides.
+- *A program swaps the folder for a link to private files:* the shared folder's location must belong to the system, not the user.
+- *A copied password reaches an Android app:* off by default, and the switch must say so.
+
+## 7. How Android gets onto the PC (29 December 2026)
+**Need:** Android apps (WOS-FR-017 to 020), only on PCs that can run them.
+
+| Option | For | Against |
+|---|---|---|
+| Put it in the ISO, switched off | Works offline from the start | We would have to offer the matching source code (GPL-3.0); ISO grows by about 0.8 GB |
+| **Offer the official download on first login (founder)** | Waydroid gives out the files, not us; small ISO; the user chooses | Needs the internet once, about 1 GB |
+| Use Waydroid's own updater for the download | Newest version by itself | Its server cannot be reached from the founder's connection; versions we have not tested |
+
+**Choices:** we first built option 1; the founder replaced it with option 2 the same day.
+- An installed WistOS asks once, after the first login. "Android apps" in the Start menu asks again whenever the user wants.
+- The files are Waydroid's official ones from SourceForge, at exact versions we tested, checked by SHA-256.
+- A stopped download continues later. People without internet can use files from a USB stick.
+- After setup, Android runs without internet. No Google apps. The service stays locked until the hardware check passes.
+
+**What could fail**
+- *A slow connection:* about 1 GB took too long in our own test, so the download continues after a break and is never required.
+- *SourceForge removes a file:* the pipeline downloads the same files on every build, so we would notice.
+- *Android security fixes:* the versions are fixed, so each WistOS version must bring a newer list.
+- *Apps that need Google services, or only support ARM phones:* expect many of them not to work.
+- *Some graphics cards:* Android may be slow or fail. Needs tests on real PCs.
+
 ## 6. The island (29 December 2026)
 **Need:** the founder wants a "dynamic island", then working features before more design.
 

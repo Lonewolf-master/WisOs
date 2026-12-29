@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Android apps
+Comment=Open Android, or turn it on the first time
+Exec=wistos-android
+Icon=waydroid
+Categories=Utility;
+Actions=stop;
+
+[Desktop Action stop]
+Name=Stop Android
+Exec=wistos-android stop

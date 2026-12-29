@@ -157,6 +157,105 @@ time.sleep(120)
     if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
 }
 
+android_state() { # package: where Android runs this app from
+    waydroid shell pm path "$1" | tr -d '\r' | sed -n '1s/^package://p'
+}
+
+press_in_android() { # text tries: presses a button by its words, or else with keys
+    local place screen=/data/local/tmp/screen.xml tabs="$2"
+    waydroid shell -- uiautomator dump $screen >/run/android-press.log 2>&1
+    place="$(waydroid shell -- cat $screen | tr '>' '\n' | grep -m1 "text=\"$1\"" | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')"
+    echo "try $tabs, found at: $place" >>/run/android-press.log
+    # shellcheck disable=SC2086  # four numbers
+    set -- $place
+    if [[ $# == 4 ]]; then
+        waydroid shell -- input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+    else
+        while ((tabs-- > 0)); do waydroid shell -- input keyevent KEYCODE_TAB; done
+        waydroid shell -- input keyevent KEYCODE_ENTER
+    fi
+}
+
+android_works() {
+    # Turns Android on without a network, then installs, opens and removes an app.
+    local end try app=org.billthefarmer.notes step=setup
+    # Locked until our setup has run, so nothing can skip the hardware check.
+    [[ "$(systemctl is-enabled waydroid-container.service)" == masked ]] || { echo "WISTOS-INFO android: was not locked" >/dev/ttyS0; return 1; }
+    while true; do
+        # The test brings the Android files on a disc, because it has no network.
+        mkdir -p /run/android-files
+        mount -o ro /dev/disk/by-label/ANDROIDFILES /run/android-files
+        /usr/lib/wistos/android-setup /run/android-files >/run/android-setup.log 2>&1 || break
+        step=start
+        as_user systemd-run --user --collect --unit=wistos-android --setenv=WAYLAND_DISPLAY waydroid session start || break
+        end=$((SECONDS + 400))
+        until [[ "$(as_user waydroid prop get sys.boot_completed)" == 1 ]]; do
+            ((SECONDS < end)) || break 2
+            sleep 3
+        done
+        echo "WISTOS-INFO android: started, $SECONDS s after the test began" >/dev/ttyS0
+        # A small app from outside Android itself, on the same disc.
+        step=install
+        cp /run/android-files/test.apk /tmp/test.apk
+        chmod 0644 /tmp/test.apk
+        [[ -z "$(android_state $app)" ]] || break
+        as_user script -qec "wistos-android install /tmp/test.apk" /dev/null
+        [[ "$(android_state $app)" == /data/app/* ]] || break
+        step=list
+        as_user wistos-android list | grep -q "$app" || break
+        step=open
+        as_user waydroid app launch $app
+        end=$((SECONDS + 40))
+        until waydroid shell pidof $app; do
+            ((SECONDS < end)) || break 2
+            sleep 2
+        done
+        step=remove
+        for try in 1 2 3 4; do
+            as_user timeout 25 wistos-android remove $app &
+            sleep 8
+            press_in_android OK $try
+            sleep 5
+            [[ -n "$(android_state $app)" ]] || break
+        done
+        [[ -z "$(android_state $app)" ]] || break
+        # Leave an Android window open for the picture.
+        as_user waydroid app launch com.android.settings
+        sleep 20
+        echo "WISTOS-INFO android memory: $(free -m | awk '/^Mem/{print $3 " MB used of " $2}')" >/dev/ttyS0
+        return 0
+    done
+    {
+        echo "WISTOS-INFO android: failed at step $step"
+        cat /run/android-press.log
+        waydroid shell -- dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6
+        waydroid shell -- logcat -d -t 400 | grep -iE 'uninstall|PendingIntent|WayDroidService|AndroidRuntime' | tail -n 20
+        tail -n 40 /run/android-setup.log /var/lib/waydroid/waydroid.log
+        journalctl -b --no-pager -o cat -u waydroid-container.service | tail -n 30
+        journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wistos-android.service | tail -n 30
+        journalctl -b --no-pager -k -o cat | grep -E 'binder|apparmor="DENIED"' | tail -n 20
+    } >/dev/ttyS0 2>&1
+    return 1
+}
+
+asked_for() { # The virtual PC can ask for one extra test, see boot_test.py.
+    modprobe qemu_fw_cfg
+    [[ "$(cat /sys/firmware/qemu_fw_cfg/by_name/opt/wistos/test/raw)" == "$1" ]]
+}
+
+document_fonts() {
+    # Same letter widths, so documents from Windows keep their layout.
+    fc-match Calibri | grep -qi carlito && fc-match Cambria | grep -qi caladea && fc-match Arial | grep -qi liberation
+}
+
+security_updates_only() {
+    local config
+    config="$(apt-config dump)"
+    grep -q '^APT::Periodic::Unattended-Upgrade "1"' <<<"$config" || return 1
+    [[ "$(grep -c '^Unattended-Upgrade::Origins-Pattern:: ' <<<"$config")" == 1 ]] || return 1
+    grep -q '^Unattended-Upgrade::Origins-Pattern:: .*Debian-Security' <<<"$config"
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wistos-hwcheck --json
@@ -177,7 +276,15 @@ check network-manager systemctl is-active NetworkManager.service
 check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
+check document-fonts document_fonts
+check screen-reader test -x /usr/bin/orca
+check printing systemctl is-active cups.socket
+check compressed-memory grep -q '^/dev/zram0' /proc/swaps
+check security-updates security_updates_only
 check window window_opens
 check island island_works
+if asked_for android; then
+    check android android_works
+fi
 echo "WISTOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISTOS-RESULT $result"

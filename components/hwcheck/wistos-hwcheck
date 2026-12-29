@@ -108,6 +108,8 @@ def show(result):
             parts = ["needs " + r["needs"]] if r["needs"] else []
             if r["state"] == "planned":
                 parts.append("not in this version yet")
+            elif r["state"] == "optional":
+                parts.append("included, off until you turn it on")
             text = "; ".join(parts) or "included"
         print(f"{mark:6} {r['name']:18} {text}")
     for note in result["notes"]:
@@ -125,6 +127,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--disk", help="disk to install on, such as nvme0n1 (default: the largest)")
     parser.add_argument("--facts", type=Path, help="JSON file describing another PC, for testing")
+    parser.add_argument("--feature", help="check one feature, such as android; exit code 2 means blocked")
+    parser.add_argument("--ignore-disk", action="store_true", help="for the live preview, which installs nothing")
     parser.add_argument("--json", action="store_true", help="print JSON for the installer")
     args = parser.parse_args(argv)
     try:
@@ -133,7 +137,17 @@ def main(argv=None):
     except (OSError, ValueError) as error:
         print(f"wistos-hwcheck: {error}", file=sys.stderr)
         return 1
+    if args.ignore_disk:
+        facts["disk"] = float("inf")
     result = evaluate(facts, features)
+    if args.feature:
+        found = next((r for r in result["features"] if r["id"] == args.feature), None)
+        if found is None:
+            print(f"wistos-hwcheck: no feature called {args.feature!r}", file=sys.stderr)
+            return 1
+        allowed = found["verdict"] == "fits" and found["state"] != "planned"
+        print("; ".join(found["reasons"]) or found["needs"] or ("ok" if allowed else "not in this version yet"))
+        return 0 if allowed else 2
     if args.json:
         print(json.dumps(result, indent=2))
     else:

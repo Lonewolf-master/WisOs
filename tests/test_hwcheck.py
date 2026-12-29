@@ -40,6 +40,25 @@ class Profiles(unittest.TestCase):
         v = verdicts(pc(disk=40.0))
         self.assertEqual((v["os"], v["android"], v["windows_vm"]), ("fits", "blocked", "blocked"))
 
+    def test_one_feature_can_be_checked_alone(self):
+        import subprocess
+        def ask(facts, *extra):
+            with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+                json.dump(facts, f)
+                f.flush()
+                return subprocess.run([HERE / "wistos-hwcheck", "--facts", f.name, *extra],
+                                      capture_output=True, text=True)
+        self.assertEqual(ask(pc(), "--feature", "android").returncode, 0)  # its download is a note, not a block
+        self.assertEqual(ask(pc(), "--feature", "nonsense").returncode, 1)
+        self.assertEqual(ask(pc(), "--feature", "macos_vm").returncode, 2)
+        self.assertEqual(ask(pc(), "--feature", "agents").returncode, 2)  # planned, not built yet
+        small = ask(pc(ram=3.7), "--feature", "android", "--ignore-disk")
+        self.assertEqual(small.returncode, 2)
+        self.assertIn("RAM", small.stdout)
+        # The live preview installs nothing, so a PC without a disk may still try it.
+        self.assertEqual(ask(pc(disk=0), "--feature", "android").returncode, 2)
+        self.assertEqual(ask(pc(disk=0), "--feature", "android", "--ignore-disk").returncode, 0)
+
     def test_disk_space_is_not_counted_twice(self):
         # 32+1+12+10 = 55 GiB used first; a 120 GiB disk leaves 53, not enough for an 80 GiB VM.
         self.assertEqual(verdicts(pc(disk=120.0))["windows_vm"], "blocked")

@@ -23,7 +23,8 @@ class ImageConfig(unittest.TestCase):
 
     def test_scripts_are_executable(self):
         for path in ("hooks/normal/0500-wistos.hook.chroot", "includes.chroot/usr/lib/wistos/selftest",
-                     "includes.chroot/usr/bin/wistos-style"):
+                     "includes.chroot/usr/bin/wistos-style", "includes.chroot/usr/bin/wistos-android",
+                     "includes.chroot/usr/lib/wistos/android-setup", "includes.chroot/usr/lib/wistos/android-download"):
             self.assertTrue((CONFIG / path).stat().st_mode & 0o100, path)
 
     def test_style_files_agree(self):
@@ -103,6 +104,30 @@ class ImageConfig(unittest.TestCase):
             self.assertNotEqual(subprocess.run([tool, "--default", "bad"], env=env, capture_output=True).returncode, 0)
             self.assertEqual(Path(f.name).read_text(), before)
 
+    def test_android_is_locked_until_the_hardware_check_passes(self):
+        hook = (CONFIG / "hooks/normal/0500-wistos.hook.chroot").read_text()
+        self.assertIn("systemctl mask waydroid-container.service", hook)
+        setup = (CONFIG / "includes.chroot/usr/lib/wistos/android-setup").read_text()
+        self.assertLess(setup.index("\nwistos-hwcheck"), setup.index("systemctl unmask"))
+        self.assertNotRegex(setup, r"ufw (disable|default|reset)")
+        self.assertNotIn("android-images.json", (CONFIG.parent / "build.sh").read_text())  # never shipped in the ISO
+        for entry in (CONFIG / "includes.chroot/usr/local/share/applications").glob("*.desktop"):
+            self.assertRegex(entry.read_text(), r"(?m)^Exec=wistos-android", entry.name)
+
+    def test_android_command_refuses_a_file_that_is_not_an_app(self):
+        import subprocess
+        tool = CONFIG / "includes.chroot/usr/bin/wistos-android"
+        for args in (["install", str(tool)], ["install", "/missing.apk"], ["remove"], ["bad"]):
+            shell = " ".join([str(tool), *args])
+            result = subprocess.run(["script", "-qec", shell, "/dev/null"], capture_output=True, timeout=20)
+            self.assertNotEqual(result.returncode, 0, args)
+
+    def test_menu_entries_start_programs_that_exist(self):
+        for folder in ("usr/share/applications", "usr/local/share/applications", "etc/xdg/autostart"):
+            for entry in (CONFIG / "includes.chroot" / folder).glob("wistos-*.desktop"):
+                program = re.search(r"(?m)^Exec=(\S+)", entry.read_text()).group(1)
+                self.assertTrue((CONFIG / "includes.chroot/usr/bin" / program).stat().st_mode & 0o100, entry.name)
+
     def test_no_install_test_code_ships_in_the_image(self):
         for path in CONFIG.rglob("*"):
             if path.is_file() and path.suffix != ".png":
@@ -111,7 +136,7 @@ class ImageConfig(unittest.TestCase):
     def test_only_tested_main_builds_are_published(self):
         workflow = (CONFIG.parent.parent / ".github/workflows/image.yml").read_text()
         job = workflow.split("\n  publish:\n")[1]
-        self.assertIn("needs: [boot, install]", job)
+        self.assertIn("needs: [boot, android, install]", job)
         self.assertIn("if: github.ref == 'refs/heads/main'", job)
 
     def test_selftest_reports_every_required_check(self):

@@ -1,0 +1,51 @@
+name: Quick try
+
+# Runs the Android test on an ISO that was already built, with our newest files
+# placed over it. Takes minutes instead of a full build. It never replaces the
+# full pipeline: only that one decides about a merge.
+on:
+  push:
+    branches: ["try/**"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: try-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android test on a finished ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FROM: small-features  # the branch whose newest ISO is used
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wistos-iso&per_page=50" \
+            --jq "[.artifacts[] | select(.workflow_run.head_branch == \"$FROM\" and .expired == false)][0].workflow_run.id")"
+          gh run download "$run" -n wistos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Allow this user to use hardware virtualization
+        run: sudo chmod 0666 /dev/kvm
+      - name: Download Android with the same program users have
+        run: python3 os/config/includes.chroot/usr/lib/wistos/android-download android-files
+      - name: Get a small open-source app to install (Notes 142, GPL-3.0, from F-Droid)
+        run: |
+          curl -fsSL --retry 3 https://f-droid.org/repo/org.billthefarmer.notes_142.apk -o android-files/test.apk ||
+            curl -fsSL --retry 3 https://f-droid.org/archive/org.billthefarmer.notes_142.apk -o android-files/test.apk
+          echo "b2846e1055b655b7d877dde8a0584c15fb45a200cb29e17bc0c22e7d188cdc53  android-files/test.apk" | sha256sum -c
+      - run: python3 tests/boot/boot_test.py out/wistos-amd64.iso --refresh --android android-files --timeout 1100
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-results
+          path: boot-results/
+          retention-days: 14

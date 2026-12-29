@@ -6,7 +6,21 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
-| 08:20 | Founder: the island belongs at the top centre | The first version sat in the taskbar. Rebuilt as a small floating window |
+| 09:33 | Quick Android test passed: start (64 s), install, list, open and remove, with no network | 5.7 GB memory in use in the live preview, which also keeps Android's 2.4 GB of files in memory. An installed PC still needs measuring |
+| 09:27 | Island passed every test and its pictures were checked | Merged into `main` |
+| 09:25 | Android from the download version: started offline in 70 s, installed, listed and opened an outside app in its own window. Removing failed again | Waydroid's removal does nothing on Android 13. Now opens Android's own confirm window. Added a quick test that reuses a finished ISO |
+| 09:05 | Island build failed its new keyboard check in all six runs | The island was fine in the pictures; the check called the wrong command. Reproduced and fixed in a two-minute job instead of a full build |
+| 08:49 | The new package check failed: scrcpy is not where the register said | Found in "contrib". Took it out and corrected the register |
+| 08:49 | Founder: no office suite; apps can be installed online | Also took out the calculator, media player, scanning, disk space and partition apps |
+| 08:44 | Founder: add small, easy features before the builds finish | Several added from the requirements list, with new boot checks and a package check |
+| 08:45 | Island build passed, but its picture showed the file window losing the keyboard | KDE's pop-up window type always takes it. Changed the type and added a test; not merged until that passes |
+| 08:46 | First Android test: it started offline after 87 s and installed an app; removing the app failed | The test used a built-in app, which Android cannot fully remove. Now uses a small outside app |
+| 08:40 | Founder: offer the official Android files as a download on first boot, by choice | Rebuilt it that way. Waydroid's own server times out from the founder's connection, so the same files come from SourceForge |
+| 08:32 | Read the licences behind the Android files | GPL-3.0 or a paid licence, not only Apache-2.0 as first noted. We must offer the source code before publishing |
+| 08:30 | Founder asked if the records and project document are being followed; checked them | Missing from the register: both icon sets and the Android files. Added. Two changelog lines were out of date. Fixed |
+| 08:20 | Android: checked the kernel, package and image sizes on GitHub, then built it | Debian's kernel supports it. Images: 1,037 MB to download, 801 MB packed, 2,390 MB on disk |
+| 08:16 | Founder: the island belongs at the top centre | The first version sat in the taskbar. Rebuilt as a small floating window |
+| 08:12 | Founder cancelled the ISO download | Follows progress through pictures instead |
 | 07:35 | Founder asked for a "dynamic island", then features before more design | Wrote a small island of our own. Read four others (Alnyz, atoll, Arvin385, teodorgross); **nothing copied** |
 | 07:20 | Closer look-alike build passed every test, screenshots checked | Merged into `main`. First Docker Hub upload follows if `main` passes too |
 | 07:00 | Founder: likeness must cover menus, positions, fonts and Settings too | Planned in four steps, menus first. Compared nine projects; **nothing copied yet** |
