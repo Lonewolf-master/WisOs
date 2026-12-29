@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:50 | Full build with the shared folder and copy and paste failed one test: the folder was empty in Android | A timing fault that three earlier runs did not show. The folder was connected before Android's storage was ready. A small helper now waits, connects it, and reconnects it if it is lost. Quick tests now run on three machines at once |
+| 10:43 | Founder: builds take too long, so build in batches | About three features share one full build, after a quick test of each |
+| 10:29 | The version with Android passed every test and reached Docker Hub | `latest` and `0.1.0-dev-7b54f56`, 2.55 GB |
 | 10:21 | Quick test of copy and paste with Android passed: nothing passes while it is off, both directions work when on, and turning it off works at once | Tested through the calls Android's clipboard uses, not by hand in an app. Skipping passwords is not tested. Full build started |
 | 10:11 | The shared folder's full build stopped at the script checker | GitHub has an older version than the local one. The local check now uses the same version |
 | 10:08 | Quick test of the shared folder passed: both sides see each other's changes, also from inside a running app, and a private file in Documents was not found anywhere in Android | Full build started |

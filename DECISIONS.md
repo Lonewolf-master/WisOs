@@ -47,6 +47,7 @@ Each design choice, the options and why. Newest first.
 - *Android and WistOS use different file owners:* files made on one side could be read-only on the other. The test must write from both sides.
 - *A program swaps the folder for a link to private files:* the shared folder's location must belong to the system, not the user.
 - *Android keeps an old copy of a file the PC has changed:* seen in a test. Android's storage layer never looks again at a file's size. The folder is therefore connected directly, past that layer. **The cost:** Android's storage permission does not guard this folder, so every Android app can read and change what is in it. The user must be told this.
+- *Android's storage is not ready yet, or restarts:* seen in a test, on a slower start. A small helper inside Android waits, connects the folder and keeps checking every 15 seconds. Until it is connected, Android apps see an empty folder that they cannot write to.
 - *A copied password reaches an Android app:* off by default, and the switch must say so.
 
 **How the clipboard connects (29 December 2026).** Waydroid needs a helper module called `pyclip`, which Debian does not have.
