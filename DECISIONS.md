@@ -2,6 +2,24 @@
 
 Each design choice, the options and why. Newest first.
 
+## 9. Small everyday features (29 December 2026)
+**Need:** the founder asked for small, easy features while the large builds run.
+
+| Option | For | Against |
+|---|---|---|
+| Write our own tools | Our own look | More code to maintain for solved problems |
+| **Debian and KDE packages, with two tiny helpers** | Maintained by others, small, offline | Mixed look until the design work |
+
+**Choices**
+- *Updates:* only security fixes install by themselves. Larger updates stay the user's choice until an update can be undone.
+- *Printing:* `cups-browsed` is locked, because it accepts offers from the whole network and had serious holes in 2024. Some old network printers must be added by hand.
+- *Phone:* over USB only. Wireless would open the PC to the network.
+- *Left out:* an office suite, because it adds several hundred MB. The founder should decide.
+
+**What could fail**
+- *An automatic fix breaks something:* rare for security fixes, but there is no undo yet. Snapshots are on the board.
+- *USB debugging left on:* it lets a trusted PC control the phone. The help text says to turn it off again.
+
 ## 8. Sharing a folder and the clipboard with Android (29 December 2026)
 **Planned, not built.** It starts after Android itself passes its test.
 **Need:** move files between WistOS and Android apps, and copy and paste between them, with the user in control (WOS-FR-015, 016).

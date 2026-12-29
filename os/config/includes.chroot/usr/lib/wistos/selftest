@@ -213,6 +213,22 @@ asked_for() { # The virtual PC can ask for one extra test, see boot_test.py.
     [[ "$(cat /sys/firmware/qemu_fw_cfg/by_name/opt/wistos/test/raw)" == "$1" ]]
 }
 
+everyday_apps() {
+    local app
+    for app in kcalc haruna skanpage filelight partitionmanager orca scrcpy adb wistos-pc wistos-phone; do
+        command -v "$app" || { echo "WISTOS-INFO missing app: $app" >/dev/ttyS0; return 1; }
+    done
+    fc-match Calibri | grep -qi carlito && fc-match Arial | grep -qi liberation
+}
+
+security_updates_only() {
+    local config
+    config="$(apt-config dump)"
+    grep -q '^APT::Periodic::Unattended-Upgrade "1"' <<<"$config" || return 1
+    [[ "$(grep -c '^Unattended-Upgrade::Origins-Pattern:: ' <<<"$config")" == 1 ]] || return 1
+    grep -q '^Unattended-Upgrade::Origins-Pattern:: .*Debian-Security' <<<"$config"
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wistos-hwcheck --json
@@ -233,6 +249,10 @@ check network-manager systemctl is-active NetworkManager.service
 check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
+check everyday-apps everyday_apps
+check printing systemctl is-active cups.socket
+check compressed-memory grep -q '^/dev/zram0' /proc/swaps
+check security-updates security_updates_only
 check window window_opens
 check island island_works
 if asked_for android; then

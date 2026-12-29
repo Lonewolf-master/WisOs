@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:55 | Founder: add small, easy features before the builds finish | Eight added from the requirements list, with four new boot checks and a package check |
 | 08:45 | Island build passed, but its picture showed the file window losing the keyboard | KDE's pop-up window type always takes it. Changed the type and added a test; not merged until that passes |
 | 08:40 | Founder: offer the official Android files as a download on first boot, by choice | Rebuilt it that way. Waydroid's own server times out from the founder's connection, so the same files come from SourceForge |
 | 08:32 | Read the licences behind the Android files | GPL-3.0 or a paid licence, not only Apache-2.0 as first noted. We must offer the source code before publishing |

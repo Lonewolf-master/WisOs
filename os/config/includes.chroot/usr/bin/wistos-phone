@@ -1,0 +1,29 @@
+#!/bin/bash
+# Shows and controls an Android phone's screen on this PC, over a USB cable.
+# Needs no internet, no phone app and no root.
+set -u
+title="My phone"
+help="To show your Android phone here:
+
+1. On the phone, open Settings, About phone, and tap Build number seven times.
+2. Go back, open Developer options and turn on USB debugging.
+3. Connect the phone with a USB cable.
+4. Tap Allow on the phone when it asks.
+
+Turn USB debugging off again when you finish: a PC you allow can control the phone."
+
+show() { if [[ -t 1 ]]; then echo "$2"; else kdialog --title "$title" "$1" "$2"; fi; }
+
+while true; do
+    state="$(adb devices 2>/dev/null | awk 'NR>1 && NF==2 {print $2; exit}')"
+    case "$state" in
+        device) break ;;
+        unauthorized) message="The phone is connected. Unlock it and tap Allow, then try again." ;;
+        *) message="$help" ;;
+    esac
+    if [[ -t 1 ]]; then echo "$message"; exit 1; fi
+    kdialog --title "$title" --yes-label "Try again" --no-label "Close" --yesno "$message" || exit 0
+done
+scrcpy --window-title "$title" || show --error "The phone's screen could not be shown. Check the cable and try again."
+# Do not leave the phone link running in the background.
+adb kill-server

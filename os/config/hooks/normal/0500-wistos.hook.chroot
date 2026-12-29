@@ -1,10 +1,14 @@
 #!/bin/sh
 # Runs inside the image while it is being built.
 set -e
-chmod 0755 /usr/bin/wistos-hwcheck /usr/bin/wistos-style /usr/bin/wistos-android /usr/lib/wistos/selftest /usr/lib/wistos/android-setup /usr/lib/wistos/android-download
+chmod 0755 /usr/bin/wistos-hwcheck /usr/bin/wistos-style /usr/bin/wistos-android /usr/bin/wistos-pc /usr/bin/wistos-phone /usr/lib/wistos/selftest /usr/lib/wistos/android-setup /usr/lib/wistos/android-download
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 systemctl enable ufw.service apparmor.service NetworkManager.service wistos-selftest.service
+
+# This service accepts printer offers from the whole network and had serious
+# security holes in 2024. Printing finds modern printers without it.
+if [ -e /usr/lib/systemd/system/cups-browsed.service ]; then systemctl mask cups-browsed.service; fi
 
 # Android stays off and locked until wistos-android has checked the hardware.
 # Without the lock, any program could start it. LXC's own network is not needed.

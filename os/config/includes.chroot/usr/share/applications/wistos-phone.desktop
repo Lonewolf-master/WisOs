@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=My phone
+Comment=Show and control an Android phone over USB
+Exec=wistos-phone
+Icon=smartphone
+Categories=Utility;
