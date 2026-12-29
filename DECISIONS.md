@@ -2,6 +2,21 @@
 
 Each design choice, the options and why. Newest first.
 
+## 13. Windows programs: our own Windows mode, with every feature of Wild OS's (29 December 2026)
+
+The founder wants all features of Wild OS's Windows mode, with nothing of the virtual PC showing, written by us.
+
+| Option | For | Against |
+|---|---|---|
+| Use their packages | Fastest | Still changing every day; ties WistOS to their system; GPL-3.0 |
+| **Study theirs, write our own** (founder) | Ours to shape, one style of code, no dependence on them | Slower; we find some of their problems again |
+
+How:
+- We write down what each feature does, then build from that list. No code is copied or translated, so ours is not bound to their licence.
+- Finished, stable projects still do the heavy work: QEMU, FreeRDP, swtpm and KDE. FreeRDP must be 3.32 or newer (Debian backports has 3.34), because Wild OS found that 3.15 draws only the first picture of a window.
+- The service that starts, pauses and stops Windows is written in Rust. The helper inside Windows is small and added only where Windows' own tools are not enough.
+- The user downloads Windows from Microsoft's website. We do not imitate a browser to get around Microsoft's block.
+
 ## 12. Windows VM, step 1 (29 December 2026)
 **Need:** run Windows programs with the user's own licence (WOS-FR-027).
 
