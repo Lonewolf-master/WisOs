@@ -31,8 +31,8 @@ fi
 # Catches typing mistakes in widgets, which otherwise show up only after a full build.
 if [[ -x /usr/lib/qt6/bin/qmlformat ]]; then
     while read -r file; do
-        start "qml.$(basename "$file")" /usr/lib/qt6/bin/qmlformat "$file"
-    done < <(find os/config -name '*.qml' -path '*/plasmoids/*')
+        start "qml.$(basename "$(dirname "${file%/contents/*}/x")").$(basename "$file")" /usr/lib/qt6/bin/qmlformat "$file"
+    done < <(find os/config -name '*.qml' \( -path '*/plasmoids/*' -o -path '*/kwin/*' \))
 else
     echo "note: qmlformat is not installed; it will still run on GitHub"
 fi

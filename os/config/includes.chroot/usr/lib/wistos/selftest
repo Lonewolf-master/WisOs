@@ -346,6 +346,17 @@ asked_for() { # The virtual PC can ask for one extra test, see boot_test.py.
     [[ "$(cat /sys/firmware/qemu_fw_cfg/by_name/opt/wistos/test/raw)" == "$1" ]]
 }
 
+snap_layouts_open() {
+    # Opens and closes the picker by its shortcut. Clicking a place is not tested.
+    local try
+    [[ "$(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s org.wistos.snap)" == "b true" ]] || return 1
+    for try in open close; do
+        as_user busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "WistOS Snap Layouts" || return 1
+        sleep 2
+    done
+    if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.snap/.*\.qml' >/dev/ttyS0; then return 1; fi
+}
+
 document_fonts() {
     # Same letter widths, so documents from Windows keep their layout.
     fc-match Calibri | grep -qi carlito && fc-match Cambria | grep -qi caladea && fc-match Arial | grep -qi liberation
@@ -386,6 +397,7 @@ check compressed-memory grep -q '^/dev/zram0' /proc/swaps
 check security-updates security_updates_only
 check window window_opens
 check island island_works
+check snap-layouts snap_layouts_open
 if asked_for android; then
     check android android_works
 fi
