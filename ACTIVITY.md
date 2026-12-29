@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 06:50 | Checked the Dock and Side screenshots before merging | Found an App Store-like logo on the Templates folder and window buttons on the wrong side. Fixed both, then checked the icon sets by eye and removed more hidden logos |
+| 06:48 | Founder: a close likeness is the goal, see the pitch | Brought back WhiteSur's Mac-style app icons, without real company logos |
+| 06:45 | Look-alike build passed everything, including offline installs under BIOS and UEFI | First full pass of the installer |
 | 06:35 | Founder asked for `main` to be pushed to Docker Hub | Added a publish step that runs after all tests. Waiting for the access token |
 | 05:46 | Install tests **failed** for the four-style and look-alike builds, under BIOS and UEFI | A fault in the test, not the image: its stand-in for the disk page had the wrong name, so the installer refused to start. Renamed it. A startup error now ends the test at once instead of after 14 minutes |
 | 05:31 | Look-alike build passed BIOS and UEFI boot tests | Icons look right in Classic and Centred. The window buttons were not visible: the test window closed before the picture was taken. Fixed, and an open window is now a required check |
@@ -31,6 +34,6 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 |---|---|---|---|
 | Wild OS | Nothing so far. Snap layouts planned | GPL-3.0-or-later | Read online only |
 | Fluent icons, Fluent KDE | Folder, file and app icons; window buttons | GPL-3.0 | Fetched while building, commits in `os/themes.sh` |
-| WhiteSur icons, WhiteSur KDE | Folder and file icons; window buttons; panel theme. Its app icons are left out | GPL-3.0 | Same |
+| WhiteSur icons, WhiteSur KDE | Folder and file icons; window buttons; panel theme; app icons without company logos | GPL-3.0 | Same |
 
 Debian, KDE Plasma and Calamares are installed as normal Debian packages, not copied.

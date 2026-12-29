@@ -40,6 +40,14 @@ class ImageConfig(unittest.TestCase):
         self.assertTrue((share / "icons/hicolor/scalable/apps/wistos-start.svg").is_file())
         self.assertTrue(list((share / "wallpapers/WistOS/contents/images").glob("*x*.png")))
 
+    def test_window_button_order_is_where_kde_reads_it(self):
+        # KDE ignores the button order in "defaults"; it only reads "layouts/defaults".
+        for style in (CONFIG / "includes.chroot/usr/share/plasma/look-and-feel").glob("org.wistos.*"):
+            self.assertNotIn("ButtonsOn", (style / "contents/defaults").read_text(), style.name)
+            order = (style / "contents/layouts/defaults").read_text()
+            left = "XIA" if style.name == "org.wistos.dock" else "M"
+            self.assertIn(f"[kwinrc][org.kde.kdecoration2]\nButtonsOnLeft={left}\nButtonsOnRight=", order)
+
     def test_build_keeps_its_own_version(self):
         # /etc/os-release also defines VERSION, so it must only be read in a subshell.
         build = (CONFIG.parent / "build.sh").read_text()

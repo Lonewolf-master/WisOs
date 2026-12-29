@@ -2,6 +2,19 @@
 
 Each design choice, the options and why. Newest first.
 
+## 4. How close the look-alikes go (29 December 2026)
+**Need:** the pitch says unfamiliar screens stop people leaving Windows 10, so a close likeness is the point (founder).
+
+| Option | For | Against |
+|---|---|---|
+| Only generic icons | No legal question | Loses the familiarity we are selling |
+| **Close look-alikes, without real company logos** | Feels known at once | Each icon set must be checked by eye |
+| Everything, logos included | Closest | A redrawn Apple or Windows logo is still their trademark |
+
+**What could fail**
+- *A logo hides under an everyday name:* it did. The computer icon had Apple's logo. All icon folders except the small action and status icons were checked by eye; the build stops if known ones return.
+- *The likeness itself is challenged:* copying a general style is common, but ask a lawyer before selling hardware with it.
+
 ## 3. Publishing to Docker Hub (29 December 2026)
 **Need:** the founder wants each `main` build on Docker Hub as `chidaluwisdomorima/wisos`.
 

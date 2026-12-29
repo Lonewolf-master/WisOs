@@ -24,7 +24,7 @@ What is finished, what is being tested and what comes next. Read this first when
 ### Added
 - Windows-familiar desktop: Start menu, pinned apps, tray and clock on a bottom taskbar, with our own wallpaper, colour and Start icon.
 - Four desktop styles: Classic (Start on the left), Centred (Start in the middle), Dock (menu bar on top, dock below) and Side (our own dark look with one slim bar on the left).
-- Look-alike icons and window buttons: Fluent for Classic and Centred, WhiteSur for Dock. Free GPL-3.0 sets, with company logos removed.
+- Look-alike icons and window buttons: Fluent for Classic and Centred, WhiteSur for Dock, now with its app and settings icons. Free GPL-3.0 sets, with company logos removed.
 - Each `main` build that passes every test is packed for Docker Hub as `chidaluwisdomorima/wisos`. Not published yet: it needs an access token.
 - A style page in the installer, and "Change desktop style" to switch later.
 - `ACTIVITY.md`, a log of the work behind each feature.
@@ -39,6 +39,8 @@ What is finished, what is being tested and what comes next. Read this first when
 - Each push builds once. Pull requests no longer start a second build.
 
 ### Fixed
+- Dock window buttons are on the left. KDE ignored our setting because it was in the wrong file.
+- Apple, App Store, Finder and Windows logos that hid under everyday icon names are gone.
 - Installing without internet: the boot loader packages are now on the ISO.
 - The image called itself "WistOS 13 (trixie)" instead of its own version.
 

@@ -20,8 +20,6 @@ cursorTheme=breeze_cursors
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
-ButtonsOnLeft=M
-ButtonsOnRight=IAX
 
 [KSplash]
 Theme=org.kde.breeze.desktop

@@ -38,25 +38,55 @@ fetch WhiteSur-kde cf4df59ce91004f7ea39358b1b8ff917d5c329f7
 bash "$work/Fluent-icon-theme/install.sh" --dest "$icons" yellow
 bash "$work/WhiteSur-icon-theme/install.sh" --dest "$icons" --kde-plasma
 
-# WhiteSur's app icons imitate Apple's own apps closely, so use Fluent's.
-rm -rf "$icons/WhiteSur/apps/scalable"
 sed -i 's/^Inherits=.*/Inherits=Fluent-yellow-light,breeze,hicolor/' "$icons"/WhiteSur*/index.theme
-logos=(-iname '*start-here*' -o -iname '*distributor-logo*' -o -iname '*apple*' -o -iname '*microsoft*'
-    -o -iname '*windows*' -o -iname '*finder*')
-find "$icons" \( -type f -o -type l \) \( "${logos[@]}" \) -not -path '*/mimetypes/*' -not -path '*/mimes/*' -delete
+
+# The goal is a look people already know, so look-alike drawings stay. Drawings
+# of a real Apple or Microsoft logo go, and the next icon set fills the gap.
+# Names do not show what is drawn: every folder of both sets was checked by eye
+# at the commits above. Check again before changing a commit.
+
+# These two get a plain folder instead of Apple's Finder face and App Store "A".
+find "$icons"/WhiteSur*/ -type f \( -name '*folder-templates.svg' -o -name 'folder-templates-symbolic.svg' \) |
+    while read -r file; do
+        plain="$(dirname "$file")/folder.svg"
+        if [[ $file == *-symbolic.svg ]]; then plain="${plain%.svg}-symbolic.svg"; fi
+        cp --remove-destination "$plain" "$file"
+    done
+cp --remove-destination "$icons/WhiteSur/places/scalable/folder.svg" "$icons/WhiteSur/apps/scalable/file-manager.svg"
+
+# Logos drawn only by WhiteSur, under everyday names.
+apple=(-name 'software*' -o -name 'gnome-software*' -o -name 'system-software-*' -o -name 'system-file-manager-symbolic*'
+    -o -name 'web-browser.svg' -o -name 'safari*' -o -name 'icloud*' -o -name 'org.gnome.Totem*' -o -name 'video-x-generic*'
+    -o -name 'preferences-desktop-icons*' -o -name 'computer.svg' -o -name 'video-television.svg')
+find "$icons"/WhiteSur*/ \( -type f -o -type l \) \( "${apple[@]}" \) -delete
+
+# Logos in both sets.
+logos=(-iname '*start-here*' -o -iname '*distributor-logo*' -o -iname '*apple*' -o -iname '*finder*'
+    -o -iname '*microsoft*' -o -iname '*windows*' -o -iname 'ms-*' -o -iname '*.ms-*' -o -iname '*x-ms-*'
+    -o -iname '*msword*' -o -iname '*msoutlook*' -o -iname '*msonenote*' -o -iname '*msdos*' -o -iname '*msdownload*'
+    -o -iname '*openxmlformats*' -o -iname 'application-table-template*' -o -iname 'application-presentation-template*'
+    -o -iname '*wine*' -o -iname '*skype*' -o -iname '*teams*' -o -iname '*onedrive*' -o -iname '*exchange*'
+    -o -iname '*-ews*' -o -iname '*msn*' -o -iname 'live.svg' -o -iname 'visual*studio*code*' -o -iname 'copilot*'
+    -o -iname '*iexplore*')
+find "$icons" \( -type f -o -type l \) \( "${logos[@]}" \) -delete
 # Links can point at other links, so repeat until none are broken.
 while [[ -n "$(find "$icons" -xtype l -print -quit)" ]]; do find "$icons" -xtype l -delete; done
 find "$icons" -name icon-theme.cache -delete
 
-cp -r "$work/Fluent-kde/aurorae/Fluent-light" "$work/Fluent-kde/aurorae/Fluent-round-light-solid" "$windows/"
+cp -R "$work/Fluent-kde/aurorae/Fluent-light" "$work/Fluent-kde/aurorae/Fluent-round-light-solid" "$windows/"
 mkdir -p "$windows/WhiteSur"
-cp -r "$work/WhiteSur-kde/aurorae/main/WhiteSur/." "$work/WhiteSur-kde/aurorae/common/assets/." "$windows/WhiteSur/"
+cp -R "$work/WhiteSur-kde/aurorae/main/WhiteSur/." "$work/WhiteSur-kde/aurorae/common/assets/." "$windows/WhiteSur/"
 cp "$work/WhiteSur-kde/aurorae/main/WhiteSurrc" "$work/WhiteSur-kde/aurorae/metadata.json" "$windows/WhiteSur/"
-cp -r "$work/WhiteSur-kde/plasma/desktoptheme/WhiteSur" "$panels/"
-cp -r "$work/WhiteSur-kde/plasma/desktoptheme/icons" "$panels/WhiteSur/"
+cp -R "$work/WhiteSur-kde/plasma/desktoptheme/WhiteSur" "$panels/"
+cp -R "$work/WhiteSur-kde/plasma/desktoptheme/icons" "$panels/WhiteSur/"
 
-# Fail early if a source changed shape.
+# Fail early if a logo came back or a source changed shape.
+for file in WhiteSur/devices/scalable/computer.svg WhiteSur/apps/scalable/softwarecenter.svg \
+    WhiteSur/places/scalable/start-here.svg .Fluent-base/scalable/apps/wine.svg; do
+    [[ ! -e "$icons/$file" ]] || { echo "Company logo still present: $file" >&2; exit 1; }
+done
 for file in "$icons/Fluent-yellow-light/index.theme" "$icons/WhiteSur-light/index.theme" \
+    "$icons/WhiteSur/apps/scalable/file-manager.svg" "$icons/WhiteSur/apps/scalable/org.kde.dolphin.svg" \
     "$windows/Fluent-light/decoration.svg" "$windows/Fluent-round-light-solid/decoration.svg" \
     "$windows/WhiteSur/decoration.svg" "$windows/WhiteSur/close.svg" "$panels/WhiteSur/metadata.json"; do
     [[ -s "$file" ]] || { echo "Missing theme file: $file" >&2; ls "$(dirname "$file")" >&2 || true; exit 1; }
