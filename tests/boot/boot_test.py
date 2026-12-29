@@ -65,12 +65,14 @@ def screenshot(sock_path, target):
                 pass
 
 
-def command(iso, firmware, work, host_disk, serial, memory):
+def command(iso, firmware, work, disk, serial, memory, extra=()):
     cmd = ["qemu-system-x86_64", "-machine", "q35", "-smp", "2", "-m", str(memory),
            "-display", "none", "-vga", "std", "-nic", "none", "-no-reboot",
            "-serial", f"file:{serial}", "-qmp", f"unix:{work}/qmp,server,nowait",
-           "-drive", f"file={host_disk},format=raw,if=virtio",
-           "-drive", f"file={iso},media=cdrom,readonly=on", "-boot", "d"]
+           "-drive", f"file={disk},format=raw,if=virtio",
+           *extra]
+    if iso:
+        cmd += ["-drive", f"file={iso},media=cdrom,readonly=on", "-boot", "d"]
     if os.access("/dev/kvm", os.R_OK | os.W_OK):
         cmd += ["-enable-kvm", "-cpu", "host"]
     else:

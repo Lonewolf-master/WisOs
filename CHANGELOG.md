@@ -12,7 +12,8 @@ What is finished, what is being tested and what comes next. Read this first when
 | No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
 | Windows-familiar desktop | WOS-FR-003 | Built |
 | Window snapping | WOS-FR-004 | Comes with KDE Plasma; not tested |
-| First-run setup | WOS-FR-005 | Not started |
+| Installer that works offline | WOS-FR-005 | Built |
+| First-run display and privacy choices | WOS-FR-005 | Not started |
 | Encrypted portable SSD | WOS-FR-008, 011 | Not started |
 | Android apps | WOS-FR-017 to 020 | Not started |
 
@@ -20,6 +21,8 @@ What is finished, what is being tested and what comes next. Read this first when
 ### Added
 - Windows-familiar desktop: Start menu, pinned apps, tray and clock on a bottom taskbar, with our own wallpaper, colour and Start icon.
 - Boot tests for the desktop style and the version number.
+- WistOS installer: language, keyboard, user, disk and optional encryption, with our name and colours. It checks RAM and disk space first.
+- Install test: installs WistOS on an empty virtual disk with no internet, then starts it from that disk.
 - Weekly automatic build of `main`, to catch Debian updates that break the image.
 - This changelog.
 
@@ -28,6 +31,7 @@ What is finished, what is being tested and what comes next. Read this first when
 - Each push builds once. Pull requests no longer start a second build.
 
 ### Fixed
+- Installing without internet: the boot loader packages are now on the ISO.
 - The image called itself "WistOS 13 (trixie)" instead of its own version.
 
 ### Removed

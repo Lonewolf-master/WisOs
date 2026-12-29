@@ -5,3 +5,9 @@ chmod 0755 /usr/bin/wistos-hwcheck /usr/lib/wistos/selftest
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 systemctl enable ufw.service apparmor.service NetworkManager.service wistos-selftest.service
+
+# Installer: use our name and colours, and refuse very short passwords.
+sed -i 's/^branding: .*/branding: wistos/' /etc/calamares/settings.conf
+grep -q '^branding: wistos' /etc/calamares/settings.conf
+sed -i -e 's/minLength: *-1/minLength: 8/' -e 's/minlen=0/minlen=8/' /etc/calamares/modules/users.conf
+grep -q 'minLength: 8' /etc/calamares/modules/users.conf

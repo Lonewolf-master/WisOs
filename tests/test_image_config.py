@@ -42,6 +42,23 @@ class ImageConfig(unittest.TestCase):
         build = (CONFIG.parent / "build.sh").read_text()
         self.assertNotRegex(build, r"(?m)^\s*(\.|source) /etc/os-release")
 
+    def test_installer_limits_match_the_hardware_check(self):
+        import json
+        features = json.loads((CONFIG.parent.parent / "components/hwcheck/features.json").read_text())["features"]
+        system = next(f for f in features if f["id"] == "os")
+        welcome = (CONFIG / "includes.chroot/etc/calamares/modules/welcome.conf").read_text()
+        self.assertEqual(float(re.search(r"requiredRam: (\S+)", welcome).group(1)), system["ram"])
+        self.assertEqual(float(re.search(r"requiredStorage: (\S+)", welcome).group(1)), system["disk"])
+
+    def test_boot_loaders_are_on_the_iso_for_offline_installs(self):
+        names = (CONFIG / "package-lists/installer.list.binary").read_text().split()
+        self.assertLessEqual({"grub-efi", "grub-pc", "cryptsetup-initramfs", "keyutils"}, set(names))
+
+    def test_no_install_test_code_ships_in_the_image(self):
+        for path in CONFIG.rglob("*"):
+            if path.is_file() and path.suffix != ".png":
+                self.assertNotIn("WISTOS-INSTALL", path.read_text(), path)
+
     def test_selftest_reports_every_required_check(self):
         import sys
         sys.path.insert(0, str(Path(__file__).parent / "boot"))

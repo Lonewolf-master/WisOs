@@ -1,0 +1,26 @@
+"""Turn the image's installer settings into an unattended version for the test VM."""
+import re
+import sys
+
+REPLACE = {"partition": "answers", "users": "account", "locale": None, "keyboard": None}
+
+
+def unattended(text):
+    head, rest = text.split("sequence:", 1)
+    steps = re.search(r"- exec:\n((?:\s+- .*\n|\s*#.*\n|\s*\n)+)", rest).group(1)
+    names = re.findall(r"^\s+- (\S+)\s*$", steps, re.M)
+    if not {"unpackfs", "bootloader", *REPLACE} <= set(names):
+        raise ValueError(f"unexpected installer steps: {names}")
+    names = [REPLACE.get(n, n) for n in names]
+    lines = "".join(f"  - {n}\n" for n in names + ["done"] if n)
+    branding = re.search(r"^branding:.*$", text, re.M).group(0)
+    head = re.sub(r"^modules-search:.*$", "modules-search: [ local, /usr/lib/calamares/modules, /run/wistos-modules ]",
+                  head, flags=re.M)
+    return f"{head}sequence:\n- exec:\n{lines}{branding}\nprompt-install: false\ndont-chroot: false\n"
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1], encoding="utf-8") as f:
+        result = unattended(f.read())
+    with open(sys.argv[1], "w", encoding="utf-8") as f:
+        f.write(result)
