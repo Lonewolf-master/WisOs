@@ -1,0 +1,16 @@
+live-boot
+live-config-systemd
+python3
+locales
+sudo
+network-manager
+pipewire-audio
+calamares
+calamares-settings-debian
+cryptsetup
+cryptsetup-initramfs
+btrfs-progs
+apparmor
+apparmor-profiles
+ufw
+smartmontools

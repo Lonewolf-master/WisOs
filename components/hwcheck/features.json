@@ -1,0 +1,11 @@
+{
+  "note": "Sizes in GiB. RAM limits sit a little below 8, 16 GB because PCs report less than is fitted. All limits are starting estimates until measured.",
+  "features": [
+    {"id": "os", "name": "WistOS desktop", "ram": 7.0, "disk": 32, "cores": 2, "state": "included"},
+    {"id": "phone_mirror", "name": "Phone mirroring", "ram": 7.0, "disk": 1, "cores": 2, "state": "planned"},
+    {"id": "android", "name": "Android apps", "ram": 7.0, "disk": 12, "cores": 2, "state": "planned"},
+    {"id": "agents", "name": "AI agents", "ram": 7.0, "disk": 10, "cores": 4, "state": "planned"},
+    {"id": "windows_vm", "name": "Windows VM", "ram": 14.5, "disk": 80, "cores": 4, "kvm": true, "state": "planned", "needs": "your own Windows 11 Pro licence"},
+    {"id": "macos_vm", "name": "macOS VM", "ram": 14.5, "disk": 100, "cores": 4, "kvm": true, "state": "locked", "needs": "a licence that allows it; macOS is licensed only for Apple computers"}
+  ]
+}

@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Boot an ISO in QEMU without a network and wait for the image's self-test.
+
+Also attaches a second disk that stands in for a borrowed PC's internal drive,
+and fails if the image writes to it (requirement WOS-FR-010).
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+REQUIRED = {"desktop", "firewall", "firewall-service", "apparmor", "network-manager",
+            "installer", "disk-encryption-tool", "hardware-check"}
+OVMF = Path("/usr/share/OVMF")
+
+
+def parse(log):
+    checks = dict(re.findall(r"^WISTOS-CHECK (\S+) (pass|fail)\s*$", log, re.M))
+    result = re.search(r"^WISTOS-RESULT (pass|fail)\s*$", log, re.M)
+    return checks, result.group(1) if result else None
+
+
+def verdict(log, required=REQUIRED):
+    """Return a list of problems. An empty list means the image passed."""
+    checks, result = parse(log)
+    if result is None:
+        return ["the image never reported a result"]
+    found = [f"check failed: {n}" for n, v in sorted(checks.items()) if v == "fail"]
+    found += [f"check missing: {n}" for n in sorted(required - checks.keys())]
+    if result == "fail" and not found:
+        found.append("the image reported failure")
+    return found
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def make_host_disk(path):
+    path.write_bytes(b"WISTOS-HOST-DISK" * (64 * 1024 * 1024 // 16))
+    if shutil.which("mkswap"):  # a tempting target: Linux may use swap space it finds
+        subprocess.run(["mkswap", path], check=True, capture_output=True)
+    return digest(path)
+
+
+def screenshot(sock_path, target):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(10)
+        s.connect(str(sock_path))
+        stream = s.makefile("rw")
+        stream.readline()
+        for command in ({"execute": "qmp_capabilities"},
+                        {"execute": "screendump", "arguments": {"filename": str(target), "format": "png"}}):
+            stream.write(json.dumps(command) + "\n")
+            stream.flush()
+            while not {"return", "error"} & json.loads(stream.readline()).keys():
+                pass
+
+
+def command(iso, firmware, work, host_disk, serial, memory):
+    cmd = ["qemu-system-x86_64", "-machine", "q35", "-smp", "2", "-m", str(memory),
+           "-display", "none", "-vga", "std", "-nic", "none", "-no-reboot",
+           "-serial", f"file:{serial}", "-qmp", f"unix:{work}/qmp,server,nowait",
+           "-drive", f"file={host_disk},format=raw,if=virtio",
+           "-drive", f"file={iso},media=cdrom,readonly=on", "-boot", "d"]
+    if os.access("/dev/kvm", os.R_OK | os.W_OK):
+        cmd += ["-enable-kvm", "-cpu", "host"]
+    else:
+        print("Warning: no KVM access; this will be very slow.")
+    if firmware == "uefi":
+        shutil.copy(OVMF / "OVMF_VARS_4M.fd", work / "vars.fd")
+        cmd += ["-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE_4M.fd",
+                "-drive", f"if=pflash,format=raw,file={work}/vars.fd"]
+    return cmd
+
+
+def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096,
+        required=REQUIRED, settle=8):
+    out = Path(out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    serial = out / f"serial-{firmware}.log"
+    serial.write_text("")
+    with tempfile.TemporaryDirectory(prefix="wistos-boot-") as tmp:
+        work = Path(tmp)
+        host_disk = work / "host.img"
+        before = make_host_disk(host_disk)
+        vm = subprocess.Popen(command(Path(iso).resolve(), firmware, work, host_disk, serial, memory))
+        found, started = [], time.monotonic()
+        try:
+            while parse(serial.read_text(errors="replace"))[1] is None:
+                if vm.poll() is not None:
+                    found.append(f"QEMU stopped early (code {vm.returncode})")
+                    break
+                if time.monotonic() - started > timeout:
+                    found.append(f"no result within {timeout} seconds")
+                    break
+                time.sleep(1)
+            print(f"Waited {time.monotonic() - started:.0f} s")
+            if vm.poll() is None:
+                time.sleep(settle)  # let the desktop finish drawing
+                try:
+                    screenshot(work / "qmp", out / f"screen-{firmware}.png")
+                except (OSError, ValueError) as error:
+                    print(f"Screenshot failed: {error}")
+        finally:
+            if vm.poll() is None:
+                vm.terminate()
+                try:
+                    vm.wait(15)
+                except subprocess.TimeoutExpired:
+                    vm.kill()
+                    vm.wait()
+        log = serial.read_text(errors="replace")
+        print(log)
+        if not found:
+            found = verdict(log, required)
+        if digest(host_disk) != before:
+            found.append("the image wrote to the host's internal disk")
+    return found
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("iso", type=Path)
+    parser.add_argument("--firmware", choices=["bios", "uefi"], default="bios")
+    parser.add_argument("--timeout", type=int, default=420)
+    parser.add_argument("--out", type=Path, default=Path("boot-results"))
+    args = parser.parse_args()
+    if not args.iso.is_file():
+        parser.error(f"{args.iso} does not exist")
+    found = run(args.iso, args.firmware, args.timeout, args.out)
+    print("FAIL: " + "; ".join(found) if found else f"PASS ({args.firmware})")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
