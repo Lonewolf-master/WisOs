@@ -21,7 +21,7 @@ Each design choice, the options and why. Newest first.
 - *Someone has no internet to install apps:* the ISO still has files, documents, pictures, text and a browser.
 
 ## 8. Sharing a folder and the clipboard with Android (29 December 2026)
-**The folder is built and being tested. The clipboard is not built.**
+**Both are built and being tested.**
 **Need:** move files between WistOS and Android apps, and copy and paste between them, with the user in control (WOS-FR-015, 016).
 
 | Option for files | For | Against |
@@ -37,6 +37,16 @@ Each design choice, the options and why. Newest first.
 - *A program swaps the folder for a link to private files:* the shared folder's location must belong to the system, not the user.
 - *Android keeps an old copy of a file the PC has changed:* seen in a test. Android's storage layer never looks again at a file's size. The folder is therefore connected directly, past that layer. **The cost:** Android's storage permission does not guard this folder, so every Android app can read and change what is in it. The user must be told this.
 - *A copied password reaches an Android app:* off by default, and the switch must say so.
+
+**How the clipboard connects (29 December 2026).** Waydroid needs a helper module called `pyclip`, which Debian does not have.
+
+| Option | For | Against |
+|---|---|---|
+| Add `pyclip` from the internet | Made for this | A package from outside Debian to keep safe and updated |
+| Our own helper with `wl-clipboard` | Works on other desktops | One more package, and we must skip passwords ourselves |
+| **Our own helper that asks Klipper, KDE's clipboard program** | No new package; Klipper leaves out what password managers mark as secret | Works only on KDE |
+
+The helper looks at the user's switch on every use, so turning it off works at once. **Still a risk:** a password copied by hand, or from a program that does not mark it, looks like any other text. The switch says so.
 
 ## 7. How Android gets onto the PC (29 December 2026)
 **Need:** Android apps (WOS-FR-017 to 020), only on PCs that can run them.

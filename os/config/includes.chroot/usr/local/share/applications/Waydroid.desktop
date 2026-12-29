@@ -5,7 +5,11 @@ Comment=Open Android, or turn it on the first time
 Exec=wistos-android
 Icon=waydroid
 Categories=Utility;
-Actions=stop;
+Actions=clipboard;stop;
+
+[Desktop Action clipboard]
+Name=Copy and paste with Android...
+Exec=wistos-android clipboard
 
 [Desktop Action stop]
 Name=Stop Android

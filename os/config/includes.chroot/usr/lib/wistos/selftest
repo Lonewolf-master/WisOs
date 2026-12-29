@@ -208,6 +208,31 @@ android_shares_a_folder() {
     } >&3 2>&1
 }
 
+android_shares_the_clipboard() {
+    # Uses the same calls as Android's own clipboard. "service call" prints the
+    # text in quotes with a dot after each letter, spread over several lines.
+    from_pc() { waydroid shell -- service call waydroidclipboard 2 | grep -o "'.*'" | tr -d "'.\r\n"; }
+    klipper() { as_user busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper "$@"; }
+    exec 3>/run/android-clipboard.log
+    {
+        set -x
+        waydroid shell -- service check waydroidclipboard | cat
+        klipper setClipboardContents s copiedonpc
+        klipper getClipboardContents
+        # Off at first: Android gets nothing and changes nothing.
+        [[ "$(from_pc)" != *copiedonpc* ]] || return 1
+        waydroid shell -- service call waydroidclipboard 1 s16 toosoon | cat
+        [[ "$(klipper getClipboardContents)" == *copiedonpc* ]] || return 1
+        as_user wistos-android clipboard on
+        [[ "$(from_pc)" == *copiedonpc* ]] || return 1
+        waydroid shell -- service call waydroidclipboard 1 s16 copiedinandroid | cat
+        [[ "$(klipper getClipboardContents)" == *copiedinandroid* ]] || return 1
+        as_user wistos-android clipboard off
+        [[ "$(from_pc)" != *copiedinandroid* ]] || return 1
+        set +x
+    } >&3 2>&1
+}
+
 android_works() {
     # Turns Android on without a network, then installs, opens and removes an app.
     local end try app=org.billthefarmer.notes step=setup
@@ -244,6 +269,8 @@ android_works() {
         done
         step=share
         android_shares_a_folder || { set +x; break; }
+        step=clipboard
+        android_shares_the_clipboard || { set +x; break; }
         step=remove
         for try in 1 2 3 4; do
             as_user timeout 25 wistos-android remove $app &
@@ -263,6 +290,7 @@ android_works() {
         echo "WISTOS-INFO android: failed at step $step"
         cat /run/android-press.log
         cat /run/android-share.log
+        cat /run/android-clipboard.log
         ls -la /home/wistos/Android /var/lib/wistos/android-share/
         # Through "cat", because Waydroid's output does not reach a serial port.
         {
