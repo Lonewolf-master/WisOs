@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install WistOS
+GenericName=System Installer
+Comment=Install WistOS on this computer
+Exec=calamares-install-debian
+Icon=wistos-start
+Terminal=false
+Categories=Qt;System;
+StartupWMClass=calamares
+StartupNotify=true

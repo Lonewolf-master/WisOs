@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Category": "",
+        "Description": "Slim dark bar on the left that leaves more height for work",
+        "Id": "org.wistos.wistos",
+        "Name": "WistOS Side",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

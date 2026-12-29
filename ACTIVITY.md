@@ -1,0 +1,41 @@
+# Activity log
+
+What the coding agent did, what it found and what went wrong. Newest first. Times are UTC.
+`CHANGELOG.md` lists features; this file shows the work behind them, so the founder can check we are on track.
+
+## 29 December 2026
+| Time | Activity | Result |
+|---|---|---|
+| 07:20 | Closer look-alike build passed every test, screenshots checked | Merged into `main`. First Docker Hub upload follows if `main` passes too |
+| 07:00 | Founder: likeness must cover menus, positions, fonts and Settings too | Planned in four steps, menus first. Compared nine projects; **nothing copied yet** |
+| 06:50 | Checked the Dock and Side screenshots before merging | Found an App Store-like logo on the Templates folder and window buttons on the wrong side. Fixed both, then checked the icon sets by eye and removed more hidden logos |
+| 06:48 | Founder: a close likeness is the goal, see the pitch | Brought back WhiteSur's Mac-style app icons, without real company logos |
+| 06:45 | Look-alike build passed everything, including offline installs under BIOS and UEFI | First full pass of the installer |
+| 06:35 | Founder asked for `main` to be pushed to Docker Hub | Added a publish step that runs after all tests. Waiting for the access token |
+| 05:46 | Install tests **failed** for the four-style and look-alike builds, under BIOS and UEFI | A fault in the test, not the image: its stand-in for the disk page had the wrong name, so the installer refused to start. Renamed it. A startup error now ends the test at once instead of after 14 minutes |
+| 05:31 | Look-alike build passed BIOS and UEFI boot tests | Icons look right in Classic and Centred. The window buttons were not visible: the test window closed before the picture was taken. Fixed, and an open window is now a required check |
+| 05:15 | Founder gave a decision process | Installed as the `senior-architect` skill. Choices now go in `DECISIONS.md` |
+| 05:14 | Four-style build passed BIOS and UEFI boot tests | Classic and Centred screenshots checked. Install tests still running |
+| 05:00 | Founder asked for icons and screens exactly like Windows and macOS | Checked Wild OS: it uses the free Fluent icon set and its own logo, not Microsoft's files. We will do the same |
+| 04:58 | First desktop style passed BIOS and UEFI tests | Checked the screenshot and merged it into `main` |
+| 04:50 | Founder asked for every desktop style together, chosen while installing | Added Dock and Side styles, a style page in the installer, and tests that try all four |
+| 04:47 | Installer build **failed** | The build machine lacked `apt-utils`. Also split the BIOS and UEFI boot loader lists, which would have failed next |
+| 04:46 | Pushed the Centred layout and a style switcher | Quick checks passed; full test replaced by the newer push |
+| 04:42 | Read Wild OS's snap-layouts code (commit `972562b`) | Worth adapting. **Nothing copied yet** |
+| 04:35 | Pushed the offline installer and an automatic install test | Failed, see 04:47 |
+| 04:32 | Found that installing without internet could not work | Boot loader packages were missing from the ISO |
+| 04:31 | Pushed the first desktop style, changelog and weekly build | Full test running |
+| 04:28 | Read Wild OS's layout, theme settings and package list (commit `972562b`) | Decided not to reuse its taskbar: too many linked parts. **Nothing copied** |
+| 04:28 | Found the image showed the wrong version in the first boot log | Fixed, with a test |
+| 04:23 | Founder merged pull request 1 into `main` | Pipeline, README and tech stack are on `main` |
+| 04:22 | First ISO passed BIOS and UEFI boot tests | 2.3 GB, built in 12 minutes |
+| 04:06 | Pushed the build pipeline | First full build started |
+
+## Code taken from other projects
+| Project | What | Licence | Status |
+|---|---|---|---|
+| Wild OS | Nothing so far. Snap layouts planned | GPL-3.0-or-later | Read online only |
+| Fluent icons, Fluent KDE | Folder, file and app icons; window buttons | GPL-3.0 | Fetched while building, commits in `os/themes.sh` |
+| WhiteSur icons, WhiteSur KDE | Folder and file icons; window buttons; panel theme; app icons without company logos | GPL-3.0 | Same |
+
+Debian, KDE Plasma and Calamares are installed as normal Debian packages, not copied.

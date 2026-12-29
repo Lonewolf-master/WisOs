@@ -22,25 +22,85 @@ class ImageConfig(unittest.TestCase):
         self.assertEqual(needed - set(self.packages()), set())
 
     def test_scripts_are_executable(self):
-        for path in ("hooks/normal/0500-wistos.hook.chroot", "includes.chroot/usr/lib/wistos/selftest"):
+        for path in ("hooks/normal/0500-wistos.hook.chroot", "includes.chroot/usr/lib/wistos/selftest",
+                     "includes.chroot/usr/bin/wistos-style"):
             self.assertTrue((CONFIG / path).stat().st_mode & 0o100, path)
 
     def test_style_files_agree(self):
         import json
         share = CONFIG / "includes.chroot/usr/share"
         style = share / "plasma/look-and-feel/org.wistos.desktop"
-        for name, folder in (("org.wistos.desktop", style), ("WistOS", share / "wallpapers/WistOS")):
+        for name, folder in (("org.wistos.desktop", style), *((i, style.parent / i) for i in ("org.wistos.centred", "org.wistos.dock", "org.wistos.wistos")), ("WistOS", share / "wallpapers/WistOS")):
             self.assertEqual(json.loads((folder / "metadata.json").read_text())["KPlugin"]["Id"], name)
         self.assertIn("LookAndFeelPackage=org.wistos.desktop", (share / "wistos/xdg/kdeglobals").read_text())
-        layout = (style / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
-        self.assertIn("wistos-start", layout)
+        for folder, spacers in ((style, 0), (style.parent / "org.wistos.centred", 2)):
+            layout = (folder / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+            self.assertIn("wistos-start", layout)
+            self.assertEqual(layout.count("\naddSpacer();"), spacers)
         self.assertTrue((share / "icons/hicolor/scalable/apps/wistos-start.svg").is_file())
         self.assertTrue(list((share / "wallpapers/WistOS/contents/images").glob("*x*.png")))
+
+    def test_window_button_order_is_where_kde_reads_it(self):
+        # KDE ignores the button order in "defaults"; it only reads "layouts/defaults".
+        for style in (CONFIG / "includes.chroot/usr/share/plasma/look-and-feel").glob("org.wistos.*"):
+            self.assertNotIn("ButtonsOn", (style / "contents/defaults").read_text(), style.name)
+            order = (style / "contents/layouts/defaults").read_text()
+            left = "XIA" if style.name == "org.wistos.dock" else "M"
+            self.assertIn(f"[kwinrc][org.kde.kdecoration2]\nButtonsOnLeft={left}\nButtonsOnRight=", order)
 
     def test_build_keeps_its_own_version(self):
         # /etc/os-release also defines VERSION, so it must only be read in a subshell.
         build = (CONFIG.parent / "build.sh").read_text()
         self.assertNotRegex(build, r"(?m)^\s*(\.|source) /etc/os-release")
+
+    def test_installer_limits_match_the_hardware_check(self):
+        import json
+        features = json.loads((CONFIG.parent.parent / "components/hwcheck/features.json").read_text())["features"]
+        system = next(f for f in features if f["id"] == "os")
+        welcome = (CONFIG / "includes.chroot/etc/calamares/modules/welcome.conf").read_text()
+        self.assertEqual(float(re.search(r"requiredRam: (\S+)", welcome).group(1)), system["ram"])
+        self.assertEqual(float(re.search(r"requiredStorage: (\S+)", welcome).group(1)), system["disk"])
+
+    def test_boot_loaders_are_on_the_iso_for_offline_installs(self):
+        lists = [f.read_text().split() for f in CONFIG.glob("package-lists/installer-*.list.binary")]
+        # These two refuse to be installed together, so one list cannot hold both.
+        self.assertFalse([names for names in lists if {"grub-efi", "grub-pc"} <= set(names)])
+        names = sum(lists, [])
+        self.assertLessEqual({"grub-efi", "grub-pc", "cryptsetup-initramfs", "keyutils"}, set(names))
+
+    def test_every_style_is_offered_everywhere(self):
+        share = CONFIG / "includes.chroot/usr/share"
+        styles = {"classic", "centred", "dock", "side"}
+        modules = CONFIG / "includes.chroot/etc/calamares/modules"
+        self.assertEqual(set(re.findall(r"- id: (\w+)", (modules / "style.conf").read_text())), styles)
+        self.assertEqual(set(re.findall(r"--default (\w+)", (modules / "setstyle.conf").read_text())), styles)
+        self.assertEqual({p.stem for p in (share / "wistos/styles").glob("*.png")}, styles)
+        self.assertEqual(len(list((share / "plasma/look-and-feel").glob("org.wistos.*"))), len(styles))
+
+    def test_installer_can_save_each_style(self):
+        import os
+        import subprocess
+        import tempfile
+        tool = CONFIG / "includes.chroot/usr/bin/wistos-style"
+        with tempfile.NamedTemporaryFile("r") as f:
+            env = {**os.environ, "WISTOS_DEFAULTS": f.name}
+            for style, package in (("classic", "desktop"), ("centred", "centred"), ("dock", "dock"), ("side", "wistos")):
+                subprocess.run([tool, "--default", style], env=env, check=True)
+                self.assertIn(f"LookAndFeelPackage=org.wistos.{package}\n", Path(f.name).read_text())
+            before = Path(f.name).read_text()
+            self.assertNotEqual(subprocess.run([tool, "--default", "bad"], env=env, capture_output=True).returncode, 0)
+            self.assertEqual(Path(f.name).read_text(), before)
+
+    def test_no_install_test_code_ships_in_the_image(self):
+        for path in CONFIG.rglob("*"):
+            if path.is_file() and path.suffix != ".png":
+                self.assertNotIn("WISTOS-INSTALL", path.read_text(), path)
+
+    def test_only_tested_main_builds_are_published(self):
+        workflow = (CONFIG.parent.parent / ".github/workflows/image.yml").read_text()
+        job = workflow.split("\n  publish:\n")[1]
+        self.assertIn("needs: [boot, install]", job)
+        self.assertIn("if: github.ref == 'refs/heads/main'", job)
 
     def test_selftest_reports_every_required_check(self):
         import sys

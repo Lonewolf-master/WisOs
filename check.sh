@@ -13,9 +13,10 @@ start() {
     jobs[$name]=$!
 }
 
-scripts=(check.sh os/build.sh os/build-in-container.sh
-    os/config/hooks/normal/0500-wistos.hook.chroot
-    os/config/includes.chroot/usr/lib/wistos/selftest)
+scripts=(check.sh os/themes.sh os/docker/publish.sh tests/docker_pack_test.sh os/build.sh os/build-in-container.sh
+    os/config/hooks/normal/0500-wistos.hook.chroot tests/boot/guest/install.sh
+    os/config/includes.chroot/usr/lib/wistos/selftest
+    os/config/includes.chroot/usr/bin/wistos-style)
 if command -v shellcheck >/dev/null; then
     start shellcheck shellcheck "${scripts[@]}"
 else

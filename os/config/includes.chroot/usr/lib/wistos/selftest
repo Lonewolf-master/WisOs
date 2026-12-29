@@ -32,7 +32,80 @@ style_applied() {
         ((SECONDS < end)) || return 1
         sleep 2
     done
+    wait_for_style "$(default_style)" || return 1
     ! pgrep -f plasma-welcome
+}
+
+style_now() {
+    # Each layout leaves its own mark in the saved panel settings.
+    local layout=/home/wistos/.config/plasma-org.kde.plasma.desktop-appletsrc
+    grep -q '^icon=wistos-start' "$layout" || return 1
+    if grep -q '^plugin=org.kde.plasma.appmenu' "$layout"; then echo dock
+    elif grep -q '^plugin=org.kde.plasma.panelspacer' "$layout"; then echo centred
+    elif grep -q '^location=5' "$layout"; then echo side
+    else echo classic; fi
+}
+
+wait_for_style() {
+    local end=$((SECONDS + 40))
+    until [[ "$(style_now)" == "$1" ]]; do
+        ((SECONDS < end)) || return 1
+        sleep 2
+    done
+}
+
+as_user() {
+    runuser -u wistos -- env XDG_RUNTIME_DIR="/run/user/$(id -u wistos)" WAYLAND_DISPLAY=wayland-0 \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u wistos)/bus" \
+        XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 \
+        XDG_CONFIG_DIRS=/usr/share/wistos/xdg:/etc/xdg "$@"
+}
+
+theme_files_exist() {
+    # Every icon set and window frame a style names must be in the image.
+    local defaults name found=0
+    for defaults in /usr/share/plasma/look-and-feel/org.wistos.*/contents/defaults; do
+        name="$(sed -n '/Icons\]/,/^$/s/^Theme=//p' "$defaults")"
+        [[ -s "/usr/share/icons/$name/index.theme" ]] || return 1
+        name="$(sed -n 's/^theme=__aurorae__svg__//p' "$defaults")"
+        [[ -z "$name" || -s "/usr/share/aurorae/themes/$name/decoration.svg" ]] || return 1
+        found=$((found + 1))
+    done
+    ((found == 4))
+}
+
+switch_style() {
+    as_user QT_QPA_PLATFORM=offscreen wistos-style "$1" || return 1
+    wait_for_style "$1"
+}
+
+default_style() {
+    case "$(sed -n 's/^LookAndFeelPackage=//p' /usr/share/wistos/xdg/kdeglobals)" in
+        org.wistos.desktop) echo classic ;;
+        org.wistos.wistos) echo side ;;
+        org.wistos.*) sed -n 's/^LookAndFeelPackage=org.wistos.//p' /usr/share/wistos/xdg/kdeglobals ;;
+        *) return 1 ;;
+    esac
+}
+
+styles_switch() {
+    local first style
+    first="$(default_style)" || return 1
+    for style in classic centred dock side "$first"; do
+        switch_style "$style" || { echo "WISTOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; return 1; }
+    done
+    # Finish on another layout in one live test, so the screenshots show more styles.
+    if [[ -d /run/live/medium && -d /sys/firmware/efi ]]; then switch_style centred; fi
+}
+
+window_opens() {
+    # Leaves a window open so the screenshot also shows its frame and icons.
+    # It runs in the user's own session: systemd ends whatever this script
+    # started itself as soon as the script finishes.
+    as_user systemd-run --user --collect --unit=wistos-window \
+        --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP dolphin || return 1
+    sleep 6
+    as_user systemctl --user is-active wistos-window.service
 }
 
 hwcheck_runs() {
@@ -46,6 +119,8 @@ echo "WISTOS-CHECK version $(cat /etc/wistos-release)"
 check release grep -Eq '^WistOS [0-9]+\.[0-9]+\.[0-9]+' /etc/wistos-release
 check desktop desktop_up
 check style style_applied
+check style-switch styles_switch
+check theme-files theme_files_exist
 check firewall grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 check firewall-service systemctl is-active ufw.service
 check apparmor aa-enabled --quiet
@@ -53,5 +128,6 @@ check network-manager systemctl is-active NetworkManager.service
 check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
+check window window_opens
 echo "WISTOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISTOS-RESULT $result"
