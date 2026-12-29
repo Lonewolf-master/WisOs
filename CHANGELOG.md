@@ -1,0 +1,41 @@
+# Changelog
+
+What is finished, what is being tested and what comes next. Read this first when continuing work.
+
+**Status words:** *Built* = code written. *Boot-tested* = passed the automatic BIOS and UEFI tests. *Accepted* = the founder tested it and said yes.
+
+## Feature tracker
+| Feature | Requirement | Status |
+|---|---|---|
+| ISO build pipeline | WOS-FR-001 | Boot-tested |
+| Hardware check | WOS-FR-038 | Boot-tested; not connected to the installer |
+| No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
+| Windows-familiar desktop | WOS-FR-003 | Built |
+| Window snapping | WOS-FR-004 | Comes with KDE Plasma; not tested |
+| First-run setup | WOS-FR-005 | Not started |
+| Encrypted portable SSD | WOS-FR-008, 011 | Not started |
+| Android apps | WOS-FR-017 to 020 | Not started |
+
+## Unreleased (0.1.0-dev)
+### Added
+- Windows-familiar desktop: Start menu, pinned apps, tray and clock on a bottom taskbar, with our own wallpaper, colour and Start icon.
+- Boot tests for the desktop style and the version number.
+- Weekly automatic build of `main`, to catch Debian updates that break the image.
+- This changelog.
+
+### Changed
+- Quick checks run side by side: about 9 seconds instead of 14.
+- Each push builds once. Pull requests no longer start a second build.
+
+### Fixed
+- The image called itself "WistOS 13 (trixie)" instead of its own version.
+
+### Removed
+- The KDE and Debian welcome window at first login.
+
+## 29 December 2026: first bootable image
+### Added
+- Debian 13 and KDE Plasma live image, built on GitHub.
+- Automatic boot tests under BIOS and UEFI, including a fake internal disk that must stay unchanged.
+- Hardware check that decides which features a PC can install.
+- README and approved tech stack.

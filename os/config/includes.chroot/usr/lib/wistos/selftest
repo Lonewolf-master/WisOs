@@ -25,6 +25,16 @@ desktop_up() {
     return 1
 }
 
+style_applied() {
+    # The layout is written at first login, so it proves our style was used.
+    local layout=/home/wistos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 60))
+    until grep -q '^icon=wistos-start' "$layout" && grep -q 'wallpapers/WistOS' "$layout"; do
+        ((SECONDS < end)) || return 1
+        sleep 2
+    done
+    ! pgrep -f plasma-welcome
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wistos-hwcheck --json
@@ -33,7 +43,9 @@ hwcheck_runs() {
 
 echo
 echo "WISTOS-CHECK version $(cat /etc/wistos-release)"
+check release grep -Eq '^WistOS [0-9]+\.[0-9]+\.[0-9]+' /etc/wistos-release
 check desktop desktop_up
+check style style_applied
 check firewall grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 check firewall-service systemctl is-active ufw.service
 check apparmor aa-enabled --quiet

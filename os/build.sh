@@ -6,9 +6,10 @@ WORK="${WORK:-/build}"
 OUT="${OUT:-$SRC/out}"
 VERSION="${WISTOS_VERSION:-0.1.0-dev}"
 
+# Read in a subshell: os-release also sets VERSION and would replace ours.
 # shellcheck source=/dev/null
-. /etc/os-release
-if [[ "${VERSION_CODENAME:-}" != trixie || $EUID -ne 0 ]]; then
+codename="$(. /etc/os-release && echo "${VERSION_CODENAME:-}")"
+if [[ "$codename" != trixie || $EUID -ne 0 ]]; then
     echo "Run this as root on Debian 13 (trixie). Use os/build-in-container.sh." >&2
     exit 1
 fi
