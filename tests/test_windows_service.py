@@ -74,7 +74,8 @@ class Service(unittest.TestCase):
         # Windows runs until the file "off" appears.
         self.program("wistos-windows", f'while [[ -d {self.root}/bin && ! -e {self.root}/off ]]; do sleep 0.1; done')
         self.program("xfreerdp3", f'echo "$@" >{self.root}/arguments; cat >{self.root}/options; exec sleep 5')
-        self.program("kdialog", f'echo "$@" >>{self.root}/shown')
+        self.program("kdialog", f'echo "$@" >>{self.root}/shown; [[ "$*" != *progressbar* ]] || echo org.kde.kdialog-7 /ProgressDialog')
+        self.program("busctl", f'echo "$@" >>{self.root}/closed')
         self.environment = {**os.environ, "HOME": str(self.home), "XDG_RUNTIME_DIR": str(self.root / "run"),
                             "PATH": f"{self.root}/bin:{os.environ['PATH']}"}
         self.environment.pop("XDG_DATA_HOME", None)
@@ -132,6 +133,9 @@ class Service(unittest.TestCase):
         self.assertEqual(self.tool("run", command[2]).returncode, 0)
         self.assertEqual(heard.readline(), "run\tC:\\word.exe\n")
         self.assertIn("2 open programs", self.tool("status").stdout)
+        self.assertIn("Opening letter.docx", (self.root / "shown").read_text())
+        self.wait_for((self.root / "closed").exists, "the opening window stayed")
+        self.assertIn("org.kde.kdialog-7 /ProgressDialog", (self.root / "closed").read_text())
 
         (self.root / "off").touch()
         self.assertEqual(service.wait(10), 0)
@@ -197,6 +201,36 @@ exec timeout 60 qemu-system-x86_64 -machine q35 -enable-kvm -m 32 -display none 
         self.assertEqual(self.tool("leave").stderr, "")
         self.assertEqual(service.wait(10), 0)
         self.assertTrue((self.windows / "saved").exists())
+
+    @unittest.skipUnless(CAN_SAVE, "needs QEMU, KVM and an assembler")
+    def test_open_programs_survive_signing_out(self):
+        self.real_pc()
+        (self.windows / "idle").write_text("1 2")
+        service = self.start()
+        self.assertEqual(self.tool("run", "%016x" % self.fnv(b"word")).stderr, "")
+        self.status("1 open programs")
+        starts = self.starts()
+        self.assertEqual(self.tool("leave").stderr, "")
+        self.assertEqual(service.wait(10), 0)
+        self.assertTrue((self.windows / "open").exists())
+
+        self.start()
+        self.status("1 open programs")
+        self.assertEqual(self.starts(), starts, "it started again and lost the open programs")
+        self.assertFalse((self.windows / "open").exists())
+        time.sleep(2)  # it must not pause while a program is open
+        self.assertIn("1 open programs", self.tool("status").stdout)
+
+    @unittest.skipUnless(CAN_SAVE, "needs QEMU, KVM and an assembler")
+    def test_a_shutdown_is_never_paused_half_way(self):
+        self.real_pc()
+        (self.windows / "idle").write_text("1 2")
+        self.start()
+        self.status("0 open programs")
+        self.assertEqual(self.tool("shutdown").stderr, "")
+        time.sleep(3)
+        self.assertNotIn("paused", self.tool("status").stdout)
+        self.assertFalse((self.windows / "saved").exists())
 
     @staticmethod
     def fnv(data):

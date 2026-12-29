@@ -56,7 +56,7 @@ $count = -1
 $next = Get-Date
 while ($true) {
     # Again and again: a hello is lost when nobody listens at that moment.
-    if ((Get-Date) -ge $hello) { Send "hello${tab}1"; $hello = (Get-Date).AddSeconds(5) }
+    if ((Get-Date) -ge $hello) { Send "hello${tab}1"; Send "windows$tab$(Get-WindowCount)"; $hello = (Get-Date).AddSeconds(5) }
     $line = $null
     try { $line = $port.ReadLine() } catch [System.TimeoutException] { }
     if ($line) {

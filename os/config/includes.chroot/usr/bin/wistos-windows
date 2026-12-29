@@ -3,6 +3,7 @@
 #   wistos-windows               start Windows (sets it up the first time)
 #   wistos-windows setup [ISO]   set it up from Microsoft's installer file
 #   wistos-windows file PATH     open a Windows program or installer from your files
+#   wistos-windows settings      memory, processor, shared folders and pausing
 #   wistos-windows password      show the password of the account in Windows
 #   wistos-windows stop          ask Windows to shut down
 #   wistos-windows remove        delete this Windows and everything in it
@@ -46,14 +47,23 @@ with socket.socket(socket.AF_UNIX) as s:
 PY
 }
 
+chosen() { # The user's own number, if it is one and not more than $2.
+    local number
+    number="$(cat "$home/$1" 2>/dev/null)" || return 1
+    [[ "$number" =~ ^[1-9][0-9]{0,6}$ ]] && ((number <= $2)) && echo "$number"
+}
+all_memory_mb() { awk '/^MemTotal/{print int($2 / 1024)}' /proc/meminfo; }
+
 # Half of the PC's memory and processor, but never more than Windows needs to
 # feel normal, so WistOS stays usable next to it.
 memory_mb() {
-    local half
-    half=$(($(awk '/^MemTotal/{print $2}' /proc/meminfo) / 2048))
+    local half all
+    all=$(all_memory_mb)
+    chosen memory $((all * 3 / 4)) && return
+    half=$((all / 2))
     echo $((half > 8192 ? 8192 : half))
 }
-processors() { local half=$(($(nproc) / 2)); echo $((half > 8 ? 8 : half < 2 ? 2 : half)); }
+processors() { chosen processors "$(nproc)" && return; local half=$(($(nproc) / 2)); echo $((half > 8 ? 8 : half < 2 ? 2 : half)); }
 
 has_parts() {
     local part
@@ -131,11 +141,17 @@ start() {
         if [[ -e "$home/saved" ]]; then show+=(-S -incoming "file:$home/saved"); fi
         forward=",hostfwd=tcp:127.0.0.1:${WISTOS_WINDOWS_PORT:?}-:3389"
     fi
+    # A saved Windows fits only a virtual PC of the same size.
+    local memory cpus
+    if [[ -n "$hidden" && -e "$home/saved" ]] && read -r memory cpus <"$home/size" 2>/dev/null; then :; else
+        memory="$(memory_mb)" cpus="$(processors)"
+    fi
     mkdir -p "$home/tpm" "$run"
     chmod 700 "$home" "$run"
     exec 9>"$run/lock"
     flock -n 9 || { say "Windows is already running."; return; }
     rm -f "$run/qmp"
+    echo "$memory $cpus" >"$home/size"
     # Windows 11 asks for a security chip (TPM) and Secure Boot. This one is
     # made of software, and belongs to this virtual PC only.
     swtpm socket --tpm2 --tpmstate "dir=$home/tpm" --ctrl "type=unixio,path=$run/tpm" --terminate --daemon 9>&-
@@ -145,7 +161,7 @@ start() {
     # inside this one, which would make it slow.
     exec qemu-system-x86_64 -name "Windows" -machine q35,smm=on,vmport=off -enable-kvm \
         -cpu host,-vmx,-svm,hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_time,hv_vpindex,hv_synic,hv_stimer \
-        -smp "$(processors)" -m "$(memory_mb)" \
+        -smp "$cpus" -m "$memory" \
         -global driver=cfi.pflash01,property=secure,value=on \
         -drive "if=pflash,format=raw,readonly=on,file=$firmware/OVMF_CODE_4M.ms.fd" \
         -drive "if=pflash,format=raw,file=${home//,/,,}/firmware-settings.fd" \
@@ -154,6 +170,50 @@ start() {
         -device ide-hd,bus=ide.2,drive=main,serial=wistos,bootindex=1 "${disc[@]}" \
         -nic user,model=e1000e,ipv6=off"$forward" -device qemu-xhci -device usb-tablet -rtc base=localtime \
         -qmp "unix:$run/qmp,server=on,wait=off" -vga std "${show[@]}"
+}
+
+pick() { kdialog --title "$title" --menu "$@"; }
+
+settings() {
+    local what now gb all name marks shared
+    all=$(($(all_memory_mb) * 3 / 4096))
+    while what="$(pick "What do you want to change?" memory "Memory: $(memory_mb) MB" processors "Processor cores: $(processors)" \
+        folders "Folders that Windows programs can use" idle "Pause Windows when unused" \
+        password "Show the password of Windows" off "Shut Windows down" remove "Remove Windows...")"; do
+        case "$what" in
+            memory)
+                now=()
+                for gb in 4 6 8 12 16 24 32; do ((gb > all)) || now+=("$((gb * 1024))" "$gb GB"); done
+                what="$(pick "How much memory may Windows use? WistOS and your other programs share the rest." auto "Choose for me" "${now[@]}")" || continue
+                if [[ $what == auto ]]; then rm -f "$home/memory"; else echo "$what" >"$home/memory"; fi
+                ;;
+            processors)
+                now=()
+                for gb in 2 4 6 8 12 16; do ((gb > $(nproc))) || now+=("$gb" "$gb cores"); done
+                what="$(pick "How many processor cores may Windows use?" auto "Choose for me" "${now[@]}")" || continue
+                if [[ $what == auto ]]; then rm -f "$home/processors"; else echo "$what" >"$home/processors"; fi
+                ;;
+            folders)
+                shared="$(cat "$home/folders" 2>/dev/null || printf 'Documents\nDownloads\n')"
+                marks=()
+                for name in "$HOME"/*/; do
+                    name="$(basename "$name")"
+                    if grep -Fxq -- "$name" <<<"$shared"; then marks+=("$name" "$name" on); else marks+=("$name" "$name" off); fi
+                done
+                what="$(kdialog --title "$title" --separate-output --checklist "Which folders may Windows programs open and change? A harmful Windows program could damage the files in them." "${marks[@]}")" || continue
+                echo "$what" >"$home/folders"
+                ;;
+            idle)
+                what="$(pick "When no Windows program is open, WistOS pauses Windows. Later it saves Windows to disk and frees its memory." \
+                    usual "After 2 minutes, save after 12 (normal)" "30 120" "Sooner: after 30 seconds, save after 2 minutes" \
+                    "600 3600" "Later: after 10 minutes, save after 1 hour" never "Never")" || continue
+                if [[ $what == usual ]]; then rm -f "$home/idle"; else echo "$what" >"$home/idle"; fi
+                ;;
+            password | remove) "$0" "$what"; [[ -e "$home/disk.qcow2" ]] || return 0; continue ;;
+            off) "$0" stop; continue ;;
+        esac
+        if running || [[ -e "$home/saved" ]]; then say "This applies after Windows is shut down and started again."; fi
+    done
 }
 
 case "${1:-open}" in
@@ -172,6 +232,13 @@ case "${1:-open}" in
         [[ -e "$home/disk.qcow2" ]] || fail "This needs Windows, which is not set up on this PC."
         why="$("$service" "$1" "${2:?}" 2>&1)" || fail "$why"
         ;;
+    continue)  # at sign-in: programs were open when the user signed out
+        if [[ -e "$home/open" ]]; then systemctl --user start wistos-windows.service; fi
+        ;;
+    settings)
+        [[ -e "$home/disk.qcow2" ]] || fail "Windows is not set up on this PC."
+        settings
+        ;;
     setup)
         setup "${2:-}"
         say "Ready. Start Windows from the Start menu. It installs by itself, which can take an hour. Then enter your own Windows 11 Pro key in its settings."
@@ -181,16 +248,19 @@ case "${1:-open}" in
         say "The account in Windows is WistOS, with this password: $(<"$home/password")"
         ;;
     stop)
-        running || fail "Windows is not running."
-        qmp cont || true  # it may be paused
-        qmp system_powerdown
+        running || [[ -e "$home/saved" ]] || fail "Windows is not running."
+        if [[ -S "$run/service" || -e "$home/saved" ]]; then
+            why="$("$service" shutdown 2>&1)" || fail "$why"
+        else
+            qmp system_powerdown  # still being installed, in its own window
+        fi
         ;;
     remove)
         running && fail "Shut Windows down first."
         [[ -e "$home/disk.qcow2" ]] || fail "There is no Windows to remove."
         sure "Delete this Windows, with all programs and files inside it? This cannot be undone." || exit 0
-        rm -rf "$home/disk.qcow2" "$home/firmware-settings.fd" "$home/tpm" "$home/installer" "$home/answers.iso" "$home/password" "$home/setup.log" "$home/saved" "$home/apps" "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/wistos-windows-app-*.desktop
+        rm -rf "$home/disk.qcow2" "$home/firmware-settings.fd" "$home/tpm" "$home/installer" "$home/answers.iso" "$home/password" "$home/setup.log" "$home/saved" "$home/open" "$home/size" "$home/memory" "$home/processors" "$home/folders" "$home/idle" "$home/apps" "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/wistos-windows-app-*.desktop
         say "Removed."
         ;;
-    *) sed -n '2,8s/^# \?//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,9s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

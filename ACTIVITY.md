@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 14:10 | Windows mode, step 3 finished except repair: "opening" window, settings, and open programs kept when signing out | Found while reading it again and fixed: a saved Windows only loads with the same memory and processor size, so the size is now kept with it; and a shutdown could have been paused half way |
+| 14:06 | The helper passed on a real Windows machine at GitHub | It lists programs and refuses files WistOS does not share. The program windows themselves are not tested yet |
 | 14:03 | Windows mode, step 3: pause after 2 minutes without a program, save to disk 10 minutes later or when memory is short | Tested with a tiny real virtual PC: pause, save, continue, a damaged saved file, signing out. Two faults found and fixed: a stopped virtual PC was noticed late, and the helper's first message could get lost, so it now repeats it |
 | 14:02 | `main` with the standard tools and undo passed everything | On Docker Hub as `latest` and `0.1.0-dev-810a16a`, 2.58 GB |
 | 13:35 | Standard tools and undo passed their full builds. Pictures checked | Merged into `main` as PR #8. After going back and restarting, the change was gone and the personal file was still there, under BIOS and UEFI |
