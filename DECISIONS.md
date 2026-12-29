@@ -2,6 +2,16 @@
 
 Each design choice, the options and why. Newest first.
 
+## 11. Batch 1: snap layouts, first-start choices, installer features (29 December 2026)
+| Snap layouts | For | Against |
+|---|---|---|
+| Adapt the Wild OS window effect | Complete, also suggests windows for the other places | 14 files tied to its own design; we would have to maintain them |
+| **A small one of our own** | About 170 lines that use only KDE's own parts | No suggestions for the other places, and nothing appears when hovering the maximize button |
+
+**Choices**
+- **First start:** only screen size and privacy, because the installer already asks for user, language and keyboard. A new size goes back by itself after 20 seconds without an answer, so nobody is stuck with an unreadable screen.
+- **Installer:** the hardware check writes the page when the live system starts. Nothing is downloaded while installing, so that keeps working offline. The check looks at the largest disk; Android's own setup checks again for the real one.
+
 ## 10. One full build for several features (29 December 2026)
 **Need:** the founder finds the builds too slow. Each feature cost two full builds, one on its branch and one on `main`, of about 25 minutes each.
 

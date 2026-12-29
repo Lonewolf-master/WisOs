@@ -6,6 +6,12 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:50 | Snap layouts: a real click moved the window to the left half, on three machines | Batch 1's full build started |
+| 11:42 | The new click test failed on three machines: snap layouts never appeared, although the first check had passed | Qt holds back a window inside another element until that has a window. Confirmed in Qt's source; the picker is now the outermost element |
+| 11:36 | Batch 1, quick test on three machines: everything passed except the installer page, which needs a whole new ISO | The snap layouts check only proved that it opens. The test now takes its picture and clicks a place with a mouse |
+| 11:27 | The version with the shared folder and copy and paste passed every test and its pictures were checked | Merged into `main` |
+| 11:08 | Founder asked for the macOS VM from the blueprint. Read the blueprint and checked Linux Subsystem for macOS and Darling again | **Not built; nothing copied.** The VM stays locked until there is a signed agreement with Apple. Darling, which needs no macOS, was suggested instead |
+| 11:04 | Batch 1 written on this PC: snap layouts, first-start choices, installer page from the hardware check | Local tests pass. Nothing pushed until the running build is green (founder). This PC has no KDE, so the windows are untested |
 | 10:57 | Shared folder fix, on three machines: two passed everything, one with a slow start. The third could not open the test app | Android lost the request to open the app, probably because it was still starting. **Open fault**, also in the version on Docker Hub: a second click should open the app. The test now reports each lost request |
 | 10:50 | Full build with the shared folder and copy and paste failed one test: the folder was empty in Android | A timing fault that three earlier runs did not show. The folder was connected before Android's storage was ready. A small helper now waits, connects it, and reconnects it if it is lost. Quick tests now run on three machines at once |
 | 10:43 | Founder: builds take too long, so build in batches | About three features share one full build, after a quick test of each |

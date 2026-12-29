@@ -19,9 +19,10 @@ What is finished, what is being tested and what comes next. Read this first when
 | Full likeness, step 3: quick settings and notifications panel | WOS-FR-003, 036 | Later |
 | Full likeness, step 4: Settings app layout | WOS-FR-003, 036 | Later |
 | Choose a style while installing | WOS-FR-036 | Saving the choice is install-tested; the page itself is not |
-| Snap layouts, adapted from Wild OS | WOS-FR-004 | Later. Basic snapping already comes with KDE Plasma |
+| Snap layouts: Meta+Z, then choose a place | WOS-FR-004 | Passed the quick test, with a real mouse click |
 | Installer that works offline | WOS-FR-005 | Boot-tested |
-| First-run display and privacy choices | WOS-FR-005 | Not started |
+| First-start choices: screen size and privacy | WOS-FR-005 | Built, not tested in WistOS yet |
+| Installer page with the features this PC can run | WOS-FR-038 | Built, not tested in WistOS yet |
 | Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
 | Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not. Known fault: right after Android starts, an app sometimes needs a second click |
 | My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Offer Android apps
-Exec=wistos-android offer
+Name=First-start choices
+Exec=wistos-welcome --first
 NoDisplay=true
 OnlyShowIn=KDE;

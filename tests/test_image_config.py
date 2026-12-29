@@ -1,3 +1,4 @@
+import json
 import re
 import unittest
 from pathlib import Path
@@ -89,6 +90,12 @@ class ImageConfig(unittest.TestCase):
         self.assertEqual(set(re.findall(r"--default (\w+)", (modules / "setstyle.conf").read_text())), styles)
         self.assertEqual({p.stem for p in (share / "wistos/styles").glob("*.png")}, styles)
         self.assertEqual(len(list((share / "plasma/look-and-feel").glob("org.wistos.*"))), len(styles))
+
+    def test_every_optional_feature_can_be_saved_by_the_installer(self):
+        modules = CONFIG / "includes.chroot/etc/calamares/modules"
+        saved = set(re.findall(r"^    (\w+): ", (modules / "setfeatures.conf").read_text(), re.M))
+        features = json.loads((CONFIG.parent.parent / "components/hwcheck/features.json").read_text())["features"]
+        self.assertEqual(saved, {"none"} | {f["id"] for f in features if f["state"] == "optional"})
 
     def test_installer_can_save_each_style(self):
         import os

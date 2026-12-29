@@ -24,7 +24,9 @@ grep -q '^branding: wistos' /etc/calamares/settings.conf
 sed -i -e 's/minLength: *-1/minLength: 8/' -e 's/minlen=0/minlen=8/' /etc/calamares/modules/users.conf
 grep -q 'minLength: 8' /etc/calamares/modules/users.conf
 
-# Installer: add our "Desktop style" page and the step that saves the answer.
+# Installer: add our "Desktop style" and "Features" pages and the steps that
+# save the answers.
+systemctl enable wistos-installer-features.service
 python3 - <<'PY'
 import re
 path = "/etc/calamares/settings.conf"
@@ -36,11 +38,17 @@ instances = """instances:
 - id: style
   module: contextualprocess
   config: setstyle.conf
+- id: features
+  module: packagechooser
+  config: features.conf
+- id: features
+  module: contextualprocess
+  config: setfeatures.conf
 
 """
 for old, new in (("sequence:", instances + "sequence:"),
-                 ("  - users\n  - summary", "  - users\n  - packagechooser@style\n  - summary"),
-                 ("  - displaymanager\n", "  - displaymanager\n  - contextualprocess@style\n")):
+                 ("  - users\n  - summary", "  - users\n  - packagechooser@style\n  - packagechooser@features\n  - summary"),
+                 ("  - displaymanager\n", "  - displaymanager\n  - contextualprocess@style\n  - contextualprocess@features\n")):
     count = len(re.findall("^" + re.escape(old), text, re.M))
     if count != 1:
         raise SystemExit(f"installer settings changed upstream: {old!r} found {count} times")

@@ -118,6 +118,23 @@ def show(result):
         print("\nWistOS cannot be installed on this PC.")
 
 
+def installer_page(result):
+    """Settings for the installer's "Features" page. JSON is also valid YAML."""
+    picture = "/usr/share/wistos/styles/classic.png"
+    # Locked features are not mentioned, so the page promises nothing.
+    rows = [r for r in result["features"] if r["id"] != "os" and r["state"] != "locked"]
+    blocked = [f"{r['name']}: {'; '.join(r['reasons'])}." for r in rows if r["verdict"] == "blocked"]
+    offered = [r for r in rows if r["verdict"] == "fits" and r["state"] == "optional"]
+    text = "Only WistOS. You can add features later from the Start menu."
+    if blocked:
+        text += " This PC cannot run these, now or when they arrive: " + " ".join(blocked)
+    items = [{"id": "none", "name": "WistOS", "description": text, "screenshot": picture}]
+    items += [{"id": r["id"], "name": f"WistOS with {r['name']}", "screenshot": picture,
+               "description": f"This PC can run {r['name']}. Needs {r['needs']}, which starts after your first login."}
+              for r in offered]
+    return {"mode": "required", "method": "legacy", "labels": {"step": "Features"}, "default": "none", "items": items}
+
+
 def find_features():
     here = Path(__file__).resolve().parent / "features.json"
     return here if here.exists() else Path("/usr/share/wistos/features.json")
@@ -129,6 +146,7 @@ def main(argv=None):
     parser.add_argument("--facts", type=Path, help="JSON file describing another PC, for testing")
     parser.add_argument("--feature", help="check one feature, such as android; exit code 2 means blocked")
     parser.add_argument("--ignore-disk", action="store_true", help="for the live preview, which installs nothing")
+    parser.add_argument("--installer", action="store_true", help="print the settings of the installer's Features page")
     parser.add_argument("--json", action="store_true", help="print JSON for the installer")
     args = parser.parse_args(argv)
     try:
@@ -148,6 +166,9 @@ def main(argv=None):
         allowed = found["verdict"] == "fits" and found["state"] != "planned"
         print("; ".join(found["reasons"]) or found["needs"] or ("ok" if allowed else "not in this version yet"))
         return 0 if allowed else 2
+    if args.installer:
+        print(json.dumps(installer_page(result), indent=2))
+        return 0
     if args.json:
         print(json.dumps(result, indent=2))
     else:
