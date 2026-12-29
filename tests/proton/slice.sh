@@ -27,7 +27,7 @@ reach() {
     mkdir -p "$HOME/Windows files"
     cp -f "$base"/proton/*/files/lib/wine/x86_64-windows/cmd.exe "$HOME/Downloads/cmd.exe" || { say "NO   cmd.exe not found"; failed=1; return; }
     # Separate words, so that cmd.exe itself reads the > and the &.
-    /opt/windows-app open "$HOME/Downloads/cmd.exe" /c type "$1" '>C:\private.txt' '&' dir 'Z:\home\tester' '>C:\list.txt' > "$out/reach-closed.txt" 2>&1 || true
+    /opt/windows-app try "$HOME/Downloads/cmd.exe" /c type "$1" '>C:\private.txt' '&' dir 'Z:\home\tester' '>C:\list.txt' > "$out/reach-closed.txt" 2>&1 || true
     prefix="$(find "$base/programs" -maxdepth 1 -name 'cmd-*')/drive_c"
     { ls -l "$prefix"; cat "$prefix/list.txt"; } >> "$out/reach-closed.txt" 2>&1
     if ! grep -q "Windows files" "$prefix/list.txt" 2>/dev/null; then say "NO   the reach test did not run"; failed=1
@@ -97,13 +97,18 @@ if [ "$mode" = online ]; then
     run npp cmd.exe /c type "Z:\\home\\tester\\private.txt" > "$out/reach.txt" 2>&1 || true
     if grep -q "private words" "$out/reach.txt"; then say "     a Windows program CAN read the user's files"; else say "     a Windows program could not read the user's files"; fi
 fi
-# The same through the command that WistOS uses, closed off from the user's files.
+# The same through the command that WistOS uses.
 app=/opt/windows-app
 if [ "$mode" = online ]; then
     rm -rf "$PROTONPATH" "$HOME/.local/share/umu"  # as on a new PC
     check "WistOS gets Proton ready" env WISTOS_PROTON_FILE=/opt/files/proton.tar.gz "$app" prepare
     mkdir -p "$HOME/Downloads" && cp /opt/files/7z-x64.exe "$HOME/Downloads/7-Zip setup.exe"
     check "WistOS runs an installer" "$app" open "$HOME/Downloads/7-Zip setup.exe" /S > "$out/closed-install.log" 2>&1
+    # One storage: Windows programs read and write the user's own files.
+    mkdir -p "$HOME/Documents" && echo "a letter from WistOS" > "$HOME/Documents/letter.txt"
+    cp -f "$base"/proton/*/files/lib/wine/x86_64-windows/cmd.exe "$HOME/Downloads/shared.exe"
+    "$app" open "$HOME/Downloads/shared.exe" /c copy 'C:\users\steamuser\Documents\letter.txt' 'C:\users\steamuser\Documents\from-windows.txt' > "$out/one-storage.log" 2>&1 || true
+    check "a Windows program reads and writes the user's Documents" cmp "$HOME/Documents/letter.txt" "$HOME/Documents/from-windows.txt"
     cp "$HOME/private.txt" "$HOME/Downloads/private.txt"
     for place in 'Z:\home\tester\private.txt' 'Z:\home\tester\Downloads\private.txt'; do
         reach "$place"
@@ -111,9 +116,9 @@ if [ "$mode" = online ]; then
 fi
 installed="$(find "$base/programs" -path '*7-zip-setup-*' -name 7zFM.exe | head -1)"
 say "     installed at: $installed"
-through_wistos() { WISTOS=1 opens none '7-zip' closed-off "$installed"; }
-check "WistOS opens the installed program, closed off" through_wistos
-WISTOS=1 check "Notepad++ opens, closed off" opens none 'notepad++' closed-off-notepad "$HOME/npp/notepad++.exe"
+through_wistos() { WISTOS=1 opens none '7-zip' wistos-seven-zip "$installed"; }
+check "WistOS opens the installed program" through_wistos
+WISTOS=1 check "WistOS opens Notepad++" opens none 'notepad++' wistos-notepad "$HOME/npp/notepad++.exe"
 free -m > "$out/$mode-memory.txt"
 [ -z "$failed" ] || { say "NOT PASSED"; exit 1; }
 say "PASSED"

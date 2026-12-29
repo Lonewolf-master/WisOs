@@ -102,14 +102,11 @@ def create(iso, memory, threads):
     from winpodx.cli.setup_cmd import handle_setup
     from winpodx.core.config import Config
     os.environ["WINPODX_NO_PROVISION"] = "1"
-    shared = Path.home() / "Windows files"
-    shared.mkdir(exist_ok=True)
     handle_setup(argparse.Namespace(
         backend="podman", non_interactive=True, storage_path=str(DATA / "disk"), win_iso=str(iso),
         ram_gb=memory, cpu_cores=threads, win_version="11"))
     settings = Config.load()
-    # Windows sees this one folder, never the whole home folder.
-    settings.pod.home_share = str(shared)
+    settings.pod.home_share = ""  # the whole home folder: WistOS has one storage
     # One connection at a time: Windows' own limit, which we do not remove.
     settings.pod.max_sessions = 1
     # Pause when no program was open for five minutes.

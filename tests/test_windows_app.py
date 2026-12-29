@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Opening .exe files: the right files, one folder per program, and closed off."""
+"""Opening .exe files: the right files, one folder per program, and closed off on request."""
 import importlib.machinery
 import importlib.util
 import os
@@ -47,6 +47,18 @@ class WindowsApp(unittest.TestCase):
         one, two = self.app.own_folder(self.file("a/setup.exe")), self.app.own_folder(self.file("b/setup.exe"))
         self.assertNotEqual(one, two)
         self.assertRegex(self.app.own_folder(Path("/x/../é $(rm).exe")).name, r"^[a-z0-9-]+$")
+
+    def test_one_storage(self):
+        prefix = self.home / "prefix"
+        (prefix / "drive_c/users/steamuser/Documents/My Games").mkdir(parents=True)
+        (self.home / "Documents").mkdir()
+        (self.home / "Documents/letter.txt").write_text("mine")
+        with mock.patch.object(self.app, "personal", lambda _word, usual: self.home / usual):
+            self.app.one_storage(prefix)
+            self.app.one_storage(prefix)  # a second time changes nothing
+        self.assertEqual((prefix / "drive_c/users/steamuser/Documents/letter.txt").read_text(), "mine")
+        self.app.shutil.rmtree(prefix)  # as "reset" does
+        self.assertEqual((self.home / "Documents/letter.txt").read_text(), "mine")
 
     def test_a_download_sees_only_itself(self):
         file = self.file("Downloads/tool.exe")

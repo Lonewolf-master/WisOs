@@ -2,6 +2,24 @@
 
 Each design choice, the options and why. Newest first.
 
+## 19. One system, one storage (29 December 2026)
+**Founder's decision:** WistOS joins all kinds of systems into one universal system. Programs from WistOS, Windows, Android and other Linux versions work on the same files. They are not walled off from each other.
+
+| Option | For | Against |
+|---|---|---|
+| One shared folder for each system | A harmful program reaches little | The user must move files around; it feels like several systems |
+| **The whole home folder for all** (founder) | Feels like one system | A harmful program from anywhere can read, change or delete all personal files |
+
+- Proton: programs see all files, and their Documents, Downloads, Desktop, Music, Pictures and Videos are the user's own.
+- Windows (WinPodX): sees the whole home folder as a network drive. Making its own Documents the same folder comes after its windows work.
+- Other Linux versions: the whole home folder (decided earlier the same day).
+- Android: still one folder. To be widened.
+- Each program keeps its own *settings* apart, so that two programs cannot break each other. That is not a wall around files.
+- Still true: no program from another system runs as root on the PC.
+- For a program the user does not trust there is a separate, optional way to open it closed off (`windows-app try`).
+
+**What could fail:** the small Windows has no antivirus, and now one harmful program can damage all files. Walls are not the answer here, so being able to go back is: automatic snapshots of the home folder. Proposed to the founder.
+
 ## 18. The small Windows (29 December 2026)
 The founder wants a small Windows like Tiny11, not a full one.
 
@@ -13,7 +31,7 @@ The founder wants a small Windows like Tiny11, not a full one.
 | **Trim right after installing, with Microsoft's own tools** (founder chose our own; the method is ours) | Simple, repeatable, keeps updates and WebView2 | The installing itself still needs about 15 GB for a while |
 
 - Founder's choices: no antivirus. The Microsoft Store was out at first, then **kept**, because any program that needs no strong graphics card should be able to run.
-- **Risk accepted:** nothing in Windows warns of harmful programs. So Windows sees one shared folder only, and never the whole home folder.
+- **Risk accepted:** nothing in Windows warns of harmful programs. At first Windows saw one shared folder only; decision 19 changed that.
 - Windows Update stays on.
 - No finished Windows is ever published, on Docker Hub or elsewhere. WistOS holds only the tools.
 

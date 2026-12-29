@@ -2,12 +2,16 @@
 """Opens a Windows program (.exe or .msi) through Proton, without Windows.
 
     windows-app prepare              get Proton and its runtime, once (about 2.3 GB on disk)
-    windows-app open FILE [WORDS]    open a program, closed off from the user's files
+    windows-app open FILE [WORDS]    open a program
+    windows-app try FILE [WORDS]     open a program the user does not trust, closed off
     windows-app reset FILE           throw away the program's own Windows folder
 
-Each program has its own Windows folder. It sees that folder, the shared folder
-"Windows files" and the file that was opened, and nothing else of the user's.
-umu-launcher runs Proton outside Steam; bubblewrap closes the program off.
+WistOS is one system with one storage: a Windows program sees the same files as
+every other program, and its Documents, Downloads and so on are the user's own.
+Only its settings and installed parts live in a Windows folder of its own, so
+that two programs cannot break each other. "try" is the exception: there it sees
+that folder, "Windows files" and the opened file, and nothing else.
+umu-launcher runs Proton outside Steam; bubblewrap closes a program off.
 """
 import hashlib
 import os
@@ -93,6 +97,35 @@ def closed_off(file, prefix):
     return [*words, "--chdir", str(prefix), "--"]
 
 
+def personal(word, usual):
+    """The user's own folder of this kind; its name depends on the language."""
+    try:
+        found = subprocess.run(["xdg-user-dir", word], capture_output=True, text=True, check=False).stdout.strip()
+    except OSError:
+        found = ""
+    return HOME / usual if found in ("", str(HOME)) else Path(found)
+
+
+def one_storage(prefix):
+    """Makes the program's Documents, Downloads and so on the user's own.
+
+    Only for a Windows folder that was made a moment ago: what is replaced here
+    is what Proton has just put there, never something of the user.
+    """
+    windows = prefix / "drive_c/users/steamuser"
+    for word, name in (("DESKTOP", "Desktop"), ("DOCUMENTS", "Documents"), ("DOWNLOAD", "Downloads"),
+                       ("MUSIC", "Music"), ("PICTURES", "Pictures"), ("VIDEOS", "Videos")):
+        real = personal(word, name)
+        real.mkdir(parents=True, exist_ok=True)
+        place = windows / name
+        if place.is_symlink():
+            place.unlink()
+        elif place.exists():
+            shutil.rmtree(place)  # does not follow links
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.symlink_to(real)
+
+
 def prepare():
     if READY.exists() and READY.read_text() == VERSION:
         return
@@ -134,15 +167,24 @@ def prepare():
     READY.write_text(VERSION)
 
 
-def open_program(file, more):
+def open_program(file, more, trusted=True):
     program = ["msiexec", "/i", str(file)] if kind(file) == "msi" else [str(file)]
     prepare()
     prefix = own_folder(file)
     if file.is_relative_to(BASE / "programs"):  # something that was installed earlier
         prefix = BASE / "programs" / file.relative_to(BASE / "programs").parts[0]
+    if not trusted:
+        prefix = prefix.with_name(prefix.name + "-try")
+        SHARED.mkdir(exist_ok=True)
+    fresh = not (prefix / "drive_c").exists()
     prefix.mkdir(parents=True, exist_ok=True)
-    SHARED.mkdir(exist_ok=True)
-    return subprocess.run([*closed_off(file, prefix), "umu-run", *program, *more], env=settings(prefix), check=False).returncode
+    if trusted and fresh:
+        if subprocess.run(["umu-run", "cmd.exe", "/c", "exit"], env=settings(prefix), check=False).returncode:
+            shutil.rmtree(prefix, ignore_errors=True)
+            raise Problem("The program's Windows folder could not be made. Please try again.")
+        one_storage(prefix)
+    around = [] if trusted else closed_off(file, prefix)
+    return subprocess.run([*around, "umu-run", *program, *more], env=settings(prefix), check=False).returncode
 
 
 def main():
@@ -153,6 +195,8 @@ def main():
             prepare()
         case ["open", file, *more]:
             sys.exit(open_program(Path(file).resolve(), more))
+        case ["try", file, *more]:
+            sys.exit(open_program(Path(file).resolve(), more, trusted=False))
         case ["reset", file]:
             shutil.rmtree(own_folder(Path(file).resolve()), ignore_errors=True)
         case _:

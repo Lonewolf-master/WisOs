@@ -221,7 +221,7 @@ Controls.ApplicationWindow {
     Kirigami.PromptDialog {
         id: sure
         title: window.page === "done" ? qsTr("Remove Windows?") : qsTr("Cancel setup?")
-        subtitle: window.page === "done" ? qsTr("Windows, its programs and everything saved inside it are deleted. Your folder \"Windows files\" stays.") : qsTr("What was installed so far is removed. The file from Microsoft stays in your Downloads folder.")
+        subtitle: window.page === "done" ? qsTr("Windows, its programs and everything saved on its own drive C are deleted. Your files in WistOS stay.") : qsTr("What was installed so far is removed. The file from Microsoft stays in your Downloads folder.")
         standardButtons: Kirigami.Dialog.NoButton
         customFooterActions: [
             Kirigami.Action {
