@@ -1,5 +1,5 @@
-// First-login layout: Start, pinned apps, tray, clock and show-desktop along
-// the bottom. Uses only widgets that come with KDE Plasma.
+// Classic layout: Start, pinned apps, tray, clock and show-desktop along
+// the bottom, from the left. Uses only widgets that come with KDE Plasma.
 var allDesktops = desktops();
 for (var i = 0; i < allDesktops.length; i++) {
     allDesktops[i].wallpaperPlugin = "org.kde.image";

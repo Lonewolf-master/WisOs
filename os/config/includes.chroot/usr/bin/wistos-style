@@ -1,0 +1,18 @@
+#!/bin/bash
+# Switch the taskbar layout: wistos-style classic|centred
+# With no choice given, asks in a small window. Files, apps and open windows
+# are not touched; only the taskbar and desktop widgets go back to defaults.
+set -eu
+choice="${1:-}"
+if [[ -z "$choice" ]]; then
+    choice="$(kdialog --title "Desktop style" --menu \
+        "Choose a taskbar. Changes you made to the taskbar will be reset." \
+        classic "Classic: Start on the left" \
+        centred "Centred: Start in the middle")" || exit 0
+fi
+case "$choice" in
+    classic) package=org.wistos.desktop ;;
+    centred) package=org.wistos.centred ;;
+    *) echo "Use: wistos-style classic|centred" >&2; exit 2 ;;
+esac
+exec plasma-apply-lookandfeel --apply "$package" --resetLayout

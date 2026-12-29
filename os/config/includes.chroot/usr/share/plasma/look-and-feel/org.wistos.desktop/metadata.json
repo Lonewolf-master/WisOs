@@ -2,9 +2,9 @@
     "KPackageStructure": "Plasma/LookAndFeel",
     "KPlugin": {
         "Category": "",
-        "Description": "Familiar layout for people coming from Windows",
+        "Description": "Start menu and apps on the left",
         "Id": "org.wistos.desktop",
-        "Name": "WistOS",
+        "Name": "WistOS Classic",
         "Version": "0.1.0"
     },
     "X-Plasma-APIVersion": "2"

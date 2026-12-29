@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Change desktop style
+Comment=Put the Start menu on the left or in the middle
+Exec=wistos-style
+Icon=preferences-desktop-theme-global
+Terminal=false
+Categories=Settings;

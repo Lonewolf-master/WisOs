@@ -22,18 +22,21 @@ class ImageConfig(unittest.TestCase):
         self.assertEqual(needed - set(self.packages()), set())
 
     def test_scripts_are_executable(self):
-        for path in ("hooks/normal/0500-wistos.hook.chroot", "includes.chroot/usr/lib/wistos/selftest"):
+        for path in ("hooks/normal/0500-wistos.hook.chroot", "includes.chroot/usr/lib/wistos/selftest",
+                     "includes.chroot/usr/bin/wistos-style"):
             self.assertTrue((CONFIG / path).stat().st_mode & 0o100, path)
 
     def test_style_files_agree(self):
         import json
         share = CONFIG / "includes.chroot/usr/share"
         style = share / "plasma/look-and-feel/org.wistos.desktop"
-        for name, folder in (("org.wistos.desktop", style), ("WistOS", share / "wallpapers/WistOS")):
+        for name, folder in (("org.wistos.desktop", style), ("org.wistos.centred", style.parent / "org.wistos.centred"), ("WistOS", share / "wallpapers/WistOS")):
             self.assertEqual(json.loads((folder / "metadata.json").read_text())["KPlugin"]["Id"], name)
         self.assertIn("LookAndFeelPackage=org.wistos.desktop", (share / "wistos/xdg/kdeglobals").read_text())
-        layout = (style / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
-        self.assertIn("wistos-start", layout)
+        for folder, spacers in ((style, 0), (style.parent / "org.wistos.centred", 2)):
+            layout = (folder / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+            self.assertIn("wistos-start", layout)
+            self.assertEqual(layout.count("\naddSpacer();"), spacers)
         self.assertTrue((share / "icons/hicolor/scalable/apps/wistos-start.svg").is_file())
         self.assertTrue(list((share / "wallpapers/WistOS/contents/images").glob("*x*.png")))
 

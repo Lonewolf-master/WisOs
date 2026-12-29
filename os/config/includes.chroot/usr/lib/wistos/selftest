@@ -35,6 +35,25 @@ style_applied() {
     ! pgrep -f plasma-welcome
 }
 
+switch_style() {
+    runuser -u wistos -- env XDG_RUNTIME_DIR="/run/user/$(id -u wistos)" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u wistos)/bus" \
+        XDG_CONFIG_DIRS=/usr/share/wistos/xdg:/etc/xdg QT_QPA_PLATFORM=offscreen wistos-style "$1" || return 1
+    local layout=/home/wistos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 40))
+    while ((SECONDS < end)); do
+        if grep -q 'plugin=org.kde.plasma.panelspacer' "$layout"; then now=centred; else now=classic; fi
+        [[ "$now" == "$1" ]] && grep -q '^icon=wistos-start' "$layout" && return 0
+        sleep 2
+    done
+    return 1
+}
+
+styles_switch() {
+    switch_style centred || return 1
+    # Finish on a different layout per firmware, so the screenshots show both.
+    [[ -d /sys/firmware/efi ]] || switch_style classic
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wistos-hwcheck --json
@@ -46,6 +65,7 @@ echo "WISTOS-CHECK version $(cat /etc/wistos-release)"
 check release grep -Eq '^WistOS [0-9]+\.[0-9]+\.[0-9]+' /etc/wistos-release
 check desktop desktop_up
 check style style_applied
+check style-switch styles_switch
 check firewall grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 check firewall-service systemctl is-active ufw.service
 check apparmor aa-enabled --quiet
