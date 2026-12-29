@@ -2,6 +2,17 @@
 
 Each design choice, the options and why. Newest first.
 
+## 10. One full build for several features (29 December 2026)
+**Need:** the founder finds the builds too slow. Each feature cost two full builds, one on its branch and one on `main`, of about 25 minutes each.
+
+| Option | For | Against |
+|---|---|---|
+| One build per feature | A failure points to one feature | Two builds for every feature |
+| **Batches of about three, each feature checked first with the quick test** | About a third of the full builds | A failure must be traced to a feature |
+| One very large batch | Fewest builds | Hard to find what broke, and long waits before the founder can try anything |
+
+**Choices:** each feature stays a separate commit, so one that fails can be taken out. Risky work, such as updates with undo and disk encryption, still gets its own build.
+
 ## 9. Small everyday features (29 December 2026)
 **Need:** the founder asked for small, easy features while the large builds run.
 
