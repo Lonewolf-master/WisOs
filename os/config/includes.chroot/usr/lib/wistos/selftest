@@ -357,6 +357,21 @@ snap_layouts_open() {
     if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.snap/.*\.qml' >/dev/ttyS0; then return 1; fi
 }
 
+first_start_choices() {
+    # An installed WistOS asks once, the live preview never does.
+    local end=$((SECONDS + 30))
+    if [[ -d /run/live/medium ]]; then ! pgrep -f 'wistos-welcome --first'; return; fi
+    until pgrep -f 'kdialog --title Welcome to WistOS'; do
+        ((SECONDS < end)) || return 1
+        sleep 1
+    done
+    as_user kscreen-doctor -j | grep -q '"scale"' || return 1
+    # Put it away, so the next checks see a normal desktop.
+    pkill -f 'wistos-welcome --first'
+    pkill kdialog
+    [[ -e /home/wistos/.config/wistos/welcome-done ]]
+}
+
 document_fonts() {
     # Same letter widths, so documents from Windows keep their layout.
     fc-match Calibri | grep -qi carlito && fc-match Cambria | grep -qi caladea && fc-match Arial | grep -qi liberation
@@ -395,6 +410,7 @@ check screen-reader test -x /usr/bin/orca
 check printing systemctl is-active cups.socket
 check compressed-memory grep -q '^/dev/zram0' /proc/swaps
 check security-updates security_updates_only
+check first-start first_start_choices
 check window window_opens
 check island island_works
 check snap-layouts snap_layouts_open
