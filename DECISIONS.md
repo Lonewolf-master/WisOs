@@ -2,7 +2,22 @@
 
 Each design choice, the options and why. Newest first.
 
+## 6. The island (29 December 2026)
+**Need:** the founder wants a "dynamic island", then working features before more design.
+
+| Option | For | Against |
+|---|---|---|
+| Install a finished one | Many features | 4,000 to 39,000 lines; most go online for weather or lyrics, or run shell commands |
+| **Write a small widget from KDE's own parts** | About 250 lines, offline, no commands | Fewer features at first |
+
+**Choices:** music and copy progress only, because KDE already shows notifications. In Dock it sits in the middle of the menu bar; in the other styles it is in the taskbar and hides when idle. We call it "the island", because "Dynamic Island" is Apple's name.
+
+**What could fail**
+- *A KDE update breaks it:* the boot test looks for errors in every style.
+- *It is used to approve AI actions later:* it may show them, but only the policy service decides.
+
 ## 5. Copy every layer of the familiar desktops (29 December 2026)
+**Postponed by the founder the same day:** working features come first.
 **Need:** the founder wants menus, icon positions, fonts and Settings to feel like Windows and macOS too, not only the main screen.
 
 | Option | For | Against |

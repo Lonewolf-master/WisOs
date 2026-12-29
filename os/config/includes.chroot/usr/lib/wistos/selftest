@@ -108,6 +108,26 @@ window_opens() {
     as_user systemctl --user is-active wistos-window.service
 }
 
+island_works() {
+    # Pretends to copy files, so the island has progress to show. The job ends
+    # by itself when this small program stops.
+    local layout=/home/wistos/.config/plasma-org.kde.plasma.desktop-appletsrc
+    grep -q '^plugin=org.wistos.island' "$layout" || return 1
+    as_user systemd-run --user --collect --unit=wistos-fake-copy python3 -c '
+import dbus, time
+bus = dbus.SessionBus()
+server = dbus.Interface(bus.get_object("org.kde.kuiserver", "/JobViewServer"), "org.kde.JobViewServerV2")
+path = server.requestView("org.kde.dolphin", 0, dbus.Dictionary({"immediate": True}, signature="sv"))
+view = dbus.Interface(bus.get_object("org.kde.kuiserver", path), "org.kde.JobViewV3")
+view.update(dbus.Dictionary({"title": "Copying", "percent": dbus.UInt32(62)}, signature="sv"))
+time.sleep(120)
+' || return 1
+    sleep 5
+    as_user systemctl --user is-active wistos-fake-copy.service || return 1
+    # A widget with a mistake still leaves the panel running, so read its log.
+    if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wistos-hwcheck --json
@@ -129,5 +149,6 @@ check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
 check window window_opens
+check island island_works
 echo "WISTOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISTOS-RESULT $result"

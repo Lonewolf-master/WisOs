@@ -1,5 +1,5 @@
 // Dock layout: a thin menu bar on top and a floating row of apps below.
-// Uses only widgets that come with KDE Plasma.
+// Uses KDE Plasma's widgets and our island.
 var allDesktops = desktops();
 for (var i = 0; i < allDesktops.length; i++) {
     allDesktops[i].wallpaperPlugin = "org.kde.image";
@@ -17,9 +17,19 @@ start.currentConfigGroup = ["General"];
 start.writeConfig("icon", "wistos-start");
 
 menuBar.addWidget("org.kde.plasma.appmenu");
-var spacer = menuBar.addWidget("org.kde.plasma.panelspacer");
-spacer.currentConfigGroup = ["General"];
-spacer.writeConfig("expanding", true);
+
+// Two stretching spacers keep the island in the middle of the screen.
+function addSpacer() {
+    var spacer = menuBar.addWidget("org.kde.plasma.panelspacer");
+    spacer.currentConfigGroup = ["General"];
+    spacer.writeConfig("expanding", true);
+}
+
+addSpacer();
+var island = menuBar.addWidget("org.wistos.island");
+island.currentConfigGroup = ["General"];
+island.writeConfig("alwaysVisible", true);
+addSpacer();
 menuBar.addWidget("org.kde.plasma.systemtray");
 menuBar.addWidget("org.kde.plasma.digitalclock");
 

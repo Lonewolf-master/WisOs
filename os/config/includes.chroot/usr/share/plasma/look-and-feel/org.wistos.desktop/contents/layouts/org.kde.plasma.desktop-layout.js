@@ -1,5 +1,5 @@
 // Classic layout: Start, pinned apps, tray, clock and show-desktop along
-// the bottom, from the left. Uses only widgets that come with KDE Plasma.
+// the bottom, from the left. Uses KDE Plasma's widgets and our island.
 var allDesktops = desktops();
 for (var i = 0; i < allDesktops.length; i++) {
     allDesktops[i].wallpaperPlugin = "org.kde.image";
@@ -26,6 +26,8 @@ apps.writeConfig("launchers", [
 ]);
 
 bar.addWidget("org.kde.plasma.marginsseparator");
+// Our own widget: hidden until music plays or something is being copied.
+bar.addWidget("org.wistos.island");
 bar.addWidget("org.kde.plasma.systemtray");
 bar.addWidget("org.kde.plasma.digitalclock");
 bar.addWidget("org.kde.plasma.showdesktop");

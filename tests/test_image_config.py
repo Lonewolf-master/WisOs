@@ -40,6 +40,16 @@ class ImageConfig(unittest.TestCase):
         self.assertTrue((share / "icons/hicolor/scalable/apps/wistos-start.svg").is_file())
         self.assertTrue(list((share / "wallpapers/WistOS/contents/images").glob("*x*.png")))
 
+    def test_island_is_in_every_style_and_stays_offline(self):
+        import json
+        share = CONFIG / "includes.chroot/usr/share/plasma"
+        island = share / "plasmoids/org.wistos.island"
+        self.assertEqual(json.loads((island / "metadata.json").read_text())["KPlugin"]["Id"], island.name)
+        for layout in (share / "look-and-feel").glob("org.wistos.*/contents/layouts/*.js"):
+            self.assertEqual(layout.read_text().count('addWidget("org.wistos.island")'), 1, layout)
+        for source in island.rglob("*.qml"):
+            self.assertNotRegex(source.read_text(), r"XMLHttpRequest|https?://|executable|Qt\.openUrl", source)
+
     def test_window_button_order_is_where_kde_reads_it(self):
         # KDE ignores the button order in "defaults"; it only reads "layouts/defaults".
         for style in (CONFIG / "includes.chroot/usr/share/plasma/look-and-feel").glob("org.wistos.*"):
