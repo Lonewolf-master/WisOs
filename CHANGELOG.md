@@ -13,19 +13,22 @@ What is finished, what is being tested and what comes next. Read this first when
 | Windows-familiar desktop | WOS-FR-003 | Boot-tested |
 | Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Boot-tested |
 | Look-alike icons and window buttons | WOS-FR-003, 036 | Boot-tested |
-| Full likeness, step 1: Start menus and Launchpad-style app grid | WOS-FR-003, 036 | Next |
-| Full likeness, step 2: fonts, spacing, icon positions, right-click menus | WOS-FR-003, 036 | Planned |
-| Full likeness, step 3: quick settings and notifications panel | WOS-FR-003, 036 | Planned |
-| Full likeness, step 4: Settings app layout | WOS-FR-003, 036 | Planned |
+| Island: music and copy progress in a small pill | WOS-FR-003, 036 | Built |
+| Full likeness, step 1: Start menus and Launchpad-style app grid | WOS-FR-003, 036 | Later, once everything works |
+| Full likeness, step 2: fonts, spacing, icon positions, right-click menus | WOS-FR-003, 036 | Later |
+| Full likeness, step 3: quick settings and notifications panel | WOS-FR-003, 036 | Later |
+| Full likeness, step 4: Settings app layout | WOS-FR-003, 036 | Later |
 | Choose a style while installing | WOS-FR-036 | Saving the choice is install-tested; the page itself is not |
-| Snap layouts, adapted from Wild OS | WOS-FR-004 | After the full likeness steps. Basic snapping already comes with KDE Plasma |
+| Snap layouts, adapted from Wild OS | WOS-FR-004 | Later. Basic snapping already comes with KDE Plasma |
 | Installer that works offline | WOS-FR-005 | Boot-tested |
 | First-run display and privacy choices | WOS-FR-005 | Not started |
-| Encrypted portable SSD | WOS-FR-008, 011 | Not started |
-| Android apps | WOS-FR-017 to 020 | Not started |
+| Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
+| Android apps | WOS-FR-017 to 020 | Next |
 
 ## Unreleased (0.1.0-dev)
 ### Added
+- `preview.sh`: opens the ISO in a window without installing it.
+- The island: a small pill that shows music and copy progress, with controls when clicked.
 - Windows-familiar desktop: Start menu, pinned apps, tray and clock on a bottom taskbar, with our own wallpaper, colour and Start icon.
 - Four desktop styles: Classic (Start on the left), Centred (Start in the middle), Dock (menu bar on top, dock below) and Side (our own dark look with one slim bar on the left).
 - Look-alike icons and window buttons: Fluent for Classic and Centred, WhiteSur for Dock, now with its app and settings icons. Free GPL-3.0 sets, with company logos removed.

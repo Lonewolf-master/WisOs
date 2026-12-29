@@ -13,7 +13,7 @@ start() {
     jobs[$name]=$!
 }
 
-scripts=(check.sh os/themes.sh os/docker/publish.sh tests/docker_pack_test.sh os/build.sh os/build-in-container.sh
+scripts=(check.sh preview.sh os/themes.sh os/docker/publish.sh tests/docker_pack_test.sh os/build.sh os/build-in-container.sh
     os/config/hooks/normal/0500-wistos.hook.chroot tests/boot/guest/install.sh
     os/config/includes.chroot/usr/lib/wistos/selftest
     os/config/includes.chroot/usr/bin/wistos-style)
@@ -21,6 +21,14 @@ if command -v shellcheck >/dev/null; then
     start shellcheck shellcheck "${scripts[@]}"
 else
     echo "note: shellcheck is not installed; it will still run on GitHub"
+fi
+# Catches typing mistakes in widgets, which otherwise show up only after a full build.
+if [[ -x /usr/lib/qt6/bin/qmlformat ]]; then
+    while read -r file; do
+        start "qml.$(basename "$file")" /usr/lib/qt6/bin/qmlformat "$file"
+    done < <(find os/config -name '*.qml' -path '*/plasmoids/*')
+else
+    echo "note: qmlformat is not installed; it will still run on GitHub"
 fi
 for test in tests/test_*.py; do
     name="$(basename "$test" .py)"

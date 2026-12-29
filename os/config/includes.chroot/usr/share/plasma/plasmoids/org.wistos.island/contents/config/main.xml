@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- Float at the top middle of the screen instead of sitting in the panel. -->
+    <entry name="floating" type="Bool"><default>true</default></entry>
+    <!-- Keep a small empty pill when nothing is happening. -->
+    <entry name="alwaysVisible" type="Bool"><default>false</default></entry>
+  </group>
+</kcfg>

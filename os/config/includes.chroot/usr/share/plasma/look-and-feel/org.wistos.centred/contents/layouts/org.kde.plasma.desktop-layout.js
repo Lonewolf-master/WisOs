@@ -1,5 +1,5 @@
 // Centred layout: Start, pinned apps, tray, clock and show-desktop along
-// the bottom, with Start and the apps in the middle. Uses only widgets that come with KDE Plasma.
+// the bottom, with Start and the apps in the middle. Uses KDE Plasma's widgets and our island.
 var allDesktops = desktops();
 for (var i = 0; i < allDesktops.length; i++) {
     allDesktops[i].wallpaperPlugin = "org.kde.image";
@@ -35,6 +35,9 @@ apps.writeConfig("launchers", [
 
 addSpacer();
 bar.addWidget("org.kde.plasma.marginsseparator");
+// Our own widget. It floats at the top middle of the screen, not in this bar,
+// and only shows while music plays or something is being copied.
+bar.addWidget("org.wistos.island");
 bar.addWidget("org.kde.plasma.systemtray");
 bar.addWidget("org.kde.plasma.digitalclock");
 bar.addWidget("org.kde.plasma.showdesktop");
