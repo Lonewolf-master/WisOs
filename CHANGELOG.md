@@ -13,7 +13,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Windows-familiar desktop | WOS-FR-003 | Boot-tested |
 | Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Boot-tested |
 | Look-alike icons and window buttons | WOS-FR-003, 036 | Boot-tested |
-| Island: music and copy progress in a small pill | WOS-FR-003, 036 | Built |
+| Island: music and copy progress in a small pill, top centre | WOS-FR-003, 036 | Boot-tested; clicking it open and real music are not |
 | Full likeness, step 1: Start menus and Launchpad-style app grid | WOS-FR-003, 036 | Later, once everything works |
 | Full likeness, step 2: fonts, spacing, icon positions, right-click menus | WOS-FR-003, 036 | Later |
 | Full likeness, step 3: quick settings and notifications panel | WOS-FR-003, 036 | Later |

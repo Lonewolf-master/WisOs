@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:33 | Quick Android test passed: start (64 s), install, list, open and remove, with no network | 5.7 GB memory in use in the live preview, which also keeps Android's 2.4 GB of files in memory. An installed PC still needs measuring |
+| 09:27 | Island passed every test and its pictures were checked | Merged into `main` |
 | 09:25 | Android from the download version: started offline in 70 s, installed, listed and opened an outside app in its own window. Removing failed again | Waydroid's removal does nothing on Android 13. Now opens Android's own confirm window. Added a quick test that reuses a finished ISO |
 | 09:05 | Island build failed its new keyboard check in all six runs | The island was fine in the pictures; the check called the wrong command. Reproduced and fixed in a two-minute job instead of a full build |
 | 08:49 | The new package check failed: scrcpy is not where the register said | Found in "contrib". Took it out and corrected the register |
