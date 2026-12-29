@@ -25,6 +25,23 @@ class ImageConfig(unittest.TestCase):
         for path in ("hooks/normal/0500-wistos.hook.chroot", "includes.chroot/usr/lib/wistos/selftest"):
             self.assertTrue((CONFIG / path).stat().st_mode & 0o100, path)
 
+    def test_style_files_agree(self):
+        import json
+        share = CONFIG / "includes.chroot/usr/share"
+        style = share / "plasma/look-and-feel/org.wistos.desktop"
+        for name, folder in (("org.wistos.desktop", style), ("WistOS", share / "wallpapers/WistOS")):
+            self.assertEqual(json.loads((folder / "metadata.json").read_text())["KPlugin"]["Id"], name)
+        self.assertIn("LookAndFeelPackage=org.wistos.desktop", (share / "wistos/xdg/kdeglobals").read_text())
+        layout = (style / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+        self.assertIn("wistos-start", layout)
+        self.assertTrue((share / "icons/hicolor/scalable/apps/wistos-start.svg").is_file())
+        self.assertTrue(list((share / "wallpapers/WistOS/contents/images").glob("*x*.png")))
+
+    def test_build_keeps_its_own_version(self):
+        # /etc/os-release also defines VERSION, so it must only be read in a subshell.
+        build = (CONFIG.parent / "build.sh").read_text()
+        self.assertNotRegex(build, r"(?m)^\s*(\.|source) /etc/os-release")
+
     def test_selftest_reports_every_required_check(self):
         import sys
         sys.path.insert(0, str(Path(__file__).parent / "boot"))

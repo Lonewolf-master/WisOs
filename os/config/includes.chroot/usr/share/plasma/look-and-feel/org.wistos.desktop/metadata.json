@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Category": "",
+        "Description": "Familiar layout for people coming from Windows",
+        "Id": "org.wistos.desktop",
+        "Name": "WistOS",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

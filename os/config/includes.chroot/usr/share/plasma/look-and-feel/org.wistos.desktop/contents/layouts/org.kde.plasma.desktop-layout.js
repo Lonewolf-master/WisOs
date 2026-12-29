@@ -1,0 +1,31 @@
+// First-login layout: Start, pinned apps, tray, clock and show-desktop along
+// the bottom. Uses only widgets that come with KDE Plasma.
+var allDesktops = desktops();
+for (var i = 0; i < allDesktops.length; i++) {
+    allDesktops[i].wallpaperPlugin = "org.kde.image";
+    allDesktops[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    allDesktops[i].writeConfig("Image", "file:///usr/share/wallpapers/WistOS/");
+}
+
+var bar = new Panel;
+bar.location = "bottom";
+bar.height = 2 * Math.floor(gridUnit * 2.6 / 2);
+bar.floating = false;
+
+var start = bar.addWidget("org.kde.plasma.kickoff");
+start.currentConfigGroup = ["General"];
+start.writeConfig("icon", "wistos-start");
+
+var apps = bar.addWidget("org.kde.plasma.icontasks");
+apps.currentConfigGroup = ["General"];
+apps.writeConfig("launchers", [
+    "applications:org.kde.dolphin.desktop",
+    "applications:chromium.desktop",
+    "applications:org.kde.discover.desktop",
+    "applications:systemsettings.desktop"
+]);
+
+bar.addWidget("org.kde.plasma.marginsseparator");
+bar.addWidget("org.kde.plasma.systemtray");
+bar.addWidget("org.kde.plasma.digitalclock");
+bar.addWidget("org.kde.plasma.showdesktop");

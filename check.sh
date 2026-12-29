@@ -22,7 +22,15 @@ else
     echo "note: shellcheck is not installed; it will still run on GitHub"
 fi
 for test in tests/test_*.py; do
-    start "$(basename "$test" .py)" python3 "$test"
+    name="$(basename "$test" .py)"
+    if [[ $name == test_boot_harness ]]; then
+        # Each case starts its own small virtual PC, so run them side by side.
+        while read -r case; do
+            start "$name.$case" python3 "$test" -k "*.$case"
+        done < <(grep -oP '^    def \Ktest_\w+' "$test")
+    else
+        start "$name" python3 "$test"
+    fi
 done
 
 status=0

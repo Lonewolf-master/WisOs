@@ -1,10 +1,12 @@
 name: WistOS image
 
+# Runs on every branch push. Pull requests show the same result, so they do not
+# build a second time.
 on:
   push:
     paths-ignore: ["docs/**", "**.md", "**.docx"]
-  pull_request:
-    paths-ignore: ["docs/**", "**.md", "**.docx"]
+  schedule:
+    - cron: "17 3 * * 1"  # Mondays: catches Debian updates that break the image
   workflow_dispatch:
 
 permissions:
