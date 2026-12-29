@@ -2,6 +2,23 @@
 
 Each design choice, the options and why. Newest first.
 
+## 8. Sharing a folder and the clipboard with Android (29 December 2026)
+**Planned, not built.** It starts after Android itself passes its test.
+**Need:** move files between WistOS and Android apps, and copy and paste between them, with the user in control (WOS-FR-015, 016).
+
+| Option for files | For | Against |
+|---|---|---|
+| Share the whole home folder | Nothing to explain | Every Android app with file access could read everything |
+| **Share one folder made for this** | Small, clear limit | The user must move files into it |
+| Copy files through a window | No shared folder at all | Slow, and makes two copies |
+
+**Choices:** one shared folder and nothing else from the home folder. The clipboard uses the part Waydroid already has, with an on/off switch, and stays **off** at first, because passwords are often copied.
+
+**What could fail**
+- *Android and WistOS use different file owners:* files made on one side could be read-only on the other. The test must write from both sides.
+- *A program swaps the folder for a link to private files:* the shared folder's location must belong to the system, not the user.
+- *A copied password reaches an Android app:* off by default, and the switch must say so.
+
 ## 7. How Android gets onto the PC (29 December 2026)
 **Need:** Android apps that work offline (WOS-FR-017 to 020), only on PCs that can run them.
 
