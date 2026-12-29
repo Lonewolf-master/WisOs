@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:39 | Real Windows test, run 4 (52610260058): installing, trimming, Visual C++, 7-Zip setup, restart, pause and shutdown worked | **NOT PASSED: no program opened a window.** Each connection ended after 33 seconds. Likely cause: WinPodX asks for several sign-ins, which needs rdprrap (left out). Now one shared sign-in; run 5 pushed to `try/winpodx` |
+| 21:39 | Proton test, run 1: stopped at unpacking, because the folder has `-x86_64` in its name | Fixed, run 2 started. Image check (`image_parts.sh`): run 1 found two faults in the check itself, run 2 passed |
 | 21:35 | Checked the founder's WinPodX brief against what is built. Added a check of all image parts in a clean Debian 13 (`tests/winpodx/image_parts.sh`) | **Bug found and fixed:** the image would have got FreeRDP 3.15 from Debian 13 instead of the tested 3.34.1 from backports |
 | 21:32 | Founder accepted the Proton review: reuse most of it, before DistroBridge. Pushed `try/proton`: umu 1.4.4, GE-Proton 11-20, 7-Zip (64 and 32-bit) and Notepad++ on a clean Debian 13, then again without a network | Running. umu is GPL-3.0 and used unchanged as its own package |
 | 21:25 | Founder's specification for Proton (Windows games without Windows) saved and reviewed. Looked up licence and activity of Steam, umu, GE-Proton, Heroic, Lutris, Bottles and others | **Nothing copied, nothing built yet.** Starts after WinPodX passes. Wine-GE is archived, so not used |

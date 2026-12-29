@@ -43,6 +43,25 @@ for old, new in (
     text = text.replace(old, new)
 open(path, "w", encoding="utf-8").write(text)
 PY
+# - with one sign-in that all programs share. WinPodX asks Windows for several,
+#   which only works with rdprrap; without it, Windows ends every program after
+#   30 seconds because "another user is signed in".
+python3 - "$place" <<'PY'
+import sys
+for name, old, new in (
+    ("config/oem/install.bat", "/v fSingleSessionPerUser /t REG_DWORD /d 0 /f", "/v fSingleSessionPerUser /t REG_DWORD /d 1 /f"),
+    ("scripts/windows/rdp_setup.reg", '"fSingleSessionPerUser"=dword:00000000', '"fSingleSessionPerUser"=dword:00000001'),
+    ("src/winpodx/core/provisioner.py", "$single -eq 0)", "$single -eq 1)"),
+    ("src/winpodx/core/provisioner.py", "if ($single -ne 0) {", "if ($single -ne 1) {"),
+    ("src/winpodx/core/provisioner.py", '"-Value 0 -Type DWord -Force\\n"\n        "}\\n"\n        \'Write-Output "max_sessions:',
+     '"-Value 1 -Type DWord -Force\\n"\n        "}\\n"\n        \'Write-Output "max_sessions:'),
+):
+    path = f"{sys.argv[1]}/{name}"
+    text = open(path, encoding="utf-8", newline="").read()
+    if text.count(old) != 1:
+        sys.exit(f"WinPodX changed: {old[:50]!r} found {text.count(old)} times in {name}")
+    open(path, "w", encoding="utf-8", newline="").write(text.replace(old, new))
+PY
 echo "https://github.com/kernalix7/winpodx commit $commit, changed by WistOS (see os/winpodx.sh)" > "$place/SOURCE"
 python3 -m compileall -q "$place/src"
 

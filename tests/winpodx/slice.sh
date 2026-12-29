@@ -54,6 +54,7 @@ WINPODX_NO_PROVISION=1 winpodx setup --non-interactive --backend podman --storag
 rm -f "$iso"
 # Windows may see one folder, not everything the user has.
 winpodx config set pod.home_share "$HOME/WinShare"
+winpodx config set rdp.multimon off
 
 say "Installing Windows"
 ( while sleep 120; do
@@ -110,7 +111,31 @@ size() { say "     $1: $(du -sh --exclude='*.iso' "$HOME/windows" | cut -f1) on 
 
 say "1. Normal Windows"
 size before
-check "an ordinary program opens in its own window" opens character-map 'character map' ordinary
+# Only one person can be signed in to Windows. Setup signs in on the hidden
+# screen, so our connection has to take that sign-in over. Three ways, best first.
+# shellcheck disable=SC2016  # PowerShell's $_
+signins() {
+    { echo "== $1"; inside '"one session per user: " + (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server").fSingleSessionPerUser
+      query session
+      Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" -MaxEvents 25 | Format-Table TimeCreated, Id, Message -Wrap | Out-String -Width 170'; } >> "$out/signins.txt" 2>&1 || true
+}
+ordinary_opens() {
+    if opens character-map 'character map' ordinary; then say "     way: take over the sign-in"; return 0; fi
+    signins "take over"; close_all; helper_answers || true
+    inside 'tsdiscon 1' > /dev/null 2>&1 || true
+    sleep 5
+    if opens character-map 'character map' ordinary-2; then say "     way: disconnect the hidden screen first"; return 0; fi
+    signins "disconnect first"; close_all; helper_answers || true
+    inside 'logoff 1' > /dev/null 2>&1 || true
+    sleep 15
+    if opens character-map 'character map' ordinary-3; then say "     way: sign out on the hidden screen first"; return 0; fi
+    helper_answers || true
+    signins "sign out first"
+    return 1
+}
+check "an ordinary program opens in its own window" ordinary_opens
+if [ -n "$failed" ]; then say "NOT PASSED, stopped early:$failed"; exit 1; fi
+signins "it works"
 check "a second program shares the connection" second_program
 picture two-programs
 close_all
