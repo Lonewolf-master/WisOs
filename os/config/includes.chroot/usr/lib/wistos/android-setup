@@ -1,0 +1,50 @@
+#!/bin/bash
+# Turns Android on. Runs as root, started by wistos-android through a password
+# prompt. Needs no internet. Safe to run again.
+set -euo pipefail
+if ((EUID != 0)); then echo "Run wistos-android instead." >&2; exit 1; fi
+
+# A blocked feature is never turned on. The live preview keeps Android's files
+# in memory, so there only the disk size does not count.
+args=(--feature android)
+if [[ -d /run/live/medium ]]; then args+=(--ignore-disk); fi
+wistos-hwcheck "${args[@]}"
+
+if [[ ! -s /usr/share/waydroid-extra/images/system.img || ! -s /usr/share/waydroid-extra/images/vendor.img ]]; then
+    echo "The Android system files are missing from this WistOS." >&2
+    exit 1
+fi
+
+# The live preview's own disk is layered, and Android cannot add its layer on
+# top of that, so it gets a plain folder in memory.
+if [[ -d /run/live/medium ]] && ! mountpoint -q /var/lib/waydroid; then
+    mount -t tmpfs -o mode=0755,size=1G tmpfs /var/lib/waydroid
+fi
+
+systemctl unmask waydroid-container.service
+if [[ ! -s /var/lib/waydroid/waydroid.cfg || ! -d /var/lib/waydroid/rootfs ]]; then
+    waydroid init
+fi
+# Each Android app gets its own window.
+python3 - <<'PY'
+import configparser
+path = "/var/lib/waydroid/waydroid.cfg"
+cfg = configparser.ConfigParser()
+if not cfg.read(path):
+    raise SystemExit("Android setup did not finish: no settings were written")
+if not cfg.has_section("properties"):
+    cfg.add_section("properties")
+cfg["properties"]["persist.waydroid.multi_windows"] = "true"
+with open(path, "w") as f:
+    cfg.write(f)
+PY
+waydroid upgrade --offline
+test -s /var/lib/waydroid/waydroid_base.prop
+
+# The firewall stays on. Android may only ask this PC for an address and names,
+# and go out to the internet when there is one.
+ufw allow in on waydroid0 to any port 67 proto udp comment "Android apps"
+ufw allow in on waydroid0 to any port 53 comment "Android apps"
+ufw route allow in on waydroid0 comment "Android apps"
+
+systemctl enable --now waydroid-container.service

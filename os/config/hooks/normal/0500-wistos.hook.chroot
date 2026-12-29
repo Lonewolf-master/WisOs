@@ -1,10 +1,17 @@
 #!/bin/sh
 # Runs inside the image while it is being built.
 set -e
-chmod 0755 /usr/bin/wistos-hwcheck /usr/bin/wistos-style /usr/lib/wistos/selftest
+chmod 0755 /usr/bin/wistos-hwcheck /usr/bin/wistos-style /usr/bin/wistos-android /usr/lib/wistos/selftest /usr/lib/wistos/android-setup
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 systemctl enable ufw.service apparmor.service NetworkManager.service wistos-selftest.service
+
+# Android stays off and locked until wistos-android has checked the hardware.
+# Without the lock, any program could start it. LXC's own network is not needed.
+systemctl disable waydroid-container.service lxc.service lxc-net.service
+systemctl mask waydroid-container.service
+rm -rf /var/lib/waydroid
+mkdir -p /var/lib/waydroid
 
 # Installer: use our name and colours, and refuse very short passwords.
 sed -i 's/^branding: .*/branding: wistos/' /etc/calamares/settings.conf

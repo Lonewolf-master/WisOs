@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Install Android app
+NoDisplay=true
+MimeType=application/vnd.android.package-archive;
+Exec=wistos-android install %f
+Icon=waydroid

@@ -85,7 +85,7 @@ def command(iso, firmware, work, disk, serial, memory, extra=()):
 
 
 def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096,
-        required=REQUIRED, settle=8):
+        required=REQUIRED, settle=8, extra=()):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     serial = out / f"serial-{firmware}.log"
@@ -94,7 +94,7 @@ def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096
         work = Path(tmp)
         host_disk = work / "host.img"
         before = make_host_disk(host_disk)
-        vm = subprocess.Popen(command(Path(iso).resolve(), firmware, work, host_disk, serial, memory))
+        vm = subprocess.Popen(command(Path(iso).resolve(), firmware, work, host_disk, serial, memory, extra))
         found, started = [], time.monotonic()
         try:
             while parse(serial.read_text(errors="replace"))[1] is None:
@@ -135,10 +135,15 @@ def main():
     parser.add_argument("--firmware", choices=["bios", "uefi"], default="bios")
     parser.add_argument("--timeout", type=int, default=420)
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
+    parser.add_argument("--android", action="store_true", help="also start Android and install an app in it")
     args = parser.parse_args()
     if not args.iso.is_file():
         parser.error(f"{args.iso} does not exist")
-    found = run(args.iso, args.firmware, args.timeout, args.out)
+    more = {}
+    if args.android:
+        more = {"memory": 8192, "required": REQUIRED | {"android"},
+                "extra": ("-fw_cfg", "name=opt/wistos/test,string=android")}
+    found = run(args.iso, args.firmware, args.timeout, args.out, **more)
     print("FAIL: " + "; ".join(found) if found else f"PASS ({args.firmware})")
     return 1 if found else 0
 

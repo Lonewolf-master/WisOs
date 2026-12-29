@@ -128,6 +128,59 @@ time.sleep(120)
     if journalctl -b --no-pager -o cat | grep -m3 'org.wistos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
 }
 
+android_state() { # package: where Android runs this app from
+    waydroid shell pm path "$1" | tr -d '\r' | sed -n '1s/^package://p'
+}
+
+android_works() {
+    # Turns Android on without a network, then installs, opens and removes an app.
+    local end apk app=com.android.calculator2 step=setup
+    # Locked until our setup has run, so nothing can skip the hardware check.
+    [[ "$(systemctl is-enabled waydroid-container.service)" == masked ]] || { echo "WISTOS-INFO android: was not locked" >/dev/ttyS0; return 1; }
+    while true; do
+        /usr/lib/wistos/android-setup >/run/android-setup.log 2>&1 || break
+        step=start
+        as_user systemd-run --user --collect --unit=wistos-android --setenv=WAYLAND_DISPLAY waydroid session start || break
+        end=$((SECONDS + 400))
+        until [[ "$(as_user waydroid prop get sys.boot_completed)" == 1 ]]; do
+            ((SECONDS < end)) || break 2
+            sleep 3
+        done
+        echo "WISTOS-INFO android: started, $SECONDS s after the test began" >/dev/ttyS0
+        step=install
+        apk="$(android_state $app)"
+        [[ "$apk" == /product/* || "$apk" == /system/* ]] || break
+        waydroid shell cat "$apk" >/tmp/test.apk
+        chmod 0644 /tmp/test.apk
+        as_user script -qec "wistos-android install /tmp/test.apk" /dev/null
+        [[ "$(android_state $app)" == /data/app/* ]] || break
+        step=remove
+        as_user wistos-android remove $app
+        sleep 5
+        [[ "$(android_state $app)" == "$apk" ]] || break
+        step=open
+        as_user waydroid app launch com.android.settings
+        as_user waydroid app launch $app
+        sleep 20
+        waydroid shell pidof $app || break
+        echo "WISTOS-INFO android memory: $(free -m | awk '/^Mem/{print $3 " MB used of " $2}')" >/dev/ttyS0
+        return 0
+    done
+    {
+        echo "WISTOS-INFO android: failed at step $step"
+        tail -n 40 /run/android-setup.log /var/lib/waydroid/waydroid.log
+        journalctl -b --no-pager -o cat -u waydroid-container.service | tail -n 30
+        journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wistos-android.service | tail -n 30
+        journalctl -b --no-pager -k -o cat | grep -E 'binder|apparmor="DENIED"' | tail -n 20
+    } >/dev/ttyS0 2>&1
+    return 1
+}
+
+asked_for() { # The virtual PC can ask for one extra test, see boot_test.py.
+    modprobe qemu_fw_cfg
+    [[ "$(cat /sys/firmware/qemu_fw_cfg/by_name/opt/wistos/test/raw)" == "$1" ]]
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wistos-hwcheck --json
@@ -150,5 +203,8 @@ check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
 check window window_opens
 check island island_works
+if asked_for android; then
+    check android android_works
+fi
 echo "WISTOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISTOS-RESULT $result"

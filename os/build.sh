@@ -17,7 +17,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
-    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools
+    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools curl unzip
 
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"
@@ -39,6 +39,7 @@ lb config \
 
 cp -a "$SRC/os/config/." config/
 "$SRC/os/themes.sh" config/includes.chroot
+"$SRC/os/android.sh" config/includes.chroot
 install -D -m 0755 "$SRC/components/hwcheck/wistos-hwcheck" config/includes.chroot/usr/bin/wistos-hwcheck
 install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wistos/features.json
 echo "WistOS $VERSION" > config/includes.chroot/etc/wistos-release

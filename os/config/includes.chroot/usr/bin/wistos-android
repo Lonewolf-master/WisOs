@@ -1,0 +1,75 @@
+#!/bin/bash
+# Android apps on WistOS.
+#   wistos-android              open Android (turns it on the first time)
+#   wistos-android install FILE install or update an app from an .apk file
+#   wistos-android remove NAME  remove an app, by its package name
+#   wistos-android list         list installed apps
+#   wistos-android stop         stop Android and free its memory
+set -eu
+title="Android apps"
+
+say() { if [[ -t 1 ]]; then echo "$1"; else kdialog --title "$title" --msgbox "$1"; fi; }
+fail() { if [[ -t 2 ]]; then echo "$1" >&2; else kdialog --title "$title" --error "$1"; fi; exit 1; }
+is_on() { [[ -s /var/lib/waydroid/waydroid_base.prop ]] && systemctl is-enabled --quiet waydroid-container.service; }
+booted() { [[ "$(waydroid prop get sys.boot_completed 2>/dev/null)" == 1 ]]; }
+
+turn_on() {
+    if is_on; then return; fi
+    local why
+    why="$(wistos-hwcheck --feature android ${live:+--ignore-disk})" || fail "Android cannot run on this PC: $why"
+    if [[ ! -t 0 ]]; then
+        kdialog --title "$title" --yesno "Turn on Android apps? It works without internet. You will be asked for your password." || exit 0
+    fi
+    pkexec /usr/lib/wistos/android-setup >/dev/null || fail "Android was not turned on."
+}
+
+start() {
+    turn_on
+    if booted; then return; fi
+    systemd-run --user --quiet --collect --unit=wistos-android waydroid session start || true
+    for _ in $(seq 120); do
+        if booted; then return; fi
+        sleep 1
+    done
+    fail "Android did not start. Please restart the PC and try again."
+}
+
+live=""
+if [[ -d /run/live/medium ]]; then live=1; fi
+case "${1:-open}" in
+    open)
+        start
+        waydroid show-full-ui
+        ;;
+    install)
+        file="${2:-}"
+        [[ -f "$file" ]] || fail "Choose an .apk file to install."
+        # An .apk is a zip file that holds this entry.
+        python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).getinfo("AndroidManifest.xml")' "$file" 2>/dev/null \
+            || fail "$(basename "$file") is not an Android app."
+        if [[ ! -t 0 ]]; then
+            kdialog --title "$title" --warningcontinuecancel \
+                "Install $(basename "$file")? Only install apps from people you trust." || exit 0
+        fi
+        start
+        before="$(waydroid app list)"
+        waydroid app install "$file"
+        # Android gives no answer here, so look for the change ourselves.
+        for _ in $(seq 20); do
+            if [[ "$(waydroid app list)" != "$before" ]]; then say "Installed. Find it in the Start menu."; exit 0; fi
+            sleep 1
+        done
+        say "Android accepted the file, but no new app appeared. This is normal for an update. Otherwise the app may not support this PC."
+        ;;
+    remove)
+        [[ -n "${2:-}" ]] || fail "Say which app: wistos-android remove NAME (see wistos-android list)"
+        start
+        waydroid app remove "$2"
+        ;;
+    list)
+        start
+        waydroid app list | sed -n 's/^Name: //p; s/^packageName: /    /p'
+        ;;
+    stop) waydroid session stop ;;
+    *) sed -n '2,7s/^# \?//p' "$0" >&2; exit 2 ;;
+esac
