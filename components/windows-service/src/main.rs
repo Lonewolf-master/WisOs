@@ -4,12 +4,15 @@
 //!   windows-service run ID       start a program from the Start menu
 //!   windows-service file PATH    open a file or an installer in Windows
 //!   windows-service status       say what is happening
+//!   windows-service leave        put Windows away, because the user signs out
 //!
 //! Windows allows one connection at a time. So all programs share one: its
 //! first program is our helper, which has no window and starts the others.
 
 mod apps;
+mod idle;
 mod paths;
+mod qmp;
 mod serve;
 
 use std::io::{BufRead, BufReader, Write};
@@ -50,6 +53,17 @@ impl Places {
 
 /// Sends one request to the service, starting it when needed.
 fn ask(places: &Places, request: &str, start: bool) -> Result<String, String> {
+    let end = Instant::now() + Duration::from_secs(30);
+    loop {
+        match ask_once(places, request, start) {
+            // It was just being saved. As soon as that is done, it can be woken.
+            Err(why) if why == serve::AGAIN && Instant::now() < end => std::thread::sleep(Duration::from_millis(200)),
+            answer => return answer,
+        }
+    }
+}
+
+fn ask_once(places: &Places, request: &str, start: bool) -> Result<String, String> {
     let deadline = Instant::now() + Duration::from_secs(15);
     let mut started = false;
     let mut stream = loop {
@@ -93,8 +107,8 @@ fn act() -> Result<String, String> {
                 .ok_or("This file name cannot be used in Windows.")?;
             ask(&places, &format!("file\t{whole}"), true)
         }
-        ["status"] => ask(&places, "status", false),
-        _ => Err("Use: windows-service serve | run ID | file PATH | status".into()),
+        [word @ ("status" | "leave")] => ask(&places, word, false),
+        _ => Err("Use: windows-service serve | run ID | file PATH | status | leave".into()),
     }
 }
 

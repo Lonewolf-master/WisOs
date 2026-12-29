@@ -11,6 +11,46 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CRATE = ROOT / "components/windows-service"
+CAN_SAVE = all(shutil.which(p) for p in ("qemu-system-x86_64", "as", "objcopy")) and os.access("/dev/kvm", os.W_OK)
+# The smallest "Windows": says hello over the serial line again and again, and
+# answers every line with "one program is open". Notes each start on port E9.
+GUEST = r"""
+.code16
+start: mov $'B', %al
+       out %al, $0xE9
+       xor %ax, %ax
+       mov %ax, %ds
+greet: mov $0x7c00 + hello - start, %si
+say:   lodsb
+       test %al, %al
+       jz listen
+       mov %al, %ah
+1:     mov $0x3FD, %dx
+       in %dx, %al
+       test $0x20, %al
+       jz 1b
+       mov %ah, %al
+       mov $0x3F8, %dx
+       out %al, %dx
+       jmp say
+listen: mov $0x40000, %ecx
+wait:  dec %ecx
+       jz greet
+       mov $0x3FD, %dx
+       in %dx, %al
+       test $1, %al
+       jz wait
+       mov $0x3F8, %dx
+       in %dx, %al
+       cmp $10, %al
+       jne listen
+       mov $0x7c00 + reply - start, %si
+       jmp say
+hello: .asciz "hello\t1\n"
+reply: .asciz "windows\t1\n"
+       .org 510
+       .word 0xAA55
+"""
 
 
 @unittest.skipUnless(shutil.which("cargo"), "needs Rust")
@@ -96,6 +136,74 @@ class Service(unittest.TestCase):
         (self.root / "off").touch()
         self.assertEqual(service.wait(10), 0)
         self.assertIn("not running", self.tool("status").stdout)
+
+    def real_pc(self):
+        """A real virtual PC in place of Windows, saved and woken as the real one is."""
+        (self.root / "guest.s").write_text(GUEST)
+        subprocess.run(["as", "--32", "-o", self.root / "guest.o", self.root / "guest.s"], check=True)
+        subprocess.run(["objcopy", "-O", "binary", "-j", ".text", self.root / "guest.o", self.root / "guest.img"], check=True)
+        with (self.root / "guest.img").open("ab") as image:
+            image.truncate(1 << 20)
+        self.program("df", "echo Avail; echo 99999999")
+        self.addCleanup(lambda: subprocess.run(["pkill", "-F", self.root / "pid"]))
+        self.program("wistos-windows", f'''echo $$ >{self.root}/pid; saved=(); [[ ! -e {self.windows}/saved ]] || saved=(-S -incoming file:{self.windows}/saved)
+exec timeout 60 qemu-system-x86_64 -machine q35 -enable-kvm -m 32 -display none -nic none \\
+    -drive if=none,id=main,format=raw,file={self.root}/guest.img -device ide-hd,bus=ide.2,drive=main,bootindex=1 \\
+    -chardev socket,id=helper,path={self.run_folder}/helper,server=on,wait=off -serial chardev:helper \\
+    -chardev file,id=starts,path={self.root}/starts,append=on -device isa-debugcon,iobase=0xe9,chardev=starts \\
+    -qmp unix:{self.run_folder}/qmp,server=on,wait=off "${{saved[@]}}"''')
+        (self.windows / "apps").write_text("Word\tword\n")
+
+    def starts(self):
+        # The start-up software writes to this port too, so look for our letter alone.
+        return (self.root / "starts").read_text(errors="replace").count("B") if (self.root / "starts").exists() else 0
+
+    def status(self, wanted):
+        self.wait_for(lambda: wanted in self.tool("status").stdout, f"never reported: {wanted}")
+
+    @unittest.skipUnless(CAN_SAVE, "needs QEMU, KVM and an assembler")
+    def test_windows_rests_and_continues_where_it_was(self):
+        self.real_pc()
+        (self.windows / "idle").write_text("1 3")
+        service = self.start()
+        self.status("0 open programs")
+        starts = self.starts()
+        self.status("paused")
+        # Saved, and all its memory given back.
+        self.assertEqual(service.wait(15), 0)
+        self.assertTrue((self.windows / "saved").exists())
+        self.assertFalse((self.windows / "saved.part").exists())
+
+        self.start()
+        key = "%016x" % self.fnv(b"word")
+        self.assertEqual(self.tool("run", key).stderr, "")
+        self.status("1 open programs")
+        self.assertEqual(self.starts(), starts, "it started again and did not continue")
+        self.assertFalse((self.windows / "saved").exists(), "an old state could be loaded onto a changed disk")
+
+    @unittest.skipUnless(CAN_SAVE, "needs QEMU, KVM and an assembler")
+    def test_a_damaged_saved_state_means_a_normal_start(self):
+        self.real_pc()
+        (self.windows / "saved").write_bytes(b"damaged" * 1000)
+        self.start()
+        self.status("0 open programs")
+        self.assertFalse((self.windows / "saved").exists())
+
+    @unittest.skipUnless(CAN_SAVE, "needs QEMU, KVM and an assembler")
+    def test_signing_out_saves_windows(self):
+        self.real_pc()
+        service = self.start()
+        self.status("0 open programs")
+        self.assertEqual(self.tool("leave").stderr, "")
+        self.assertEqual(service.wait(10), 0)
+        self.assertTrue((self.windows / "saved").exists())
+
+    @staticmethod
+    def fnv(data):
+        value = 0xCBF29CE484222325
+        for byte in data:
+            value = (value ^ byte) * 0x100000001B3 % 2**64
+        return value
 
     def test_private_files_and_unknown_programs_are_refused(self):
         self.start()

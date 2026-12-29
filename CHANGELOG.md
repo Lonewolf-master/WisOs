@@ -35,6 +35,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows mode, step 1: installs by itself, kept away from the home network | WOS-FR-027 | Built, switched off. Needs a test with a real Windows installer |
 | Windows mode, step 2: each Windows program in its own window and in the Start menu | WOS-FR-027 | Built, switched off. Tested with a stand-in Windows only |
+| Windows mode, step 3 (part): Windows pauses when unused, then is saved to disk and gives its memory back | WOS-FR-027 | Built, switched off. Saving and waking tested with a tiny virtual PC, not with a real Windows |
 | Folder shared with Android | WOS-FR-015 | Works: passed the full build |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |
 

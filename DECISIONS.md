@@ -2,6 +2,21 @@
 
 Each design choice, the options and why. Newest first.
 
+## 15. Giving memory back when Windows is unused (29 December 2026)
+| Option | For | Against |
+|---|---|---|
+| Only pause it | Wakes at once | Keeps all its memory |
+| Shut it down | Simple, frees everything | A full Windows start each time |
+| **Pause, then save to disk** | Quick at first, then frees everything and continues where it was | Needs disk space, and an old saved state could damage Windows |
+
+**Chosen:** pause after 2 minutes, save after 12, or earlier when less than 10% of memory is free. The user can change the times or switch it off.
+
+**What could go wrong, and the answer**
+- *An old state loaded onto a changed disk damages Windows.* The saved file is deleted before Windows runs again, so it can be used only once.
+- *A half-written or damaged file.* Only a complete file gets the real name. If it cannot be loaded, Windows starts normally; no program was open.
+- *A full disk.* It does not save with less than 12 GB free, and stays paused.
+- *The virtual disk is SATA, not NVMe,* because QEMU cannot save a virtual PC with NVMe. It may be slower; not measured yet.
+
 ## 14. Undo a bad update (29 December 2026)
 
 | Option | For | Against |

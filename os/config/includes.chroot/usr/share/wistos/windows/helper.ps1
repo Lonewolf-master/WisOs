@@ -50,11 +50,13 @@ $port.NewLine = "`n"
 $port.ReadTimeout = 1000
 $port.Open()
 function Send($text) { $port.WriteLine($text) }
-Send "hello${tab}1"
+$hello = Get-Date
 $known = ''
 $count = -1
 $next = Get-Date
 while ($true) {
+    # Again and again: a hello is lost when nobody listens at that moment.
+    if ((Get-Date) -ge $hello) { Send "hello${tab}1"; $hello = (Get-Date).AddSeconds(5) }
     $line = $null
     try { $line = $port.ReadLine() } catch [System.TimeoutException] { }
     if ($line) {

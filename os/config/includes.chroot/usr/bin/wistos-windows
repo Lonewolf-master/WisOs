@@ -126,6 +126,9 @@ start() {
         # The helper in Windows talks over a serial line. The program windows
         # come over a port that only this PC can reach.
         show=(-display none -chardev "socket,id=helper,path=$run/helper,server=on,wait=off" -serial chardev:helper)
+        # Continue where it was saved. It waits (-S) until the service has thrown
+        # the saved state away, so it is never used twice.
+        if [[ -e "$home/saved" ]]; then show+=(-S -incoming "file:$home/saved"); fi
         forward=",hostfwd=tcp:127.0.0.1:${WISTOS_WINDOWS_PORT:?}-:3389"
     fi
     mkdir -p "$home/tpm" "$run"
@@ -137,6 +140,7 @@ start() {
     # made of software, and belongs to this virtual PC only.
     swtpm socket --tpm2 --tpmstate "dir=$home/tpm" --ctrl "type=unixio,path=$run/tpm" --terminate --daemon 9>&-
     if [[ -n "$installer" ]]; then press_a_key 9>&- & fi
+    # The disk is SATA and not NVMe, because QEMU cannot save a PC with NVMe.
     # Without vmx and svm, Windows does not run its own virtual machine layer
     # inside this one, which would make it slow.
     exec qemu-system-x86_64 -name "Windows" -machine q35,smm=on,vmport=off -enable-kvm \
@@ -147,7 +151,7 @@ start() {
         -drive "if=pflash,format=raw,file=${home//,/,,}/firmware-settings.fd" \
         -chardev "socket,id=tpm,path=$run/tpm" -tpmdev emulator,id=tpm0,chardev=tpm -device tpm-crb,tpmdev=tpm0 \
         -drive "if=none,id=main,format=qcow2,discard=unmap,file=${home//,/,,}/disk.qcow2" \
-        -device nvme,drive=main,serial=wistos,bootindex=1 "${disc[@]}" \
+        -device ide-hd,bus=ide.2,drive=main,serial=wistos,bootindex=1 "${disc[@]}" \
         -nic user,model=e1000e,ipv6=off"$forward" -device qemu-xhci -device usb-tablet -rtc base=localtime \
         -qmp "unix:$run/qmp,server=on,wait=off" -vga std "${show[@]}"
 }
@@ -178,13 +182,14 @@ case "${1:-open}" in
         ;;
     stop)
         running || fail "Windows is not running."
+        qmp cont || true  # it may be paused
         qmp system_powerdown
         ;;
     remove)
         running && fail "Shut Windows down first."
         [[ -e "$home/disk.qcow2" ]] || fail "There is no Windows to remove."
         sure "Delete this Windows, with all programs and files inside it? This cannot be undone." || exit 0
-        rm -rf "$home/disk.qcow2" "$home/firmware-settings.fd" "$home/tpm" "$home/installer" "$home/answers.iso" "$home/password" "$home/setup.log" "$home/apps" "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/wistos-windows-app-*.desktop
+        rm -rf "$home/disk.qcow2" "$home/firmware-settings.fd" "$home/tpm" "$home/installer" "$home/answers.iso" "$home/password" "$home/setup.log" "$home/saved" "$home/apps" "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/wistos-windows-app-*.desktop
         say "Removed."
         ;;
     *) sed -n '2,8s/^# \?//p' "$0" >&2; exit 2 ;;

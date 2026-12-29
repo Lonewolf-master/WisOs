@@ -41,6 +41,10 @@ try {
     powercfg /hibernate off
     foreach ($what in 'standby-timeout-ac', 'monitor-timeout-ac') { powercfg /change $what 0 }
 
+    # After a pause the clock in Windows is behind. Look at the time often.
+    Set-Setting 'HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpClient' 'SpecialPollInterval' 900
+    Set-Service W32Time -StartupType Automatic
+
     # From now on only WistOS signs in, with the password it keeps.
     $logon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
     Set-ItemProperty $logon 'AutoAdminLogon' '0'

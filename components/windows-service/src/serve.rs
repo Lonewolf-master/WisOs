@@ -1,36 +1,41 @@
 //! The service: the hidden Windows, the one connection and the requests.
 
 use crate::apps::{self, App};
-use crate::{paths, Places};
+use crate::idle::{free_memory, Policy, Power, Step};
+use crate::{paths, qmp, Places};
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The longest line accepted from Windows or from a request.
 const LONGEST: u64 = 8192;
 /// Requests kept while Windows starts.
 const WAITING: usize = 50;
 
-#[derive(Default)]
 struct State {
+    /// The serial line, from the moment the virtual PC exists.
+    line: Option<UnixStream>,
     /// The line to the helper in Windows, once it has said hello.
     helper: Option<UnixStream>,
     waiting: Vec<String>,
     apps: Vec<App>,
     windows: usize,
+    power: Power,
+    /// When a program was last open or asked for.
+    busy: Instant,
 }
 
 struct Service {
     places: Places,
-    folders: Vec<(String, std::path::PathBuf)>,
+    folders: Vec<(String, PathBuf)>,
     state: Mutex<State>,
     ended: AtomicBool,
 }
@@ -47,6 +52,14 @@ impl Service {
     /// Hands a line to the helper, now or when it is there.
     fn send(&self, line: String) -> Result<(), String> {
         let mut state = self.state();
+        if self.ended() {
+            return Err(AGAIN.into());
+        }
+        state.busy = Instant::now();
+        if state.power == Power::Paused {
+            self.order("cont").map_err(|error| format!("Windows could not be woken: {error}"))?;
+            state.power = Power::Running;
+        }
         if let Some(helper) = state.helper.as_mut() {
             if writeln!(helper, "{line}").is_ok() {
                 return Ok(());
@@ -58,6 +71,99 @@ impl Service {
         }
         state.waiting.push(line);
         Ok(())
+    }
+
+    fn order(&self, name: &str) -> io::Result<()> {
+        qmp::simple(&self.places.run.join("qmp"), name).map(|_| ())
+    }
+
+    /// The helper is there: hands it everything that waited.
+    fn ready(&self, line: Option<UnixStream>) {
+        let mut state = self.state();
+        state.helper = line;
+        let waiting = std::mem::take(&mut state.waiting);
+        drop(state);
+        for line in waiting {
+            let _ = self.send(line);
+        }
+    }
+
+    /// Continues Windows from its saved state.
+    ///
+    /// The saved state fits the disk only as it was when saving. It is thrown
+    /// away before Windows runs again, so it can never be loaded a second time
+    /// onto a disk that has changed since, which would damage Windows.
+    fn wake(&self, windows: &mut Child) -> io::Result<()> {
+        let end = Instant::now() + Duration::from_secs(20);
+        let qemu = self.places.run.join("qmp");
+        while (!qemu.exists() || self.state().line.is_none()) && Instant::now() < end && windows.try_wait()?.is_none() {
+            thread::sleep(Duration::from_millis(50));
+        }
+        let loaded = qmp::loaded(&qemu);
+        fs::remove_file(self.places.home.join("saved"))?;
+        fs::File::open(&self.places.home)?.sync_all()?;
+        loaded?;
+        self.order("cont")?;
+        // The helper is still running in there. It does not say hello again.
+        let line = self.state().line.as_ref().and_then(|line| line.try_clone().ok());
+        self.ready(line);
+        Ok(())
+    }
+
+    /// Pauses Windows and later saves it, while no program is open.
+    fn rest(&self, policy: Policy) {
+        while !self.ended() {
+            thread::sleep(Duration::from_secs(1));
+            // Held all the time, so no program can be asked for half way.
+            let mut state = self.state();
+            if state.windows > 0 || (state.helper.is_none() && state.power == Power::Running) {
+                state.busy = Instant::now();
+                continue;
+            }
+            let free = free_memory(&fs::read_to_string("/proc/meminfo").unwrap_or_default());
+            let done = match policy.step(state.power, state.busy.elapsed(), free) {
+                Step::Nothing => Ok(()),
+                Step::Pause => self.order("stop").map(|()| state.power = Power::Paused),
+                Step::Save => self.save(),
+            };
+            if let Err(error) = done {
+                eprintln!("resting: {error}");
+                // It stays as it is. Do not try again every second.
+                state.busy = Instant::now();
+            }
+        }
+    }
+
+    /// Writes the paused Windows to disk and ends it. Call it with the state held.
+    fn save(&self) -> io::Result<()> {
+        let home = &self.places.home;
+        let (part, saved) = (home.join("saved.part"), home.join("saved"));
+        enough_space(home)?;
+        // Only a complete state gets the real name.
+        let done = qmp::save(&self.places.run.join("qmp"), &part)
+            .and_then(|()| fs::File::open(&part)?.sync_all())
+            .and_then(|()| fs::rename(&part, &saved))
+            .and_then(|()| fs::File::open(home)?.sync_all());
+        if done.is_err() {
+            let _ = fs::remove_file(&part);
+            let _ = fs::remove_file(&saved);
+            return done;
+        }
+        // From here on, this Windows must not run again.
+        self.ended.store(true, Ordering::SeqCst);
+        self.order("quit")
+    }
+
+    /// The user signs out. Without open programs, saving is quicker than a shutdown.
+    fn leave(&self) -> Result<String, String> {
+        let state = self.state();
+        let failed = |error: io::Error| error.to_string();
+        if state.helper.is_some() && state.windows == 0 && self.order("stop").and_then(|()| self.save()).is_ok() {
+            return Ok(String::new());
+        }
+        self.order("cont").map_err(failed)?;
+        self.order("system_powerdown").map_err(failed)?;
+        Ok(String::new())
     }
 
     /// Answers one request from a program on this PC.
@@ -83,11 +189,13 @@ impl Service {
                 self.send(format!("open\t{name}"))?;
                 Ok(String::new())
             }
+            ("leave", _) => self.leave(),
             ("status", _) => {
                 let state = self.state();
-                Ok(match state.helper {
-                    None => "Windows is starting.".into(),
-                    Some(_) => format!("Windows is running, with {} open programs.", state.windows),
+                Ok(match (&state.helper, state.power) {
+                    (_, Power::Paused) => "Windows is paused, because none of its programs is open.".into(),
+                    (None, _) => "Windows is starting.".into(),
+                    (Some(_), _) => format!("Windows is running, with {} open programs.", state.windows),
                 })
             }
             _ => Err("Unknown request.".into()),
@@ -104,14 +212,9 @@ impl Service {
     /// Handles one line from inside Windows. Nothing in it is trusted.
     fn hear(&self, line: &str, new: &mut Vec<App>, stream: &UnixStream) {
         match line.split_once('\t').unwrap_or((line, "")) {
+            // Said every few seconds, because one can get lost.
             ("hello", "1") => {
-                let mut state = self.state();
-                state.helper = stream.try_clone().ok();
-                let waiting = std::mem::take(&mut state.waiting);
-                drop(state);
-                for line in waiting {
-                    let _ = self.send(line);
-                }
+                self.ready(stream.try_clone().ok());
             }
             ("app", rest) if new.len() < 1000 => new.extend(App::parse(rest)),
             ("apps-end", _) => {
@@ -121,7 +224,11 @@ impl Service {
                 }
                 self.state().apps = list;
             }
-            ("windows", count) => self.state().windows = count.parse().unwrap_or(0),
+            ("windows", count) => {
+                let mut state = self.state();
+                state.windows = count.parse().unwrap_or(0);
+                state.busy = Instant::now();
+            }
             ("failed", why) => {
                 let why: String = why.chars().filter(|c| !c.is_control()).take(200).collect();
                 eprintln!("Windows: {why}");
@@ -139,12 +246,15 @@ impl Service {
                 continue;
             };
             let Ok(copy) = stream.try_clone() else { continue };
+            self.state().line = stream.try_clone().ok();
             let mut reader = BufReader::new(copy);
             let mut new = Vec::new();
             while let Ok(Some(line)) = read_line(&mut reader) {
                 self.hear(&line, &mut new, &stream);
             }
-            self.state().helper = None;
+            let mut state = self.state();
+            state.helper = None;
+            state.line = None;
         }
     }
 
@@ -210,6 +320,20 @@ fn read_line(reader: &mut impl BufRead) -> io::Result<Option<String>> {
     Ok(Some(String::from_utf8_lossy(&bytes).trim_end_matches(['\r', '\n']).to_string()))
 }
 
+/// Saving needs as much space as Windows has memory, at most. Leave the user some too.
+fn enough_space(folder: &Path) -> io::Result<()> {
+    let answer = Command::new("df").args(["--output=avail", "-k"]).arg(folder).output()?;
+    let free: u64 = String::from_utf8_lossy(&answer.stdout)
+        .lines()
+        .last()
+        .and_then(|line| line.trim().parse().ok())
+        .unwrap_or(0);
+    if free < 12 * 1024 * 1024 {
+        return Err(io::Error::other("less than 12 GB of free space"));
+    }
+    Ok(())
+}
+
 fn notify(text: &str) {
     let shown = Command::new("kdialog")
         .args(["--title", "Windows programs", "--passivepopup", text, "6"])
@@ -217,6 +341,17 @@ fn notify(text: &str) {
     if let Ok(mut shown) = shown {
         thread::spawn(move || shown.wait());
     }
+}
+
+/// The answer when Windows is just being saved: the request must be made anew.
+pub const AGAIN: &str = "again";
+
+fn start_windows(port: u16) -> Result<Child, String> {
+    Command::new("wistos-windows")
+        .arg("hidden")
+        .env("WISTOS_WINDOWS_PORT", port.to_string())
+        .spawn()
+        .map_err(|error| error.to_string())
 }
 
 pub fn serve(places: Places) -> Result<(), String> {
@@ -233,7 +368,10 @@ pub fn serve(places: Places) -> Result<(), String> {
         return Err("The service is already running.".into());
     }
     let _ = fs::remove_file(places.socket());
-    let _ = fs::remove_file(places.run.join("helper"));
+    for old in [places.run.join("helper"), places.run.join("qmp"), places.home.join("saved.part")] {
+        let _ = fs::remove_file(old);
+    }
+    let saved = places.home.join("saved").exists();
     let listener = UnixListener::bind(places.socket()).map_err(text)?;
 
     // A free port on this PC only. Two users can run Windows at the same time.
@@ -241,18 +379,19 @@ pub fn serve(places: Places) -> Result<(), String> {
         .and_then(|free| free.local_addr())
         .map_err(text)?
         .port();
-    let mut windows = Command::new("wistos-windows")
-        .arg("hidden")
-        .env("WISTOS_WINDOWS_PORT", port.to_string())
-        .spawn()
-        .map_err(text)?;
+    let mut windows = start_windows(port)?;
 
     let list = fs::read_to_string(places.home.join("folders")).ok();
     let service = Arc::new(Service {
         folders: paths::shared(&places.user, list.as_deref()),
         state: Mutex::new(State {
+            line: None,
+            helper: None,
+            waiting: Vec::new(),
             apps: apps::load(&places.home.join("apps")),
-            ..State::default()
+            windows: 0,
+            power: Power::Running,
+            busy: Instant::now(),
         }),
         ended: AtomicBool::new(false),
         places,
@@ -275,6 +414,22 @@ pub fn serve(places: Places) -> Result<(), String> {
             });
         }
     });
+
+    if saved {
+        if let Err(error) = service.wake(&mut windows) {
+            // No program was open in it, so a normal start loses nothing.
+            eprintln!("continuing: {error}");
+            let _ = windows.kill();
+            let _ = windows.wait();
+            let _ = fs::remove_file(service.places.run.join("qmp"));
+            windows = start_windows(port)?;
+        }
+    }
+    let choice = fs::read_to_string(service.places.home.join("idle")).ok();
+    if let Some(policy) = Policy::read(choice.as_deref()) {
+        let rest = service.clone();
+        thread::spawn(move || rest.rest(policy));
+    }
 
     let status = windows.wait().map_err(text)?;
     service.ended.store(true, Ordering::SeqCst);
