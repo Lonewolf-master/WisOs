@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 22:01 | Proton test, run 6 (52622114422): **PASSED**, with and without a network. A Windows program read a letter in the user's Documents and wrote a new one there | One storage works for Proton. Not in the image yet: double-click, Start menu entries and the router are still to be built |
 | 22:00 | Founder approved automatic earlier versions of the home folder (Snapper on Btrfs, not Git) | On the board, not built. Comes after WinPodX and Proton |
 | 21:55 | **Founder: WistOS is one system with one storage; do not restrict the systems.** Windows and Proton programs now get the whole home folder. Closing off stays as an extra choice | Pushed for a real test: a Windows program must read and write the user's Documents. Android still has one folder |
 | 21:50 | Multi-distro test (52620647888): **PASSED**, picture checked. Debian 13, Ubuntu 24.04, Fedora 43 and Arch at once, no special rights, shared home folder, own package tool, one window each | 31 to 39 seconds each with download; stop and start 1.2 seconds. Only the base is proven; DistroBridge itself is not built |
