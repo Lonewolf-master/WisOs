@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 12:25 | Batch 1 passed its full build: start-up, installation (BIOS and UEFI) and Android. Pictures checked | Merged into `main` as PR #7. The live desktop's log during installation showed snap layouts failing: my test never delivered the click there, because it read another log. Fixed on batch 2 |
+| 12:25 | Windows firewall rules tested with real connections in a container | Windows' group reaches the internet and name lookup, but not this PC or the home network. Other programs are not affected |
 | 12:22 | Windows VM: a firewall keeps it away from this PC and the home network, and Windows does not start without it | Written ourselves; the idea is also in Wild OS. The start checks pass. The rules themselves still need their test with real connections, because the connection was too slow to fetch the tools |
 | 11:22 | Founder asked how Wild OS runs Windows. Cloned its Windows parts (commit `972562b`, GPL-3.0) to a local folder that is never pushed, and read them | **No code copied.** One idea used: no virtualization inside Windows, for speed |
 | 11:14 | First version of the Windows VM written and started on this PC with Secure Boot firmware and an empty disc | Not tried with a real Windows installer or the security chip, and hidden in the menu until then. **Nothing copied** from other projects |

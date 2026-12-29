@@ -45,8 +45,11 @@ def start_unit(text):
     return options
 
 
-def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios"):
-    """Run a VM until the log matches. Return the match, or None."""
+def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", asking=None):
+    """Run a VM until the log matches. Return the match, or None.
+
+    asking is the log with requests for pictures and clicks, if it is another one.
+    """
     vm = subprocess.Popen(cmd)
     started = time.monotonic()
     found, answered = None, 0
@@ -54,7 +57,7 @@ def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios"):
         while found is None and vm.poll() is None and time.monotonic() - started < timeout:
             time.sleep(2)
             text = log.read_text(errors="replace")
-            answered = boot_test.fulfil(text, answered, work / "qmp", picture.parent, firmware)
+            answered = boot_test.fulfil((asking or log).read_text(errors="replace"), answered, work / "qmp", picture.parent, firmware)
             found = re.search(pattern, text, re.M)
         print(f"Waited {time.monotonic() - started:.0f} s")
         if vm.poll() is None:
@@ -92,7 +95,7 @@ def run(iso, firmware, out, memory=4096):
                  *start_unit(INSTALL_UNIT)]
         cmd = boot_test.command(Path(iso).resolve(), firmware, work, disk, logs["live"], memory, extra)
         done = watch(cmd, logs["install"], r"^WISTOS-INSTALL (pass|fail)", 1200, work,
-                     out / f"install-{firmware}.png")
+                     out / f"install-{firmware}.png", firmware=firmware, asking=logs["live"])
         print(logs["install"].read_text(errors="replace"))
         if done is None or done.group(1) != "pass":
             return ["the installer failed" if done else "the installer never finished"]
