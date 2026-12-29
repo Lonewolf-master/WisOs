@@ -16,6 +16,7 @@ Each design choice, the options and why. Newest first.
 **What could fail**
 - *Opening it twice damages the disk:* a lock allows one at a time.
 - *A setup overwrites an existing Windows:* refused; removing it is a separate step with a question.
+- *A virus in Windows reaches other PCs at home:* the virtual PC runs in its own group, and a firewall lets that group reach the internet only. IPv6 is off for it, because home devices can have public IPv6 addresses. If the firewall is off, Windows does not start.
 - *Windows does not accept the virtual PC:* unknown until tried with a real installer.
 
 ## 11. Batch 1: snap layouts, first-start choices, installer features (29 December 2026)

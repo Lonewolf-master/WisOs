@@ -26,6 +26,10 @@ class Windows(unittest.TestCase):
         self.bin.mkdir()
         self.program("wistos-hwcheck", "echo 'needs 14.5 GiB RAM, found 7.5'; exit ${BLOCKED:-0}")
         self.program("swtpm", "exit 0")
+        self.program("systemctl", "exit ${FIREWALL_OFF:-0}")
+        # Stand-in for the real group: "sg" notes it, and "id" reads the note.
+        self.program("sg", 'IN_GROUP=$1 exec bash -c "$3"')
+        self.program("id", 'if [[ "$*" == -gn ]]; then echo "${IN_GROUP:-users}"; else exec /usr/bin/id "$@"; fi')
         self.program("df", "echo Avail; echo ${FREE_KB:-200000000}")
         self.iso = self.root / "win, 11.iso"
         self.iso.write_bytes(b"\0" * 32769 + b"CD001" + b"\0" * 4096)
@@ -71,6 +75,16 @@ class Windows(unittest.TestCase):
         self.assertTrue(self.disk.exists())
         self.through_terminal("remove", answer="y")
         self.assertFalse(self.disk.exists())
+
+    def test_windows_never_starts_without_its_firewall_or_group(self):
+        self.with_disk()
+        self.program("qemu-system-x86_64", f"touch {self.root}/started")
+        self.program("systemctl", "exit 3")
+        self.assertIn("firewall for Windows is off", self.through_terminal("open", answer="").stdout)
+        self.program("systemctl", "exit 0")
+        self.program("sg", 'exec bash -c "$3"')  # the group is refused
+        self.assertIn("could not be separated", self.through_terminal("open", answer="").stdout)
+        self.assertFalse((self.root / "started").exists())
 
     def test_wrong_file_and_full_disk_are_refused(self):
         self.iso.write_text("not a disc")

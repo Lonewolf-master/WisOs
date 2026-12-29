@@ -11,6 +11,7 @@ home="${XDG_DATA_HOME:-$HOME/.local/share}/wistos/windows"
 run="${XDG_RUNTIME_DIR:-/tmp}/wistos-windows"
 firmware=/usr/share/OVMF
 disk_gb=80   # the file starts small and grows
+group=wistos-windows  # the firewall keeps this group away from the home network
 spare_gb=70  # free space needed before setting up
 
 say() { if [[ -t 1 ]]; then echo "$1"; else kdialog --title "$title" --msgbox "$1"; fi; }
@@ -75,6 +76,13 @@ setup() {
 }
 
 start() {
+    # The virtual PC must run in its own group, because the firewall looks at
+    # that. Without the firewall, Windows does not start at all.
+    if [[ "$(id -gn)" != "$group" ]]; then
+        if [[ "${1:-}" == again ]]; then fail "Windows could not be separated from your home network, so it was not started."; fi
+        systemctl is-active --quiet wistos-windows-firewall.service || fail "The firewall for Windows is off, so Windows was not started. Restart the PC and try again."
+        exec sg "$group" -c "exec $(printf '%q' "$0") again"
+    fi
     local installer="" disc=()
     if [[ -e "$home/installer" ]]; then installer="$(<"$home/installer")"; fi
     # Keep the disc in the drive until the user moves or deletes the file.
@@ -101,7 +109,7 @@ start() {
         -chardev "socket,id=tpm,path=$run/tpm" -tpmdev emulator,id=tpm0,chardev=tpm -device tpm-crb,tpmdev=tpm0 \
         -drive "if=none,id=main,format=qcow2,discard=unmap,file=${home//,/,,}/disk.qcow2" \
         -device nvme,drive=main,serial=wistos,bootindex=1 "${disc[@]}" \
-        -nic user,model=e1000e -device qemu-xhci -device usb-tablet -rtc base=localtime \
+        -nic user,model=e1000e,ipv6=off -device qemu-xhci -device usb-tablet -rtc base=localtime \
         -qmp "unix:$run/qmp,server=on,wait=off" -vga std -display "${WISTOS_DISPLAY:-gtk}"
 }
 
@@ -110,6 +118,7 @@ case "${1:-open}" in
         if [[ ! -e "$home/disk.qcow2" ]]; then setup; fi
         start
         ;;
+    again) start again ;;  # called by start itself, inside the group
     setup)
         setup "${2:-}"
         say "Ready. Start Windows from the Start menu, and press a key when it asks, to begin installing."
