@@ -3,6 +3,7 @@
 
     wis install NAME    finds the program and installs it
     wis install FILE    .exe, .msi, .apk, .deb or .flatpakref
+    wis window          the same in a window
 
 wis runs with the user's own rights. It never becomes root itself: when WisOs
 must be changed it calls sudo, which asks for the password.
@@ -27,6 +28,9 @@ HOME = Path.home()
 DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
 BRIDGES = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "distrobridge"
 WINDOWS_APP = "/usr/lib/wisos/windows-app"
+ALTERNATIVES = Path("/usr/share/wisos/windows/alternatives.json")
+TITLE = "Get programs"
+ROOT = ["sudo"]  # the window asks for the password on the screen instead
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9+._-]*")
 # In this order: what fits WisOs best comes first.
 SOURCES = ("wisos", "flathub", "ubuntu", "fedora", "arch")
@@ -83,17 +87,19 @@ def in_wisos(name):
     return (name, found.group(1) if found else "") if text.startswith("Package:") else None
 
 
-def in_flathub(name):
+def store(text):
+    """What the app store finds for any words: (its name, title, description)."""
     if not shutil.which("flatpak"):
-        return None
+        return []
     # Asks the website: "flatpak search" can take a minute.
-    found = ask("https://flathub.org/api/v2/search", {"query": name})
-    for one in (found or {}).get("hits", []):
-        ident, title = str(one.get("app_id", "")), str(one.get("name", ""))
-        # Only the program itself, not everything that mentions it.
-        if re.fullmatch(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_-]+){2,}", ident) and same(name, ident, title):
-            return ident, one.get("summary") or ""
-    return None
+    found = ask("https://flathub.org/api/v2/search", {"query": text})
+    hits = [(str(one.get("app_id", "")), str(one.get("name", "")), one.get("summary") or "") for one in (found or {}).get("hits", [])]
+    return [one for one in hits if re.fullmatch(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_-]+){2,}", one[0])]
+
+
+def in_flathub(name):
+    # Only the program itself, not everything that mentions it.
+    return next(((ident, about) for ident, title, about in store(name) if same(name, ident, title)), None)
 
 
 def in_ubuntu(name):
@@ -199,8 +205,16 @@ def install(name, place, sure):
         print(f"{TITLES[place]} is not on this PC yet. It is added once, about 100 to 300 MB to download.")
     if not agree("Install it?", sure):
         return 0
+    code = fetch(place, ident)
+    if code == 0:
+        print(f"{name} is installed. Find it in the Start menu, or type: wis open {name}")
+    return code
+
+
+def fetch(place, ident):
+    """Gets a program from the place where it was found."""
     if place == "wisos":
-        code = run("sudo", "apt-get", "install", "-y", ident)
+        code = run(*ROOT, "apt-get", "install", "-y", ident)
     elif place == "flathub":
         # For this user only, so no password is needed.
         code = run("flatpak", "remote-add", "--user", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo")
@@ -208,9 +222,85 @@ def install(name, place, sure):
     else:
         code = 0 if place in bridges() else run("distrobridge", "create", place)
         code = code or run("distrobridge", "install", place, ident)
-    if code == 0:
-        print(f"{name} is installed. Find it in the Start menu, or type: wis open {name}")
     return code
+
+
+def dialog(*words):
+    """The answer of the user, or None after Cancel."""
+    done = subprocess.run(["kdialog", "--title", TITLE, *words], check=False, capture_output=True, text=True)
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+class Busy:
+    """A message that stays as long as something takes."""
+
+    def __init__(self, text):
+        self.message = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.message.terminate()
+        self.message.wait()
+
+
+def suggestions(text):
+    """Everything that fits these words, the best first: (place, its name there,
+    title, description). Also says which places gave no answer."""
+    name = "-".join(text.split())
+    found, silent = search(name) if NAME.fullmatch(name) else ({}, [])
+    rows = [(place, found[place][0], text, found[place][1]) for place in SOURCES if place in found]
+    try:
+        known = json.loads(ALTERNATIVES.read_text())
+    except (OSError, ValueError):
+        known = []
+    rows += [("flathub", one["app"], one["title"], f"does the same work as {text}") for one in known
+             if not one["same"] and any(text.lower() in (word, word.split()[-1]) for word in one["names"])]
+    try:
+        rows += [("flathub", *one) for one in store(text)[:12]]
+    except Unsure:
+        silent = [*silent, TITLES["flathub"]]
+    seen, best = set(), []
+    for row in rows:
+        if row[:2] not in seen:
+            seen.add(row[:2])
+            best.append(row)
+    return best, list(dict.fromkeys(silent))
+
+
+def window():
+    """Asks on the screen instead of in the terminal."""
+    ROOT[:] = ["pkexec", "env", "DEBIAN_FRONTEND=noninteractive"]
+    text = ""
+    while True:
+        text = dialog("--inputbox", "Which program do you want? Type its name, or what you want to do, for example: edit photos", text)
+        text = " ".join((text or "").split())[:80]
+        if not text:
+            return 0
+        with Busy(f"Looking for {text} ..."):
+            rows, silent = suggestions(text)
+        if not rows:
+            dialog("--sorry", f"Nothing was found for {text}." + (" Not every place answered. Check the internet connection." if silent else " Try other words."))
+            continue
+        words = [word for number, (place, _, title, about) in enumerate(rows)
+                 for word in (str(number), f"{clean(title)}: {clean(about) or 'no description'}  ({TITLES[place]})")]
+        chosen = dialog("--menu", "Which one do you want to install?", *words)
+        if chosen is None or not chosen.isdigit() or int(chosen) >= len(rows):
+            continue
+        place, ident, title, _ = rows[int(chosen)]
+        title = clean(title)
+        if (place, ident) in places_of(ident):
+            dialog("--msgbox", f"{title} is installed already. Find it in the Start menu.")
+            continue
+        extra = f"\n{TITLES[place]} is not on this PC yet. It is added once, about 100 to 300 MB." if place in ("ubuntu", "fedora", "arch") and place not in bridges() else ""
+        with Busy(f"Installing {title} from {TITLES[place]}. This can take a while.{extra}\n\nYou may close this message; you will be told when it is ready."):
+            code = fetch(place, ident)
+        if code:
+            dialog("--error", f"{title} was not installed. Check the internet connection and the free space, then try again.")
+        else:
+            dialog("--msgbox", f"{title} is installed. Find it in the Start menu.")
+        return code
 
 
 def places_of(name):
@@ -368,6 +458,7 @@ def arguments(words):
     one = does.add_parser("update", help="update WisOs and all programs")
     one.add_argument("--only", choices=(*SOURCES, "debian"), help="update this place only")
     one.add_argument("--dry-run", action="store_true", help="only show what would be done")
+    does.add_parser("window", help="find and install programs in a window")
     does.add_parser("doctor", help="check that everything works")
     return parser.parse_args(words)
 
@@ -393,6 +484,8 @@ def main(words):
             listing()
         case "update":
             return update(given.only, given.dry_run)
+        case "window":
+            return window()
         case "doctor":
             return doctor()
     return 0

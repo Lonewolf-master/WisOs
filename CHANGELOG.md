@@ -37,6 +37,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Windows programs through WinPodX, with a small Windows and the Microsoft Store | WOS-FR-027 | Passed with a real Windows (test version). Not tested: Microsoft 365, sound, a user's own Windows 11 Pro |
 | Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | To be added to the SRS | Built; not yet tested with a real Windows |
 | Android sees all visible folders of the user | WOS-FR-015 | Built; test with a real Android running |
+| "Get programs": a window for `wis` | To be added to the SRS | Built, and searches tried against the real stores; the window itself is not tested on a desktop |
 | Microphone in Windows programs | WOS-FR-027 | Passed with a real Windows and a pretend microphone. Not tested with a real one |
 | Offer the WisOs version when a Windows program cannot work | To be added to the SRS | Built, tested without a desktop; not boot-tested |
 | `wis`: one command to install, open, update and remove any program | Founder, 30 December 2026; to be added to the SRS | Passed with real servers: a program from Arch, one from the app store and a WisOs package. Not yet in an ISO |

@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 12:50 UTC (30 Dec) | "Get programs" in the Start menu: a window for `wis`. Understands everyday words, and suggests GIMP for Photoshop | 5 new tests pass |
 | 12:40 UTC (30 Dec) | Android sees all visible folders of the user, not one folder. Hidden folders stay out, because every Android app could read the saved passwords in them | Sent to `try/android-home`, three machines. Running |
 | 12:30 UTC (30 Dec) | **Microphone and sound in Windows programs passed** (52744301663): the tone we played was recorded in Windows. All older Windows checks passed again | Next on the same machine: the user's own Documents |
 | 12:25 UTC (30 Dec) | **Earlier versions of files passed** on a real Btrfs disk (52749050202), 12 checks | Still to come: the installed system in the full build |
