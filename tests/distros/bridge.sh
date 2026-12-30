@@ -44,14 +44,22 @@ opens() {
 for name in debian ubuntu fedora arch; do check "$name: opens the user's file from the Start menu" opens "$name"; done
 sleep 1
 import -window root "$out/four-editors.png"
-pictures() { [ "$(find "$HOME/.local/share/icons" -name 'distrobridge-*' -size +0 | wc -l)" = 4 ]; }
+pictures() {
+    local name icon
+    for name in debian ubuntu fedora arch; do
+        icon="$(sed -n 's/^Icon=//p' "$out/distrobridge-$name-org.xfce.mousepad.desktop")"
+        [ -n "$(find "$HOME/.local/share/icons" -name "$icon.*" -size +0)" ] || return 1
+    done
+}
 check "each has its picture" pictures
 closed() {
     local seen
-    # "pulse" must be there: it proves that the command ran and saw the folder.
-    seen="$(distrobridge run debian -- ls "/run/user/$(id -u)" /run)"
+    # Switches are sockets. The session has some; the container may see none
+    # but the screen and the sound. "pulse" proves that the command ran.
+    [ -S "/run/user/$(id -u)/bus" ] || { echo "no switch to look for"; return 1; }
+    seen="$(distrobridge run debian -- sh -c "ls /run/user/$(id -u); find /run /var/run/ -type s")"
     echo "$seen"
-    grep -qx pulse <<< "$seen" && ! grep -qE '^(bus|systemd|podman)$' <<< "$seen"
+    grep -qx pulse <<< "$seen" && ! grep '^/' <<< "$seen" | grep -vE '/(pulse/native|wayland-[0-9]+)$'
 }
 check "a program cannot reach the switches of the session" closed
 check "nothing is wrong" distrobridge doctor

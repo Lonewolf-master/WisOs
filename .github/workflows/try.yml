@@ -144,7 +144,8 @@ jobs:
           docker build -t debian-proton -f tests/proton/Containerfile tests/proton
           docker run -d --name pc --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp -v home:/home/tester \
             -v "$PWD/files:/opt/files:ro" -v "$PWD/tests/proton/slice.sh:/opt/slice.sh:ro" \
-            -v "$PWD/os/config/includes.chroot/usr/lib/wistos/windows-app:/opt/windows-app:ro" debian-proton
+            -v "$PWD/os/config/includes.chroot/usr/lib/wistos/windows-app:/opt/windows-app:ro" \
+            -v "$PWD/os/config/includes.chroot/usr/lib/wistos/windows-app:/usr/lib/wistos/windows-app:ro" debian-proton
           sleep 5
           docker exec pc sh -c 'loginctl enable-linger tester; chown tester:tester /home/tester'
       - name: Windows programs in their own windows

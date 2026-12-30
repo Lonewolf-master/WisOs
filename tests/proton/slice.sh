@@ -44,6 +44,12 @@ check() {
 # Runs a Windows program in its own prefix: run PREFIX PROGRAM [arguments]
 run() {
     local prefix="$base/programs/$1"
+    if [ -n "${MENU:-}" ]; then
+        gio launch "${@: -1}"
+        sleep 2  # it comes back at once; the program goes on
+        while pgrep -f 'windows-app click' > /dev/null; do sleep 1; done
+        return
+    fi
     shift
     if [ -n "${WISTOS:-}" ]; then /opt/windows-app open "$@"; return; fi
     mkdir -p "$prefix"
@@ -120,13 +126,14 @@ through_wistos() { WISTOS=1 opens none '7-zip' wistos-seven-zip "$installed"; }
 check "WistOS opens the installed program" through_wistos
 WISTOS=1 check "WistOS opens Notepad++" opens none 'notepad++' wistos-notepad "$HOME/npp/notepad++.exe"
 in_menu() {
-    local entry
-    entry="$(find "$HOME/.local/share/applications" -name 'wistos-windows-*7-zip-file-manager.desktop')"
-    [ -n "$entry" ] && desktop-file-validate "$entry" && cp "$entry" "$out/" || return 1
-    find "$HOME/.local/share/icons" -name '*7-zip*.png' -exec cp {} "$out/icon.png" \;
-    [ -s "$out/icon.png" ]
+    # The test itself installed 7-Zip in other places too; this one came through WistOS.
+    entry="$(find "$HOME/.local/share/applications" -name 'wistos-windows-7-zip-setup-*-7-zip-file-manager.desktop')"
+    [ -f "$entry" ] && desktop-file-validate "$entry" && cp "$entry" "$out/" || return 1
+    cp "$HOME/.local/share/icons/hicolor/128x128/apps/$(basename "$entry" .desktop).png" "$out/icon.png" && [ -s "$out/icon.png" ]
 }
+from_menu() { MENU=1 opens none '7-zip' from-start-menu "$entry"; }
 check "7-Zip is in the Start menu with its picture" in_menu
+check "7-Zip opens from its Start menu entry" from_menu
 free -m > "$out/$mode-memory.txt"
 [ -z "$failed" ] || { say "NOT PASSED"; exit 1; }
 say "PASSED"

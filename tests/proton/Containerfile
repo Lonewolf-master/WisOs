@@ -5,6 +5,6 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends systemd systemd-sysv dbus-user-session libpam-systemd \
       ca-certificates curl unzip procps bubblewrap python3 xvfb openbox wmctrl x11-utils imagemagick \
       mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl1 libgbm1 fontconfig fonts-liberation \
-      icoutils desktop-file-utils \
+      icoutils desktop-file-utils libglib2.0-bin \
  && useradd -m -s /bin/bash tester
 CMD ["/sbin/init"]
