@@ -14,9 +14,12 @@ A Debian-based desktop operating system with an offline-first AI layer, made by 
 | Local AI | llama.cpp |
 | Local data | SQLite |
 | Android apps | Waydroid |
-| Windows apps | Wine, or a virtual machine on stronger PCs |
+| Windows apps | Proton, or a small Windows through WinPodX on stronger PCs |
 
 Reasons, measurements and trade-offs: [docs/architecture/TECH-STACK.md](docs/architecture/TECH-STACK.md)
+
+## Testing by hand
+Steps for a person with a real PC: [tests/manual/README.md](tests/manual/README.md)
 
 ## Commands
 | Command | What it does |
