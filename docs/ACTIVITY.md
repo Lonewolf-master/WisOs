@@ -6,7 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
-| 23:48 UTC (31 Dec) | Full build passed (52854236302), pictures looked at, merged as PR 15 (29016d2): one install icon, no password on the stick | Result of the image of `main`: see run 52859598669 |
+| 23:59 UTC (31 Dec) | Improved unplug warning passed (52864270758): SSD pulled out three times, clear message, the PC turned itself off, all 643 saved files undamaged. Work lost in a program that writes but never waits for the disk: 6 seconds | Goes into the full build. Measured once, in a virtual PC |
+| 23:48 UTC (31 Dec) | Full build passed (52854236302), pictures looked at, merged as PR 15 (29016d2): one install icon, no password on the stick | The image of `main` passed too and is on Docker Hub as `0.1.0-dev-29016d2` (52859598669) |
 | 23:48 UTC (31 Dec) | Encrypted SSD pulled out of a running virtual PC (52859803002): saved files survived, but **the desktop looked normal while nothing was saved any more** | Built a warning that lives in memory and turns the PC off. It passed (52862279921); a cleaner message and saving every few seconds are in test |
 | 23:48 UTC (31 Dec) | First picture of the install question: both choices were cut off | Shorter choices; passed on six virtual PCs (52862279898) |
 | 22:50 UTC (30 Dec) | Power-loss test passed at the first try (52855187999, UEFI): the power was cut three times while an installed WisOs was writing. It started again each time, all 3,264 saved files were undamaged and the disk check found no errors | Runs in every full build from the next one. Not covered: what a real SSD loses from its own memory, a cut during a system update, and the encrypted portable SSD |
