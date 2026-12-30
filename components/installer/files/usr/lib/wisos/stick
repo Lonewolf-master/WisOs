@@ -1,10 +1,13 @@
 #!/bin/sh
 # Runs at each start from the stick, never on an installed WisOs.
-# The screen must not lock: nobody was given a password. The PC must not go to
-# sleep: that could interrupt an installation. This lives in memory only.
+# There is no password before WisOs is installed: after signing out or locking,
+# Enter or a click is enough. The screen does not lock by itself, and the PC does
+# not go to sleep: that could interrupt an installation. In memory only.
 set -e
 to="${1:-/etc/xdg}"
 printf '[Daemon]\nAutolock=false\nLockOnResume=false\n' >"$to/kscreenlockerrc"
 for power in AC Battery LowBattery; do
     printf '[%s][SuspendAndShutdown]\nAutoSuspendAction=0\n' "$power"
 done >"$to/powerdevilrc"
+# Debian gives this user the password "live", which nobody is told.
+if [ $# -eq 0 ]; then passwd --delete wisos; fi

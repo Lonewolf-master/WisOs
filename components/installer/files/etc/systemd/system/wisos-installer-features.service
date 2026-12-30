@@ -1,6 +1,7 @@
 [Unit]
 Description=Check which features the installer may offer on this PC
 ConditionPathExists=/run/live/medium
+After=live-config.service
 Before=display-manager.service
 
 [Service]

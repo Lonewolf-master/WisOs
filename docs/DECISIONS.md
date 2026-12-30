@@ -27,6 +27,11 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
+## 35. No password while running from the stick (founder, 30 December 2026)
+Before WisOs is installed there is nothing to protect: signing in needs only Enter or a click. The screen does not lock by itself and the PC does not go to sleep. Debian's hidden password "live" is removed at each start from the stick.
+
+An installed WisOs and a portable SSD always have the password the user chose, and lock as usual.
+
 ## 34. One install icon, and the first question decides (founder, 30 December 2026)
 | Option | For | Against |
 |---|---|---|
