@@ -139,6 +139,24 @@ class Portable(unittest.TestCase):
         self.assertRegex(text, r"modules-search: \[ /usr/share/wisos/portable/modules, /run/wisos-modules")
         self.assertRegex(text, r"(?s)- partition\n.*- account\n.*- portable-done\n  - done\n")
 
+    def test_the_warning_watches_the_right_disk(self):
+        loader = SourceFileLoader("unplugged", str(FILES / "usr/lib/wisos/unplugged"))
+        unplugged = module_from_spec(spec_from_loader("unplugged", loader))
+        loader.exec_module(unplugged)
+        with tempfile.TemporaryDirectory() as folder:
+            system = Path(folder)
+            for place in ("sdb/sdb5", "dm-0/slaves", "dm-1/slaves"):
+                (system / place).mkdir(parents=True)
+            (system / "sdb/sdb5/partition").write_text("5\n")
+            (system / "sdb/diskseq").write_text("9\n")
+            (system / "dm-0/slaves/sdb5").symlink_to(system / "sdb/sdb5")  # the encrypted part
+            (system / "dm-1/slaves/dm-0").symlink_to(system / "dm-0")  # the volume in it
+            disk = unplugged.disk_under("/dev/dm-1", system)
+            self.assertEqual(disk, (system / "sdb").resolve())
+            self.assertTrue(unplugged.still_there(disk / "diskseq", b"9\n"))
+            self.assertFalse(unplugged.still_there(disk / "diskseq", b"8\n"))  # another disk with the same name
+            self.assertFalse(unplugged.still_there(system / "sdc/diskseq", b"9\n"))
+
     def test_the_search_for_readable_files_finds_them(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "disk"

@@ -24,7 +24,7 @@ test -x /usr/bin/btrfs
 
 # Earlier versions of personal files. Snapper does nothing until it has a
 # configuration, which only an installed WisOs gets.
-systemctl enable wisos-earlier-versions.service snapper-timeline.timer snapper-cleanup.timer
+systemctl enable wisos-unplugged.service wisos-earlier-versions.service snapper-timeline.timer snapper-cleanup.timer
 
 # Wistoria, our browser, is Debian's Chromium with our name, logo and start page.
 test -s /usr/share/wisos/wistoria.crx

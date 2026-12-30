@@ -1,0 +1,11 @@
+[Unit]
+Description=Tell the user when the portable SSD is unplugged
+ConditionPathExistsGlob=/dev/mapper/wisos-*
+
+[Service]
+ExecStart=/usr/lib/wisos/unplugged
+OOMScoreAdjust=-900
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

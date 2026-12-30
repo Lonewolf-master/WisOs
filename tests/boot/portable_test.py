@@ -25,6 +25,7 @@ import install_test
 
 SSD_SIZE = 130 * 10**9  # sparse: only written parts use real space
 NOTHING_STARTED = "UEFI Interactive Shell"  # the firmware found no system: stop at once
+WARNER = Path(__file__).parents[2] / "components/portable/files/usr/lib/wisos/unplugged"
 PASSWORD = "four Little words-7"
 MAKE_UNIT = install_test.INSTALL_UNIT.replace("install.sh", f"portable.sh '{PASSWORD}'")
 # The self-test, then a file that must still be there on the next PC.
@@ -121,22 +122,36 @@ def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False, **
     return text
 
 
-def pull_out(sock):
-    """Unplugs the SSD, then gives the PC time to show what the user would see."""
-    boot_test.talk(sock, {"execute": "device_del", "arguments": {"id": "plug"}})
-    time.sleep(20)
+def pull_out(picture, problems):
+    """Unplugs the SSD, takes a picture of what the user sees, and waits for the PC to turn itself off."""
+    def pull(sock):
+        boot_test.talk(sock, {"execute": "device_del", "arguments": {"id": "plug"}})
+        time.sleep(12)
+        boot_test.screenshot(sock, picture)
+        ends = time.monotonic() + 60
+        while time.monotonic() < ends:
+            time.sleep(2)
+            try:
+                boot_test.talk(sock)
+            except (OSError, ValueError):
+                return
+        problems.append("the PC stayed on without its SSD")
+    return pull
 
 
 def unplug(work, out, ssd, host):
     """Pulls the SSD out while it is busy, twice, and looks at it after each time."""
     script = base64.b64encode((install_test.GUEST / "power.py").read_bytes()).decode()
-    script = f"sleep 10; echo {script} | base64 -d >/run/power.py; exec python3 /run/power.py"
-    before = ""
+    warner = base64.b64encode(WARNER.read_bytes()).decode()
+    # A finished ISO may not have the warning yet.
+    script = (f"systemctl is-active wisos-unplugged || {{ echo {warner} | base64 -d >/run/warner; systemd-run python3 /run/warner; }}\n"
+              f"sleep 10; echo {script} | base64 -d >/run/power.py; exec python3 /run/power.py")
+    before, problems = "", []
     for turn in range(3):
         last = turn == 2
-        ending = {"settle": 2} if last else {"settle": random.uniform(2, 12), "ending": pull_out}
+        ending = {"settle": 2} if last else {"settle": random.uniform(2, 12), "ending": pull_out(out / f"unplugged-{turn}.png", problems)}
         now = start(work, out, f"unplug-{turn}", ssd, host, script, r"^WISOS-POWER" if last else r"^WISOS-SAVED \d+", cut=True, **ending)
-        problems = [f"unplugged {turn} times: {problem}" for problem in install_test.after_cut(before, now)]
+        problems += [f"unplugged {turn} times: {problem}" for problem in install_test.after_cut(before, now)]
         if problems:
             return problems
         before = now

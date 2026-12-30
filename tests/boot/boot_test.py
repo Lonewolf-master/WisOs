@@ -167,7 +167,7 @@ def refresh(work):
     disc = work / "new.iso"
     subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", disc, tree.files()], check=True)
     unit = ("[Service]\nExecStartPre=/bin/sh -c 'mkdir -p /run/new && mount -o ro /dev/disk/by-label/WISOSNEW /run/new"
-            " && cp -r --no-preserve=ownership --preserve=mode /run/new/. /; systemctl restart wisos-installer-features.service'\n")
+            " && cp -r --no-preserve=ownership --preserve=mode /run/new/. /; systemctl daemon-reload; systemctl restart wisos-installer-features.service'\n")
     encoded = base64.b64encode(unit.encode()).decode()
     return ("-drive", f"file={disc},format=raw,if=virtio,readonly=on", "-smbios",
             f"type=11,value=io.systemd.credential.binary:systemd.unit-dropin.wisos-selftest.service={encoded}")
