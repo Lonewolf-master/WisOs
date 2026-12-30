@@ -84,6 +84,27 @@ if count != 1 or text.count('if state == "READY":') != 1:
 text = text.replace('if state == "READY":', 'if state.endswith("READY"):')
 open(path, "w", encoding="utf-8").write(text)
 PY
+# - opening a program beside those that are open, in the same sign-in.
+install -m 0644 "$(dirname "$0")/config/includes.chroot/usr/share/wistos/windows/join.py" "$place/src/winpodx/core/wistos_join.py"
+python3 - "$place/src/winpodx/core/rdp.py" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+old = "    existing = _find_existing_session(app_name)\n    if existing is not None:\n        if not (file_path and app_executable):\n"
+if text.count(old) != 1:
+    sys.exit("WinPodX changed: opening a program")
+text = text.replace(old, '''    if app_name != "desktop":
+        from winpodx.core.wistos_join import join
+
+        unc = None
+        if file_path and app_executable:
+            unc = file_path if url_scheme_of(file_path) else linux_to_unc(file_path, cfg.pod.home_share)
+        if join(cfg, app_executable, launch_uri, default_args, unc):
+            return RDPSession(app_name=app_name)
+
+''' + old)
+open(path, "w", encoding="utf-8").write(text)
+PY
 echo "https://github.com/kernalix7/winpodx commit $commit, changed by WistOS (see os/winpodx.sh)" > "$place/SOURCE"
 python3 -m compileall -q "$place/src"
 

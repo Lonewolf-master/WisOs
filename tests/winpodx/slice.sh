@@ -100,23 +100,27 @@ close_all() {
     inside 'Stop-Process -Name charmap,msinfo32,notepad,7zFM -Force -ErrorAction SilentlyContinue' > /dev/null 2>&1 || true
     sleep 6
 }
-# Runs open-in-session.ps1 as SYSTEM and shows what it says.
-join_session() {
-    inside "\$a = '-NoProfile -ExecutionPolicy Bypass -Command \"& C:\\ProgramData\\WistOS\\open.ps1 -Program ''$1'' -Arguments ''$2'' *> C:\\ProgramData\\WistOS\\open.log\"'
-Register-ScheduledTask -Force -TaskName WistOSOpen -User SYSTEM -RunLevel Highest -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument \$a) | Out-Null
-Start-ScheduledTask WistOSOpen; Start-Sleep 12; Get-Content C:\\ProgramData\\WistOS\\open.log" 2>&1 | tee -a "$out/join.txt"
-}
+# A second program from the Start menu, while the first one is open.
 second_program() {
-    inside "New-Item -ItemType Directory C:\\ProgramData\\WistOS -Force | Out-Null
-[IO.File]::WriteAllBytes('C:\\ProgramData\\WistOS\\open.ps1', [Convert]::FromBase64String('$(base64 -w0 /opt/open-in-session.ps1)'))" > /dev/null || return 1
-    join_session 'C:\Windows\System32\msinfo32.exe' ''
-    window 'system information' >> "$out/windows.txt" && windows | grep -i 'character map' >> "$out/windows.txt"
+    winpodx app run system-information >> "$out/runs.txt" 2>&1
+    window 'system information' >> "$out/windows.txt" && windows | grep -i 'character map' >> "$out/windows.txt" || return 1
+    # Both in one connection: a second one would have taken the first away.
+    [ "$(pgrep -c xfreerdp)" = 1 ]
 }
-# One storage: Windows works on the user's own files.
+# One storage: Windows works on the user's own files. A program among the
+# user's files is opened by its Linux path, as a double-click does.
 one_storage() {
     mkdir -p "$HOME/Documents" && echo "a letter from WistOS" > "$HOME/Documents/letter.txt"
-    join_session 'C:\Windows\System32\cmd.exe' '/c copy \\tsclient\home\Documents\letter.txt \\tsclient\home\Documents\from-windows.txt'
+    PYTHONPATH=/opt/winpodx/src python3 -c 'from winpodx.core.config import Config
+from winpodx.core.rdp import launch_app
+launch_app(Config.load(), r"C:\Windows\System32\cmd.exe", default_args=r"/c copy \\tsclient\home\Documents\letter.txt \\tsclient\home\Documents\from-windows.txt")'
+    for _ in $(seq 15); do [ -s "$HOME/Documents/from-windows.txt" ] && break; sleep 2; done
     cmp "$HOME/Documents/letter.txt" "$HOME/Documents/from-windows.txt"
+}
+own_file() {
+    python3 -m zipfile -e /opt/npp.zip "$HOME/Downloads/npp" || return 1
+    timeout 120 /usr/lib/wistos/windows-app windows "$HOME/Downloads/npp/notepad++.exe" >> "$out/runs.txt" 2>&1
+    window 'notepad++' >> "$out/windows.txt"
 }
 helper_answers() {
     export -f inside
@@ -143,6 +147,9 @@ signins "it works"
 check "a second program shares the connection" second_program
 picture two-programs
 check "Windows reads and writes the user's Documents" one_storage
+mkdir -p "$HOME/Downloads"
+check "a program among the user's files opens in Windows" own_file
+picture own-file
 close_all
 check "a Store program opens (Notepad)" opens notepad notepad store-program
 # The Store's window opens even when the Store does not work: then it shows a

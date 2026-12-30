@@ -1,9 +1,10 @@
 # Opens a program in the sign-in that already shows Windows programs on the
 # Linux screen. Windows allows one sign-in at a time, so a second program must
 # join the first. Runs as SYSTEM, but the program gets the user's normal rights.
-#   open-in-session.ps1 -Program C:\...\some.exe [-Arguments "..."]
+#   open-in-session.ps1 -Request FILE   FILE holds the program and its words as
+#                                       JSON; the answer goes to FILE.done
 #   open-in-session.ps1 -Check      only checks that this file is sound
-param([string]$Program, [string]$Arguments = '', [switch]$Check)
+param([string]$Request, [switch]$Check)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -51,6 +52,10 @@ public static class WistOS {
 '@
 if ($Check) { 'sound'; exit 0 }
 $line = query session | Select-String '^[ >]rdp-tcp#\d+\s+\S+\s+(\d+)' | Select-Object -First 1
-if (-not $line) { 'no program is open yet'; exit 3 }
+function Answer($text) { Set-Content "$Request.part" $text; Move-Item "$Request.part" "$Request.done" -Force; $text }
+if (-not $line) { Answer 'no program is open yet'; exit 3 }
 $id = [int]$line.Matches[0].Groups[1].Value
-"opened in session ${id}: process " + [WistOS]::Open($id, $Program, $Arguments)
+try {
+    $wanted = Get-Content $Request -Raw -Encoding UTF8 | ConvertFrom-Json
+    Answer ("opened in session ${id}: process " + [WistOS]::Open($id, $wanted.program, $wanted.arguments))
+} catch { Answer "failed: $_"; exit 1 }

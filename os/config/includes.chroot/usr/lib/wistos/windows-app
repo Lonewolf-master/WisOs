@@ -6,6 +6,8 @@
     windows-app try FILE [WORDS]     open a program the user does not trust, closed off
     windows-app click FILE           the same as open, with questions on the screen
     windows-app click-try FILE       the same as try, with questions on the screen
+    windows-app windows FILE         open a program in the real Windows, if it is set up
+    windows-app use WAY FILE         remember how to open a program: proton, windows or ask
     windows-app menu                 bring the Start menu up to date
     windows-app reset FILE           throw away the program's own Windows folder
 
@@ -17,6 +19,7 @@ that folder, "Windows files" and the opened file, and nothing else.
 umu-launcher runs Proton outside Steam; bubblewrap closes a program off.
 """
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -40,6 +43,8 @@ RUNTIME = DATA / "umu"
 MENU = DATA / "applications"
 ICONS = DATA / "icons/hicolor/128x128/apps"
 TITLE = "Windows programs"
+CHOICES = BASE / "choices.json"
+SETUP = "/usr/local/bin/setup-windows-apps"
 READY = BASE / "ready"
 SHARED = HOME / "Windows files"
 # Folders that hold many unrelated things: a program from there gets its own
@@ -256,9 +261,79 @@ def screen(*words):
     return subprocess.run(["kdialog", "--title", TITLE, *words], check=False).returncode == 0
 
 
+def choices():
+    try:
+        return json.loads(CHOICES.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def remember(file, way):
+    """The user's choice for one program always wins."""
+    every = choices()
+    every.pop(str(file), None)
+    if way != "ask":
+        every[str(file)] = way
+    CHOICES.parent.mkdir(parents=True, exist_ok=True)
+    part = CHOICES.with_name(".choices.part")
+    part.write_text(json.dumps(every, indent=2))
+    part.replace(CHOICES)
+
+
+def windows_ready():
+    """Whether the real Windows has been set up."""
+    try:
+        said = subprocess.run([SETUP, "status"], capture_output=True, text=True, check=False, timeout=20).stdout
+        return json.loads(said).get("step") == "done"
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return False
+
+
+def needs_windows(file):
+    """Why Proton cannot run this program, if that is known beforehand."""
+    try:
+        with open(file, "rb") as opened:
+            data = opened.read(16_000_000)
+    except OSError:
+        return ""
+    if "Click-to-Run".encode("utf-16-le") in data and "Microsoft Office".encode("utf-16-le") in data:
+        return "Microsoft 365 needs a real Windows."
+    return ""
+
+
+def in_windows(file):
+    """Opens a program of the user in the real Windows."""
+    if not windows_ready():
+        if not screen("--yesno", f"{file.name} needs a real Windows, which is not set up yet.\n\nSet it up now?"):
+            return 1
+        return subprocess.run([SETUP], check=False).returncode
+    return subprocess.run(["python3", "-c", WINDOWS_OPEN, str(file), kind(file)],
+                          env={**os.environ, "PYTHONPATH": "/opt/winpodx/src"}, check=False).returncode
+
+
+# Runs with WinPodX's own code, which brings Windows up when it sleeps.
+WINDOWS_OPEN = """
+import sys
+from winpodx.core.provisioner import ensure_ready
+from winpodx.core.rdp import launch_app, linux_to_unc
+cfg = ensure_ready()
+if sys.argv[2] == "msi":
+    launch_app(cfg, "C:\\\\Windows\\\\System32\\\\msiexec.exe", sys.argv[1], default_args="/i")
+else:
+    launch_app(cfg, linux_to_unc(sys.argv[1], cfg.pod.home_share))
+"""
+
+
 def click(file, more, trusted):
     """Opening from the file manager or the Start menu."""
     kind(file)
+    if trusted:
+        way = choices().get(str(file))
+        why = "" if way else needs_windows(file)
+        if way == "windows" or why:
+            if in_windows(file):
+                raise Problem(f"{file.name} did not open. {why}".strip())
+            return
     if not (READY.exists() and READY.read_text() == VERSION):
         if not screen("--yesno", "To open Windows programs, WistOS needs Proton once. That is a download of about 1.3 GB "
                       "and takes about 2.3 GB of space.\n\nGet it now?"):
@@ -276,8 +351,12 @@ def click(file, more, trusted):
     began = time.monotonic()
     code = open_program(file, more, trusted)
     if code and time.monotonic() - began < 20:
-        raise Problem(f"{file.name} did not open with Proton.\n\nSome programs need a real Windows. You can add one with "
-                      "\"Set up Windows programs\".")
+        if not trusted:
+            raise Problem(f"{file.name} did not open.")
+        if screen("--yesno", f"{file.name} did not open the quick way (Proton). Some programs need a real Windows.\n\n"
+                             "Open it with Windows from now on?"):
+            remember(file, "windows")
+            in_windows(file)
 
 
 def prepare():
@@ -357,6 +436,10 @@ def main():
             click(Path(file).resolve(), more, True)
         case ["click-try", file]:
             click(Path(file).resolve(), [], False)
+        case ["windows", file]:
+            sys.exit(in_windows(Path(file).resolve()))
+        case ["use", "proton" | "windows" | "ask" as way, file]:
+            remember(Path(file).resolve(), way)
         case ["menu"]:
             print("\n".join(menu()))
         case ["reset", file]:

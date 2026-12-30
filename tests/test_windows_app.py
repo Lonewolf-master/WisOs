@@ -105,6 +105,32 @@ class WindowsApp(unittest.TestCase):
             self.app.click(self.file("Downloads/tool.exe"), [], True)
             opened.assert_not_called()
 
+    def test_the_users_choice_is_kept(self):
+        file = self.file("Downloads/tool.exe")
+        self.app.remember(file, "windows")
+        with mock.patch.object(self.app, "in_windows", return_value=0) as windows, mock.patch.object(self.app, "open_program") as proton:
+            self.app.click(file, [], True)
+            windows.assert_called_once_with(file)
+            proton.assert_not_called()
+        self.app.remember(file, "ask")
+        self.assertEqual(self.app.choices(), {})
+
+    def test_a_program_that_fails_in_proton_can_move_to_windows(self):
+        file = self.file("Downloads/tool.exe")
+        self.app.READY.parent.mkdir(parents=True, exist_ok=True)
+        self.app.READY.write_text(self.app.VERSION)
+        for yes, way in ((False, {}), (True, {str(file): "windows"})):
+            with mock.patch.object(self.app, "in_windows") as windows, mock.patch.object(self.app, "open_program", return_value=1), \
+                    mock.patch.object(self.app, "screen", side_effect=[True, yes]):
+                self.app.click(file, [], True)
+                self.assertEqual(windows.called, yes)
+            self.assertEqual(self.app.choices(), way)
+
+    def test_office_goes_straight_to_windows(self):
+        file = self.file("Downloads/OfficeSetup.exe", b"MZ" + "Microsoft Office Click-to-Run".encode("utf-16-le"))
+        self.assertIn("Microsoft 365", self.app.needs_windows(file))
+        self.assertEqual(self.app.needs_windows(self.file("Downloads/tool.exe")), "")
+
     def test_a_download_sees_only_itself(self):
         file = self.file("Downloads/tool.exe")
         shown = self.shown(file)
