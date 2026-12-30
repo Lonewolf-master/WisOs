@@ -29,7 +29,7 @@ if [[ -z "$choice" ]]; then
         classic "Classic: taskbar with Start on the left" \
         centred "Centred: taskbar with Start in the middle" \
         dock "Dock: menu bar on top, dock below" \
-        side "Side: the WisOS look, slim bar on the left")" || exit 0
+        side "Side: the WisOs look, slim bar on the left")" || exit 0
 fi
 package="$(package_of "$choice")"
 exec plasma-apply-lookandfeel --apply "$package" --resetLayout

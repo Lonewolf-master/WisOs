@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the WisOS live ISO. Run as root inside Debian 13 (see build-in-container.sh).
+# Builds the WisOs live ISO. Run as root inside Debian 13 (see build-in-container.sh).
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${WORK:-/build}"
@@ -33,7 +33,7 @@ lb config \
     --firmware-chroot false \
     --checksums sha256 \
     --image-name wisos \
-    --iso-application WisOS \
+    --iso-application WisOs \
     --iso-volume WISOS \
     --bootappend-live "boot=live components quiet username=wisos hostname=wisos"
 
@@ -45,7 +45,7 @@ install -D -m 0755 "$SRC/components/hwcheck/wisos-hwcheck" config/includes.chroo
 install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wisos/features.json
 CARGO_TARGET_DIR="$WORK/rust" cargo build --release --offline --manifest-path "$SRC/components/windows-service/Cargo.toml"
 install -D -m 0755 "$WORK/rust/release/windows-service" config/includes.chroot/usr/lib/wisos/windows-service
-echo "WisOS $VERSION" > config/includes.chroot/etc/wisos-release
+echo "WisOs $VERSION" > config/includes.chroot/etc/wisos-release
 chmod 0755 config/hooks/normal/0500-wisos.hook.chroot config/includes.chroot/usr/lib/wisos/selftest
 
 # The stock boot menu waits forever. Start automatically after five seconds.

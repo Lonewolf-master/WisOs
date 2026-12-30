@@ -54,7 +54,7 @@ Window {
     height: area.height
 
     ShortcutHandler {
-        name: "WisOS Snap Layouts"
+        name: "WisOs Snap Layouts"
         text: "Choose a place for the window"
         sequence: "Meta+Z"
         onActivated: root.toggle()

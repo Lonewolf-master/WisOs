@@ -1,4 +1,4 @@
-name: WisOS image
+name: WisOs image
 
 # Runs on every branch push. Pull requests show the same result, so they do not
 # build a second time.

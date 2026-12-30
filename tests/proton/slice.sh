@@ -103,15 +103,15 @@ if [ "$mode" = online ]; then
     run npp cmd.exe /c type "Z:\\home\\tester\\private.txt" > "$out/reach.txt" 2>&1 || true
     if grep -q "private words" "$out/reach.txt"; then say "     a Windows program CAN read the user's files"; else say "     a Windows program could not read the user's files"; fi
 fi
-# The same through the command that WisOS uses.
+# The same through the command that WisOs uses.
 app=/opt/windows-app
 if [ "$mode" = online ]; then
     rm -rf "$PROTONPATH" "$HOME/.local/share/umu"  # as on a new PC
-    check "WisOS gets Proton ready" env WISOS_PROTON_FILE=/opt/files/proton.tar.gz "$app" prepare
+    check "WisOs gets Proton ready" env WISOS_PROTON_FILE=/opt/files/proton.tar.gz "$app" prepare
     mkdir -p "$HOME/Downloads" && cp /opt/files/7z-x64.exe "$HOME/Downloads/7-Zip setup.exe"
-    check "WisOS runs an installer" "$app" open "$HOME/Downloads/7-Zip setup.exe" /S > "$out/closed-install.log" 2>&1
+    check "WisOs runs an installer" "$app" open "$HOME/Downloads/7-Zip setup.exe" /S > "$out/closed-install.log" 2>&1
     # One storage: Windows programs read and write the user's own files.
-    mkdir -p "$HOME/Documents" && echo "a letter from WisOS" > "$HOME/Documents/letter.txt"
+    mkdir -p "$HOME/Documents" && echo "a letter from WisOs" > "$HOME/Documents/letter.txt"
     cp -f "$base"/proton/*/files/lib/wine/x86_64-windows/cmd.exe "$HOME/Downloads/shared.exe"
     "$app" open "$HOME/Downloads/shared.exe" /c copy 'C:\users\steamuser\Documents\letter.txt' 'C:\users\steamuser\Documents\from-windows.txt' > "$out/one-storage.log" 2>&1 || true
     check "a Windows program reads and writes the user's Documents" cmp "$HOME/Documents/letter.txt" "$HOME/Documents/from-windows.txt"
@@ -123,10 +123,10 @@ fi
 installed="$(find "$base/programs" -path '*7-zip-setup-*' -name 7zFM.exe | head -1)"
 say "     installed at: $installed"
 through_wisos() { WISOS=1 opens none '7-zip' wisos-seven-zip "$installed"; }
-check "WisOS opens the installed program" through_wisos
-WISOS=1 check "WisOS opens Notepad++" opens none 'notepad++' wisos-notepad "$HOME/npp/notepad++.exe"
+check "WisOs opens the installed program" through_wisos
+WISOS=1 check "WisOs opens Notepad++" opens none 'notepad++' wisos-notepad "$HOME/npp/notepad++.exe"
 in_menu() {
-    # The test itself installed 7-Zip in other places too; this one came through WisOS.
+    # The test itself installed 7-Zip in other places too; this one came through WisOs.
     entry="$(find "$HOME/.local/share/applications" -name 'wisos-windows-7-zip-setup-*-7-zip-file-manager.desktop')"
     [ -f "$entry" ] && desktop-file-validate "$entry" && cp "$entry" "$out/" || return 1
     cp "$HOME/.local/share/icons/hicolor/128x128/apps/$(basename "$entry" .desktop).png" "$out/icon.png" && [ -s "$out/icon.png" ]

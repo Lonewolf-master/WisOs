@@ -1,5 +1,5 @@
 [Unit]
-Description=WisOS image self-test (virtual machines only)
+Description=WisOs image self-test (virtual machines only)
 After=display-manager.service
 ConditionVirtualization=vm
 ConditionPathExists=/run/live/medium

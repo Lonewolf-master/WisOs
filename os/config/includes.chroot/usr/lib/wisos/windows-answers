@@ -21,7 +21,7 @@ from xml.sax.saxutils import escape
 # activate Windows: the user enters their own key in Windows' settings.
 # learn.microsoft.com/windows-server/get-started/kms-client-activation-keys
 CHOOSE_PRO = "W269N-WFGWX-YVC9B-4J6C9-T83GX"
-ACCOUNT = "WisOS"
+ACCOUNT = "WisOs"
 WINDOWS_SIDE = Path(__file__).resolve().parents[2] / "share/wisos/windows"
 PARTS = {
     "windowsPE": ("Microsoft-Windows-International-Core-WinPE", "Microsoft-Windows-Setup"),
@@ -96,7 +96,7 @@ def answers(setup_language, language, password, zone):
                            + (f"<TimeZone>{escape(zone)}</TimeZone>" if zone else ""),
         ("oobeSystem", 0): international,
         # ProtectYourPC 3: do not send Microsoft the optional usage data.
-        # The last command runs setup.ps1, which prepares Windows, tells WisOS
+        # The last command runs setup.ps1, which prepares Windows, tells WisOs
         # that all is done and shuts Windows down.
         ("oobeSystem", 1): f"""
         <OOBE><HideEULAPage>true</HideEULAPage><HideOnlineAccountScreens>true</HideOnlineAccountScreens>

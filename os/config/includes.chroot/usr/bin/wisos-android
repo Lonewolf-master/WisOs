@@ -1,10 +1,10 @@
 #!/bin/bash
-# Android apps on WisOS.
+# Android apps on WisOs.
 #   wisos-android              open Android (turns it on the first time)
 #   wisos-android install FILE install or update an app from an .apk file
 #   wisos-android remove NAME  remove an app, by its package name
 #   wisos-android list         list installed apps
-#   wisos-android clipboard [on|off]  copy and paste between WisOS and Android
+#   wisos-android clipboard [on|off]  copy and paste between WisOs and Android
 #   wisos-android stop         stop Android and free its memory
 #   wisos-android setup FOLDER turn it on with Android files you already have
 set -eu
@@ -29,7 +29,7 @@ turn_on() {
             read -rp "Download Android now? About 1 GB, needs internet. [y/N] " answer
             [[ "$answer" == [yY]* ]] || exit 0
         else
-            case "$(kdialog --title "$title" --menu "Android is not part of WisOS yet. It comes from the Waydroid project, without Google apps. After this, it works without internet." \
+            case "$(kdialog --title "$title" --menu "Android is not part of WisOs yet. It comes from the Waydroid project, without Google apps. After this, it works without internet." \
                 download "Download it now (about 1 GB, needs internet)" \
                 folder "Use files I already have" \
                 later "Not now")" in
@@ -52,7 +52,7 @@ turn_on() {
 
 start() {
     turn_on
-    # A folder in the home folder that Android also sees, as "WisOS".
+    # A folder in the home folder that Android also sees, as "WisOs".
     if [[ -d $share && ! -e "$HOME/Android" && ! -L "$HOME/Android" ]]; then ln -s $share "$HOME/Android"; fi
     if booted; then return; fi
     systemd-run --user --quiet --collect --unit=wisos-android waydroid session start || true
@@ -75,7 +75,7 @@ case "${1:-open}" in
         turn_on "$(realpath "$2")"
         ;;
     offer)
-        # Runs at login and asks once, on an installed WisOS that can run Android.
+        # Runs at login and asks once, on an installed WisOs that can run Android.
         asked="${XDG_CONFIG_HOME:-$HOME/.config}/wisos/android-asked"
         if [[ -n "$live" || -e "$asked" ]] || is_on; then exit 0; fi
         wisos-hwcheck --feature android >/dev/null || exit 0
@@ -138,7 +138,7 @@ case "${1:-open}" in
             state=off
             if [[ -e "$switch" ]]; then state=on; fi
             code=0
-            kdialog --title "$title" --yesnocancel "Copy and paste between WisOS and Android apps? It is $state now. While it is on, Android apps can read what you copy in WisOS, which can include passwords." \
+            kdialog --title "$title" --yesnocancel "Copy and paste between WisOs and Android apps? It is $state now. While it is on, Android apps can read what you copy in WisOs, which can include passwords." \
                 --yes-label "Turn on" --no-label "Turn off" || code=$?
             case $code in 0) want=on ;; 1) want=off ;; *) exit 0 ;; esac
         fi

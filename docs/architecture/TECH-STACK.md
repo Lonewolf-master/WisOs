@@ -1,4 +1,4 @@
-# WisOS tech stack
+# WisOs tech stack
 
 29 December 2026. **Status: approved by the founder.** Nothing in the agent layer is built yet.
 
@@ -77,7 +77,7 @@ PSS is a program's own memory plus its fair share of memory used by several prog
 | Browser with a few tabs | 1.5 |
 | 4B model, compressed | 2.7 |
 | Model's working memory, 1 agent | 0.6 |
-| WisOS services | 0.1 |
+| WisOs services | 0.1 |
 | **Total** | **6.9 of about 7.5 usable** |
 
 This is tight. So on 8 GB: load the model only when asked, unload it when idle, run **one agent at a time**, and never run Android and the model together. Compressed memory (zram) helps with short peaks.
@@ -88,7 +88,7 @@ This is tight. So on 8 GB: load the model only when asked, unload it when idle, 
 - Answer simple requests such as "how much disk is free?" with normal code, not the model.
 
 ## Model
-Not chosen yet. First candidate: Qwen3.5-4B, reported as Apache-2.0 with a 2.74 GB compressed file. The tool-use scores I found come from vendors and blogs, so we test candidates ourselves on real WisOS tasks and an 8 GB PC.
+Not chosen yet. First candidate: Qwen3.5-4B, reported as Apache-2.0 with a 2.74 GB compressed file. The tool-use scores I found come from vendors and blogs, so we test candidates ourselves on real WisOs tasks and an 8 GB PC.
 
 ## Main risks
 - **Most code is written by an AI agent, and the founder does not review code.** Automatic tests, CodeRabbit and hands-on checks by the founder must catch mistakes. Security parts need an outside expert review before release.

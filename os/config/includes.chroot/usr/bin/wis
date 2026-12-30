@@ -4,7 +4,7 @@
     wis install NAME    finds the program and installs it
     wis install FILE    .exe, .msi, .apk, .deb or .flatpakref
 
-wis runs with the user's own rights. It never becomes root itself: when WisOS
+wis runs with the user's own rights. It never becomes root itself: when WisOs
 must be changed it calls sudo, which asks for the password.
 """
 import argparse
@@ -28,9 +28,9 @@ DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
 BRIDGES = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "distrobridge"
 WINDOWS_APP = "/usr/lib/wisos/windows-app"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9+._-]*")
-# In this order: what fits WisOS best comes first.
+# In this order: what fits WisOs best comes first.
 SOURCES = ("wisos", "flathub", "ubuntu", "fedora", "arch")
-TITLES = {"wisos": "WisOS", "flathub": "the app store", "ubuntu": "Ubuntu", "fedora": "Fedora", "arch": "Arch", "debian": "Debian"}
+TITLES = {"wisos": "WisOs", "flathub": "the app store", "ubuntu": "Ubuntu", "fedora": "Fedora", "arch": "Arch", "debian": "Debian"}
 
 
 class Problem(Exception):
@@ -281,7 +281,7 @@ def update(only, dry):
     """One place after the other; one failure does not stop the rest."""
     steps = []
     if only in (None, "wisos"):
-        steps += [("WisOS", ["sudo", "apt-get", "update", "-q"]), ("WisOS", ["sudo", "apt-get", "upgrade", "-y"])]
+        steps += [("WisOs", ["sudo", "apt-get", "update", "-q"]), ("WisOs", ["sudo", "apt-get", "upgrade", "-y"])]
     if only in (None, "flathub") and shutil.which("flatpak"):
         steps.append(("the app store", ["flatpak", "update", "-y"]))
     steps += [(TITLES.get(one, one), ["distrobridge", "update", one]) for one in bridges() if only in (None, one)]
@@ -331,12 +331,12 @@ def listing():
         if file.name.startswith("wisos-windows-"):
             print(f"{title}\tWindows")
     for name in output("apt-mark", "showmanual").split():
-        print(f"{name}\tWisOS")
+        print(f"{name}\tWisOs")
 
 
 def doctor():
     code = 0
-    for tool, what in (("sudo", "changes to WisOS"), ("flatpak", "the app store"), ("podman", "other Linux versions")):
+    for tool, what in (("sudo", "changes to WisOs"), ("flatpak", "the app store"), ("podman", "other Linux versions")):
         fine = bool(shutil.which(tool))
         code = code if fine else 1
         print(("ok    " if fine else "FAULT ") + what + ("" if fine else f": {tool} is missing"))
@@ -365,7 +365,7 @@ def arguments(words):
     for name, text in (("search", "show where a program can come from"), ("open", "open a program")):
         does.add_parser(name, help=text, description=text).add_argument("name")
     does.add_parser("list", help="show what is installed and where it came from")
-    one = does.add_parser("update", help="update WisOS and all programs")
+    one = does.add_parser("update", help="update WisOs and all programs")
     one.add_argument("--only", choices=(*SOURCES, "debian"), help="update this place only")
     one.add_argument("--dry-run", action="store_true", help="only show what would be done")
     does.add_parser("doctor", help="check that everything works")

@@ -24,7 +24,7 @@ rm -rf "$place"
 mkdir -p "$place" "$target/usr/local/bin"
 cp -r "$work"/{src,config,scripts,data,LICENSE,THIRD_PARTY_LICENSES.md,pyproject.toml} "$place/"
 
-# Changed by WisOS, see DECISIONS.md 17:
+# Changed by WisOs, see DECISIONS.md 17:
 # - without the part that replaces a file of Windows itself (rdprrap);
 rm "$place"/config/oem/rdprrap-*.zip "$place"/config/oem/rdprrap_version.txt
 # - without the menu entries that open a full Windows desktop.
@@ -36,7 +36,7 @@ for old, new in (
     ('{folder_line}Actions=WindowsDesktop;\n\n[Desktop Action WindowsDesktop]\nName={desktop_action_name}\n'
      'Exec={winpodx_exe} app run desktop\n"""', '{folder_line}"""'),
     ('def install_desktop_shortcut(', 'def install_desktop_shortcut(*_args, **_kwargs):\n'
-     '    """WisOS: never shows a full Windows desktop."""\n    return None\n\n\ndef _unused_desktop_shortcut('),
+     '    """WisOs: never shows a full Windows desktop."""\n    return None\n\n\ndef _unused_desktop_shortcut('),
 ):
     if text.count(old) != 1:
         sys.exit(f"WinPodX changed: {old[:50]!r} found {text.count(old)} times")
@@ -105,7 +105,7 @@ text = text.replace(old, '''    if app_name != "desktop":
 ''' + old)
 open(path, "w", encoding="utf-8").write(text)
 PY
-echo "https://github.com/kernalix7/winpodx commit $commit, changed by WisOS (see os/winpodx.sh)" > "$place/SOURCE"
+echo "https://github.com/kernalix7/winpodx commit $commit, changed by WisOs (see os/winpodx.sh)" > "$place/SOURCE"
 python3 -m compileall -q "$place/src"
 
 cat > "$target/usr/local/bin/winpodx" <<'SH'

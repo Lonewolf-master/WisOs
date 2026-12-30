@@ -1,7 +1,7 @@
-# Runs hidden inside Windows for as long as WisOS is connected. Starts programs
+# Runs hidden inside Windows for as long as WisOs is connected. Starts programs
 # and reports which exist. One line per message, parts separated by tabs:
-#   from WisOS:  run <app id> | open <path> | apps
-#   to WisOS:    hello 1 | app <name> <app id> ... apps-end | windows <count> | failed <why>
+#   from WisOs:  run <app id> | open <path> | apps
+#   to WisOs:    hello 1 | app <name> <app id> ... apps-end | windows <count> | failed <why>
 # -Console uses the keyboard and screen in place of the serial line, for tests.
 param([switch]$Console)
 $ErrorActionPreference = 'Stop'
@@ -24,7 +24,7 @@ function Invoke-Request($line) {
     switch ($word) {
         'run' { Start-Process 'explorer.exe' "shell:AppsFolder\$rest" }
         'open' {
-            # Only files WisOS shares. Never an address on some other computer.
+            # Only files WisOs shares. Never an address on some other computer.
             if ($rest -notlike '\\tsclient\*' -or $rest -match '\\\.\.(\\|$)') { throw "not a shared file: $rest" }
             Start-Process -FilePath $rest
         }

@@ -11,7 +11,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
-public static class WisOS {
+public static class WisOs {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct StartupInfo {
         public int cb; public string reserved, desktop, title;
@@ -57,5 +57,5 @@ if (-not $line) { Answer 'no program is open yet'; exit 3 }
 $id = [int]$line.Matches[0].Groups[1].Value
 try {
     $wanted = Get-Content $Request -Raw -Encoding UTF8 | ConvertFrom-Json
-    Answer ("opened in session ${id}: process " + [WisOS]::Open($id, $wanted.program, $wanted.arguments))
+    Answer ("opened in session ${id}: process " + [WisOs]::Open($id, $wanted.program, $wanted.arguments))
 } catch { Answer "failed: $_"; exit 1 }

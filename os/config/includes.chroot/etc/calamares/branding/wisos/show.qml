@@ -11,6 +11,6 @@ Rectangle {
         wrapMode: Text.WordWrap
         color: "white"
         font.pointSize: 18
-        text: qsTr("Installing WisOS. You do not need the internet for this step.")
+        text: qsTr("Installing WisOs. You do not need the internet for this step.")
     }
 }

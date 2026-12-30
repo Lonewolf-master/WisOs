@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:55 UTC (30 Dec) | Founder: the name is written **WisOs**, and the GitHub project is renamed too. Now `Lonewolf-master/WisOs`; the spelling is corrected in code and current documents | All 26 checks pass. Commands and folders keep small letters (`wisos-...`). The project folder on the PC keeps the old name for now |
 | 08:45 UTC (30 Dec) | **Steam passed** (52713550989): `wis install steam`, then its sign-in window after about 95 seconds (picture checked). Cause of the earlier failures: only 64 MB shared memory in the test machine, not WisOS. DistroBridge already gives 1 GB | Not tested: signing in and playing, which need the founder's account and a real graphics card. The run shows red because the Android test started on this branch by mistake; it no longer does |
 | 08:42 UTC (30 Dec) | Steam test 52712401739, with Steam's logs | NOT PASSED: Steam is online, but its page lost a part while its graphics process restarted. Its log warns of only 61 MB shared memory (Docker's limit is 64 MB). Suspected cause, not proven. The test machine now has 4 GB. Pushed again |
 | 08:30 UTC (30 Dec) | Steam test 52710761361: Steam updates itself and opens its own window (picture checked) | NOT PASSED: it stays at the loading ring, no sign-in form. Cause unknown; the next run collects Steam's logs |

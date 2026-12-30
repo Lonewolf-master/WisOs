@@ -6,12 +6,12 @@ windowExpanding: normal
 windowSize: 800px,580px
 windowPlacement: center
 strings:
-    productName: WisOS
-    shortProductName: WisOS
+    productName: WisOs
+    shortProductName: WisOs
     version: "0.1"
     shortVersion: "0.1"
-    versionedName: WisOS 0.1
-    shortVersionedName: WisOS 0.1
+    versionedName: WisOs 0.1
+    shortVersionedName: WisOs 0.1
     # Must stay "Debian": Debian's signed boot loader only looks in EFI/debian.
     bootloaderEntryName: Debian
     productUrl: ""

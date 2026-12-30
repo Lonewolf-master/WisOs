@@ -35,7 +35,7 @@ for item in json.load(open("/usr/share/wisos/android-images.json")):
         except OSError as error:
             raise SystemExit(f"Cannot read {item['zip']}: {error.strerror}")
         if digest.hexdigest() != item["sha256"]:
-            raise SystemExit(f"{item['zip']} is damaged or not the version WisOS was tested with.")
+            raise SystemExit(f"{item['zip']} is damaged or not the version WisOs was tested with.")
         part = os.path.join(images, item["file"] + ".part")
         with zipfile.ZipFile(copy) as z, z.open(item["file"]) as packed, open(part, "wb") as out:
             shutil.copyfileobj(packed, out, 1 << 20)

@@ -4,7 +4,7 @@
 set -u
 
 report() {
-    cat /etc/wisos-release 2>/dev/null || echo WisOS
+    cat /etc/wisos-release 2>/dev/null || echo WisOs
     echo
     wisos-hwcheck
     echo

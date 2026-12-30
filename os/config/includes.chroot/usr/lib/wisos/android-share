@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shares one folder between WisOS and Android, and nothing else.
+# Shares one folder between WisOs and Android, and nothing else.
 #   android-share UID   create the folder for this user (during setup)
 #   android-share       connect it again; runs before Android starts, because
 #                       a Waydroid update writes its settings anew
@@ -10,7 +10,7 @@ share=/var/lib/wisos/android-share
 config=/var/lib/waydroid/lxc/waydroid/config
 media=1023  # Android's fixed group for shared storage
 apps=9997   # Android's fixed group that every app is in
-entry="lxc.mount.entry = $share data/media/0/WisOS none bind,create=dir,optional 0 0"
+entry="lxc.mount.entry = $share data/media/0/WisOs none bind,create=dir,optional 0 0"
 
 if [[ -n "${1:-}" && ! -d $share ]]; then
     getent passwd "$1" >/dev/null
@@ -39,10 +39,10 @@ cat >$system/wisos-share.sh <<'HELPER'
 while true; do
     pause=15
     for place in /mnt/pass_through/0/emulated /mnt/user/0/emulated; do
-        if grep -q " $place/0/WisOS " /proc/mounts; then continue; fi
+        if grep -q " $place/0/WisOs " /proc/mounts; then continue; fi
         pause=2
-        if grep -q " $place " /proc/mounts && [ -d $place/0/WisOS ]; then
-            mount -o bind /data/media/0/WisOS $place/0/WisOS
+        if grep -q " $place " /proc/mounts && [ -d $place/0/WisOs ]; then
+            mount -o bind /data/media/0/WisOs $place/0/WisOs
         fi
     done
     sleep $pause

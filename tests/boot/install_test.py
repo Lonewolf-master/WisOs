@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install WisOS on an empty virtual disk with no network, then start it from there.
+"""Install WisOs on an empty virtual disk with no network, then start it from there.
 
 The test's instructions reach the VM through QEMU and a small second disc, so
 the image itself contains no way to start an unattended, disk-erasing install.
@@ -19,7 +19,7 @@ import boot_test
 GUEST = Path(__file__).parent / "guest"
 DISK_SIZE = 40 * 1024**3  # sparse: only written parts use real space
 INSTALL_UNIT = """[Unit]
-Description=WisOS install test
+Description=WisOs install test
 After=display-manager.service
 [Service]
 Type=oneshot
@@ -28,7 +28,7 @@ ExecStart=/bin/mount -o ro /dev/disk/by-label/WISOSTEST /run/wisos-test
 ExecStart=/bin/bash /run/wisos-test/install.sh
 """
 CHECK_UNIT = """[Unit]
-Description=WisOS self-test on the installed system
+Description=WisOs self-test on the installed system
 After=display-manager.service
 [Service]
 ExecStart=/usr/lib/wisos/selftest
@@ -36,7 +36,7 @@ ExecStart=/usr/lib/wisos/selftest
 # Changes the system after a snapshot and undoes that. The next start must not
 # have the change, and must still have the personal file.
 UNDO_UNIT = """[Unit]
-Description=WisOS undo test
+Description=WisOs undo test
 After=multi-user.target
 [Service]
 Type=oneshot
@@ -50,7 +50,7 @@ ExecStart=/bin/bash -c 'findmnt -no SOURCE,FSROOT /; /usr/lib/wisos/snapshot "un
   timeshift --restore --btrfs --scripted --yes --skip-grub --snapshot-device $$device --snapshot "$$name"; sync; echo WISOS-UNDONE'
 """
 AFTER_UNIT = """[Unit]
-Description=WisOS check after undo
+Description=WisOs check after undo
 After=display-manager.service
 [Service]
 Type=oneshot

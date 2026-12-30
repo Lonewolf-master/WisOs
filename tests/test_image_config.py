@@ -32,7 +32,7 @@ class ImageConfig(unittest.TestCase):
         import json
         share = CONFIG / "includes.chroot/usr/share"
         style = share / "plasma/look-and-feel/org.wisos.desktop"
-        for name, folder in (("org.wisos.desktop", style), *((i, style.parent / i) for i in ("org.wisos.centred", "org.wisos.dock", "org.wisos.wisos")), ("WisOS", share / "wallpapers/WisOS")):
+        for name, folder in (("org.wisos.desktop", style), *((i, style.parent / i) for i in ("org.wisos.centred", "org.wisos.dock", "org.wisos.wisos")), ("WisOs", share / "wallpapers/WisOs")):
             self.assertEqual(json.loads((folder / "metadata.json").read_text())["KPlugin"]["Id"], name)
         self.assertIn("LookAndFeelPackage=org.wisos.desktop", (share / "wisos/xdg/kdeglobals").read_text())
         for folder, spacers in ((style, 0), (style.parent / "org.wisos.centred", 2)):
@@ -40,7 +40,7 @@ class ImageConfig(unittest.TestCase):
             self.assertIn("wisos-start", layout)
             self.assertEqual(layout.count("\naddSpacer();"), spacers)
         self.assertTrue((share / "icons/hicolor/scalable/apps/wisos-start.svg").is_file())
-        self.assertTrue(list((share / "wallpapers/WisOS/contents/images").glob("*x*.png")))
+        self.assertTrue(list((share / "wallpapers/WisOs/contents/images").glob("*x*.png")))
 
     def test_island_is_in_every_style_and_stays_offline(self):
         import json

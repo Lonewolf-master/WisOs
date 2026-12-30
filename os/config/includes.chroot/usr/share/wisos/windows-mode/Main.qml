@@ -95,7 +95,7 @@ Controls.ApplicationWindow {
             level: 1
             text: ({
                     "wait": qsTr("One moment..."),
-                    "start": qsTr("Use Windows programs on WisOS"),
+                    "start": qsTr("Use Windows programs on WisOs"),
                     "download": window.now.downloading > 0 ? qsTr("Downloading Windows") : qsTr("Get Windows from Microsoft"),
                     "prepare": qsTr("Getting ready"),
                     "install": qsTr("Installing Windows"),
@@ -110,9 +110,9 @@ Controls.ApplicationWindow {
             textFormat: Text.PlainText
             text: ({
                     "wait": "",
-                    "start": qsTr("Your Windows programs open next to your other apps, each in its own window. WisOS sets everything up for you."),
+                    "start": qsTr("Your Windows programs open next to your other apps, each in its own window. WisOs sets everything up for you."),
                     "download": window.now.downloading > 0 ? qsTr("%1 GB of about 6 GB. Setup goes on by itself when it is finished. Keep this window open.").arg((window.now.downloading / 1e9).toFixed(1)) : qsTr("Microsoft's page is open in your browser. Choose Windows 11 for x64, then your language, then Download. Setup goes on by itself."),
-                    "prepare": qsTr("WisOS may ask for your password, to add the parts it needs."),
+                    "prepare": qsTr("WisOs may ask for your password, to add the parts it needs."),
                     "install": qsTr("This can take an hour. You can close this window and keep using your PC."),
                     "stopped": qsTr("Setup stopped before it was finished. It can go on where it was."),
                     "done": qsTr("Your Windows programs are in the Start menu. To add one, open its installer from your files. Enter your Windows key in the Settings program of Windows.")
@@ -221,7 +221,7 @@ Controls.ApplicationWindow {
     Kirigami.PromptDialog {
         id: sure
         title: window.page === "done" ? qsTr("Remove Windows?") : qsTr("Cancel setup?")
-        subtitle: window.page === "done" ? qsTr("Windows, its programs and everything saved on its own drive C are deleted. Your files in WisOS stay.") : qsTr("What was installed so far is removed. The file from Microsoft stays in your Downloads folder.")
+        subtitle: window.page === "done" ? qsTr("Windows, its programs and everything saved on its own drive C are deleted. Your files in WisOs stay.") : qsTr("What was installed so far is removed. The file from Microsoft stays in your Downloads folder.")
         standardButtons: Kirigami.Dialog.NoButton
         customFooterActions: [
             Kirigami.Action {

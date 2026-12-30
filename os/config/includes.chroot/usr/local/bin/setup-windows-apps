@@ -72,7 +72,7 @@ def check(iso):
         raise Problem("You have no access to virtualization. Sign out and in again at this PC's own screen.")
     for tool in ("podman", "podman-compose", "xfreerdp3", "newuidmap", "winpodx"):
         if not shutil.which(tool):
-            raise Problem(f"A part of WisOS is missing: {tool}.")
+            raise Problem(f"A part of WisOs is missing: {tool}.")
     place = next(p for p in (DATA, *DATA.parents) if p.exists())
     free = shutil.disk_usage(place).free
     if free < int(os.environ.get("WISOS_ROOM", ROOM)):
@@ -107,7 +107,7 @@ def create(iso, memory, threads):
         backend="podman", non_interactive=True, storage_path=str(DATA / "disk"), win_iso=str(iso),
         ram_gb=memory, cpu_cores=threads, win_version="11"))
     settings = Config.load()
-    settings.pod.home_share = ""  # the whole home folder: WisOS has one storage
+    settings.pod.home_share = ""  # the whole home folder: WisOs has one storage
     # One connection at a time: Windows' own limit, which we do not remove.
     settings.pod.max_sessions = 1
     # Pause when no program was open for five minutes.
@@ -143,11 +143,11 @@ def edition():
 
 def make_small():
     script = base64.b64encode(TRIM.read_bytes()).decode()
-    folder = r"C:\ProgramData\WisOS"
+    folder = r"C:\ProgramData\WisOs"
     inside(rf"""New-Item -ItemType Directory {folder} -Force | Out-Null
 [IO.File]::WriteAllBytes('{folder}\trim.ps1', [Convert]::FromBase64String('{script}'))
-schtasks /Create /F /TN WisOSTrim /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File {folder}\trim.ps1'
-schtasks /Run /TN WisOSTrim""")
+schtasks /Create /F /TN WisOsTrim /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File {folder}\trim.ps1'
+schtasks /Run /TN WisOsTrim""")
     time.sleep(20)
     patiently(rf"Test-Path {folder}\trim.done", "True", 45)
 

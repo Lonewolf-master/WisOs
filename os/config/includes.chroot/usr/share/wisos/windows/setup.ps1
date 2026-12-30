@@ -1,7 +1,7 @@
 # Prepares Windows once, right after it is installed. Runs from the answers disc
-# as administrator, then tells WisOS over the serial line and shuts down.
+# as administrator, then tells WisOs over the serial line and shuts down.
 $ErrorActionPreference = 'Stop'
-$folder = 'C:\ProgramData\WisOS'
+$folder = 'C:\ProgramData\WisOs'
 
 function Set-Setting($path, $name, $value) {
     if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }
@@ -21,7 +21,7 @@ try {
     # Programs run as this user. Without this, one could change the helper.
     icacls $folder /inheritance:r /grant '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
 
-    # Single program windows over Remote Desktop, for programs WisOS names.
+    # Single program windows over Remote Desktop, for programs WisOs names.
     $server = 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server'
     $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services'
     Set-Setting $server 'fDenyTSConnections' 0
@@ -31,13 +31,13 @@ try {
     Set-Setting $policy 'MaxDisconnectionTime' 0
     Set-Setting $policy 'MaxIdleTime' 0
     # Only the PC that runs Windows can reach it: QEMU's own address.
-    New-NetFirewallRule -DisplayName 'WisOS' -Direction Inbound -Protocol TCP -LocalPort 3389 -RemoteAddress 10.0.2.2 -Action Allow | Out-Null
+    New-NetFirewallRule -DisplayName 'WisOs' -Direction Inbound -Protocol TCP -LocalPort 3389 -RemoteAddress 10.0.2.2 -Action Allow | Out-Null
 
     # Questions about administrator rights appear as a normal window. On
     # Windows' separate screen for them, nobody would see them.
     Set-Setting 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'PromptOnSecureDesktop' 0
 
-    # WisOS pauses Windows itself.
+    # WisOs pauses Windows itself.
     powercfg /hibernate off
     foreach ($what in 'standby-timeout-ac', 'monitor-timeout-ac') { powercfg /change $what 0 }
 
@@ -45,7 +45,7 @@ try {
     Set-Setting 'HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpClient' 'SpecialPollInterval' 900
     Set-Service W32Time -StartupType Automatic
 
-    # From now on only WisOS signs in, with the password it keeps.
+    # From now on only WisOs signs in, with the password it keeps.
     $logon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
     Set-ItemProperty $logon 'AutoAdminLogon' '0'
     Remove-ItemProperty $logon 'DefaultPassword' -ErrorAction SilentlyContinue

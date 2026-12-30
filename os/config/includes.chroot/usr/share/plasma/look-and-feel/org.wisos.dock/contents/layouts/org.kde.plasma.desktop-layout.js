@@ -4,7 +4,7 @@ var allDesktops = desktops();
 for (var i = 0; i < allDesktops.length; i++) {
     allDesktops[i].wallpaperPlugin = "org.kde.image";
     allDesktops[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    allDesktops[i].writeConfig("Image", "file:///usr/share/wallpapers/WisOS/");
+    allDesktops[i].writeConfig("Image", "file:///usr/share/wallpapers/WisOs/");
 }
 
 var menuBar = new Panel;

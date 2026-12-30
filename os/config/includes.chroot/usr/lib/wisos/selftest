@@ -28,7 +28,7 @@ desktop_up() {
 style_applied() {
     # The layout is written at first login, so it proves our style was used.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 60))
-    until grep -q '^icon=wisos-start' "$layout" && grep -q 'wallpapers/WisOS' "$layout"; do
+    until grep -q '^icon=wisos-start' "$layout" && grep -q 'wallpapers/WisOs' "$layout"; do
         ((SECONDS < end)) || return 1
         sleep 2
     done
@@ -181,8 +181,8 @@ press_in_android() { # text tries: presses a button by its words, or else with k
 
 android_shares_a_folder() {
     # Both sides must be able to read and change what the other one made.
-    local app found here=/home/wisos/Android there=/storage/emulated/0/WisOS
-    local place=" /mnt/user/0/emulated/0/WisOS "
+    local app found here=/home/wisos/Android there=/storage/emulated/0/WisOs
+    local place=" /mnt/user/0/emulated/0/WisOs "
     connected() {
         local try
         for try in $(seq 30); do
@@ -197,7 +197,7 @@ android_shares_a_folder() {
         set -x
         connected || return 1
         # The helper must connect it again when Android's storage restarts.
-        waydroid shell -- umount /mnt/user/0/emulated/0/WisOS | cat
+        waydroid shell -- umount /mnt/user/0/emulated/0/WisOs | cat
         [[ -z "$(waydroid shell -- grep "$place" /proc/mounts)" ]] || return 1
         connected || return 1
         as_user bash -c "echo from-pc >$here/pc.txt"
@@ -320,16 +320,16 @@ android_works() {
         ls -la /home/wisos/Android /var/lib/wisos/android-share/
         # Through "cat", because Waydroid's output does not reach a serial port.
         {
-            waydroid shell -- ls -la /data/media /data/media/0 /data/media/0/WisOS
+            waydroid shell -- ls -la /data/media /data/media/0 /data/media/0/WisOs
             waydroid shell -- ls -la /storage/emulated/0
-            waydroid shell -u 2000 -g 9997 -- ls -la /storage/emulated/0/WisOS
-            waydroid shell -- grep -E 'media|emulated|WisOS|/data' /proc/mounts
-            waydroid shell -- ls -la /system/etc/init/wisos.rc /system/etc/wisos-share.sh /mnt/pass_through/0/emulated/0/WisOS
+            waydroid shell -u 2000 -g 9997 -- ls -la /storage/emulated/0/WisOs
+            waydroid shell -- grep -E 'media|emulated|WisOs|/data' /proc/mounts
+            waydroid shell -- ls -la /system/etc/init/wisos.rc /system/etc/wisos-share.sh /mnt/pass_through/0/emulated/0/WisOs
             waydroid shell -- getprop init.svc.wisos-share
             waydroid shell -- sh -c 'dmesg | grep -i wisos'
             waydroid shell -- logcat -d | grep -iE 'wisos|init.*mount' | tail -n 10
-            # shellcheck disable=SC2016  # Android fills this in, not WisOS
-            waydroid shell -- sh -c 'grep WisOS /proc/$(pidof com.android.providers.media.module)/mounts'
+            # shellcheck disable=SC2016  # Android fills this in, not WisOs
+            waydroid shell -- sh -c 'grep WisOs /proc/$(pidof com.android.providers.media.module)/mounts'
             find /home/wisos/.local/share/waydroid/data/media -maxdepth 2 -ls
             grep -h . /var/lib/waydroid/lxc/waydroid/config_session /var/lib/waydroid/lxc/waydroid/*.log | tail -n 25
         } 2>&1 | cat
@@ -351,7 +351,7 @@ asked_for() { # The virtual PC can ask for one extra test, see boot_test.py.
 snap_layouts_work() {
     # The program outside the virtual PC takes a picture and moves the mouse.
     [[ "$(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s org.wisos.snap)" == "b true" ]] || return 1
-    as_user busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "WisOS Snap Layouts" || return 1
+    as_user busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "WisOs Snap Layouts" || return 1
     sleep 2
     echo "WISOS-ASK picture snap-layouts" >/dev/ttyS0
     sleep 4
@@ -397,10 +397,10 @@ system_tools() {
 }
 
 first_start_choices() {
-    # An installed WisOS asks once, the live preview never does.
+    # An installed WisOs asks once, the live preview never does.
     local end=$((SECONDS + 30))
     if [[ -d /run/live/medium ]]; then ! pgrep -f 'wisos-welcome --first'; return; fi
-    until pgrep -f 'kdialog --title Welcome to WisOS'; do
+    until pgrep -f 'kdialog --title Welcome to WisOs'; do
         ((SECONDS < end)) || return 1
         sleep 1
     done
@@ -444,7 +444,7 @@ hwcheck_runs() {
 
 echo
 echo "WISOS-CHECK version $(cat /etc/wisos-release)"
-check release grep -Eq '^WisOS [0-9]+\.[0-9]+\.[0-9]+' /etc/wisos-release
+check release grep -Eq '^WisOs [0-9]+\.[0-9]+\.[0-9]+' /etc/wisos-release
 check desktop desktop_up
 check style style_applied
 check style-switch styles_switch

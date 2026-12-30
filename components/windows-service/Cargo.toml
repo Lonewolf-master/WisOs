@@ -2,7 +2,7 @@
 name = "windows-service"
 version = "0.1.0"
 edition = "2021"
-description = "Shows Windows programs as ordinary windows on WisOS"
+description = "Shows Windows programs as ordinary windows on WisOs"
 publish = false
 
 # No dependencies on purpose: this talks to Windows, so every line is ours.

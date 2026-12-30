@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-"""DistroBridge: programs from other Linux versions, beside those of WisOS.
+"""DistroBridge: programs from other Linux versions, beside those of WisOs.
 
 Each Linux version runs in a Podman container without special rights. It shares
-the kernel, the user's files, the screen and the sound with WisOS.
+the kernel, the user's files, the screen and the sound with WisOs.
 """
 import argparse
 import configparser
@@ -306,9 +306,9 @@ def picture(name, program, icon):
 
 
 def commands(name, settings):
-    """Makes the commands of installed programs work on WisOS's command line.
+    """Makes the commands of installed programs work on WisOs's command line.
 
-    A command that WisOS has itself always stays WisOS's own.
+    A command that WisOs has itself always stays WisOs's own.
     """
     mark = f"# distrobridge {name}\n"
     wanted = set()
@@ -477,7 +477,7 @@ def doctor():
 
 
 def arguments():
-    parser = argparse.ArgumentParser(prog="distrobridge", description="Programs from other Linux versions, beside those of WisOS.")
+    parser = argparse.ArgumentParser(prog="distrobridge", description="Programs from other Linux versions, beside those of WisOs.")
     does = parser.add_subparsers(dest="does", required=True, metavar="WHAT")
 
     def add(name, text, *places):

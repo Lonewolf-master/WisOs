@@ -39,7 +39,7 @@ impl App {
 
     fn entry(&self) -> String {
         format!(
-            "[Desktop Entry]\nType=Application\nName={}\nComment=Windows program\nExec=wisos-windows run {}\nIcon=application-x-ms-dos-executable\nCategories=X-WisOS-Windows;\n",
+            "[Desktop Entry]\nType=Application\nName={}\nComment=Windows program\nExec=wisos-windows run {}\nIcon=application-x-ms-dos-executable\nCategories=X-WisOs-Windows;\n",
             self.name.replace('\\', r"\\"),
             self.key()
         )

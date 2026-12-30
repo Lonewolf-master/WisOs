@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Install WisOS
+Name=Install WisOs
 GenericName=System Installer
-Comment=Install WisOS on this computer
+Comment=Install WisOs on this computer
 Exec=calamares-install-debian
 Icon=wisos-start
 Terminal=false

@@ -24,7 +24,7 @@ Check 'says hello first' ($out[0] -eq "hello${tab}1")
 $apps = @($out | Where-Object { $_ -like "app$tab*" })
 Check 'lists the programs' ($apps.Count -gt 3 -and $out -contains 'apps-end')
 Check 'each program has a name and an id' (@($apps | Where-Object { ($_ -split $tab).Count -ne 3 }).Count -eq 0)
-Check 'refuses files WisOS does not share' (@($out | Where-Object { $_ -like "failed${tab}not a shared file*" }).Count -eq 3)
+Check 'refuses files WisOs does not share' (@($out | Where-Object { $_ -like "failed${tab}not a shared file*" }).Count -eq 3)
 Check 'refuses unknown requests' (@($out | Where-Object { $_ -like "failed${tab}unknown request*" }).Count -eq 1)
 Check 'counts windows' (@($out | Where-Object { $_ -match "^windows$tab\d+$" }).Count -eq 5)
 exit $failed

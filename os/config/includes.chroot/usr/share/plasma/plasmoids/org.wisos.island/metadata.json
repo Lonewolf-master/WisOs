@@ -1,7 +1,7 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Authors": [{ "Name": "WisOS" }],
+        "Authors": [{ "Name": "WisOs" }],
         "Category": "Multimedia",
         "Description": "Shows music and copy progress in a small pill. Works offline.",
         "Icon": "media-playback-start",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check this PC and list the WisOS features it can run. Read-only."""
+"""Check this PC and list the WisOs features it can run. Read-only."""
 import argparse
 import json
 import os
@@ -80,7 +80,7 @@ def evaluate(facts, features):
         if feature["id"] == "os":
             supported = not reasons
         elif not supported:
-            reasons = reasons or ["WisOS itself does not fit this PC"]
+            reasons = reasons or ["WisOs itself does not fit this PC"]
         if reasons:
             verdict = "blocked"
         elif feature["state"] == "locked":
@@ -115,7 +115,7 @@ def show(result):
     for note in result["notes"]:
         print(f"\nNote: {note}")
     if not result["supported"]:
-        print("\nWisOS cannot be installed on this PC.")
+        print("\nWisOs cannot be installed on this PC.")
 
 
 def installer_page(result):
@@ -125,11 +125,11 @@ def installer_page(result):
     rows = [r for r in result["features"] if r["id"] != "os" and r["state"] != "locked"]
     blocked = [f"{r['name']}: {'; '.join(r['reasons'])}." for r in rows if r["verdict"] == "blocked"]
     offered = [r for r in rows if r["verdict"] == "fits" and r["state"] == "optional"]
-    text = "Only WisOS. You can add features later from the Start menu."
+    text = "Only WisOs. You can add features later from the Start menu."
     if blocked:
         text += " This PC cannot run these, now or when they arrive: " + " ".join(blocked)
-    items = [{"id": "none", "name": "WisOS", "description": text, "screenshot": picture}]
-    items += [{"id": r["id"], "name": f"WisOS with {r['name']}", "screenshot": picture,
+    items = [{"id": "none", "name": "WisOs", "description": text, "screenshot": picture}]
+    items += [{"id": r["id"], "name": f"WisOs with {r['name']}", "screenshot": picture,
                "description": f"This PC can run {r['name']}. Needs {r['needs']}, which starts after your first login."}
               for r in offered]
     return {"mode": "required", "method": "legacy", "labels": {"step": "Features"}, "default": "none", "items": items}
@@ -164,7 +164,7 @@ def main(argv=None):
             print(f"wisos-hwcheck: no feature called {args.feature!r}", file=sys.stderr)
             return 1
         allowed = found["verdict"] == "fits" and found["state"] != "planned"
-        waiting = "" if found["state"] != "planned" else "not in this version of WisOS yet"
+        waiting = "" if found["state"] != "planned" else "not in this version of WisOs yet"
         print("; ".join(found["reasons"]) or waiting or found["needs"] or ("ok" if allowed else "not available"))
         return 0 if allowed else 2
     if args.installer:

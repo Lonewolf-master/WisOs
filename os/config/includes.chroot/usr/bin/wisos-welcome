@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TITLE = "Welcome to WisOS"
+TITLE = "Welcome to WisOs"
 SIZES = {"1": "Normal", "1.25": "A little larger (125%)", "1.5": "Larger (150%)", "2": "Double (200%)"}
 KEEP_SECONDS = 20
 
@@ -63,7 +63,7 @@ def write(file, group, key, value):
 
 def choose_privacy():
     answer = ask("--separate-output", "--checklist",
-                 "What may WisOS remember? It stays on this PC and is never sent anywhere.",
+                 "What may WisOs remember? It stays on this PC and is never sent anywhere.",
                  "recent", "Files and apps I used recently, to find them faster", "on",
                  "copied", "Text I copied, also after I log out", "off")
     if answer is None:

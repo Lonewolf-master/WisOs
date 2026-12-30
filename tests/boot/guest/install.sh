@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs inside a throwaway test VM only. It is never part of the image.
-# Erases /dev/vda and installs WisOS there with the image's own installer
+# Erases /dev/vda and installs WisOs there with the image's own installer
 # steps. Only the pages a person fills in are replaced by fixed answers.
 set -u
 exec >/dev/ttyS1 2>&1

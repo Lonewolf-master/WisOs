@@ -13,11 +13,11 @@ check() {
 distrobridge remove arch --yes > /dev/null 2>&1
 check "wis finds a program that only Arch has, adds Arch and installs it" wis install yazi -y
 works() { local said; said="$(cd "$HOME/Documents" && yazi --version)" && echo "$said" && grep -qi yazi <<< "$said"; }
-check "its command works on the WisOS command line" works
+check "its command works on the WisOs command line" works
 listed() { wis list | grep -P '^yazi\tArch$'; }
 check "wis list says where it came from" listed
 own() { [ "$(command -v bash)" != "$HOME/.local/bin/bash" ] && [ ! -e "$HOME/.local/bin/ls" ]; }
-check "WisOS's own commands are not replaced" own
+check "WisOs's own commands are not replaced" own
 none() { local said; said="$(wis install no-such-program-here -y 2>&1)" && return 1; echo "$said"; grep -q 'was not found' <<< "$said"; }
 check "an unknown name gives a clear message" none
 updates() { wis update --only arch; }
@@ -25,7 +25,7 @@ check "wis update works for one Linux version" updates
 removed() { wis remove yazi -y && [ ! -e "$HOME/.local/bin/yazi" ]; }
 check "wis remove takes the program and its command away" removed
 own_package() { ! command -v hello && wis install hello -y && hello && wis remove hello -y; }
-check "wis installs one of WisOS's own packages" own_package
+check "wis installs one of WisOs's own packages" own_package
 store() {
     wis install clocks -y && flatpak list --user --app | grep org.gnome.clocks && wis list | grep -i clocks || return 1
     dbus-run-session -- flatpak run --socket=x11 --nosocket=wayland org.gnome.clocks > "$out/clocks.log" 2>&1 &

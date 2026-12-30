@@ -1,11 +1,11 @@
-// WisOS's own layout: everything on one slim bar at the left. Older laptops
+// WisOs's own layout: everything on one slim bar at the left. Older laptops
 // have wide, short screens, so this leaves the full height for work.
 // Uses KDE Plasma's widgets and our island.
 var allDesktops = desktops();
 for (var i = 0; i < allDesktops.length; i++) {
     allDesktops[i].wallpaperPlugin = "org.kde.image";
     allDesktops[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    allDesktops[i].writeConfig("Image", "file:///usr/share/wallpapers/WisOS/");
+    allDesktops[i].writeConfig("Image", "file:///usr/share/wallpapers/WisOs/");
 }
 
 var bar = new Panel;

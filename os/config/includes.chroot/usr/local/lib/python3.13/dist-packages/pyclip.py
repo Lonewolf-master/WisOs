@@ -1,4 +1,4 @@
-"""Copy and paste between WisOS and Android apps.
+"""Copy and paste between WisOs and Android apps.
 
 Waydroid looks for a module with this name and calls copy() and paste(). Debian
 has none, so this is our own. It does nothing until the user turns it on with
@@ -30,11 +30,11 @@ def _klipper(method, *values):
 
 
 def copy(text):
-    """Android copied something: put it on the clipboard of WisOS."""
+    """Android copied something: put it on the clipboard of WisOs."""
     if text and _allowed():
         _klipper("setClipboardContents", text)
 
 
 def paste():
-    """Android wants to paste: give it the clipboard of WisOS."""
+    """Android wants to paste: give it the clipboard of WisOs."""
     return str(_klipper("getClipboardContents"))[:LIMIT] if _allowed() else ""

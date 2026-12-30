@@ -6,7 +6,7 @@
 # windows), Windows Update, networking, the Microsoft Store with its installer,
 # Notepad, Calculator, Paint, Edge, WebView2 and the shared app runtimes.
 $ErrorActionPreference = 'Continue'
-$folder = 'C:\ProgramData\WisOS'
+$folder = 'C:\ProgramData\WisOs'
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
 Remove-Item "$folder\trim.done" -Force -ErrorAction SilentlyContinue
 Start-Transcript "$folder\trim.log" -Force | Out-Null

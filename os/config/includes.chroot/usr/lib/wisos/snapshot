@@ -5,11 +5,11 @@
 # Runs as root before programs are installed, updated or removed.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
-why="WisOS: ${1:-before a change to programs}"
+why="WisOs: ${1:-before a change to programs}"
 keep=5
 stamp=/run/wisos-snapshot
 
-# Only an installed WisOS on Btrfs can do this.
+# Only an installed WisOs on Btrfs can do this.
 command -v timeshift >/dev/null || exit 0
 [[ "$(findmnt -no FSTYPE /)" == btrfs && "$(findmnt -no FSROOT /)" == /@ ]] || exit 0
 # One update calls this several times. The first picture is the useful one.
@@ -27,7 +27,7 @@ touch "$stamp"
 
 # Only our own pictures are thinned out, never one the user made.
 timeshift --list --btrfs --scripted --snapshot-device "$device" 2>/dev/null |
-    awk '/ WisOS: /{for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}$/) print $i}' |
+    awk '/ WisOs: /{for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}$/) print $i}' |
     sort | head -n "-$keep" | while read -r old; do
         timeshift --delete --btrfs --scripted --snapshot-device "$device" --snapshot "$old" >>/run/wisos-snapshot.log 2>&1 </dev/null
     done

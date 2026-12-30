@@ -1,4 +1,4 @@
-"""WisOS's addition to WinPodX: opens a program in the Windows sign-in that
+"""WisOs's addition to WinPodX: opens a program in the Windows sign-in that
 already shows programs. Windows allows one sign-in at a time, so a second
 connection would take the first program's window away.
 
@@ -35,15 +35,15 @@ def powershell(wanted):
     script = base64.b64encode(SCRIPT.read_bytes()).decode()
     data = base64.b64encode(json.dumps(wanted).encode()).decode()
     return rf"""$ErrorActionPreference = 'Stop'
-$d = 'C:\ProgramData\WisOS'; New-Item -ItemType Directory $d -Force | Out-Null
+$d = 'C:\ProgramData\WisOs'; New-Item -ItemType Directory $d -Force | Out-Null
 [IO.File]::WriteAllBytes("$d\open.ps1", [Convert]::FromBase64String('{script}'))
 [IO.File]::WriteAllBytes("$d\{ident}.json", [Convert]::FromBase64String('{data}'))
 $a = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -ExecutionPolicy Bypass -File $d\open.ps1 -Request $d\{ident}.json"
-Register-ScheduledTask -Force -TaskName 'WisOS {ident}' -User SYSTEM -RunLevel Highest -Action $a | Out-Null
-Start-ScheduledTask 'WisOS {ident}'
+Register-ScheduledTask -Force -TaskName 'WisOs {ident}' -User SYSTEM -RunLevel Highest -Action $a | Out-Null
+Start-ScheduledTask 'WisOs {ident}'
 foreach ($i in 1..60) {{ if (Test-Path "$d\{ident}.json.done") {{ break }}; Start-Sleep -Milliseconds 300 }}
 if (Test-Path "$d\{ident}.json.done") {{ Get-Content "$d\{ident}.json.done" }} else {{ 'no answer' }}
-Unregister-ScheduledTask 'WisOS {ident}' -Confirm:$false
+Unregister-ScheduledTask 'WisOs {ident}' -Confirm:$false
 Remove-Item "$d\{ident}.json*" -Force -ErrorAction SilentlyContinue
 """
 

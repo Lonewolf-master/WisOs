@@ -11,7 +11,7 @@
     windows-app menu                 bring the Start menu up to date
     windows-app reset FILE           throw away the program's own Windows folder
 
-WisOS is one system with one storage: a Windows program sees the same files as
+WisOs is one system with one storage: a Windows program sees the same files as
 every other program, and its Documents, Downloads and so on are the user's own.
 Only its settings and installed parts live in a Windows folder of its own, so
 that two programs cannot break each other. "try" is the exception: there it sees
@@ -335,7 +335,7 @@ def click(file, more, trusted):
                 raise Problem(f"{file.name} did not open. {why}".strip())
             return
     if not (READY.exists() and READY.read_text() == VERSION):
-        if not screen("--yesno", "To open Windows programs, WisOS needs Proton once. That is a download of about 1.3 GB "
+        if not screen("--yesno", "To open Windows programs, WisOs needs Proton once. That is a download of about 1.3 GB "
                       "and takes about 2.3 GB of space.\n\nGet it now?"):
             return
         wait = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox",
@@ -346,7 +346,7 @@ def click(file, more, trusted):
             wait.terminate()
     known = own_folder(file).exists() or file.is_relative_to(BASE / "programs")
     if trusted and not known and not screen("--warningcontinuecancel", f"{file.name} is a Windows program. It can use all your files, "
-                                            "like every program in WisOS.\n\nOpen it only if you trust where it came from."):
+                                            "like every program in WisOs.\n\nOpen it only if you trust where it came from."):
         return
     began = time.monotonic()
     code = open_program(file, more, trusted)
@@ -363,7 +363,7 @@ def prepare():
     if READY.exists() and READY.read_text() == VERSION:
         return
     if not shutil.which("umu-run") or not shutil.which("bwrap"):
-        raise Problem("A part of WisOS is missing: umu-launcher or bubblewrap.")
+        raise Problem("A part of WisOs is missing: umu-launcher or bubblewrap.")
     parent = PROTON.parent
     parent.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(parent).free < 5 * 10 ** 9:

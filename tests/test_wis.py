@@ -44,7 +44,7 @@ class Wis(unittest.TestCase):
         self.places(wisos=("vlc", "Player"), arch=("vlc", "Player"))
         said = self.wis_does("install", "vlc", "-y")
         self.assertEqual(self.ran, [["sudo", "apt-get", "install", "-y", "vlc"]])
-        self.assertIn("comes from WisOS", said)
+        self.assertIn("comes from WisOs", said)
         self.assertIn("Also in: Arch", said)
 
     def test_a_missing_linux_version_is_added(self):

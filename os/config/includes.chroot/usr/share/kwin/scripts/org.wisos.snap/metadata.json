@@ -1,7 +1,7 @@
 {
     "KPackageStructure": "KWin/Script",
     "KPlugin": {
-        "Authors": [{ "Name": "WisOS" }],
+        "Authors": [{ "Name": "WisOs" }],
         "Description": "Press Meta+Z and choose where the window goes",
         "EnabledByDefault": true,
         "Id": "org.wisos.snap",

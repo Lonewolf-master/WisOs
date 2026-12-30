@@ -27,7 +27,7 @@ fetch() { # name commit
     mkdir -p "$docs/$1"
     find "$dir" -maxdepth 1 -type f \( -name 'COPYING*' -o -name 'LICENSE*' -o -name 'AUTHORS*' \) \
         -exec cp -t "$docs/$1" {} +
-    echo "https://github.com/vinceliuice/$1 commit $2, changed by WisOS (see os/themes.sh)" >"$docs/$1/SOURCE"
+    echo "https://github.com/vinceliuice/$1 commit $2, changed by WisOs (see os/themes.sh)" >"$docs/$1/SOURCE"
 }
 
 fetch Fluent-icon-theme c8a244f571ef8fb47812bdc9dbce76546cedce69

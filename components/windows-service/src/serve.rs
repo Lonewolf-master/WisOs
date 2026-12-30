@@ -369,13 +369,13 @@ impl Service {
         let password = fs::read_to_string(self.places.home.join("password"))?;
         let mut options = vec![
             format!("/v:127.0.0.1:{port}"),
-            "/u:WisOS".into(),
+            "/u:WisOs".into(),
             format!("/p:{}", password.trim()),
             // Windows makes its own certificate; it is remembered per port.
             "/cert:tofu".into(),
             "/sec:nla".into(),
             // Headless: PowerShell alone would show an empty black window.
-            r"/app:program:C:\Windows\System32\conhost.exe,cmd:--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\WisOS\helper.ps1".into(),
+            r"/app:program:C:\Windows\System32\conhost.exe,cmd:--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\WisOs\helper.ps1".into(),
             "+clipboard".into(),
             "/sound:sys:pulse".into(),
             "/network:lan".into(),

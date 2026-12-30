@@ -1,4 +1,4 @@
-# WisOS
+# WisOs
 
 A Debian-based desktop operating system with an offline-first AI layer, made by combining existing open-source projects.
 

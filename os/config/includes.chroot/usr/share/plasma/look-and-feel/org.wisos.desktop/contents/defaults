@@ -12,7 +12,7 @@ Theme=Fluent-yellow-light
 name=default
 
 [Wallpaper]
-Image=WisOS
+Image=WisOs
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors

@@ -7,7 +7,7 @@
 #   wisos-windows password      show the password of the account in Windows
 #   wisos-windows stop          ask Windows to shut down
 #   wisos-windows remove        delete this Windows and everything in it
-# The user brings the installer and the licence. WisOS downloads no Windows.
+# The user brings the installer and the licence. WisOs downloads no Windows.
 set -eu
 title="Windows"
 home="${XDG_DATA_HOME:-$HOME/.local/share}/wisos/windows"
@@ -59,7 +59,7 @@ chosen() { # The user's own number, if it is one and not more than $2.
 all_memory_mb() { awk '/^MemTotal/{print int($2 / 1024)}' /proc/meminfo; }
 
 # Half of the PC's memory and processor, but never more than Windows needs to
-# feel normal, so WisOS stays usable next to it.
+# feel normal, so WisOs stays usable next to it.
 memory_mb() {
     local half all
     all=$(all_memory_mb)
@@ -188,7 +188,7 @@ settings() {
             memory)
                 now=()
                 for gb in 4 6 8 12 16 24 32; do ((gb > all)) || now+=("$((gb * 1024))" "$gb GB"); done
-                what="$(pick "How much memory may Windows use? WisOS and your other programs share the rest." auto "Choose for me" "${now[@]}")" || continue
+                what="$(pick "How much memory may Windows use? WisOs and your other programs share the rest." auto "Choose for me" "${now[@]}")" || continue
                 if [[ $what == auto ]]; then rm -f "$home/memory"; else echo "$what" >"$home/memory"; fi
                 ;;
             processors)
@@ -208,7 +208,7 @@ settings() {
                 echo "$what" >"$home/folders"
                 ;;
             idle)
-                what="$(pick "When no Windows program is open, WisOS pauses Windows. Later it saves Windows to disk and frees its memory." \
+                what="$(pick "When no Windows program is open, WisOs pauses Windows. Later it saves Windows to disk and frees its memory." \
                     usual "After 2 minutes, save after 12 (normal)" "30 120" "Sooner: after 30 seconds, save after 2 minutes" \
                     "600 3600" "Later: after 10 minutes, save after 1 hour" never "Never")" || continue
                 if [[ $what == usual ]]; then rm -f "$home/idle"; else echo "$what" >"$home/idle"; fi
@@ -248,7 +248,7 @@ case "${1:-open}" in
         ;;
     password)
         [[ -e "$home/password" ]] || fail "There is no Windows yet."
-        say "The account in Windows is WisOS, with this password: $(<"$home/password")"
+        say "The account in Windows is WisOs, with this password: $(<"$home/password")"
         ;;
     stop)
         running || [[ -e "$home/saved" ]] || fail "Windows is not running."
