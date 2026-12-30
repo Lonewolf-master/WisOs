@@ -5,7 +5,7 @@
     {"id": "phone_mirror", "name": "Phone mirroring", "ram": 7.0, "disk": 1, "cores": 2, "state": "planned"},
     {"id": "android", "name": "Android apps", "ram": 7.0, "disk": 12, "cores": 2, "state": "optional", "needs": "one download of about 1 GB"},
     {"id": "agents", "name": "AI agents", "ram": 7.0, "disk": 10, "cores": 4, "state": "planned"},
-    {"id": "windows_vm", "name": "Windows VM", "ram": 14.5, "disk": 80, "cores": 4, "kvm": true, "state": "planned", "needs": "your own Windows 11 Pro licence"},
+    {"id": "windows_vm", "name": "Windows programs", "ram": 7.0, "disk": 40, "cores": 4, "kvm": true, "state": "ready", "needs": "your own Windows 11 Pro licence"},
     {"id": "macos_vm", "name": "macOS VM", "ram": 14.5, "disk": 100, "cores": 4, "kvm": true, "state": "locked", "needs": "a licence that allows it; macOS is licensed only for Apple computers"}
   ]
 }

@@ -4,7 +4,7 @@ name: Windows helper
 on:
   push:
     branches: ["**"]
-    paths: ["os/config/includes.chroot/usr/share/wisos/windows/**", "tests/windows_helper_test.ps1", ".github/workflows/windows-helper.yml"]
+    paths: ["os/config/includes.chroot/usr/share/wisos/windows/**", ".github/workflows/windows-helper.yml"]
 
 permissions:
   contents: read
@@ -16,7 +16,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: ./tests/windows_helper_test.ps1
+      - name: Our scripts have no mistakes in their language
+        run: |
+          foreach ($file in Get-ChildItem os/config/includes.chroot/usr/share/wisos/windows -Filter *.ps1) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $errors; throw $file.Name }
+            "$($file.Name) is sound"
+          }
         shell: powershell
       - name: The part that opens a second program is sound
         run: |

@@ -6,6 +6,4 @@ Exec=setup-windows-apps
 # The name that KDE's window runner gives its windows.
 StartupWMClass=org.qt-project.qml
 Icon=computer
-# Hidden until it has been tested with a real Windows.
-NoDisplay=true
 Categories=System;

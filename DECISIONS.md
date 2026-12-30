@@ -2,6 +2,18 @@
 
 Each design choice, the options and why. Newest first.
 
+## 24. Our own virtual PC for Windows is removed (30 December 2026)
+**Need:** WinPodX with a small Windows passed with a real Windows, so two ways to run Windows are one too many.
+
+| Option | For | Against |
+|---|---|---|
+| Keep both | A second way if WinPodX fails | Double the work and the faults; the old one never met a real Windows |
+| **Remove ours** | One way, tested with a real Windows | We depend on WinPodX; its version is fixed |
+
+**What changes for the user**
+- Limits: 8 GB of memory (Windows gets 4), 40 GB of disk and 4 processor threads. The memory limit follows the founder's specification; only a PC with 16 GB was tested.
+- The old code had a firewall between Windows and the home network. WinPodX has none, so Windows programs can use the network as other programs do. This follows decision 19; closing it off can be a choice later.
+
 ## 23. Whole windows for Microsoft Store programs (30 December 2026)
 **Need:** Store programs showed only a small piece of their window. FreeRDP 3.34.1 ignores a second window size within one second, and these programs open tiny and then grow.
 

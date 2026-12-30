@@ -32,9 +32,10 @@ class Profiles(unittest.TestCase):
     def test_macos_stays_locked_on_any_hardware(self):
         self.assertEqual(verdicts(pc(ram=512.0, cores=64, disk=9000.0))["macos_vm"], "locked")
 
-    def test_8gb_pc_gets_os_but_no_vm(self):
+    def test_8gb_pc_gets_windows_programs_with_four_threads(self):
         v = verdicts(pc(ram=7.5, cores=4, disk=238.0))
-        self.assertEqual((v["os"], v["agents"], v["windows_vm"]), ("fits", "fits", "blocked"))
+        self.assertEqual((v["os"], v["agents"], v["windows_vm"]), ("fits", "fits", "fits"))
+        self.assertEqual(verdicts(pc(ram=7.5, cores=2, disk=238.0))["windows_vm"], "blocked")
 
     def test_small_disk_gets_os_only_plus_what_fits(self):
         v = verdicts(pc(disk=40.0))
@@ -60,9 +61,9 @@ class Profiles(unittest.TestCase):
         self.assertEqual(ask(pc(disk=0), "--feature", "android", "--ignore-disk").returncode, 0)
 
     def test_disk_space_is_not_counted_twice(self):
-        # 32+1+12+10 = 55 GiB used first; a 120 GiB disk leaves 53, not enough for an 80 GiB VM.
-        self.assertEqual(verdicts(pc(disk=120.0))["windows_vm"], "blocked")
-        self.assertEqual(verdicts(pc(disk=160.0))["windows_vm"], "fits")
+        # 32+1+12+10 = 55 GiB used first; a 100 GiB disk leaves 35, not enough for the 40 of Windows.
+        self.assertEqual(verdicts(pc(disk=100.0))["windows_vm"], "blocked")
+        self.assertEqual(verdicts(pc(disk=120.0))["windows_vm"], "fits")
 
     def test_too_little_ram_blocks_everything(self):
         result = hw.evaluate(pc(ram=3.7), FEATURES)
@@ -93,8 +94,8 @@ class InstallerPage(unittest.TestCase):
         self.assertEqual([i["id"] for i in self.page(disk=40.0)["items"]], ["none"])
 
     def test_blocked_features_come_with_a_reason(self):
-        text = self.page(ram=7.5)["items"][0]["description"]
-        self.assertIn("Windows VM: needs 14.5 GiB RAM, found 7.5", text)
+        text = self.page(cores=2)["items"][0]["description"]
+        self.assertIn("Windows programs: needs 4 CPU threads, found 2", text)
 
     def test_macos_is_never_mentioned(self):
         for ram in (7.5, 64.0):

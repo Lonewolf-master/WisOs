@@ -1,7 +1,7 @@
 #!/bin/bash
 # Checks everything the image holds for Windows programs, in a clean Debian 13,
 # without any Windows. Runs as root in a throwaway container:
-#   docker run --rm -v "$PWD:/wisos:ro" debian:trixie /wisos/tests/winpodx/image_parts.sh
+#   docker run --rm -v "$PWD:/wisos:ro" -v "$PWD/debs:/debs:ro" debian:trixie /wisos/tests/winpodx/image_parts.sh
 set -euo pipefail
 src=/wisos/os/config
 export DEBIAN_FRONTEND=noninteractive
@@ -19,6 +19,14 @@ apt-get update -qq
 grep -v '^#' $src/package-lists/windows.list.chroot | xargs apt-get install -y -qq --no-install-recommends > /tmp/apt.log 2>&1 ||
     { tail -20 /tmp/apt.log; exit 1; }
 apt-get install -y -qq --no-install-recommends python3 git ca-certificates udev desktop-file-utils > /tmp/apt.log 2>&1
+# Our repaired FreeRDP (os/freerdp.sh), offered the way the image build does it.
+if [ -d /debs ]; then
+    mkdir /repo && cp /debs/*.deb /repo/ && (cd /repo && apt-get install -y -qq --no-install-recommends dpkg-dev > /dev/null 2>&1 && dpkg-scanpackages . > Packages 2> /dev/null)
+    echo 'deb [trusted=yes] file:/repo ./' > /etc/apt/sources.list.d/repo.list
+    apt-get update -qq
+    apt-get install -y --no-install-recommends freerdp3-x11 freerdp-x11 > /tmp/apt.log 2>&1 || { tail -20 /tmp/apt.log; exit 1; }
+fi
+ours() { dpkg-query -W -f '${Version}' freerdp-x11 | grep wisos && xfreerdp3 --version; }
 mkdir /image && cp -r $src/includes.chroot/. /image/
 /wisos/os/winpodx.sh /image
 cp -r /image/opt/winpodx /opt/
@@ -40,6 +48,7 @@ dry_run() {
 refuses_root() { ! setup-windows-apps install /home/person/windows.iso --dry-run; }
 
 check "FreeRDP is the newer version" newer_freerdp
+if [ -d /debs ]; then check "FreeRDP has our repair and starts" ours; fi
 check "Podman, podman-compose and user numbers are there" sh -c 'command -v podman podman-compose newuidmap pasta xfreerdp3 && grep person /etc/subuid'
 check "winpodx --help works for a normal user" as_person winpodx --help
 # shellcheck disable=SC2016  # for the inner shell

@@ -119,7 +119,7 @@ opens() {
 }
 close_all() {
     pkill -f xfreerdp3 || true
-    inside 'Stop-Process -Name charmap,msinfo32,notepad,7zFM -Force -ErrorAction SilentlyContinue' > /dev/null 2>&1 || true
+    inside 'Stop-Process -Name charmap,msinfo32,notepad,7zFM,CalculatorApp,WinStore.App -Force -ErrorAction SilentlyContinue' > /dev/null 2>&1 || true
     sleep 6
 }
 # A second program from the Start menu, while the first one is open.

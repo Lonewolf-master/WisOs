@@ -436,6 +436,19 @@ security_updates_only() {
     grep -q '^Unattended-Upgrade::Origins-Pattern:: .*Debian-Security' <<<"$config"
 }
 
+programs_from_elsewhere() {
+    # Programs for Windows and from other Linux versions. The live test has no
+    # network, so this only shows that every part is there and starts.
+    as_user winpodx --help || return 1
+    dpkg-query -W -f '${Version}' freerdp-x11 | grep -q wisos || return 1
+    test -x /usr/local/bin/umu-run || return 1
+    as_user distrobridge list || return 1
+    as_user wis list || return 1
+    as_user podman info || return 1
+    # Windows is set up later: nothing of it may be in the image.
+    [[ ! -e /home/wisos/.local/share/wisos/windows ]]
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wisos-hwcheck --json
@@ -457,6 +470,7 @@ check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
 check document-fonts document_fonts
+check programs-from-elsewhere programs_from_elsewhere
 check screen-reader test -x /usr/bin/orca
 check printing systemctl is-active cups.socket
 check compressed-memory grep -q '^/dev/zram0' /proc/swaps

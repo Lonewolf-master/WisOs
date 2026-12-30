@@ -17,7 +17,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
-    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools cargo curl
+    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools curl
 
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"
@@ -44,8 +44,6 @@ cp -a "$SRC/os/config/." config/
 "$SRC/os/freerdp.sh" "$PWD/config/packages.chroot"
 install -D -m 0755 "$SRC/components/hwcheck/wisos-hwcheck" config/includes.chroot/usr/bin/wisos-hwcheck
 install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wisos/features.json
-CARGO_TARGET_DIR="$WORK/rust" cargo build --release --offline --manifest-path "$SRC/components/windows-service/Cargo.toml"
-install -D -m 0755 "$WORK/rust/release/windows-service" config/includes.chroot/usr/lib/wisos/windows-service
 echo "WisOs $VERSION" > config/includes.chroot/etc/wisos-release
 chmod 0755 config/hooks/normal/0500-wisos.hook.chroot config/includes.chroot/usr/lib/wisos/selftest
 

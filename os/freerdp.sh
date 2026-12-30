@@ -24,7 +24,8 @@ fi
 cp "$patch" debian/patches/
 echo freerdp-window-size.patch >> debian/patches/series
 patch -p1 --fuzz=0 < "$patch"
-apt-get build-dep -y -qq -t trixie-backports ./ > ../log 2>&1 || { tail -20 ../log; exit 1; }
+# Debian 13's own parts where they fit, so the result fits the image too.
+apt-get build-dep -y -qq ./ > ../log 2>&1 || apt-get build-dep -y -qq -t trixie-backports ./ > ../log 2>&1 || { tail -20 ../log; exit 1; }
 version="$(dpkg-parsechangelog -S Version)+wisos1"
 DEBEMAIL=build@wisos.invalid DEBFULLNAME="WisOs build" dch --force-bad-version -v "$version" -D trixie-backports "Show the whole window of Microsoft Store programs."
 dpkg-buildpackage -b -uc -us > ../log 2>&1 || { tail -40 ../log; exit 1; }

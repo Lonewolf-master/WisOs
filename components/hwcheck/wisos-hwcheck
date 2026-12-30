@@ -93,7 +93,7 @@ def evaluate(facts, features):
     fits = {r["id"] for r in report if r["verdict"] == "fits"}
     notes = []
     if {"windows_vm", "agents"} <= fits and facts["ram"] < VM_AND_AGENTS_RAM:
-        notes.append("AI agents will pause while the Windows VM runs, to save memory.")
+        notes.append("AI agents will pause while Windows runs, to save memory.")
     return {"supported": supported, "facts": facts, "features": report, "notes": notes}
 
 
@@ -110,6 +110,8 @@ def show(result):
                 parts.append("not in this version yet")
             elif r["state"] == "optional":
                 parts.append("included, off until you turn it on")
+            elif r["state"] == "ready":  # not offered by the installer
+                parts.append("set it up from the Start menu")
             text = "; ".join(parts) or "included"
         print(f"{mark:6} {r['name']:18} {text}")
     for note in result["notes"]:
