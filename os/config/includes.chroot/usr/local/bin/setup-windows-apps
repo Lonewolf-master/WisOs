@@ -21,10 +21,10 @@ import time
 from pathlib import Path
 
 GB = 2 ** 30
-DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "wistos/windows"
+DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "wisos/windows"
 STATUS = DATA / "setup.json"
-WINPODX = Path(os.environ.get("WISTOS_WINPODX", "/opt/winpodx/src"))
-TRIM = Path(os.environ.get("WISTOS_TRIM", "/usr/share/wistos/windows/trim.ps1"))
+WINPODX = Path(os.environ.get("WISOS_WINPODX", "/opt/winpodx/src"))
+TRIM = Path(os.environ.get("WISOS_TRIM", "/usr/share/wisos/windows/trim.ps1"))
 # The file is copied once; then Windows, WinPodX's own 2 GB and room to work.
 ROOM = 30 * GB
 STEPS = {"check": 1, "create": 4, "install": 10, "trim": 70, "runtimes": 88, "programs": 94, "done": 100}
@@ -65,17 +65,17 @@ def check(iso):
                 raise Problem("That file is not a Windows installer.")
     except OSError as error:
         raise Problem("The Windows file cannot be opened.") from error
-    kvm = os.environ.get("WISTOS_KVM", "/dev/kvm")
+    kvm = os.environ.get("WISOS_KVM", "/dev/kvm")
     if not os.path.exists(kvm):
         raise Problem("Virtualization is off. Turn on VT-x, AMD-V or SVM in the PC's BIOS or UEFI settings.")
     if not os.access(kvm, os.R_OK | os.W_OK):
         raise Problem("You have no access to virtualization. Sign out and in again at this PC's own screen.")
     for tool in ("podman", "podman-compose", "xfreerdp3", "newuidmap", "winpodx"):
         if not shutil.which(tool):
-            raise Problem(f"A part of WistOS is missing: {tool}.")
+            raise Problem(f"A part of WisOS is missing: {tool}.")
     place = next(p for p in (DATA, *DATA.parents) if p.exists())
     free = shutil.disk_usage(place).free
-    if free < int(os.environ.get("WISTOS_ROOM", ROOM)):
+    if free < int(os.environ.get("WISOS_ROOM", ROOM)):
         raise Problem(f"Windows needs 30 GB of free space while it installs. This PC has {free // GB} GB free.")
 
 
@@ -107,7 +107,7 @@ def create(iso, memory, threads):
         backend="podman", non_interactive=True, storage_path=str(DATA / "disk"), win_iso=str(iso),
         ram_gb=memory, cpu_cores=threads, win_version="11"))
     settings = Config.load()
-    settings.pod.home_share = ""  # the whole home folder: WistOS has one storage
+    settings.pod.home_share = ""  # the whole home folder: WisOS has one storage
     # One connection at a time: Windows' own limit, which we do not remove.
     settings.pod.max_sessions = 1
     # Pause when no program was open for five minutes.
@@ -143,11 +143,11 @@ def edition():
 
 def make_small():
     script = base64.b64encode(TRIM.read_bytes()).decode()
-    folder = r"C:\ProgramData\WistOS"
+    folder = r"C:\ProgramData\WisOS"
     inside(rf"""New-Item -ItemType Directory {folder} -Force | Out-Null
 [IO.File]::WriteAllBytes('{folder}\trim.ps1', [Convert]::FromBase64String('{script}'))
-schtasks /Create /F /TN WistOSTrim /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File {folder}\trim.ps1'
-schtasks /Run /TN WistOSTrim""")
+schtasks /Create /F /TN WisOSTrim /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File {folder}\trim.ps1'
+schtasks /Run /TN WisOSTrim""")
     time.sleep(20)
     patiently(rf"Test-Path {folder}\trim.done", "True", 45)
 
@@ -199,7 +199,7 @@ def install(iso, dry_run):
     subprocess.run(["winpodx", "app", "refresh"], check=True)
     # Only reports; a warning here must not undo a Windows that works.
     subprocess.run(["winpodx", "doctor"], check=False)
-    subprocess.run(["systemctl", "--user", "enable", "--now", "wistos-windows.service"], check=False)
+    subprocess.run(["systemctl", "--user", "enable", "--now", "wisos-windows.service"], check=False)
     note("done")
 
 
@@ -223,7 +223,7 @@ def main():
                 note(step, words_)
             sys.exit(f"{words_} ({error})" if words_ != str(error) else words_)
     else:
-        os.execvp("qml6", ["qml6", "--apptype", "widget", "/usr/share/wistos/windows-mode/Main.qml"])
+        os.execvp("qml6", ["qml6", "--apptype", "widget", "/usr/share/wisos/windows-mode/Main.qml"])
 
 
 if __name__ == "__main__":

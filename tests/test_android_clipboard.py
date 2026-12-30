@@ -17,7 +17,7 @@ class Clipboard(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.switch = Path(folder.name) / "wistos/android-clipboard"
+        self.switch = Path(folder.name) / "wisos/android-clipboard"
         self.switch.parent.mkdir()
         self.klipper = mock.Mock(return_value="from the PC")
         for patch in (mock.patch.dict(os.environ, XDG_CONFIG_HOME=folder.name),

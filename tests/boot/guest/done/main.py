@@ -6,6 +6,6 @@ def pretty_name():
 
 
 def run():
-    with open("/run/wistos-install-done", "w", encoding="utf-8"):
+    with open("/run/wisos-install-done", "w", encoding="utf-8"):
         pass
     return None

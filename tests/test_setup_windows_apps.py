@@ -32,7 +32,7 @@ class Setup(unittest.TestCase):
     def dry(self, file=None, **changes):
         return subprocess.run([TOOL, "install", file or self.disc, "--dry-run"], capture_output=True, text=True, timeout=20, env={
             **os.environ, "PATH": f"{self.root}/bin:/usr/bin:/bin", "HOME": str(self.root), "XDG_DATA_HOME": str(self.root / "data"),
-            "WISTOS_KVM": str(self.root / "kvm"), "WISTOS_ROOM": "1", **changes})
+            "WISOS_KVM": str(self.root / "kvm"), "WISOS_ROOM": "1", **changes})
 
     def test_a_dry_run_changes_nothing(self):
         done = self.dry()
@@ -52,13 +52,13 @@ class Setup(unittest.TestCase):
         self.refused("cannot be opened", file=self.root / "missing.iso")
 
     def test_missing_virtualization_is_explained(self):
-        self.refused("BIOS or UEFI", WISTOS_KVM="/nowhere")
+        self.refused("BIOS or UEFI", WISOS_KVM="/nowhere")
         (self.root / "kvm").chmod(0)
         if os.geteuid():
             self.refused("no access to virtualization")
 
     def test_a_full_disk_and_a_missing_part_are_explained(self):
-        self.refused("30 GB of free space", WISTOS_ROOM=str(10 ** 18))
+        self.refused("30 GB of free space", WISOS_ROOM=str(10 ** 18))
         (self.root / "bin/podman-compose").unlink()
         self.refused("missing: podman-compose", PATH=str(self.root / "bin") + ":" + os.path.dirname(os.path.realpath("/usr/bin/env")) if not Path("/usr/bin/podman-compose").exists() else str(self.root / "bin"))
 

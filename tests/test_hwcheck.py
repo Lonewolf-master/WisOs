@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent / "components/hwcheck"
-loader = importlib.machinery.SourceFileLoader("hwcheck", str(HERE / "wistos-hwcheck"))
+loader = importlib.machinery.SourceFileLoader("hwcheck", str(HERE / "wisos-hwcheck"))
 loader_spec = importlib.util.spec_from_loader("hwcheck", loader)
 hw = importlib.util.module_from_spec(loader_spec)
 loader.exec_module(hw)
@@ -46,7 +46,7 @@ class Profiles(unittest.TestCase):
             with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
                 json.dump(facts, f)
                 f.flush()
-                return subprocess.run([HERE / "wistos-hwcheck", "--facts", f.name, *extra],
+                return subprocess.run([HERE / "wisos-hwcheck", "--facts", f.name, *extra],
                                       capture_output=True, text=True)
         self.assertEqual(ask(pc(), "--feature", "android").returncode, 0)  # its download is a note, not a block
         self.assertEqual(ask(pc(), "--feature", "nonsense").returncode, 1)

@@ -1,4 +1,4 @@
-# A Debian 13 with the container packages of the WistOS image and nothing more
+# A Debian 13 with the container packages of the WisOS image and nothing more
 # of that kind, a normal user, and a screen nobody sees. Built from the root of
 # the repository, so that it uses the image's own package list.
 FROM docker.io/library/debian:trixie

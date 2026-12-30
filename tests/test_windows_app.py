@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.dont_write_bytecode = True  # no cache files in the image folder
-TOOL = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/lib/wistos/windows-app"
+TOOL = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/lib/wisos/windows-app"
 
 
 class WindowsApp(unittest.TestCase):
@@ -83,8 +83,8 @@ class WindowsApp(unittest.TestCase):
         self.link(prefix, "My Tool", "C:\\program files\\tool $1\\TOOL.EXE", "--open now")
         self.link(prefix, "Uninstall My Tool", "C:\\Program Files\\Tool $1\\unins000.exe")
         self.link(prefix, "Elsewhere", "C:\\..\\..\\secret.exe")
-        self.assertEqual(self.app.menu(), ["wistos-windows-tool-12345678-my-tool"])
-        entry = self.app.MENU / "wistos-windows-tool-12345678-my-tool.desktop"
+        self.assertEqual(self.app.menu(), ["wisos-windows-tool-12345678-my-tool"])
+        entry = self.app.MENU / "wisos-windows-tool-12345678-my-tool.desktop"
         text = entry.read_text()
         self.assertIn("Name=My Tool\n", text)
         self.assertIn("StartupWMClass=tool.exe\n", text)

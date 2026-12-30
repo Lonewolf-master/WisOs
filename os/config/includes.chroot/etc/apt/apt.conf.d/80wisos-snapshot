@@ -1,0 +1,3 @@
+// Remember the system before any change to its programs, so it can be undone.
+// A failure here never stops an update.
+DPkg::Pre-Invoke { "/usr/lib/wisos/snapshot || true"; };

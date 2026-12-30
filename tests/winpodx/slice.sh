@@ -110,7 +110,7 @@ second_program() {
 # One storage: Windows works on the user's own files. A program among the
 # user's files is opened by its Linux path, as a double-click does.
 one_storage() {
-    mkdir -p "$HOME/Documents" && echo "a letter from WistOS" > "$HOME/Documents/letter.txt"
+    mkdir -p "$HOME/Documents" && echo "a letter from WisOS" > "$HOME/Documents/letter.txt"
     PYTHONPATH=/opt/winpodx/src python3 -c 'from winpodx.core.config import Config
 from winpodx.core.rdp import launch_app
 launch_app(Config.load(), r"C:\Windows\System32\cmd.exe", default_args=r"/c copy \\tsclient\home\Documents\letter.txt \\tsclient\home\Documents\from-windows.txt")'
@@ -119,7 +119,7 @@ launch_app(Config.load(), r"C:\Windows\System32\cmd.exe", default_args=r"/c copy
 }
 own_file() {
     python3 -m zipfile -e /opt/npp.zip "$HOME/Downloads/npp" || return 1
-    timeout 120 /usr/lib/wistos/windows-app windows "$HOME/Downloads/npp/notepad++.exe" >> "$out/runs.txt" 2>&1
+    timeout 120 /usr/lib/wisos/windows-app windows "$HOME/Downloads/npp/notepad++.exe" >> "$out/runs.txt" 2>&1
     window 'notepad++' >> "$out/windows.txt"
 }
 helper_answers() {
@@ -188,20 +188,20 @@ done
 
 say "3. Making Windows small"
 trim="$(base64 -w0 /opt/trim.ps1)"
-inside "New-Item -ItemType Directory C:\\ProgramData\\WistOS -Force | Out-Null
-[IO.File]::WriteAllBytes('C:\\ProgramData\\WistOS\\trim.ps1', [Convert]::FromBase64String('$trim'))
-schtasks /Create /F /TN WistOSTrim /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\ProgramData\\WistOS\\trim.ps1'
-schtasks /Run /TN WistOSTrim" > "$out/trim-start.txt" 2>&1 || true
+inside "New-Item -ItemType Directory C:\\ProgramData\\WisOS -Force | Out-Null
+[IO.File]::WriteAllBytes('C:\\ProgramData\\WisOS\\trim.ps1', [Convert]::FromBase64String('$trim'))
+schtasks /Create /F /TN WisOSTrim /SC ONCE /ST 00:00 /RU SYSTEM /RL HIGHEST /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\ProgramData\\WisOS\\trim.ps1'
+schtasks /Run /TN WisOSTrim" > "$out/trim-start.txt" 2>&1 || true
 trimmed() {
     for _ in $(seq 120); do
-        if inside 'Test-Path C:\ProgramData\WistOS\trim.done' 2>/dev/null | grep -q True; then return 0; fi
+        if inside 'Test-Path C:\ProgramData\WisOS\trim.done' 2>/dev/null | grep -q True; then return 0; fi
         sleep 15
     done
     return 1
 }
 check "trimming finished" trimmed
-inside 'Get-Content C:\ProgramData\WistOS\trim.json' > "$out/trim.json" 2>&1 || true
-inside 'Get-Content C:\ProgramData\WistOS\trim.log -Tail 200' > "$out/trim.log" 2>&1 || true
+inside 'Get-Content C:\ProgramData\WisOS\trim.json' > "$out/trim.json" 2>&1 || true
+inside 'Get-Content C:\ProgramData\WisOS\trim.log -Tail 200' > "$out/trim.log" 2>&1 || true
 # Visual C++, from Microsoft, and 7-Zip as a small everyday program.
 # shellcheck disable=SC2016
 inside '[Net.ServicePointManager]::SecurityProtocol = "Tls12"; $ProgressPreference = "SilentlyContinue"

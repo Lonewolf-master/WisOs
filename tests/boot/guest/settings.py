@@ -17,7 +17,7 @@ def unattended(text):
     names = [REPLACE.get(n, n) for n in names]
     lines = "".join(f"  - {n}\n" for n in names + ["done"] if n)
     branding = re.search(r"^branding:.*$", text, re.M).group(0)
-    head = re.sub(r"^modules-search:.*$", "modules-search: [ /run/wistos-modules, local, /usr/lib/calamares/modules ]",
+    head = re.sub(r"^modules-search:.*$", "modules-search: [ /run/wisos-modules, local, /usr/lib/calamares/modules ]",
                   head, flags=re.M)
     return f"{head}sequence:\n- exec:\n{lines}{branding}\nprompt-install: false\ndont-chroot: false\n"
 

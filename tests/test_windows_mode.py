@@ -8,7 +8,7 @@ import time
 import unittest
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/lib/wistos/windows-mode"
+TOOL = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/lib/wisos/windows-mode"
 
 
 class WindowsMode(unittest.TestCase):
@@ -19,10 +19,10 @@ class WindowsMode(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.downloads = self.root / "home/Downloads"
-        self.windows = self.root / "data/wistos/windows"
+        self.windows = self.root / "data/wisos/windows"
         for place in (self.downloads, self.root / "bin", self.root / "run", self.windows):
             place.mkdir(parents=True)
-        self.program("wistos-hwcheck", "exit 0")
+        self.program("wisos-hwcheck", "exit 0")
         self.program("systemctl", f'echo "$*" >>{self.root}/calls; [[ "$*" != *is-active* ]] || cat {self.root}/active 2>/dev/null')
         self.program("systemd-run", f'echo "run $*" >>{self.root}/calls')
         for name in ("winpodx", "podman"):
@@ -38,7 +38,7 @@ class WindowsMode(unittest.TestCase):
         done = subprocess.run([TOOL, *words], capture_output=True, text=True, timeout=20, env={
             **os.environ, "PATH": f"{self.root}/bin:{os.environ['PATH']}", "HOME": str(self.root / "home"),
             "XDG_DATA_HOME": str(self.root / "data"), "XDG_RUNTIME_DIR": str(self.root / "run"),
-            "WISTOS_SMALLEST_ISO": "40000", "WISTOS_ROOM": str(self.spare)})
+            "WISOS_SMALLEST_ISO": "40000", "WISOS_ROOM": str(self.spare)})
         self.assertEqual(done.returncode, code, done.stderr)
         return done.stdout
 
@@ -77,7 +77,7 @@ class WindowsMode(unittest.TestCase):
         self.assertEqual(self.find(), str(old))
 
     def test_a_blocked_pc_gets_the_reason(self):
-        self.program("wistos-hwcheck", "echo 'needs 14.5 GiB RAM, found 7.5'; exit 2")
+        self.program("wisos-hwcheck", "echo 'needs 14.5 GiB RAM, found 7.5'; exit 2")
         self.assertEqual(self.state()["why"], "needs 14.5 GiB RAM, found 7.5")
 
     def test_a_full_disk_is_explained(self):

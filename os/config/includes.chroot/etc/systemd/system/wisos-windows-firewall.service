@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the Windows virtual PC away from the home network
+After=nftables.service ufw.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /usr/share/wisos/windows-firewall.nft
+ExecStop=/usr/sbin/nft delete table inet wisos_windows
+
+[Install]
+WantedBy=multi-user.target

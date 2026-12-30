@@ -4,7 +4,7 @@ name: Windows helper
 on:
   push:
     branches: ["**"]
-    paths: ["os/config/includes.chroot/usr/share/wistos/windows/**", "tests/windows_helper_test.ps1", ".github/workflows/windows-helper.yml"]
+    paths: ["os/config/includes.chroot/usr/share/wisos/windows/**", "tests/windows_helper_test.ps1", ".github/workflows/windows-helper.yml"]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
         shell: powershell
       - name: The part that opens a second program is sound
         run: |
-          ./os/config/includes.chroot/usr/share/wistos/windows/open-in-session.ps1 -Check
+          ./os/config/includes.chroot/usr/share/wisos/windows/open-in-session.ps1 -Check
           $find = '^[ >]console\s+\S*[^\d\s]\S*\s+(\d+)'
           if (('>console                   WPX-User                  1  Active' | Select-String $find).Matches[0].Groups[1].Value -ne '1') { throw 'a signed-in screen is not found' }
           if (' console                                             3  Conn' | Select-String $find) { throw 'an empty screen looks signed in' }

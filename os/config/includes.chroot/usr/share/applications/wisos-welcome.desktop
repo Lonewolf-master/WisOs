@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Screen size and privacy
+Comment=Change the choices from the first start
+Exec=wisos-welcome
+Icon=wisos-start
+Categories=Settings;

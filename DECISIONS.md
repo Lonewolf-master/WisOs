@@ -3,7 +3,7 @@
 Each design choice, the options and why. Newest first.
 
 ## 22. The base stays Debian 13 (30 December 2026)
-**Need:** the founder's `wis` document describes an Arch-based system with separate home folders. WistOS is built on Debian 13, and the founder decided on one shared storage the day before.
+**Need:** the founder's `wis` document describes an Arch-based system with separate home folders. WisOS is built on Debian 13, and the founder decided on one shared storage the day before.
 
 | Option | For | Against |
 |---|---|---|
@@ -21,14 +21,14 @@ The home folder stays shared (decision 19). The founder may overrule both.
 | `wis app install` | Tidy groups | One more word each time |
 | **`wis install`** | Shortest; same form as `apt install` | None. The two others work as well |
 
-**Order when several places have it:** WistOS, the app store, Ubuntu, Fedora, Arch. The first fits best and needs the least space. `--from` chooses another.
+**Order when several places have it:** WisOS, the app store, Ubuntu, Fedora, Arch. The first fits best and needs the least space. `--from` chooses another.
 
-**`wis` is not root.** It refuses to run with `sudo`, and calls `sudo` itself only when WistOS must change. Programs from other Linux versions need no password at all.
+**`wis` is not root.** It refuses to run with `sudo`, and calls `sudo` itself only when WisOS must change. Programs from other Linux versions need no password at all.
 
 **What could fail**
 - *Two different programs share a name:* the description and the source are shown before anything is installed.
 - *A Linux version's server is down:* the others still answer, and the user is told who did not.
-- *A command would replace one of WistOS's own:* never done; WistOS's own command stays.
+- *A command would replace one of WisOS's own:* never done; WisOS's own command stays.
 - *Privacy:* the name searched for is sent to the servers of Ubuntu, Fedora, Arch and Flathub, and nothing else. Installing works only online.
 
 ## 20. Earlier versions of the home folder (29 December 2026)
@@ -50,7 +50,7 @@ The home folder stays shared (decision 19). The founder may overrule both.
 - *A harmful program deletes the snapshots:* they must belong to root, so that programs of the user can read but not delete them.
 
 ## 19. One system, one storage (29 December 2026)
-**Founder's decision:** WistOS joins all kinds of systems into one universal system. Programs from WistOS, Windows, Android and other Linux versions work on the same files. They are not walled off from each other.
+**Founder's decision:** WisOS joins all kinds of systems into one universal system. Programs from WisOS, Windows, Android and other Linux versions work on the same files. They are not walled off from each other.
 
 | Option | For | Against |
 |---|---|---|
@@ -80,7 +80,7 @@ The founder wants a small Windows like Tiny11, not a full one.
 - Founder's choices: no antivirus. The Microsoft Store was out at first, then **kept**, because any program that needs no strong graphics card should be able to run.
 - **Risk accepted:** nothing in Windows warns of harmful programs. At first Windows saw one shared folder only; decision 19 changed that.
 - Windows Update stays on.
-- No finished Windows is ever published, on Docker Hub or elsewhere. WistOS holds only the tools.
+- No finished Windows is ever published, on Docker Hub or elsewhere. WisOS holds only the tools.
 
 ## 17. WinPodX replaces our own Windows mode (29 December 2026)
 **Founder's decision:** use WinPodX as the base, not WinApps, and never show a full Windows desktop. This replaces decisions 12, 13, 15 and 16 where they differ.
@@ -97,9 +97,9 @@ Read at commit `c17842d` (0.13.0, MIT, last release 18 December 2026). It still 
 | The founder's PC | Real hardware | 14 GB free, too little |
 | **GitHub's machines, with Microsoft's free 90-day test version** | Real Windows, repeatable, nothing for the founder to do | Not real hardware; about an hour |
 
-**What WistOS must set differently from WinPodX's defaults**
+**What WisOS must set differently from WinPodX's defaults**
 
-| WinPodX's default | Why it does not fit | WistOS |
+| WinPodX's default | Why it does not fit | WisOS |
 |---|---|---|
 | Replaces a part of Windows' remote desktop (rdprrap), for 25 connections at once | Microsoft's licence limits this. An update can break it, and antivirus programs may flag it | Left out. The test checks whether programs can share one connection instead |
 | Windows sees the whole home folder, including SSH keys | A harmful program could read or change everything | One chosen folder |
@@ -162,7 +162,7 @@ Read at commit `c17842d` (0.13.0, MIT, last release 18 December 2026). It still 
 - Large files that change all the time, such as a Windows disk, are slower on Btrfs. Windows mode must turn off copy-on-write for its folder.
 
 What could go wrong:
-- *WistOS does not start after an update:* the user starts the WistOS USB stick and goes back with Timeshift there. Choosing a snapshot in the start menu is not built.
+- *WisOS does not start after an update:* the user starts the WisOS USB stick and goes back with Timeshift there. Choosing a snapshot in the start menu is not built.
 - *A snapshot fails:* the update continues, because a security fix matters more.
 - *It is not a backup:* a broken disk loses the snapshots too. Personal files are backed up with Kup, in Settings.
 
@@ -172,7 +172,7 @@ The founder wants all features of Wild OS's Windows mode, with nothing of the vi
 
 | Option | For | Against |
 |---|---|---|
-| Use their packages | Fastest | Still changing every day; ties WistOS to their system; GPL-3.0 |
+| Use their packages | Fastest | Still changing every day; ties WisOS to their system; GPL-3.0 |
 | **Study theirs, write our own** (founder) | Ours to shape, one style of code, no dependence on them | Slower; we find some of their problems again |
 
 How:
@@ -180,7 +180,7 @@ How:
 - Finished, stable projects still do the heavy work: QEMU, FreeRDP, swtpm and KDE. FreeRDP must be 3.32 or newer (Debian backports has 3.34), because Wild OS found that 3.15 draws only the first picture of a window.
 - The service that starts, pauses and stops Windows is written in Rust. The helper inside Windows is small and added only where Windows' own tools are not enough.
 - Windows 11 allows one connection at a time, so all programs share one. Its first program is our helper, which has no window and starts the others.
-- WistOS and the helper talk over a virtual serial line, with a few simple commands. It needs no extra driver in Windows. Names coming from Windows are not trusted: a Start menu entry holds a cleaned name and a number, never a command from Windows.
+- WisOS and the helper talk over a virtual serial line, with a few simple commands. It needs no extra driver in Windows. Names coming from Windows are not trusted: a Start menu entry holds a cleaned name and a number, never a command from Windows.
 - Windows sees Documents and Downloads only, unless the user lists other folders. A harmful Windows program can change every file in a shared folder.
 - The user downloads Windows from Microsoft's website. We do not imitate a browser to get around Microsoft's block.
 
@@ -193,13 +193,13 @@ How:
 | Quickemu (MIT) | Mature | Also downloads Windows and other systems, which we do not want |
 | **QEMU, started by our own small command** | Runs with the user's own rights; about 150 lines | We maintain the options ourselves |
 
-**Choices:** the user brings Microsoft's installer file and a licence; WistOS downloads no Windows. The parts are installed from Debian when needed, so the ISO does not grow. Windows gets at most half of the memory. Showing single Windows programs as normal windows is step 2.
+**Choices:** the user brings Microsoft's installer file and a licence; WisOS downloads no Windows. The parts are installed from Debian when needed, so the ISO does not grow. Windows gets at most half of the memory. Showing single Windows programs as normal windows is step 2.
 
 **What could fail**
 - *Opening it twice damages the disk:* a lock allows one at a time.
 - *A setup overwrites an existing Windows:* refused; removing it is a separate step with a question.
 - *A virus in Windows reaches other PCs at home:* the virtual PC runs in its own group, and a firewall lets that group reach the internet only. IPv6 is off for it, because home devices can have public IPv6 addresses. If the firewall is off, Windows does not start.
-- *Installing asks too many questions:* a small second disc answers them. The user accepts Microsoft's licence in WistOS first and enters their own key later in Windows. Microsoft's published key on the disc only selects the Pro edition and does not activate it.
+- *Installing asks too many questions:* a small second disc answers them. The user accepts Microsoft's licence in WisOS first and enters their own key later in Windows. Microsoft's published key on the disc only selects the Pro edition and does not activate it.
 - *The password on that disc leaks:* it is random, readable by the user only, and the disc is deleted at the next start after Windows reports that it is installed. The password itself stays in a private file, because the user needs it.
 - *Windows does not accept the virtual PC:* unknown until tried with a real installer.
 
@@ -244,7 +244,7 @@ How:
 
 ## 8. Sharing a folder and the clipboard with Android (29 December 2026)
 **Both are built and being tested.**
-**Need:** move files between WistOS and Android apps, and copy and paste between them, with the user in control (WOS-FR-015, 016).
+**Need:** move files between WisOS and Android apps, and copy and paste between them, with the user in control (WOS-FR-015, 016).
 
 | Option for files | For | Against |
 |---|---|---|
@@ -255,7 +255,7 @@ How:
 **Choices:** one shared folder and nothing else from the home folder. The clipboard uses the part Waydroid already has, with an on/off switch, and stays **off** at first, because passwords are often copied.
 
 **What could fail**
-- *Android and WistOS use different file owners:* files made on one side could be read-only on the other. The test must write from both sides.
+- *Android and WisOS use different file owners:* files made on one side could be read-only on the other. The test must write from both sides.
 - *A program swaps the folder for a link to private files:* the shared folder's location must belong to the system, not the user.
 - *Android keeps an old copy of a file the PC has changed:* seen in a test. Android's storage layer never looks again at a file's size. The folder is therefore connected directly, past that layer. **The cost:** Android's storage permission does not guard this folder, so every Android app can read and change what is in it. The user must be told this.
 - *Android's storage is not ready yet, or restarts:* seen in a test, on a slower start. A small helper inside Android waits, connects the folder and keeps checking every 15 seconds. Until it is connected, Android apps see an empty folder that they cannot write to.
@@ -281,7 +281,7 @@ The helper looks at the user's switch on every use, so turning it off works at o
 | Use Waydroid's own updater for the download | Newest version by itself | Its server cannot be reached from the founder's connection; versions we have not tested |
 
 **Choices:** we first built option 1; the founder replaced it with option 2 the same day.
-- An installed WistOS asks once, after the first login. "Android apps" in the Start menu asks again whenever the user wants.
+- An installed WisOS asks once, after the first login. "Android apps" in the Start menu asks again whenever the user wants.
 - The files are Waydroid's official ones from SourceForge, at exact versions we tested, checked by SHA-256.
 - A stopped download continues later. People without internet can use files from a USB stick.
 - After setup, Android runs without internet. No Google apps. The service stays locked until the hardware check passes.
@@ -289,7 +289,7 @@ The helper looks at the user's switch on every use, so turning it off works at o
 **What could fail**
 - *A slow connection:* about 1 GB took too long in our own test, so the download continues after a break and is never required.
 - *SourceForge removes a file:* the pipeline downloads the same files on every build, so we would notice.
-- *Android security fixes:* the versions are fixed, so each WistOS version must bring a newer list.
+- *Android security fixes:* the versions are fixed, so each WisOS version must bring a newer list.
 - *Apps that need Google services, or only support ARM phones:* expect many of them not to work.
 - *Some graphics cards:* Android may be slow or fail. Needs tests on real PCs.
 

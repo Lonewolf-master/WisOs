@@ -64,15 +64,15 @@ class Service(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.home = self.root / "home"
-        self.windows = self.home / ".local/share/wistos/windows"
+        self.windows = self.home / ".local/share/wisos/windows"
         self.entries = self.home / ".local/share/applications"
-        self.run_folder = self.root / "run/wistos-windows"
+        self.run_folder = self.root / "run/wisos-windows"
         for place in (self.windows, self.home / "Documents", self.home / "Private", self.root / "bin", self.root / "run"):
             place.mkdir(parents=True)
-        (self.windows / "setup.log").write_text("wistos-ready\n")
+        (self.windows / "setup.log").write_text("wisos-ready\n")
         (self.windows / "password").write_text("very-secret\n")
         # Windows runs until the file "off" appears.
-        self.program("wistos-windows", f'while [[ -d {self.root}/bin && ! -e {self.root}/off ]]; do sleep 0.1; done')
+        self.program("wisos-windows", f'while [[ -d {self.root}/bin && ! -e {self.root}/off ]]; do sleep 0.1; done')
         self.program("xfreerdp3", f'echo "$@" >{self.root}/arguments; cat >{self.root}/options; exec sleep 5')
         self.program("kdialog", f'echo "$@" >>{self.root}/shown; [[ "$*" != *progressbar* ]] || echo org.kde.kdialog-7 /ProgressDialog')
         self.program("busctl", f'echo "$@" >>{self.root}/closed')
@@ -129,7 +129,7 @@ class Service(unittest.TestCase):
         entry = self.wait_for(lambda: [e for e in self.entries.glob("*.desktop") if "Wörd" in e.read_text()], "no Start entry")[0]
         self.assertEqual(len(list(self.entries.iterdir())), 2)  # the program, and opening files
         command = next(line for line in entry.read_text().splitlines() if line.startswith("Exec=")).split()
-        self.assertEqual(command[:2], ["Exec=wistos-windows", "run"])
+        self.assertEqual(command[:2], ["Exec=wisos-windows", "run"])
         self.assertEqual(self.tool("run", command[2]).returncode, 0)
         self.assertEqual(heard.readline(), "run\tC:\\word.exe\n")
         self.assertIn("2 open programs", self.tool("status").stdout)
@@ -150,7 +150,7 @@ class Service(unittest.TestCase):
             image.truncate(1 << 20)
         self.program("df", "echo Avail; echo 99999999")
         self.addCleanup(lambda: subprocess.run(["pkill", "-F", self.root / "pid"]))
-        self.program("wistos-windows", f'''echo $$ >{self.root}/pid; saved=(); [[ ! -e {self.windows}/saved ]] || saved=(-S -incoming file:{self.windows}/saved)
+        self.program("wisos-windows", f'''echo $$ >{self.root}/pid; saved=(); [[ ! -e {self.windows}/saved ]] || saved=(-S -incoming file:{self.windows}/saved)
 exec timeout 60 qemu-system-x86_64 -machine q35 -enable-kvm -m 32 -display none -nic none \\
     -drive if=none,id=main,format=raw,file={self.root}/guest.img -device ide-hd,bus=ide.2,drive=main,bootindex=1 \\
     -chardev socket,id=helper,path={self.run_folder}/helper,server=on,wait=off -serial chardev:helper \\

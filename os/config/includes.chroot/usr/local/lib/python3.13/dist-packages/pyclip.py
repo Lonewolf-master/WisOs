@@ -1,8 +1,8 @@
-"""Copy and paste between WistOS and Android apps.
+"""Copy and paste between WisOS and Android apps.
 
 Waydroid looks for a module with this name and calls copy() and paste(). Debian
 has none, so this is our own. It does nothing until the user turns it on with
-"wistos-android clipboard on", and it looks at that switch every time.
+"wisos-android clipboard on", and it looks at that switch every time.
 
 It asks KDE's clipboard program (Klipper), which leaves out text that password
 managers mark as secret.
@@ -15,7 +15,7 @@ LIMIT = 100_000  # letters; Android cannot receive much more than this at once
 
 def _allowed():
     config = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return (Path(config) / "wistos/android-clipboard").exists()
+    return (Path(config) / "wisos/android-clipboard").exists()
 
 
 def _klipper(method, *values):
@@ -30,11 +30,11 @@ def _klipper(method, *values):
 
 
 def copy(text):
-    """Android copied something: put it on the clipboard of WistOS."""
+    """Android copied something: put it on the clipboard of WisOS."""
     if text and _allowed():
         _klipper("setClipboardContents", text)
 
 
 def paste():
-    """Android wants to paste: give it the clipboard of WistOS."""
+    """Android wants to paste: give it the clipboard of WisOS."""
     return str(_klipper("getClipboardContents"))[:LIMIT] if _allowed() else ""

@@ -17,7 +17,7 @@ seen=""
 for n in $(seq 100); do
     sleep 5
     wmctrl -l >> "$out/windows.txt" 2>&1
-    # This machine has no game controllers, so Steam warns about them. WistOS
+    # This machine has no game controllers, so Steam warns about them. WisOS
     # has the package that Steam asks for (steam-devices).
     if wmctrl -l | grep -q 'Missing permissions'; then
         xdotool search --name 'Missing permissions' windowactivate --sync key Return

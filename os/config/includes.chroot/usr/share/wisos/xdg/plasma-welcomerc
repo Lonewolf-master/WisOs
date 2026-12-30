@@ -1,0 +1,4 @@
+# Stops the KDE and Debian welcome window. WisOS gets its own first-run setup later.
+[General]
+LastSeenVersion=99.0.0
+ShowUpdatePage=false

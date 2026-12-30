@@ -41,10 +41,10 @@ class Wis(unittest.TestCase):
         return said.getvalue()
 
     def test_what_fits_best_comes_first(self):
-        self.places(wistos=("vlc", "Player"), arch=("vlc", "Player"))
+        self.places(wisos=("vlc", "Player"), arch=("vlc", "Player"))
         said = self.wis_does("install", "vlc", "-y")
         self.assertEqual(self.ran, [["sudo", "apt-get", "install", "-y", "vlc"]])
-        self.assertIn("comes from WistOS", said)
+        self.assertIn("comes from WisOS", said)
         self.assertIn("Also in: Arch", said)
 
     def test_a_missing_linux_version_is_added(self):
@@ -72,7 +72,7 @@ class Wis(unittest.TestCase):
         self.assertEqual(self.ran, [])
 
     def test_no_question_means_no_install(self):
-        self.places(wistos=("vlc", ""))
+        self.places(wisos=("vlc", ""))
         with mock.patch("sys.stdin.isatty", return_value=False), self.assertRaises(self.wis.Problem):
             self.wis_does("install", "vlc")
         self.assertEqual(self.ran, [])
@@ -84,7 +84,7 @@ class Wis(unittest.TestCase):
         self.assertEqual(self.ran, [])
 
     def test_files_go_to_the_right_part(self):
-        for name, tool in (("a.EXE", self.wis.WINDOWS_APP), ("b.apk", "wistos-android"), ("c.deb", "sudo")):
+        for name, tool in (("a.EXE", self.wis.WINDOWS_APP), ("b.apk", "wisos-android"), ("c.deb", "sudo")):
             file = self.work / name
             file.write_bytes(b"x")
             self.wis_does("install", str(file))

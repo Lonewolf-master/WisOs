@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 sys.dont_write_bytecode = True
-PATH = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/bin/wistos-welcome"
+PATH = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/bin/wisos-welcome"
 loader = importlib.machinery.SourceFileLoader("welcome", str(PATH))
 welcome = importlib.util.module_from_spec(importlib.util.spec_from_loader("welcome", loader))
 loader.exec_module(welcome)

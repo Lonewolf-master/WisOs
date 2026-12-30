@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "WisOS" }],
+        "Description": "Press Meta+Z and choose where the window goes",
+        "EnabledByDefault": true,
+        "Id": "org.wisos.snap",
+        "License": "GPL-3.0-or-later",
+        "Name": "Snap layouts"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

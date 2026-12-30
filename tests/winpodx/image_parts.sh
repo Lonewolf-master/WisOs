@@ -1,9 +1,9 @@
 #!/bin/bash
 # Checks everything the image holds for Windows programs, in a clean Debian 13,
 # without any Windows. Runs as root in a throwaway container:
-#   docker run --rm -v "$PWD:/wistos:ro" debian:trixie /wistos/tests/winpodx/image_parts.sh
+#   docker run --rm -v "$PWD:/wisos:ro" debian:trixie /wisos/tests/winpodx/image_parts.sh
 set -euo pipefail
-src=/wistos/os/config
+src=/wisos/os/config
 export DEBIAN_FRONTEND=noninteractive
 failed=0
 check() {
@@ -20,7 +20,7 @@ grep -v '^#' $src/package-lists/windows.list.chroot | xargs apt-get install -y -
     { tail -20 /tmp/apt.log; exit 1; }
 apt-get install -y -qq --no-install-recommends python3 git ca-certificates udev desktop-file-utils > /tmp/apt.log 2>&1
 mkdir /image && cp -r $src/includes.chroot/. /image/
-/wistos/os/winpodx.sh /image
+/wisos/os/winpodx.sh /image
 cp -r /image/opt/winpodx /opt/
 cp /image/usr/local/bin/* /usr/local/bin/
 useradd -m person
@@ -34,7 +34,7 @@ owned_by_root() { ! find /opt/winpodx /usr/local/bin \( ! -user root -o -perm /0
 dry_run() {
     touch /tmp/kvm && chmod 666 /tmp/kvm
     find /home/person | sort > /tmp/before
-    as_person env WISTOS_KVM=/tmp/kvm WISTOS_ROOM=1 setup-windows-apps install /home/person/windows.iso --dry-run
+    as_person env WISOS_KVM=/tmp/kvm WISOS_ROOM=1 setup-windows-apps install /home/person/windows.iso --dry-run
     find /home/person | sort | diff /tmp/before -
 }
 refuses_root() { ! setup-windows-apps install /home/person/windows.iso --dry-run; }
@@ -44,7 +44,7 @@ check "Podman, podman-compose and user numbers are there" sh -c 'command -v podm
 check "winpodx --help works for a normal user" as_person winpodx --help
 # shellcheck disable=SC2016  # for the inner shell
 check "winpodx knows setup, provision, doctor and pod" as_person sh -ec 'for word in setup provision doctor pod; do winpodx $word --help; done'
-check "the KVM rule is valid" udevadm verify /image/usr/lib/udev/rules.d/60-wistos-kvm.rules
+check "the KVM rule is valid" udevadm verify /image/usr/lib/udev/rules.d/60-wisos-kvm.rules
 check "the menu entry is valid" desktop-file-validate /image/usr/share/applications/setup-windows-apps.desktop
 check "nothing from Microsoft and no disk is in the image" nothing_from_microsoft
 check "only root can change the programs" owned_by_root

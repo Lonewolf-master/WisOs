@@ -2,15 +2,15 @@
 Type=Application
 Name=Android apps
 Comment=Open Android, or turn it on the first time
-Exec=wistos-android
+Exec=wisos-android
 Icon=waydroid
 Categories=Utility;
 Actions=clipboard;stop;
 
 [Desktop Action clipboard]
 Name=Copy and paste with Android...
-Exec=wistos-android clipboard
+Exec=wisos-android clipboard
 
 [Desktop Action stop]
 Name=Stop Android
-Exec=wistos-android stop
+Exec=wisos-android stop

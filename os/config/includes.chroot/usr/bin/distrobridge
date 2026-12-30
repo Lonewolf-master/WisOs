@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-"""DistroBridge: programs from other Linux versions, beside those of WistOS.
+"""DistroBridge: programs from other Linux versions, beside those of WisOS.
 
 Each Linux version runs in a Podman container without special rights. It shares
-the kernel, the user's files, the screen and the sound with WistOS.
+the kernel, the user's files, the screen and the sound with WisOS.
 """
 import argparse
 import configparser
@@ -27,7 +27,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "distrobr
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
 HOST_MENU = Path("/usr/share/applications")
 COMMANDS = HOME / ".local/bin"
-BUS = Path("/usr/share/wistos/distrobridge/bus.conf")
+BUS = Path("/usr/share/wisos/distrobridge/bus.conf")
 TITLE = "Programs from other Linux versions"
 
 # One entry for each family of Linux versions. Everything that differs is here.
@@ -169,7 +169,7 @@ def build(name, settings):
         home.mkdir(parents=True, exist_ok=True)
     words = ["run", "-d", "--name", box(name), "--hostname", os.uname().nodename, "--userns", "keep-id",
              "--cap-drop", "all", "--security-opt", "no-new-privileges", "--shm-size", "1g",
-             "--label", "org.wistos.distrobridge=" + name,
+             "--label", "org.wisos.distrobridge=" + name,
              "-v", f"{home}:{HOME}", "-v", f"{share_session(name)}:/run/user/{os.getuid()}"]
     for right in RIGHTS:
         words += ["--cap-add", right]
@@ -306,9 +306,9 @@ def picture(name, program, icon):
 
 
 def commands(name, settings):
-    """Makes the commands of installed programs work on WistOS's command line.
+    """Makes the commands of installed programs work on WisOS's command line.
 
-    A command that WistOS has itself always stays WistOS's own.
+    A command that WisOS has itself always stays WisOS's own.
     """
     mark = f"# distrobridge {name}\n"
     wanted = set()
@@ -471,13 +471,13 @@ def doctor():
     names = everyone()
     for name in names:
         check(state(name) != "missing", f"{name} is there", f"Make it again with: distrobridge rebuild {name}")
-    for one in quiet("ps", "-a", "--filter", "label=org.wistos.distrobridge", "--format", "{{.Names}}", check=False).split():
+    for one in quiet("ps", "-a", "--filter", "label=org.wisos.distrobridge", "--format", "{{.Names}}", check=False).split():
         check(one.removeprefix("distrobridge-") in names, f"{one} belongs to a Linux version", f"Look at it, then: podman rm {one}")
     return 0 if good else 1
 
 
 def arguments():
-    parser = argparse.ArgumentParser(prog="distrobridge", description="Programs from other Linux versions, beside those of WistOS.")
+    parser = argparse.ArgumentParser(prog="distrobridge", description="Programs from other Linux versions, beside those of WisOS.")
     does = parser.add_subparsers(dest="does", required=True, metavar="WHAT")
 
     def add(name, text, *places):

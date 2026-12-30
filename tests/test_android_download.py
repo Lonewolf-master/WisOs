@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 USR = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr"
-TOOL = USR / "lib/wistos/android-download"
+TOOL = USR / "lib/wisos/android-download"
 DATA = os.urandom(900_000)
 
 
@@ -84,7 +84,7 @@ class Download(unittest.TestCase):
         self.assertEqual((self.folder / "a.zip.part").stat().st_size, 1000)
 
     def test_the_real_list_is_fixed_to_exact_files(self):
-        items = json.loads((USR / "share/wistos/android-images.json").read_text())
+        items = json.loads((USR / "share/wisos/android-images.json").read_text())
         self.assertEqual([i["file"] for i in items], ["system.img", "vendor.img"])
         for item in items:
             self.assertRegex(item["sha256"], r"^[0-9a-f]{64}$")

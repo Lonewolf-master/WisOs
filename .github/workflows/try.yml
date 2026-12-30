@@ -33,21 +33,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wistos-iso&per_page=50" \
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
             --jq "[.artifacts[] | select(.workflow_run.head_branch == \"$FROM\" and .expired == false)][0].workflow_run.id")"
-          gh run download "$run" -n wistos-iso -D out
+          gh run download "$run" -n wisos-iso -D out
           cd out && sha256sum -c SHA256SUMS
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
       - name: Allow this user to use hardware virtualization
         run: sudo chmod 0666 /dev/kvm
       - name: Download Android with the same program users have
-        run: python3 os/config/includes.chroot/usr/lib/wistos/android-download android-files
+        run: python3 os/config/includes.chroot/usr/lib/wisos/android-download android-files
       - name: Get a small open-source app to install (Notes 142, GPL-3.0, from F-Droid)
         run: |
           curl -fsSL --retry 3 https://f-droid.org/repo/org.billthefarmer.notes_142.apk -o android-files/test.apk ||
             curl -fsSL --retry 3 https://f-droid.org/archive/org.billthefarmer.notes_142.apk -o android-files/test.apk
           echo "b2846e1055b655b7d877dde8a0584c15fb45a200cb29e17bc0c22e7d188cdc53  android-files/test.apk" | sha256sum -c
-      - run: python3 tests/boot/boot_test.py out/wistos-amd64.iso --refresh --android android-files --timeout 1100
+      - run: python3 tests/boot/boot_test.py out/wisos-amd64.iso --refresh --android android-files --timeout 1100
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -62,7 +62,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker run --rm -v "$PWD:/wistos:ro" debian:trixie /wistos/tests/winpodx/image_parts.sh
+      - run: docker run --rm -v "$PWD:/wisos:ro" debian:trixie /wisos/tests/winpodx/image_parts.sh
 
   # Windows programs through WinPodX, with a real Windows: Microsoft's free
   # 90-day test version, fetched from Microsoft and thrown away afterwards.
@@ -92,16 +92,16 @@ jobs:
           docker exec pc sh -c 'chmod 0666 /dev/kvm /dev/net/tun; loginctl enable-linger tester; mkdir -p /opt/winpodx'
           docker cp image/opt/winpodx/. pc:/opt/winpodx
           docker cp tests/winpodx/slice.sh pc:/opt/slice.sh
-          docker cp os/config/includes.chroot/usr/share/wistos/windows/trim.ps1 pc:/opt/trim.ps1
+          docker cp os/config/includes.chroot/usr/share/wisos/windows/trim.ps1 pc:/opt/trim.ps1
           curl -fsSL --retry 3 -o npp.zip https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.zip
           echo "cbcefa34677e10fe6dd19802f7d6b3b9860cd6de62afeaae7680e09c51b47779  npp.zip" | sha256sum -c
           docker cp npp.zip pc:/opt/npp.zip
           docker cp os/config/includes.chroot/usr/local/bin/setup-windows-apps pc:/opt/setup-windows-apps
-          docker exec pc mkdir -p /usr/share/wistos/windows /usr/lib/wistos
-          docker cp os/config/includes.chroot/usr/share/wistos/windows/open-in-session.ps1 pc:/usr/share/wistos/windows/
-          docker cp os/config/includes.chroot/usr/lib/wistos/windows-app pc:/usr/lib/wistos/windows-app
+          docker exec pc mkdir -p /usr/share/wisos/windows /usr/lib/wisos
+          docker cp os/config/includes.chroot/usr/share/wisos/windows/open-in-session.ps1 pc:/usr/share/wisos/windows/
+          docker cp os/config/includes.chroot/usr/lib/wisos/windows-app pc:/usr/lib/wisos/windows-app
           # This test sets Windows up by itself, so it answers for our setup tool.
-          docker exec pc sh -c 'printf "#!/bin/sh\necho {\\\"step\\\": \\\"done\\\"}\n" > /usr/local/bin/setup-windows-apps; chmod 0755 /usr/local/bin/setup-windows-apps /opt/npp.zip /usr/share/wistos/windows/*; /usr/local/bin/setup-windows-apps'
+          docker exec pc sh -c 'printf "#!/bin/sh\necho {\\\"step\\\": \\\"done\\\"}\n" > /usr/local/bin/setup-windows-apps; chmod 0755 /usr/local/bin/setup-windows-apps /opt/npp.zip /usr/share/wisos/windows/*; /usr/local/bin/setup-windows-apps'
           docker exec pc chown -R root:root /opt/winpodx
           docker exec pc chown -R tester:tester /home/tester
           docker exec -u tester -w /home/tester -e XDG_RUNTIME_DIR=/run/user/1000 pc sh -ec '
@@ -152,8 +152,8 @@ jobs:
           docker build -t debian-proton -f tests/proton/Containerfile tests/proton
           docker run -d --name pc --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp -v home:/home/tester \
             -v "$PWD/files:/opt/files:ro" -v "$PWD/tests/proton/slice.sh:/opt/slice.sh:ro" \
-            -v "$PWD/os/config/includes.chroot/usr/lib/wistos/windows-app:/opt/windows-app:ro" \
-            -v "$PWD/os/config/includes.chroot/usr/lib/wistos/windows-app:/usr/lib/wistos/windows-app:ro" debian-proton
+            -v "$PWD/os/config/includes.chroot/usr/lib/wisos/windows-app:/opt/windows-app:ro" \
+            -v "$PWD/os/config/includes.chroot/usr/lib/wisos/windows-app:/usr/lib/wisos/windows-app:ro" debian-proton
           sleep 5
           docker exec pc sh -c 'loginctl enable-linger tester; chown tester:tester /home/tester'
       - name: Windows programs in their own windows
@@ -189,7 +189,7 @@ jobs:
             -v "$PWD/tests/distros:/opt/distros:ro" \
             -v "$PWD/os/config/includes.chroot/usr/bin/distrobridge:/usr/bin/distrobridge:ro" \
             -v "$PWD/os/config/includes.chroot/usr/bin/wis:/usr/bin/wis:ro" \
-            -v "$PWD/os/config/includes.chroot/usr/share/wistos/distrobridge:/usr/share/wistos/distrobridge:ro" distros
+            -v "$PWD/os/config/includes.chroot/usr/share/wisos/distrobridge:/usr/share/wisos/distrobridge:ro" distros
           sleep 5
           docker exec pc sh -c 'chmod 0666 /dev/net/tun; loginctl enable-linger tester; chown tester:tester /home/tester'
       - name: Programs from Debian, Ubuntu, Fedora and Arch
@@ -220,7 +220,7 @@ jobs:
             -v "$PWD/tests/distros:/opt/distros:ro" \
             -v "$PWD/os/config/includes.chroot/usr/bin/distrobridge:/usr/bin/distrobridge:ro" \
             -v "$PWD/os/config/includes.chroot/usr/bin/wis:/usr/bin/wis:ro" \
-            -v "$PWD/os/config/includes.chroot/usr/share/wistos/distrobridge:/usr/share/wistos/distrobridge:ro" distros
+            -v "$PWD/os/config/includes.chroot/usr/share/wisos/distrobridge:/usr/share/wisos/distrobridge:ro" distros
           sleep 5
           docker exec pc sh -c 'chmod 0666 /dev/net/tun; loginctl enable-linger tester; chown tester:tester /home/tester'
       - name: Steam up to its sign-in window

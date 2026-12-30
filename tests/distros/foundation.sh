@@ -1,5 +1,5 @@
 #!/bin/bash
-# Is WistOS ready for programs from other Linux versions (DistroBridge)?
+# Is WisOS ready for programs from other Linux versions (DistroBridge)?
 # Four of them at once, each without special rights, sharing the user's home
 # and screen: install a program with the distribution's own tool and open it.
 # Runs as a normal user.
@@ -7,7 +7,7 @@ set -uo pipefail
 out="$HOME/results"
 export DISPLAY=:9
 mkdir -p "$out" "$HOME/Documents"
-echo "from WistOS" > "$HOME/Documents/shared.txt"
+echo "from WisOS" > "$HOME/Documents/shared.txt"
 say() { printf '%s  %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$out/steps.txt"; }
 Xvfb :9 -screen 0 1000x700x24 -ac > /dev/null 2>&1 &
 sleep 2

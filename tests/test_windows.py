@@ -11,8 +11,8 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree
 
-SCRIPT = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/bin/wistos-windows"
-ANSWERS = SCRIPT.parent.parent / "lib/wistos/windows-answers"
+SCRIPT = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/bin/wisos-windows"
+ANSWERS = SCRIPT.parent.parent / "lib/wisos/windows-answers"
 CAN_RUN = (all(shutil.which(p) for p in ("qemu-system-x86_64", "qemu-img")) and os.access("/dev/kvm", os.W_OK)
            and Path("/usr/share/OVMF/OVMF_CODE_4M.ms.fd").exists())
 
@@ -25,9 +25,9 @@ class Windows(unittest.TestCase):
         self.root = Path(folder.name)
         self.bin = self.root / "bin"
         self.data = self.root / "data"
-        self.disk = self.data / "wistos/windows/disk.qcow2"
+        self.disk = self.data / "wisos/windows/disk.qcow2"
         self.bin.mkdir()
-        self.program("wistos-hwcheck", "echo 'needs 14.5 GiB RAM, found 7.5'; exit ${BLOCKED:-0}")
+        self.program("wisos-hwcheck", "echo 'needs 14.5 GiB RAM, found 7.5'; exit ${BLOCKED:-0}")
         self.program("swtpm", "exit 0")
         self.program("xfreerdp3", "exit 0")
         self.program("systemctl", "exit ${FIREWALL_OFF:-0}")
@@ -52,8 +52,8 @@ class Windows(unittest.TestCase):
 
     def environment(self, **more):
         return {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}", "XDG_DATA_HOME": str(self.data),
-                "XDG_RUNTIME_DIR": str(self.root), "WISTOS_DISPLAY": "none",
-                "WISTOS_ANSWERS": str(ANSWERS), "LANG": "en_NG.UTF-8", "LC_ALL": "", **more}
+                "XDG_RUNTIME_DIR": str(self.root), "WISOS_DISPLAY": "none",
+                "WISOS_ANSWERS": str(ANSWERS), "LANG": "en_NG.UTF-8", "LC_ALL": "", **more}
 
     def ask(self, *words, **more):
         return subprocess.run([SCRIPT, *words], env=self.environment(**more), capture_output=True, text=True,
@@ -74,7 +74,7 @@ class Windows(unittest.TestCase):
         self.assertFalse(self.disk.exists())
 
     def through_terminal_blocked(self):
-        self.program("wistos-hwcheck", "echo 'needs 14.5 GiB RAM, found 7.5'; exit 2")
+        self.program("wisos-hwcheck", "echo 'needs 14.5 GiB RAM, found 7.5'; exit 2")
         return self.through_terminal("setup", f"'{self.iso}'", answer="").stdout
 
     def test_an_existing_windows_is_never_overwritten(self):
@@ -102,7 +102,7 @@ class Windows(unittest.TestCase):
     def hidden(self):
         """How many megabytes and processors the hidden Windows gets."""
         self.program("qemu-system-x86_64", f'echo "$@" >{self.root}/arguments')
-        done = self.ask("hidden", WISTOS_WINDOWS_PORT="1")
+        done = self.ask("hidden", WISOS_WINDOWS_PORT="1")
         self.assertEqual(done.returncode, 0, done.stderr)
         words = (self.root / "arguments").read_text().split()
         return words[words.index("-m") + 1], words[words.index("-smp") + 1], "-incoming" in words
@@ -110,7 +110,7 @@ class Windows(unittest.TestCase):
     def test_a_saved_windows_keeps_its_size(self):
         self.with_disk()
         home = self.disk.parent
-        (home / "setup.log").write_text("wistos-ready\n")
+        (home / "setup.log").write_text("wisos-ready\n")
         (home / "memory").write_text("1500\n")
         (home / "processors").write_text("1\n")
         self.assertEqual(self.hidden(), ("1500", "1", False))
@@ -188,11 +188,11 @@ answers=(idle never folders Music memory 4096 memory auto); [[ -n "${{answers[n]
         self.addCleanup(pc.kill)
         for _ in range(50):
             time.sleep(0.2)
-            if pc.poll() is not None or (self.root / "wistos-windows/qmp").exists():
+            if pc.poll() is not None or (self.root / "wisos-windows/qmp").exists():
                 break
         self.assertIsNone(pc.poll(), errors.read_text())
         with socket.socket(socket.AF_UNIX) as s:
-            s.connect(str(self.root / "wistos-windows/qmp"))
+            s.connect(str(self.root / "wisos-windows/qmp"))
             lines = s.makefile("rw")
             lines.readline()
             for command in ("qmp_capabilities", "query-status"):

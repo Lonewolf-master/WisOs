@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds the WistOS live ISO. Run as root inside Debian 13 (see build-in-container.sh).
+# Builds the WisOS live ISO. Run as root inside Debian 13 (see build-in-container.sh).
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${WORK:-/build}"
 OUT="${OUT:-$SRC/out}"
-VERSION="${WISTOS_VERSION:-0.1.0-dev}"
+VERSION="${WISOS_VERSION:-0.1.0-dev}"
 
 # Read in a subshell: os-release also sets VERSION and would replace ours.
 # shellcheck source=/dev/null
@@ -32,21 +32,21 @@ lb config \
     --memtest none \
     --firmware-chroot false \
     --checksums sha256 \
-    --image-name wistos \
-    --iso-application WistOS \
-    --iso-volume WISTOS \
-    --bootappend-live "boot=live components quiet username=wistos hostname=wistos"
+    --image-name wisos \
+    --iso-application WisOS \
+    --iso-volume WISOS \
+    --bootappend-live "boot=live components quiet username=wisos hostname=wisos"
 
 cp -a "$SRC/os/config/." config/
 "$SRC/os/themes.sh" config/includes.chroot
 "$SRC/os/winpodx.sh" config/includes.chroot
 "$SRC/os/umu.sh" config/includes.chroot
-install -D -m 0755 "$SRC/components/hwcheck/wistos-hwcheck" config/includes.chroot/usr/bin/wistos-hwcheck
-install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wistos/features.json
+install -D -m 0755 "$SRC/components/hwcheck/wisos-hwcheck" config/includes.chroot/usr/bin/wisos-hwcheck
+install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wisos/features.json
 CARGO_TARGET_DIR="$WORK/rust" cargo build --release --offline --manifest-path "$SRC/components/windows-service/Cargo.toml"
-install -D -m 0755 "$WORK/rust/release/windows-service" config/includes.chroot/usr/lib/wistos/windows-service
-echo "WistOS $VERSION" > config/includes.chroot/etc/wistos-release
-chmod 0755 config/hooks/normal/0500-wistos.hook.chroot config/includes.chroot/usr/lib/wistos/selftest
+install -D -m 0755 "$WORK/rust/release/windows-service" config/includes.chroot/usr/lib/wisos/windows-service
+echo "WisOS $VERSION" > config/includes.chroot/etc/wisos-release
+chmod 0755 config/hooks/normal/0500-wisos.hook.chroot config/includes.chroot/usr/lib/wisos/selftest
 
 # The stock boot menu waits forever. Start automatically after five seconds.
 mkdir -p config/bootloaders
@@ -55,13 +55,13 @@ printf '\nset timeout=5\n' >> config/bootloaders/grub-pc/config.cfg
 
 lb build
 
-iso="$(find . -maxdepth 1 -name 'wistos*.iso' -print -quit)"
+iso="$(find . -maxdepth 1 -name 'wisos*.iso' -print -quit)"
 if [[ -z "$iso" ]]; then
     echo "live-build finished but produced no ISO." >&2
     exit 1
 fi
-cp "$iso" "$OUT/wistos-amd64.iso"
-cp chroot.packages.live "$OUT/wistos-amd64.packages" 2>/dev/null || true
+cp "$iso" "$OUT/wisos-amd64.iso"
+cp chroot.packages.live "$OUT/wisos-amd64.packages" 2>/dev/null || true
 cd "$OUT"
-sha256sum wistos-amd64.iso > SHA256SUMS
+sha256sum wisos-amd64.iso > SHA256SUMS
 ls -lh "$OUT"

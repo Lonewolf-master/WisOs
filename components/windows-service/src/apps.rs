@@ -7,8 +7,8 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-const PREFIX: &str = "wistos-windows-app-";
-const FILES: &str = "wistos-windows-app-files.desktop";
+const PREFIX: &str = "wisos-windows-app-";
+const FILES: &str = "wisos-windows-app-files.desktop";
 const MOST: usize = 1000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,7 +39,7 @@ impl App {
 
     fn entry(&self) -> String {
         format!(
-            "[Desktop Entry]\nType=Application\nName={}\nComment=Windows program\nExec=wistos-windows run {}\nIcon=application-x-ms-dos-executable\nCategories=X-WistOS-Windows;\n",
+            "[Desktop Entry]\nType=Application\nName={}\nComment=Windows program\nExec=wisos-windows run {}\nIcon=application-x-ms-dos-executable\nCategories=X-WisOS-Windows;\n",
             self.name.replace('\\', r"\\"),
             self.key()
         )
@@ -67,7 +67,7 @@ pub fn save(apps: &[App], file: &Path, entries: &Path) -> io::Result<()> {
     // Double-clicking a Windows program works only for users who have Windows.
     write_if_new(
         &entries.join(FILES),
-        "[Desktop Entry]\nType=Application\nName=Open in Windows\nExec=wistos-windows file %f\nIcon=application-x-ms-dos-executable\nNoDisplay=true\nMimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;\n",
+        "[Desktop Entry]\nType=Application\nName=Open in Windows\nExec=wisos-windows file %f\nIcon=application-x-ms-dos-executable\nNoDisplay=true\nMimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;\n",
     )?;
     for entry in fs::read_dir(entries)?.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn the_start_menu_follows_the_list() {
-        let root = std::env::temp_dir().join(format!("wistos-apps-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("wisos-apps-{}", std::process::id()));
         let (entries, file) = (root.join("applications"), root.join("apps"));
         fs::create_dir_all(&entries).unwrap();
         fs::write(entries.join("mine.desktop"), "x").unwrap();

@@ -1,0 +1,242 @@
+// The "Windows mode" window. It only shows what /usr/lib/wisos/windows-mode
+// reports, and sends it fixed words.
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as Support
+
+Controls.ApplicationWindow {
+    id: window
+
+    property var now: ({ page: "", problem: "", percent: 0, file: "", downloading: 0, why: "", step: "" })
+    // The user pressed "Set up": as soon as the file is there, go on.
+    property bool wanted: false
+    property bool started: false
+    property bool stopping: false
+    readonly property string page: {
+        if (stopping || now.page === "")
+            return "wait";
+        if (now.page === "start" && now.why === "" && wanted)
+            return started ? "prepare" : "download";
+        return now.page;
+    }
+
+    function tell(word) {
+        tool.connectSource("/usr/lib/wisos/windows-mode " + word);
+    }
+    function begin() {
+        started = true;
+        tell("begin");
+    }
+
+    title: qsTr("Windows mode")
+    width: Kirigami.Units.gridUnit * 36
+    height: Kirigami.Units.gridUnit * 27
+    minimumWidth: Kirigami.Units.gridUnit * 28
+    minimumHeight: Kirigami.Units.gridUnit * 24
+    visible: true
+    color: Kirigami.Theme.backgroundColor
+
+    Support.DataSource {
+        id: tool
+        engine: "executable"
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            const word = source.split(" ").pop();
+            if (word === "state") {
+                try {
+                    window.now = JSON.parse(data.stdout);
+                } catch (error) {
+                    return;
+                }
+                // It could not be started: back to the first page, with the reason.
+                if (window.started && window.now.problem !== "")
+                    window.wanted = false;
+                if (window.now.page !== "start" || window.now.problem !== "")
+                    window.started = false;
+                if (window.page === "download" && window.now.file !== "" && window.now.problem === "")
+                    window.begin();
+            } else {
+                if (word === "stop" || word === "remove") {
+                    window.stopping = false;
+                    window.wanted = false;
+                }
+                window.tell("state");
+            }
+        }
+    }
+    Timer {
+        interval: 1500
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: window.tell("state")
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Kirigami.Units.gridUnit * 2
+        spacing: Kirigami.Units.gridUnit
+
+        Item {
+            Layout.fillHeight: true
+        }
+        Kirigami.Icon {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: Kirigami.Units.iconSizes.huge
+            Layout.preferredHeight: Kirigami.Units.iconSizes.huge
+            source: window.page === "done" ? "emblem-checked" : "computer"
+        }
+        Kirigami.Heading {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            level: 1
+            text: ({
+                    "wait": qsTr("One moment..."),
+                    "start": qsTr("Use Windows programs on WisOS"),
+                    "download": window.now.downloading > 0 ? qsTr("Downloading Windows") : qsTr("Get Windows from Microsoft"),
+                    "prepare": qsTr("Getting ready"),
+                    "install": qsTr("Installing Windows"),
+                    "stopped": qsTr("Windows is not ready yet"),
+                    "done": qsTr("Windows mode is ready")
+                })[window.page]
+        }
+        Controls.Label {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            text: ({
+                    "wait": "",
+                    "start": qsTr("Your Windows programs open next to your other apps, each in its own window. WisOS sets everything up for you."),
+                    "download": window.now.downloading > 0 ? qsTr("%1 GB of about 6 GB. Setup goes on by itself when it is finished. Keep this window open.").arg((window.now.downloading / 1e9).toFixed(1)) : qsTr("Microsoft's page is open in your browser. Choose Windows 11 for x64, then your language, then Download. Setup goes on by itself."),
+                    "prepare": qsTr("WisOS may ask for your password, to add the parts it needs."),
+                    "install": qsTr("This can take an hour. You can close this window and keep using your PC."),
+                    "stopped": qsTr("Setup stopped before it was finished. It can go on where it was."),
+                    "done": qsTr("Your Windows programs are in the Start menu. To add one, open its installer from your files. Enter your Windows key in the Settings program of Windows.")
+                })[window.page]
+        }
+
+        Controls.ProgressBar {
+            Layout.fillWidth: true
+            visible: ["download", "prepare", "install", "wait"].includes(window.page)
+            readonly property real part: window.page === "install" ? window.now.percent / 100 : window.page === "download" ? Math.min(0.95, window.now.downloading / 6e9) : 0
+            indeterminate: part <= 0
+            value: part
+        }
+        Controls.Label {
+            Layout.alignment: Qt.AlignHCenter
+            visible: window.page === "install" && window.now.percent > 0
+            text: ({
+                    "create": qsTr("Preparing"),
+                    "install": qsTr("Installing Windows. This takes the longest"),
+                    "trim": qsTr("Removing what you do not need"),
+                    "runtimes": qsTr("Adding parts that programs need"),
+                    "programs": qsTr("Putting programs in your Start menu")
+                })[window.now.step] ?? ""
+        }
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            type: window.now.why !== "" && window.page === "start" ? Kirigami.MessageType.Information : Kirigami.MessageType.Error
+            text: window.page === "start" && window.now.why !== "" ? qsTr("Not possible on this PC now: %1").arg(window.now.why) : window.now.problem
+            visible: text !== ""
+        }
+        ColumnLayout {
+            Layout.alignment: Qt.AlignHCenter
+            visible: window.page === "start" && window.now.why === ""
+            Controls.CheckBox {
+                id: licence
+                text: qsTr("I have a Windows 11 Pro licence")
+            }
+            Controls.CheckBox {
+                id: terms
+                text: qsTr("I accept Microsoft's licence terms for Windows 11")
+            }
+            Controls.Label {
+                text: "<a href=\"https://www.microsoft.com/useterms\">" + qsTr("Read the terms") + "</a>"
+                onLinkActivated: link => Qt.openUrlExternally(link)
+            }
+        }
+        Item {
+            Layout.fillHeight: true
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+            Controls.Button {
+                visible: ["install", "stopped", "prepare"].includes(window.page)
+                text: qsTr("Cancel setup...")
+                onClicked: sure.open()
+            }
+            Controls.Button {
+                visible: window.page === "download"
+                text: qsTr("Back")
+                onClicked: window.wanted = false
+            }
+            Item {
+                Layout.fillWidth: true
+            }
+            Controls.Button {
+                visible: window.page === "download"
+                text: qsTr("I already have the file...")
+                onClicked: window.tell("choose")
+            }
+            Controls.Button {
+                visible: window.page === "done"
+                text: qsTr("Remove Windows...")
+                onClicked: sure.open()
+            }
+            Controls.Button {
+                visible: ["start", "download", "stopped", "done"].includes(window.page)
+                enabled: window.page !== "start" || (window.now.why === "" && licence.checked && terms.checked)
+                highlighted: true
+                text: ({
+                        "start": qsTr("Set up"),
+                        "download": qsTr("Open Microsoft's page"),
+                        "stopped": qsTr("Try again"),
+                        "done": qsTr("Look for new programs")
+                    })[window.page] ?? ""
+                onClicked: {
+                    if (window.page === "start") {
+                        window.wanted = true;
+                        if (window.now.file !== "")
+                            window.begin();
+                        else
+                            window.tell("page");
+                    } else {
+                        window.tell(({
+                                "download": "page",
+                                "stopped": "again",
+                                "done": "programs"
+                            })[window.page]);
+                    }
+                }
+            }
+        }
+    }
+
+    Kirigami.PromptDialog {
+        id: sure
+        title: window.page === "done" ? qsTr("Remove Windows?") : qsTr("Cancel setup?")
+        subtitle: window.page === "done" ? qsTr("Windows, its programs and everything saved on its own drive C are deleted. Your files in WisOS stay.") : qsTr("What was installed so far is removed. The file from Microsoft stays in your Downloads folder.")
+        standardButtons: Kirigami.Dialog.NoButton
+        customFooterActions: [
+            Kirigami.Action {
+                text: window.page === "done" ? qsTr("Keep Windows") : qsTr("Keep going")
+                onTriggered: sure.close()
+            },
+            Kirigami.Action {
+                text: window.page === "done" ? qsTr("Delete Windows") : qsTr("Cancel setup")
+                onTriggered: {
+                    const word = window.page === "done" ? "remove" : "stop";
+                    sure.close();
+                    window.stopping = true;
+                    window.tell(word);
+                }
+            }
+        ]
+    }
+}

@@ -22,7 +22,7 @@ use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 use std::time::{Duration, Instant};
 
-/// Where things are kept. The same places as in the `wistos-windows` script.
+/// Where things are kept. The same places as in the `wisos-windows` script.
 pub struct Places {
     /// Windows itself, its password and the list of its programs.
     pub home: PathBuf,
@@ -40,8 +40,8 @@ impl Places {
         let data = std::env::var_os("XDG_DATA_HOME").map_or_else(|| user.join(".local/share"), PathBuf::from);
         let run = std::env::var_os("XDG_RUNTIME_DIR").ok_or("XDG_RUNTIME_DIR is not set")?;
         Ok(Self {
-            home: data.join("wistos/windows"),
-            run: PathBuf::from(run).join("wistos-windows"),
+            home: data.join("wisos/windows"),
+            run: PathBuf::from(run).join("wisos-windows"),
             entries: data.join("applications"),
             user,
         })
@@ -75,7 +75,7 @@ fn ask_once(places: &Places, request: &str, start: bool) -> Result<String, Strin
             Err(_) if !started => {
                 started = true;
                 let done = Command::new("systemctl")
-                    .args(["--user", "start", "wistos-windows.service"])
+                    .args(["--user", "start", "wisos-windows.service"])
                     .status();
                 if !done.is_ok_and(|status| status.success()) {
                     return Err("The service for Windows programs could not be started.".into());

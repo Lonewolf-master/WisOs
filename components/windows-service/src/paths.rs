@@ -33,7 +33,7 @@ mod tests {
     use super::*;
 
     fn home(name: &str) -> PathBuf {
-        let home = std::env::temp_dir().join(format!("wistos-paths-{}-{name}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("wisos-paths-{}-{name}", std::process::id()));
         for folder in ["Documents/Work", "Downloads", "Secret", ".ssh"] {
             std::fs::create_dir_all(home.join(folder)).unwrap();
         }

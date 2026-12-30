@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = (Path(__file__).resolve().parent.parent
-          / "os/config/includes.chroot/usr/share/kwin/scripts/org.wistos.snap/contents/ui/layouts.js")
+          / "os/config/includes.chroot/usr/share/kwin/scripts/org.wisos.snap/contents/ui/layouts.js")
 SCREENS = [(0, 0, 1366, 724), (1920, 31, 2560, 1409), (50, 0, 1229, 767)]
 
 

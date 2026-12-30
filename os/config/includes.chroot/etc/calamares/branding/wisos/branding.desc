@@ -1,0 +1,33 @@
+---
+componentName: wisos
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 800px,580px
+windowPlacement: center
+strings:
+    productName: WisOS
+    shortProductName: WisOS
+    version: "0.1"
+    shortVersion: "0.1"
+    versionedName: WisOS 0.1
+    shortVersionedName: WisOS 0.1
+    # Must stay "Debian": Debian's signed boot loader only looks in EFI/debian.
+    bootloaderEntryName: Debian
+    productUrl: ""
+    supportUrl: ""
+    knownIssuesUrl: ""
+    releaseNotesUrl: ""
+sidebar: widget
+navigation: widget
+images:
+    productLogo: "logo.png"
+    productIcon: "logo.png"
+    productWelcome: "logo.png"
+slideshow: "show.qml"
+slideshowAPI: 2
+style:
+    SidebarBackground: "#0b3a45"
+    SidebarText: "#ffffff"
+    SidebarTextCurrent: "#ffffff"
+    SidebarBackgroundCurrent: "#0f766e"

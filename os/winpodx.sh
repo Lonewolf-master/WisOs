@@ -24,7 +24,7 @@ rm -rf "$place"
 mkdir -p "$place" "$target/usr/local/bin"
 cp -r "$work"/{src,config,scripts,data,LICENSE,THIRD_PARTY_LICENSES.md,pyproject.toml} "$place/"
 
-# Changed by WistOS, see DECISIONS.md 17:
+# Changed by WisOS, see DECISIONS.md 17:
 # - without the part that replaces a file of Windows itself (rdprrap);
 rm "$place"/config/oem/rdprrap-*.zip "$place"/config/oem/rdprrap_version.txt
 # - without the menu entries that open a full Windows desktop.
@@ -36,7 +36,7 @@ for old, new in (
     ('{folder_line}Actions=WindowsDesktop;\n\n[Desktop Action WindowsDesktop]\nName={desktop_action_name}\n'
      'Exec={winpodx_exe} app run desktop\n"""', '{folder_line}"""'),
     ('def install_desktop_shortcut(', 'def install_desktop_shortcut(*_args, **_kwargs):\n'
-     '    """WistOS: never shows a full Windows desktop."""\n    return None\n\n\ndef _unused_desktop_shortcut('),
+     '    """WisOS: never shows a full Windows desktop."""\n    return None\n\n\ndef _unused_desktop_shortcut('),
 ):
     if text.count(old) != 1:
         sys.exit(f"WinPodX changed: {old[:50]!r} found {text.count(old)} times")
@@ -85,7 +85,7 @@ text = text.replace('if state == "READY":', 'if state.endswith("READY"):')
 open(path, "w", encoding="utf-8").write(text)
 PY
 # - opening a program beside those that are open, in the same sign-in.
-install -m 0644 "$(dirname "$0")/config/includes.chroot/usr/share/wistos/windows/join.py" "$place/src/winpodx/core/wistos_join.py"
+install -m 0644 "$(dirname "$0")/config/includes.chroot/usr/share/wisos/windows/join.py" "$place/src/winpodx/core/wisos_join.py"
 python3 - "$place/src/winpodx/core/rdp.py" <<'PY'
 import sys
 path = sys.argv[1]
@@ -94,7 +94,7 @@ old = "    existing = _find_existing_session(app_name)\n    if existing is not N
 if text.count(old) != 1:
     sys.exit("WinPodX changed: opening a program")
 text = text.replace(old, '''    if app_name != "desktop":
-        from winpodx.core.wistos_join import join
+        from winpodx.core.wisos_join import join
 
         unc = None
         if file_path and app_executable:
@@ -105,7 +105,7 @@ text = text.replace(old, '''    if app_name != "desktop":
 ''' + old)
 open(path, "w", encoding="utf-8").write(text)
 PY
-echo "https://github.com/kernalix7/winpodx commit $commit, changed by WistOS (see os/winpodx.sh)" > "$place/SOURCE"
+echo "https://github.com/kernalix7/winpodx commit $commit, changed by WisOS (see os/winpodx.sh)" > "$place/SOURCE"
 python3 -m compileall -q "$place/src"
 
 cat > "$target/usr/local/bin/winpodx" <<'SH'

@@ -369,13 +369,13 @@ impl Service {
         let password = fs::read_to_string(self.places.home.join("password"))?;
         let mut options = vec![
             format!("/v:127.0.0.1:{port}"),
-            "/u:WistOS".into(),
+            "/u:WisOS".into(),
             format!("/p:{}", password.trim()),
             // Windows makes its own certificate; it is remembered per port.
             "/cert:tofu".into(),
             "/sec:nla".into(),
             // Headless: PowerShell alone would show an empty black window.
-            r"/app:program:C:\Windows\System32\conhost.exe,cmd:--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\WistOS\helper.ps1".into(),
+            r"/app:program:C:\Windows\System32\conhost.exe,cmd:--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\WisOS\helper.ps1".into(),
             "+clipboard".into(),
             "/sound:sys:pulse".into(),
             "/network:lan".into(),
@@ -439,9 +439,9 @@ fn notify(text: &str) {
 pub const AGAIN: &str = "again";
 
 fn start_windows(port: u16) -> Result<Child, String> {
-    Command::new("wistos-windows")
+    Command::new("wisos-windows")
         .arg("hidden")
-        .env("WISTOS_WINDOWS_PORT", port.to_string())
+        .env("WISOS_WINDOWS_PORT", port.to_string())
         .spawn()
         .map_err(|error| error.to_string())
 }
@@ -450,7 +450,7 @@ pub fn serve(places: Places) -> Result<(), String> {
     let text = |error: io::Error| error.to_string();
     if !fs::read_to_string(places.home.join("setup.log"))
         .unwrap_or_default()
-        .contains("wistos-ready")
+        .contains("wisos-ready")
     {
         return Err("Windows is not installed yet.".into());
     }
