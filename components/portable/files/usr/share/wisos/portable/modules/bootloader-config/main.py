@@ -16,6 +16,9 @@ FILES = {
     "etc/default/grub.d/wisos-portable.cfg": "# Do not look at the disks of the PC.\nGRUB_DISABLE_OS_PROBER=true\n",
     # Otherwise it would also open the volumes of the PC it is plugged into.
     "etc/lvm/lvmlocal.conf": 'devices {\n\tglobal_filter = [ "a|^/dev/mapper/wisos$|", "r|.*|" ]\n}\n',
+    # What programs write waits 2 seconds in memory instead of 30, for the same
+    # reason as "commit=5" in /usr/lib/wisos/portable.
+    "etc/sysctl.d/60-wisos-portable.conf": "vm.dirty_expire_centisecs = 200\nvm.dirty_writeback_centisecs = 100\n",
     "etc/wisos-portable": "This WisOs lives on an external SSD.\n",
 }
 

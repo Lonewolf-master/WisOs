@@ -220,7 +220,8 @@ def configure():
     text, count = re.subn(r"^    - device: efivarfs\n(?:      .*\n?)+", "", mount.read_text(), flags=re.M)
     if count != 1:
         raise Problem("The installer changed: efivarfs is not where it was.")
-    mount.write_text(text)
+    # Changes reach the SSD every 5 seconds instead of 30: it can be unplugged by accident.
+    mount.write_text(text + "\nmountOptions:\n    - filesystem: btrfs\n      options: [ defaults, commit=5 ]\n")
     (copy / "modules/finished.conf").write_text("---\nrestartNowMode: never\n")
     return copy
 

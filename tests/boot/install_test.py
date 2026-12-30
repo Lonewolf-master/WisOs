@@ -71,6 +71,7 @@ StandardOutput=file:/dev/ttyS0
 ExecStart=/bin/sh -c 'sleep 10; echo POWER_HERE | base64 -d >/run/power.py; exec python3 /run/power.py'
 """
 CUTS = 3
+MOST_LOST = 10  # seconds of work, on a portable SSD
 # The home folder: an earlier version comes back, the user cannot delete the
 # pictures, and large changing folders are left out. Runs before the undo.
 EARLIER = """set -u
@@ -145,7 +146,14 @@ def after_cut(before, now):
         return ["did not start again"]
     problems = [result.group(2).strip()] if result.group(1) == "fail" else []
     saved = max((int(n) for n in re.findall(r"^WISOS-SAVED (\d+)\r?$", before, re.M)), default=0)
-    if before and not saved:
+    typed = [int(n) for n in re.findall(r"^WISOS-TYPED (\d+)\r?$", before, re.M)]
+    if typed:
+        left = re.search(r"^WISOS-TYPED-KEPT (\d+)", now, re.M)
+        lost = typed[-1] - (int(left.group(1)) if left else 0)
+        print(f"Unsaved work lost: the last {lost} seconds")
+        if lost > MOST_LOST:
+            problems.append(f"{lost} seconds of work were lost")
+    elif before and not saved:
         problems.append("nothing was saved before the cut, so it proves nothing")
     last, count = int(kept.group(1)), int(kept.group(2))
     if last < saved or count != last:

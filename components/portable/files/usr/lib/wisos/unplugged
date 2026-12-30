@@ -28,6 +28,7 @@ TEXT = """\033[?25l\033[2J\033[H
           Work that was not saved is lost.
 
           When this PC is off, plug the SSD in firmly and turn the PC on again.
+          This PC turns off in {} seconds.
 """
 
 
@@ -57,20 +58,21 @@ def main():
         number = file.read()
     screen = os.open(f"/dev/tty{SCREEN}", os.O_RDWR | os.O_NOCTTY)
     switch = os.open("/proc/sysrq-trigger", os.O_WRONLY)
-    text = TEXT.encode()
-    lines = [f"\r          This PC turns off in {left} seconds. ".encode() for left in range(SECONDS, 0, -1)]
+    messages = os.open("/proc/sys/kernel/printk", os.O_WRONLY)
+    texts = [TEXT.format(left).encode() for left in range(SECONDS, 0, -1)]
     if ctypes.CDLL(None, use_errno=True).mlockall(3):  # all of it, now and later
         sys.exit("could not stay in memory")
 
     while still_there(note, number):
         time.sleep(0.5)
-    os.write(screen, text)
+    os.write(messages, b"1")  # Linux reports each failed write, over our text
+    os.write(screen, texts[0])
     try:
         fcntl.ioctl(screen, VT_ACTIVATE, SCREEN)
     except OSError:
         pass  # turning off matters more than the message
-    for line in lines:
-        os.write(screen, line)
+    for text in texts:
+        os.write(screen, text)
         time.sleep(1)
     # Straight to Linux: a normal shutdown would need programs from the SSD.
     os.write(switch, b"o")

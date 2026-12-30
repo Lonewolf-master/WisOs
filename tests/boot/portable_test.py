@@ -122,9 +122,11 @@ def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False, **
     return text
 
 
-def pull_out(picture, problems):
-    """Unplugs the SSD, takes a picture of what the user sees, and waits for the PC to turn itself off."""
+def pull_out(picture, problems, log, moment):
+    """Unplugs the SSD, takes a picture of what the user sees, and waits for the PC to turn itself off.
+    moment gets what the log said just before."""
     def pull(sock):
+        moment.append(log.read_text(errors="replace"))
         boot_test.talk(sock, {"execute": "device_del", "arguments": {"id": "plug"}})
         time.sleep(12)
         boot_test.screenshot(sock, picture)
@@ -140,21 +142,24 @@ def pull_out(picture, problems):
 
 
 def unplug(work, out, ssd, host):
-    """Pulls the SSD out while it is busy, twice, and looks at it after each time."""
+    """Pulls the SSD out while it is busy, twice, and once in quiet work, and looks at it after each time."""
     script = base64.b64encode((install_test.GUEST / "power.py").read_bytes()).decode()
     warner = base64.b64encode(WARNER.read_bytes()).decode()
     # A finished ISO may not have the warning yet.
     script = (f"systemctl is-active wisos-unplugged || {{ echo {warner} | base64 -d >/run/warner; systemd-run python3 /run/warner; }}\n"
-              f"sleep 10; echo {script} | base64 -d >/run/power.py; exec python3 /run/power.py")
+              f"sleep 10; echo {script} | base64 -d >/run/power.py; exec python3 /run/power.py /")
     before, problems = "", []
-    for turn in range(3):
-        last = turn == 2
-        ending = {"settle": 2} if last else {"settle": random.uniform(2, 12), "ending": pull_out(out / f"unplugged-{turn}.png", problems)}
-        now = start(work, out, f"unplug-{turn}", ssd, host, script, r"^WISOS-POWER" if last else r"^WISOS-SAVED \d+", cut=True, **ending)
+    for turn in range(4):
+        quiet, last, moment = turn == 2, turn == 3, []
+        log = out / f"unplug-{turn}.log"
+        ending = {"settle": 2} if last else {"settle": random.uniform(2, 12), "ending": pull_out(out / f"unplugged-{turn}.png", problems, log, moment)}
+        now = start(work, out, f"unplug-{turn}", ssd, host, script + " typing" * quiet,
+                    r"^WISOS-POWER" if last else r"^WISOS-(SAVED \d+|TYPED 2\d)", cut=True, **ending)
         problems += [f"unplugged {turn} times: {problem}" for problem in install_test.after_cut(before, now)]
         if problems:
             return problems
-        before = now
+        # The typing goes on for a while without the SSD. That does not count.
+        before = moment[0] if quiet and moment else now
     return []
 
 

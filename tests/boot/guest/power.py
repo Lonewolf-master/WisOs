@@ -4,10 +4,11 @@ import hashlib
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else "/")
-SAVED, SETTING = ROOT / "home/wisos/power", ROOT / "etc/wisos-power"
+SAVED, SETTING, TYPED = ROOT / "home/wisos/power", ROOT / "etc/wisos-power", ROOT / "home/wisos/typed"
 
 
 def intact(file):
@@ -63,11 +64,24 @@ def write(rounds=None):
         rounds = rounds and rounds - 1
 
 
+def typing():
+    """Like a simple program that never waits for the disk: how much is lost?"""
+    with TYPED.open("w") as out:
+        for second in range(1, 600):
+            print(second, file=out, flush=True)
+            print(f"WISOS-TYPED {second}", flush=True)
+            time.sleep(1)
+
+
 if __name__ == "__main__":
     SAVED.mkdir(parents=True, exist_ok=True)
     problems = check()
+    if TYPED.exists():
+        print(f"WISOS-TYPED-KEPT {len(TYPED.read_text().splitlines())}", flush=True)
     print(f"WISOS-KEPT {max(numbers(), default=0)} {len(numbers())}", flush=True)
     print(f"WISOS-POWER {'fail ' + ' '.join(problems) if problems else 'pass'}", flush=True)
+    if "typing" in sys.argv:
+        typing()
     # Much unfinished work beside it, as during an update.
     subprocess.Popen(["sh", "-c", "while :; do cp -r /usr/share/icons /var/tmp/busy; rm -rf /var/tmp/busy; done"])
     write()

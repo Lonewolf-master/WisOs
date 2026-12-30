@@ -83,6 +83,13 @@ class PowerCuts(unittest.TestCase):
         self.assertIn("damaged-1", self.judge("WISOS-KEPT 2 2\nWISOS-POWER fail damaged-1\n")[0])
         self.assertTrue(self.judge("GRUB rescue>"))
 
+    def test_only_the_last_seconds_of_unsaved_work_may_be_lost(self):
+        typed = "WISOS-TYPED 1\nWISOS-TYPED 30\n"
+        now = "WISOS-TYPED-KEPT {}\nWISOS-KEPT 0 0\nWISOS-POWER pass\n"
+        self.assertEqual(self.judge(now.format(25), typed), [])
+        self.assertTrue(self.judge(now.format(5), typed))
+        self.assertTrue(self.judge("WISOS-KEPT 0 0\nWISOS-POWER pass\n", typed))
+
     def test_a_cut_without_saved_files_proves_nothing(self):
         self.assertTrue(self.judge("WISOS-KEPT 0 0\nWISOS-POWER pass\n", "WISOS-POWER pass\n"))
         self.assertEqual(self.judge("WISOS-KEPT 0 0\nWISOS-POWER pass\n", ""), [])  # before the first cut
