@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 14:56 UTC (30 Dec) | Everything passed on six machines at once (52773159372): offline use, Wistoria, accounts, Android with the repaired folders | All parts have passed, so the full image build starts |
 | 14:45 UTC (30 Dec) | **Full Windows test PASSED** (52764005930): programs, Store, sound, microphone, and all five folders are the user's own | Ready for the image |
 | 14:45 UTC (30 Dec) | Android's shared folders failed again on one of three machines (52770787307), and my first explanation was not the whole story. A real fault: when Android restarted its storage, it could disconnect the original folders too, until Android was started again. The user's files were never in danger | Repaired. Repeated without Android in `tests/android/share_mounts.sh`, which failed before and passes now. Full test on six machines |
 | 14:31 UTC (30 Dec) | Wistoria passed in WisOs on three machines, opened twice (52769151110). Android's shared folders FAILED on one of the three: the test looked for "disconnected" after the helper had already connected them again | The test now pauses the helper while it looks. PowerShell works with the shared Documents on a real Windows (52763997598) |
