@@ -15,6 +15,7 @@ the user confirmed the summary.
 """
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -25,7 +26,11 @@ from pathlib import Path
 PLACE = Path("/run/wisos-portable")
 MODULES = Path("/usr/share/wisos/portable/modules")
 NAME = "wisos"  # of the opened encrypted part, and of the group of volumes in it
-SYSTEM = f"/dev/mapper/{NAME}-amd64"
+# What differs between processors: Debian's name, GRUB's name, the ending of the
+# starter files that UEFI looks for, and the part that holds the kernels.
+PROCESSORS = {"x86_64": ("amd64", "x86_64-efi", "x64", 2), "aarch64": ("arm64", "arm64-efi", "aa64", 3)}
+ARCH, GRUB, ENDING, KERNELS = PROCESSORS[platform.machine()]
+SYSTEM = f"/dev/mapper/{NAME}-{ARCH}"
 SMALLEST = 125 * 10**9  # sold as 128 GB
 GPT_LUKS = "CA7D7CCB-63ED-4C53-861C-1742536059CC"  # Windows ignores it instead of offering to format it
 # Room for a second system, for ARM64 computers, and for a recovery system is kept
@@ -159,7 +164,7 @@ def erase():
     # --lock and sfdisk's own check both refuse a disk that something still uses.
     run("sfdisk", "--lock", "--wipe", "always", "--wipe-partitions", "always", path, input=LAYOUT)
     run("udevadm", "settle")
-    start, kernel, locked = (part(path, n) for n in (1, 2, 5))
+    start, kernel, locked = (part(path, n) for n in (1, KERNELS, 5))
     run("cryptsetup", "luksFormat", "--batch-mode", "--type", "luks2", "--pbkdf", "argon2id",
         "--label", "WisOs", "--key-file", key, locked)
     run("cryptsetup", "open", "--key-file", key, locked, NAME)
@@ -167,7 +172,7 @@ def erase():
     run("mkfs.vfat", "-F32", "-n", "WISOS-START", start)
     run("mkfs.ext4", "-qF", "-L", "wisos-kernel", kernel)
     run("vgcreate", NAME, f"/dev/mapper/{NAME}")
-    run("lvcreate", "--yes", "--wipesignatures", "y", "--extents", "100%FREE", "--name", "amd64", NAME)
+    run("lvcreate", "--yes", "--wipesignatures", "y", "--extents", "100%FREE", "--name", ARCH, NAME)
     run("mkfs.btrfs", "-qf", "-L", "WisOs", SYSTEM)
     run("udevadm", "settle")
 

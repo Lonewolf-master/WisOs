@@ -37,10 +37,11 @@ CHECK = r"""sleep 5
 root=$(findmnt -nvo SOURCE /); home=$(findmnt -nvo SOURCE /home)
 echo "WISOS-INFO root $root home $home, $(systemd-detect-virt), $(cat /sys/class/dmi/id/product_name), $(cut -d' ' -f1-3 /proc/version)"
 say() { if "${@:2}"; then echo "WISOS-PORTABLE $1 pass"; else echo "WISOS-PORTABLE $1 fail"; fi; }
-say encrypted test "$root $home" = "/dev/mapper/wisos-amd64 /dev/mapper/wisos-amd64"
+say encrypted test "$root $home" = "/dev/mapper/wisos-$(dpkg --print-architecture) /dev/mapper/wisos-$(dpkg --print-architecture)"
 say luks2 sh -c "cryptsetup status wisos | tee /dev/stderr | grep -q 'type: *LUKS2'"
 say internal-disk-unused sh -c "! grep -q vda /proc/mounts /proc/swaps"
-say start-parts-hidden sh -c "test \$(for p in WisOs-start WisOs-kernel-amd64 WisOs; do udevadm info /dev/disk/by-partlabel/\$p; done | grep -c UDISKS_IGNORE=1) = 3"
+say start-parts-hidden sh -c "test \$(for p in WisOs-start WisOs-kernel-$(dpkg --print-architecture) WisOs; do udevadm info /dev/disk/by-partlabel/\$p; done | grep -c UDISKS_IGNORE=1) = 3"
+say volume-rule-at-start sh -c "lsinitramfs /boot/initrd.img-\$(uname -r) | grep -q etc/lvm/lvmlocal.conf"
 say our-start-screen test "$(plymouth-set-default-theme)" = wisos
 say undo-works sh -c "/usr/lib/wisos/snapshot test && timeshift --list --btrfs --scripted | tee /dev/stderr | grep -q 'WisOs: test'"
 say no-new-system sh -c "! cat /sys/firmware/efi/efivars/Boot0* | tr -d '\0' | grep -aiE 'debian|shim'"
@@ -75,10 +76,12 @@ def type_keys(sock, text):
         time.sleep(0.05)
 
 
-def unlock(sock, log, out, name, stop):
+def unlock(sock, log, out, name, stop, arm64):
     """Types the password, first a wrong one. Nothing on the screen can be read
     by a program here, so it is typed again until the system starts."""
-    for wait, word in ((45, "this is not the password"), (15, PASSWORD), (40, PASSWORD), (40, PASSWORD)):
+    # Too early, and the keys would land in the starter's menu.
+    waits = (240, 90, 600, 600) if arm64 else (45, 15, 40, 40)
+    for wait, word in zip(waits, ("this is not the password", PASSWORD, PASSWORD, PASSWORD)):
         if stop.wait(wait) or "WISOS-" in log.read_text(errors="replace"):
             return
         try:
@@ -90,22 +93,25 @@ def unlock(sock, log, out, name, stop):
             print(f"Typing failed: {error}")
 
 
-def start(work, out, name, ssd, host, script, pattern, extra=()):
+def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False):
     """Uses the SSD on a PC that never saw it."""
     log = out / f"{name}.log"
     log.write_text("")
-    cmd = boot_test.command(None, "uefi", work, host, log, 4096, [*ssd_options(ssd), *install_test.start_unit(unit(script))])
-    if name == "secure":
+    cmd = boot_test.command(None, "uefi", work, host, log, 4096, [*ssd_options(ssd), *install_test.start_unit(unit(script))], arm64=arm64)
+    if name == "secure" and arm64:
+        shutil.copy(boot_test.AAVMF / "AAVMF_VARS.ms.fd", work / "vars.fd")
+        cmd = [word.replace("AAVMF_CODE.fd", "AAVMF_CODE.ms.fd") for word in cmd]
+    elif name == "secure":
         # Microsoft's keys are in this firmware, as in PCs from the shop.
         shutil.copy(boot_test.OVMF / "OVMF_VARS_4M.ms.fd", work / "vars.fd")
         cmd = [word.replace("OVMF_CODE_4M.fd", "OVMF_CODE_4M.ms.fd") for word in cmd]
         cmd[cmd.index("q35")] = "q35,smm=on"
     cmd += extra
     stop = threading.Event()
-    typing = threading.Thread(target=unlock, args=(work / "qmp", log, out, name, stop))
+    typing = threading.Thread(target=unlock, args=(work / "qmp", log, out, name, stop, arm64))
     typing.start()
     try:
-        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 600, work, out / f"{name}.png", firmware="uefi")
+        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 600 * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi")
     finally:
         stop.set()
         typing.join()
@@ -138,7 +144,7 @@ def contains(path, words):
 def run(iso, out, files=None):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    problems, secret = [], secrets.token_hex(16)
+    problems, secret, arm64 = [], secrets.token_hex(16), boot_test.is_arm64(iso)
     with tempfile.TemporaryDirectory(prefix="wisos-portable-", dir=out) as tmp:
         work = Path(tmp)
         ssd, host = work / "ssd.img", work / "host.img"
@@ -154,9 +160,10 @@ def run(iso, out, files=None):
         for log in logs.values():
             log.write_text("")
         cmd = boot_test.command(Path(iso).resolve(), "uefi", work, host, logs["live"], 4096, [
-            "-serial", f"file:{logs['install']}", "-drive", f"file={payload},media=cdrom,readonly=on",
+            *(["-chardev", f"file,id=making,path={logs['install']}", "-device", "pci-serial,chardev=making"] if arm64
+              else ["-serial", f"file:{logs['install']}"]), "-drive", f"file={payload},media=cdrom,readonly=on",
             *ssd_options(ssd, start=False), *install_test.start_unit(MAKE_UNIT)])
-        done = install_test.watch(cmd, logs["install"], rf"^WISOS-INSTALL (pass|fail)|{NOTHING_STARTED}", 1500, work, out / "make.png",
+        done = install_test.watch(cmd, logs["install"], rf"^WISOS-INSTALL (pass|fail)|{NOTHING_STARTED}", 1500 * (8 if arm64 else 1), work, out / "make.png",
                                   firmware="uefi", asking=logs["live"])
         print(logs["install"].read_text(errors="replace"))
         if boot_test.digest(host) != before:
@@ -165,11 +172,11 @@ def run(iso, out, files=None):
             return problems + ["the SSD was not made"]
 
         text = start(work, out, "other", ssd, host, (CHECK + FIRST).replace("SELFTEST", "/usr/lib/wisos/selftest").replace("SECRET", secret),
-                     r"reboot: Power down|^WISOS-NEVER", ["-machine", "pc", "-vga", "virtio"])
+                     r"reboot: Power down|^WISOS-NEVER", ["-cpu", "cortex-a76"] if arm64 else ["-machine", "pc", "-vga", "virtio"], arm64)
         problems += [f"on another PC: {problem}" for problem in boot_test.verdict(text)]
-        problems += portable_problems(text, "on another PC", 8)
-        text = start(work, out, "secure", ssd, host, SECOND.replace("SECRET", secret), r"^WISOS-SECOND done")
-        problems += portable_problems(text, "with Secure Boot", 11)
+        problems += portable_problems(text, "on another PC", 9)
+        text = start(work, out, "secure", ssd, host, SECOND.replace("SECRET", secret), r"^WISOS-SECOND done", arm64=arm64)
+        problems += portable_problems(text, "with Secure Boot", 12)
         if boot_test.digest(host) != before:
             problems.append("using the SSD changed the internal disk")
         # GRUB lies outside the encrypted part. Finding it proves that this search works.

@@ -1,10 +1,12 @@
 [Unit]
 Description=Check which features the installer may offer on this PC
 ConditionPathExists=/run/live/medium
+After=live-config.service
 Before=display-manager.service
 
 [Service]
 Type=oneshot
+ExecStart=/usr/lib/wisos/stick
 ExecStart=/bin/sh -c 'wisos-hwcheck --installer >/run/features.conf && install -m 0644 /run/features.conf /etc/calamares/modules/features.conf'
 
 [Install]

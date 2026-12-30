@@ -117,11 +117,16 @@ class Portable(unittest.TestCase):
         rule = (FILES / "usr/lib/udev/rules.d/61-wisos-portable.rules").read_text()
         self.assertTrue(all(name in rule for name in names))
 
+    def test_each_processor_uses_its_own_kernel_part(self):
+        names = re.findall(r"name=(\S+)", portable.LAYOUT)
+        for arch, _, _, number in portable.PROCESSORS.values():
+            self.assertEqual(names[number - 1], f"WisOs-kernel-{arch}")
+
     def test_the_starter_never_writes_to_the_pc(self):
         text = (FILES / "usr/share/wisos/portable/modules/bootloader/main.py").read_text()
         self.assertIn("--no-nvram", text)
         text = (FILES / "usr/share/wisos/portable/modules/bootloader-config/main.py").read_text()
-        self.assertIn("grub2/update_nvram boolean false", text)
+        self.assertIn("grub-efi-{0} grub2/update_nvram boolean false", text)
         self.assertIn("GRUB_DISABLE_OS_PROBER=true", text)
 
     def test_the_steps_have_the_names_the_installer_looks_for(self):

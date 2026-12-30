@@ -27,6 +27,20 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
+## 35. No password while running from the stick (founder, 30 December 2026)
+Before WisOs is installed there is nothing to protect: signing in needs only Enter or a click. The screen does not lock by itself and the PC does not go to sleep. Debian's hidden password "live" is removed at each start from the stick.
+
+An installed WisOs and a portable SSD always have the password the user chose, and lock as usual.
+
+## 34. One install icon, and the first question decides (founder, 30 December 2026)
+| Option | For | Against |
+|---|---|---|
+| Two icons on the desktop | Both ways are visible at once | More to understand; the SSD entry also stayed in the menu of an installed WisOs |
+| A choice inside the installer's disk page | One window | That page lists internal disks. A wrong click there could erase the PC |
+| **One icon that first asks "On this PC" or "On a portable SSD"** (founder's idea) | One way in; the SSD path still never shows an internal disk | One more question |
+
+Closing the question changes nothing.
+
 ## 33. Layout of the SSD, with room for ARM64 (30 December 2026)
 **Need:** decision 31. A second system must fit on the SSD later, without erasing it.
 
