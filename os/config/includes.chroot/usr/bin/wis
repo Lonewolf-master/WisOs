@@ -10,6 +10,7 @@ must be changed it calls sudo, which asks for the password.
 import argparse
 import configparser
 import fcntl
+import io
 import json
 import os
 import re
@@ -237,8 +238,8 @@ def remove(name, place, sure):
     if not agree(f"Remove {name} from {TITLES.get(where, where)}? Your own files stay.", sure):
         return 0
     if where == "wistos":
-        # Never with -y: apt shows what else would go, and the user decides.
-        return run("sudo", "apt-get", "remove", ident)
+        # Without --yes, apt shows what else would go and asks once more.
+        return run("sudo", "apt-get", "remove", *(["-y"] if sure else []), ident)
     if where == "flathub":
         return run("flatpak", "uninstall", "-y", ident)
     return run("distrobridge", "uninstall", where, ident)
@@ -372,6 +373,8 @@ def arguments(words):
 
 
 def main(words):
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(line_buffering=True)  # keeps our lines in order with apt's
     if os.geteuid() == 0:
         raise Problem("Type wis without sudo. It asks for your password when it needs it.")
     given = arguments(words)
