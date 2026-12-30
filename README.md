@@ -19,9 +19,12 @@ A Debian-based desktop operating system with an offline-first AI layer, made by 
 Reasons, measurements and trade-offs: [docs/architecture/TECH-STACK.md](docs/architecture/TECH-STACK.md)
 
 ## Help
-- [When something goes wrong](help/RECOVERY.md)
-- [What works on which PC](help/SUPPORT.md)
-- [Whose work WisOs is made of](help/LICENCES.md)
+- [When something goes wrong](docs/guides/RECOVERY.md)
+- [What works on which PC](docs/guides/SUPPORT.md)
+- [Whose work WisOs is made of](docs/guides/LICENCES.md)
+
+## How the project is organised
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the folders. [Decisions](docs/DECISIONS.md) and the [activity log](docs/ACTIVITY.md) show why and when.
 
 ## Testing by hand
 Steps for a person with a real PC: [tests/manual/README.md](tests/manual/README.md)
@@ -31,4 +34,4 @@ Steps for a person with a real PC: [tests/manual/README.md](tests/manual/README.
 |---|---|
 | `./check.sh` | Runs the quick checks |
 | `./components/hwcheck/wisos-hwcheck` | Shows which features this PC can run |
-| `./os/build-in-container.sh` | Builds the ISO. Needs Docker and about 15 GB of free disk |
+| `./image/build-in-container.sh` | Builds the ISO. Needs Docker and about 15 GB of free disk |

@@ -191,7 +191,7 @@ def main():
     args = parser.parse_args()
     if not args.iso.is_file():
         parser.error(f"{args.iso} does not exist")
-    problems = run(args.iso, args.out, boot_test.OURS if args.refresh else None)
+    problems = run(args.iso, args.out, boot_test.tree.files() if args.refresh else None)
     print("FAIL: " + "; ".join(problems) if problems else "PASS")
     return 1 if problems else 0
 

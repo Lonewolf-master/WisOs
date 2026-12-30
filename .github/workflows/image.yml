@@ -29,10 +29,10 @@ jobs:
       - name: Android's folders come back after its storage restarts
         run: |
           for order in "" late; do
-            docker run --rm --privileged -v "$PWD:/wisos:ro" debian:trixie /wisos/tests/android/share_mounts.sh \
-              /wisos/os/config/includes.chroot/usr/lib/wisos/android-share $order || exit 1
+            docker run --rm --privileged -v "$PWD:/wisos:ro" debian:trixie /wisos/components/android/tests/share_mounts.sh \
+              /wisos/components/android/files/usr/lib/wisos/android-share $order || exit 1
           done
-      - run: ./tests/docker_pack_test.sh
+      - run: ./image/docker/pack_test.sh
       - run: ./tests/packages_test.sh
 
   # Our own packages from a signed source: installed, updated and attacked.
@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker run --rm -v "$PWD:/wisos:ro" debian:trixie /wisos/tests/updates/signed_source.sh
+      - run: docker run --rm -v "$PWD:/wisos:ro" debian:trixie /wisos/packaging/tests/signed_source.sh
 
   build:
     name: Build ISO
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Free disk space on the temporary runner
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc && df -h /
-      - run: ./os/build-in-container.sh
+      - run: ./image/build-in-container.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wisos-iso
@@ -105,7 +105,7 @@ jobs:
       - name: Allow this user to use hardware virtualization
         run: sudo chmod 0666 /dev/kvm
       - name: Download Android with the same program users have
-        run: python3 os/config/includes.chroot/usr/lib/wisos/android-download android-files
+        run: python3 components/android/files/usr/lib/wisos/android-download android-files
       - name: Get a small open-source app to install (Notes 142, GPL-3.0, from F-Droid)
         run: |
           curl -fsSL --retry 3 https://f-droid.org/repo/org.billthefarmer.notes_142.apk -o android-files/test.apk ||
@@ -203,6 +203,6 @@ jobs:
         run: |
           if [[ -z "$TOKEN" ]]; then echo "::error::Add the DOCKERHUB_TOKEN secret"; exit 1; fi
           printf '%s' "$TOKEN" | docker login --username chidaluwisdomorima --password-stdin
-      - run: ./os/docker/publish.sh out chidaluwisdomorima/wisos "0.1.0-dev-${GITHUB_SHA::7}" latest
+      - run: ./image/docker/publish.sh out chidaluwisdomorima/wisos "0.1.0-dev-${GITHUB_SHA::7}" latest
       - if: always()
         run: docker logout

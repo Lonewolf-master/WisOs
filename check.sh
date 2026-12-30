@@ -13,15 +13,15 @@ start() {
     jobs[$name]=$!
 }
 
-scripts=(check.sh preview.sh os/themes.sh os/packages.sh os/sign-updates.sh tests/updates/signed_source.sh os/winpodx.sh os/umu.sh os/freerdp.sh tests/winpodx/slice.sh tests/winpodx/image_parts.sh tests/proton/slice.sh tests/distros/foundation.sh tests/distros/bridge.sh tests/distros/wis.sh tests/distros/steam.sh os/docker/publish.sh tests/docker_pack_test.sh tests/packages_test.sh os/build.sh os/build-in-container.sh
-    os/config/hooks/normal/0500-wisos.hook.chroot tests/boot/guest/install.sh tests/boot/guest/portable.sh
-    os/config/includes.chroot/usr/lib/wisos/selftest os/config/includes.chroot/usr/lib/wisos/android-setup
-    os/config/includes.chroot/usr/lib/wisos/android-share
-    os/config/includes.chroot/usr/bin/wisos-android
-    os/config/includes.chroot/usr/bin/wisos-pc
-    os/config/includes.chroot/usr/lib/wisos/snapshot
-    os/config/includes.chroot/usr/lib/wisos/earlier-versions tests/earlier/real_disk.sh tests/browser/start_page.sh tests/android/share_mounts.sh
-    os/config/includes.chroot/usr/bin/wisos-style)
+scripts=(check.sh preview.sh components/desktop/themes.sh packaging/packages.sh packaging/sign-updates.sh packaging/tests/signed_source.sh components/windows/winpodx.sh components/windows/umu.sh components/windows/freerdp.sh components/windows/tests/winpodx/slice.sh components/windows/tests/winpodx/image_parts.sh components/windows/tests/proton/slice.sh components/linux-programs/tests/distros/foundation.sh components/linux-programs/tests/distros/bridge.sh components/linux-programs/tests/distros/wis.sh components/linux-programs/tests/distros/steam.sh image/docker/publish.sh image/docker/pack_test.sh tests/packages_test.sh image/build.sh image/assemble.sh image/build-in-container.sh
+    image/hooks/normal/0500-wisos.hook.chroot tests/boot/guest/install.sh tests/boot/guest/portable.sh
+    components/system/files/usr/lib/wisos/selftest components/android/files/usr/lib/wisos/android-setup
+    components/android/files/usr/lib/wisos/android-share
+    components/android/files/usr/bin/wisos-android
+    components/system/files/usr/bin/wisos-pc
+    components/updates/files/usr/lib/wisos/snapshot
+    components/files-history/files/usr/lib/wisos/earlier-versions components/files-history/tests/real_disk.sh components/browser/tests/start_page.sh components/android/tests/share_mounts.sh
+    components/desktop/files/usr/bin/wisos-style)
 shellcheck=koalaman/shellcheck:v0.9.0  # the version GitHub's computers have
 if command -v shellcheck >/dev/null; then
     start shellcheck shellcheck "${scripts[@]}"
@@ -34,11 +34,11 @@ fi
 if [[ -x /usr/lib/qt6/bin/qmlformat ]]; then
     while read -r file; do
         start "qml.$(basename "$(dirname "${file%/contents/*}/x")").$(basename "$file")" /usr/lib/qt6/bin/qmlformat "$file"
-    done < <(find os/config -name '*.qml' \( -path '*/plasmoids/*' -o -path '*/kwin/*' -o -path '*/windows-mode/*' \))
+    done < <(find components -name '*.qml' \( -path '*/plasmoids/*' -o -path '*/kwin/*' -o -path '*/windows-mode/*' \))
 else
     echo "note: qmlformat is not installed; it will still run on GitHub"
 fi
-for test in tests/test_*.py; do
+for test in tests/test_*.py components/*/tests/test_*.py packaging/tests/test_*.py; do
     name="$(basename "$test" .py)"
     if [[ $name == test_boot_harness || $name == test_windows_app ]]; then
         # Slow cases that share nothing (own virtual PC, own folder): side by side.
