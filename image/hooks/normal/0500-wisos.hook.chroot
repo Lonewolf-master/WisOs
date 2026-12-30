@@ -39,6 +39,10 @@ test -e /etc/chromium.d/wistoria
 test -e /usr/lib/x86_64-linux-gnu/security/pam_kwallet5.so
 grep -q pam_kwallet5 /etc/pam.d/sddm
 
+# The screen while starting, where a disk password is asked.
+plymouth-set-default-theme wisos
+test "$(plymouth-set-default-theme)" = wisos
+
 # Installer: use our name and colours, and refuse very short passwords.
 sed -i 's/^branding: .*/branding: wisos/' /etc/calamares/settings.conf
 grep -q '^branding: wisos' /etc/calamares/settings.conf

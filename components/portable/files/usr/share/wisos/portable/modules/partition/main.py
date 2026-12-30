@@ -17,11 +17,12 @@ def run():
     portable = module_from_spec(spec_from_loader("portable", loader))
     loader.exec_module(portable)
     try:
-        parts = portable.erase()
+        parts, locked = portable.erase()
     except portable.Problem as problem:
         return "The SSD could not be prepared", str(problem)
     storage = libcalamares.globalstorage
     storage.insert("partitions", parts)
+    storage.insert("wisosLocked", locked)
     storage.insert("firmwareType", "efi")
     storage.insert("bootLoader", {"installPath": "/boot/efi"})
     storage.insert("efiSystemPartition", "/boot/efi")

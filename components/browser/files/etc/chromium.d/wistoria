@@ -23,3 +23,6 @@ if [ ! -d "${XDG_CONFIG_HOME:-$HOME/.config}/chromium/Default/Extensions" ]; the
 fi
 CHROMIUM_FLAGS="$CHROMIUM_FLAGS --load-extension=$wistoria_folders"
 unset wistoria_folders folder
+
+# No strip with "Customize Chromium" below our start page.
+CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disable-features=NtpFooter"

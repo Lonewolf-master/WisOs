@@ -1,3 +1,4 @@
+import re
 import sys
 import tempfile
 import unittest
@@ -108,6 +109,13 @@ class Portable(unittest.TestCase):
         self.assertIn("  - umount\n  - portable-done\n", work)
         self.assertLess(text.index(str(portable.MODULES)), text.index("/usr/lib/calamares"))
         self.assertRaises(portable.Problem, portable.settings, SETTINGS.replace("  - hwclock\n", ""))
+
+    def test_room_for_a_second_system_and_recovery(self):
+        names = re.findall(r"name=(\S+)", portable.LAYOUT)
+        self.assertEqual(names, ["WisOs-start", "WisOs-kernel-amd64", "WisOs-kernel-arm64", "WisOs-recovery", "WisOs"])
+        # The start parts are not for the user: the file manager must not offer them.
+        rule = (FILES / "usr/lib/udev/rules.d/61-wisos-portable.rules").read_text()
+        self.assertTrue(all(name in rule for name in names))
 
     def test_the_starter_never_writes_to_the_pc(self):
         text = (FILES / "usr/share/wisos/portable/modules/bootloader/main.py").read_text()

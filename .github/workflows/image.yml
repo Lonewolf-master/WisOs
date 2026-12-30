@@ -26,6 +26,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso p7zip-full shellcheck qt6-declarative-dev-tools
       - run: ./check.sh
+      - name: Parts of a portable SSD, with room for a second system
+        run: |
+          sudo apt-get install -y --no-install-recommends lvm2 cryptsetup-bin btrfs-progs dosfstools
+          sudo --preserve-env=GITHUB_ACTIONS components/portable/tests/layout.sh
+      - name: Our start screen
+        run: |
+          mkdir shots
+          docker run --rm --privileged -v "$PWD:/wisos:ro" -v "$PWD/shots:/shots" debian:trixie /wisos/components/desktop/tests/start_screen.sh
       - name: Android's folders come back after its storage restarts
         run: |
           for order in "" late; do

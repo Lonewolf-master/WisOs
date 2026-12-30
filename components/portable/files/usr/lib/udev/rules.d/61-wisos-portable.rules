@@ -1,0 +1,6 @@
+# The start parts of a portable SSD are not for the user. Hidden from the file
+# manager, so nobody opens or empties them by mistake.
+ENV{ID_PART_ENTRY_NAME}=="WisOs-start|WisOs-kernel-amd64|WisOs-kernel-arm64|WisOs-recovery", ENV{UDISKS_IGNORE}="1"
+# The encrypted part is hidden only where it is the running system itself. On any
+# other PC it stays visible, so its files can be opened with the password.
+ENV{ID_PART_ENTRY_NAME}=="WisOs", TEST=="/etc/wisos-portable", ENV{UDISKS_IGNORE}="1"

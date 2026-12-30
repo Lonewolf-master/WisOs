@@ -20,7 +20,7 @@ scripts=(check.sh image/preview.sh components/desktop/themes.sh packaging/packag
     components/android/files/usr/bin/wisos-android
     components/system/files/usr/bin/wisos-pc
     components/updates/files/usr/lib/wisos/snapshot
-    components/files-history/files/usr/lib/wisos/earlier-versions components/files-history/tests/real_disk.sh components/browser/tests/start_page.sh components/android/tests/share_mounts.sh
+    components/files-history/files/usr/lib/wisos/earlier-versions components/files-history/tests/real_disk.sh components/browser/tests/start_page.sh components/portable/tests/layout.sh components/desktop/tests/start_screen.sh components/android/tests/share_mounts.sh
     components/desktop/files/usr/bin/wisos-style)
 # Without this, a moved script would only be noticed on GitHub.
 for script in "${scripts[@]}"; do

@@ -24,12 +24,18 @@ from pathlib import Path
 
 PLACE = Path("/run/wisos-portable")
 MODULES = Path("/usr/share/wisos/portable/modules")
-NAME = "wisos"  # of the opened encrypted part
+NAME = "wisos"  # of the opened encrypted part, and of the group of volumes in it
+SYSTEM = f"/dev/mapper/{NAME}-amd64"
 SMALLEST = 125 * 10**9  # sold as 128 GB
 GPT_LUKS = "CA7D7CCB-63ED-4C53-861C-1742536059CC"  # Windows ignores it instead of offering to format it
+# Room for a second system, for ARM64 computers, and for a recovery system is kept
+# from the start: these parts cannot be added later without erasing the SSD.
+# The large encrypted part holds volumes, which can be made smaller at any time.
 LAYOUT = f"""label: gpt
-size=512MiB, type=U, name=WisOs-start
-size=2GiB, type=L, name=WisOs-kernel
+size=1GiB, type=U, name=WisOs-start
+size=2GiB, type=L, name=WisOs-kernel-amd64
+size=2GiB, type=L, name=WisOs-kernel-arm64
+size=8GiB, type=L, name=WisOs-recovery
 type={GPT_LUKS}, name=WisOs
 """
 
@@ -143,7 +149,8 @@ def part(disk, number):
 
 
 def erase():
-    """Erases the chosen SSD and makes its parts. Returns them for the installer."""
+    """Erases the chosen SSD and makes its parts. Returns them for the installer,
+    and the number (UUID) of the encrypted part."""
     plan = json.loads((PLACE / "plan.json").read_text())
     disk = chosen(plan["path"], plan["plugged"], plan["size"])
     for place in disk["mounts"]:
@@ -152,28 +159,33 @@ def erase():
     # --lock and sfdisk's own check both refuse a disk that something still uses.
     run("sfdisk", "--lock", "--wipe", "always", "--wipe-partitions", "always", path, input=LAYOUT)
     run("udevadm", "settle")
-    start, kernel, locked = (part(path, n) for n in (1, 2, 3))
+    start, kernel, locked = (part(path, n) for n in (1, 2, 5))
     run("cryptsetup", "luksFormat", "--batch-mode", "--type", "luks2", "--pbkdf", "argon2id",
         "--label", "WisOs", "--key-file", key, locked)
     run("cryptsetup", "open", "--key-file", key, locked, NAME)
     key.unlink()
     run("mkfs.vfat", "-F32", "-n", "WISOS-START", start)
     run("mkfs.ext4", "-qF", "-L", "wisos-kernel", kernel)
-    run("mkfs.btrfs", "-qf", "-L", "WisOs", f"/dev/mapper/{NAME}")
+    run("vgcreate", NAME, f"/dev/mapper/{NAME}")
+    run("lvcreate", "--yes", "--wipesignatures", "y", "--extents", "100%FREE", "--name", "amd64", NAME)
+    run("mkfs.btrfs", "-qf", "-L", "WisOs", SYSTEM)
     run("udevadm", "settle")
 
-    def entry(device, place, system, **more):
-        source = more.pop("source", device)
+    def entry(device, place, system):
         return {"device": device, "mountPoint": place, "fs": system, "fsName": system, "claimed": True,
-                "uuid": run("blkid", "-p", "-s", "UUID", "-o", "value", source),
-                "partuuid": run("blkid", "-s", "PARTUUID", "-o", "value", device), **more}
+                "uuid": run("blkid", "-p", "-s", "UUID", "-o", "value", device),
+                # A volume is not a partition and has no such number.
+                "partuuid": "" if device == SYSTEM else run("blkid", "-s", "PARTUUID", "-o", "value", device)}
 
-    return [
-        entry(locked, "/", "btrfs", source=f"/dev/mapper/{NAME}", fsName="luks2", luksMapperName=NAME,
-              luksUuid=run("cryptsetup", "luksUUID", locked)),
-        entry(kernel, "/boot", "ext4"),
-        entry(start, "/boot/efi", "fat32"),
-    ]
+    parts = [entry(SYSTEM, "/", "btrfs"), entry(kernel, "/boot", "ext4"), entry(start, "/boot/efi", "fat32")]
+    return parts, run("cryptsetup", "luksUUID", locked)
+
+
+def close():
+    """Locks the SSD again."""
+    if Path(f"/dev/mapper/{NAME}").exists():
+        subprocess.run(["vgchange", "--activate", "n", NAME], capture_output=True, check=False)
+        subprocess.run(["cryptsetup", "close", NAME], check=False)
 
 
 def settings(text):
@@ -220,8 +232,7 @@ def install(command):
         finished = done.exists()
     finally:
         subprocess.run(["sync"], check=False)
-        if Path(f"/dev/mapper/{NAME}").exists():
-            subprocess.run(["cryptsetup", "close", NAME], check=False)
+        close()
         forget()
     if not finished:
         raise Problem("The SSD is not ready. The installer was closed or stopped before the end.")

@@ -11,6 +11,7 @@ calamares
 calamares-settings-debian
 cryptsetup
 cryptsetup-initramfs
+lvm2
 btrfs-progs
 bindfs
 snapper

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=WisOs
+Description=Start screen of WisOs
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/wisos
+ScriptFile=/usr/share/plymouth/themes/wisos/wisos.script
