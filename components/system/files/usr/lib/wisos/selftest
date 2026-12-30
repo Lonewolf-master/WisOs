@@ -385,7 +385,8 @@ snap_layouts_work() {
 
 settings_pages() {
     # KDE's own Settings: every page a user expects must be there.
-    local page missing="" folder=/usr/lib/x86_64-linux-gnu/qt6/plugins/plasma/kcms
+    local page missing="" folder
+    folder="$(echo /usr/lib/*-linux-gnu/qt6/plugins/plasma/kcms)"
     for page in networkmanagement bluetooth pulseaudio kscreen users printer_manager keyboard mouse touchpad \
         clock regionandlang powerdevilprofilesconfig firewall disks nightlight notifications access sddm; do
         [[ -n "$(find "$folder" -name "kcm_$page.so" -print -quit)" ]] || missing+=" $page"

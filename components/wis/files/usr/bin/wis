@@ -14,6 +14,7 @@ import fcntl
 import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -105,7 +106,7 @@ def in_flathub(name):
 def in_ubuntu(name):
     found = ask("https://api.launchpad.net/1.0/ubuntu/+archive/primary?" + urllib.parse.urlencode({
         "ws.op": "getPublishedBinaries", "binary_name": name, "exact_match": "true", "status": "Published", "ws.size": 1,
-        "distro_arch_series": "https://api.launchpad.net/1.0/ubuntu/noble/amd64"}))
+        "distro_arch_series": "https://api.launchpad.net/1.0/ubuntu/noble/" + ("arm64" if platform.machine() == "aarch64" else "amd64")}))
     return (name, "") if found and found.get("entries") else None
 
 
@@ -115,6 +116,8 @@ def in_fedora(name):
 
 
 def in_arch(name):
+    if platform.machine() != "x86_64":  # Arch Linux exists for these processors only
+        return None
     found = ask("https://archlinux.org/packages/search/json/?" + urllib.parse.urlencode({"name": name}))
     for one in (found or {}).get("results", []):
         if one.get("arch") in ("x86_64", "any") and "testing" not in one.get("repo", ""):

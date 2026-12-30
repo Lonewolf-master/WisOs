@@ -5,6 +5,7 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${WORK:-/build}"
 OUT="${OUT:-$SRC/out}"
 VERSION="${WISOS_VERSION:-0.1.0-dev}"
+ARCH="$(dpkg --print-architecture)"  # built on a computer of the same kind
 
 # Read in a subshell: os-release also sets VERSION and would replace ours.
 # shellcheck source=/dev/null
@@ -13,6 +14,11 @@ if [[ "$codename" != trixie || $EUID -ne 0 ]]; then
     echo "Run this as root on Debian 13 (trixie). Use image/build-in-container.sh." >&2
     exit 1
 fi
+case "$ARCH" in
+    amd64) starters="grub-pc,grub-efi" ;;
+    arm64) starters="grub-efi" ;;
+    *) echo "WisOs is not made for $ARCH." >&2; exit 1 ;;
+esac
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
@@ -24,10 +30,10 @@ cd "$WORK"
 
 lb config \
     --distribution trixie \
-    --architecture amd64 \
+    --architecture "$ARCH" \
     --archive-areas "main non-free-firmware" \
     --binary-image iso-hybrid \
-    --bootloaders "grub-pc,grub-efi" \
+    --bootloaders "$starters" \
     --debian-installer none \
     --memtest none \
     --firmware-chroot false \
@@ -37,7 +43,7 @@ lb config \
     --iso-volume WISOS \
     --bootappend-live "boot=live components quiet username=wisos hostname=wisos"
 
-cp -a "$SRC"/platform/common/. "$SRC"/platform/amd64/. "$SRC/image/hooks" config/
+cp -a "$SRC"/platform/common/. "$SRC/platform/$ARCH/." "$SRC/image/hooks" config/
 # Our own parts go in as packages, so that updates can replace them. Only the
 # installer's files stay loose, because Debian's packages own some of them.
 "$SRC/packaging/packages.sh" "$PWD/config/packages.chroot" "$VERSION" system themes
@@ -64,8 +70,8 @@ if [[ -z "$iso" ]]; then
     echo "live-build finished but produced no ISO." >&2
     exit 1
 fi
-cp "$iso" "$OUT/wisos-amd64.iso"
-cp chroot.packages.live "$OUT/wisos-amd64.packages" 2>/dev/null || true
+cp "$iso" "$OUT/wisos-$ARCH.iso"
+cp chroot.packages.live "$OUT/wisos-$ARCH.packages" 2>/dev/null || true
 cd "$OUT"
-sha256sum wisos-amd64.iso > SHA256SUMS
+sha256sum "wisos-$ARCH.iso" > SHA256SUMS
 ls -lh "$OUT"

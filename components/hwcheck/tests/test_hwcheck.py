@@ -71,7 +71,11 @@ class Profiles(unittest.TestCase):
         self.assertEqual({r["verdict"] for r in result["features"]}, {"blocked"})
 
     def test_other_processor_types_are_blocked(self):
-        self.assertFalse(hw.evaluate(pc(arch="aarch64"), FEATURES)["supported"])
+        self.assertFalse(hw.evaluate(pc(arch="riscv64"), FEATURES)["supported"])
+        # WisOs itself runs on ARM64. A part that nobody tried there stays blocked.
+        arm = hw.evaluate(pc(arch="aarch64"), FEATURES)
+        self.assertTrue(arm["supported"])
+        self.assertEqual([one["id"] for one in arm["features"] if one["verdict"] == "fits"], ["os"])
 
     def test_virtualization_advice(self):
         def reason(**k):

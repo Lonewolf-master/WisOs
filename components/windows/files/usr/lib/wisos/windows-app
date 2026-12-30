@@ -22,6 +22,7 @@ import hashlib
 import json
 import mmap
 import os
+import platform
 import re
 import shutil
 import struct
@@ -514,6 +515,10 @@ def open_program(file, more, trusted=True):
 def main():
     if os.geteuid() == 0:
         sys.exit("Windows programs never run as root.")
+    if platform.machine() != "x86_64":
+        if sys.argv[1:] in (["prepare"], ["menu"]):  # run by itself, so without a message
+            return
+        raise Problem("Windows programs do not work on computers with an ARM processor yet.")
     match sys.argv[1:]:
         case ["prepare"]:
             prepare()

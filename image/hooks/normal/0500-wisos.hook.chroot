@@ -36,7 +36,7 @@ dpkg-divert --quiet --local --rename --divert $bookmarks.debian --add $bookmarks
 echo '<!DOCTYPE NETSCAPE-Bookmark-file-1><TITLE>Bookmarks</TITLE><DL></DL>' >$bookmarks
 grep -q wistoria.crx /usr/share/chromium/extensions/*.json
 test -e /etc/chromium.d/wistoria
-test -e /usr/lib/x86_64-linux-gnu/security/pam_kwallet5.so
+ls /usr/lib/*-linux-gnu/security/pam_kwallet5.so
 grep -q pam_kwallet5 /etc/pam.d/sddm
 
 # The screen while starting, where a disk password is asked.
