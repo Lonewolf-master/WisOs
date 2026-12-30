@@ -122,17 +122,22 @@ def command_arm64(iso, work, disk, serial, memory, extra=()):
            "-serial", f"file:{serial}.console", "-chardev", f"file,id=results,path={serial}", "-device", "pci-serial,chardev=results",
            "-qmp", f"unix:{work}/qmp,server,nowait",
            "-drive", f"file={disk},format=raw,if=virtio",
-           "-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}", "-device", "usb-storage,drive=stick,bootindex=1",
            "-drive", f"if=pflash,format=raw,readonly=on,file={AAVMF}/AAVMF_CODE.fd", "-drive", f"if=pflash,format=raw,file={work}/vars.fd",
            *extra]
+    if iso:
+        cmd += ["-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}", "-device", "usb-storage,drive=stick,bootindex=1"]
     if platform.machine() == "aarch64" and os.access("/dev/kvm", os.R_OK | os.W_OK):
         return [*cmd, "-enable-kvm", "-cpu", "host"]
     print("No hardware help for ARM64 here; this will be very slow.")
     return [*cmd, "-cpu", "max,pauth-impdef=on"]
 
 
-def command(iso, firmware, work, disk, serial, memory, extra=()):
-    if iso and "arm64" in Path(iso).name:
+def is_arm64(iso):
+    return "arm64" in Path(iso).name
+
+
+def command(iso, firmware, work, disk, serial, memory, extra=(), arm64=False):
+    if arm64 or iso and is_arm64(iso):
         return command_arm64(iso, work, disk, serial, memory, extra)
     cmd = ["qemu-system-x86_64", "-machine", "q35", "-smp", "2", "-m", str(memory),
            "-display", "none", "-vga", "std", "-nic", "none", "-no-reboot",

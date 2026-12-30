@@ -31,10 +31,12 @@ echo "$1" | $tool prepare "$path" "$number" || fail "prepare"
 mkdir -p /run/wisos-modules
 cp -r "$here/account" "$here/done" /run/wisos-modules/
 log=/run/calamares-test.log
+limit=1200
+if [[ "$(systemd-detect-virt --vm)" == qemu ]]; then limit=9600; fi  # no hardware help
 cat >/run/installer.sh <<SH
 python3 "$here/settings.py" /etc/calamares/settings.conf portable || exit 1
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software HOME=/root XDG_RUNTIME_DIR=/run calamares -D 8 >"$log" 2>&1 &
-for ((i = 0; i < 1200; i += 3)); do
+for ((i = 0; i < $limit; i += 3)); do
     [[ -e /run/wisos-install-done ]] && break
     grep -qE 'Installation failed|JobError|FATAL|STARTUP: failed modules' "$log" && break
     kill -0 \$! || break
