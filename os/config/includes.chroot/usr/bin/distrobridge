@@ -1,0 +1,505 @@
+#!/usr/bin/python3
+"""DistroBridge: programs from other Linux versions, beside those of WistOS.
+
+Each Linux version runs in a Podman container without special rights. It shares
+the kernel, the user's files, the screen and the sound with WistOS.
+"""
+import argparse
+import configparser
+import io
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+BASE = DATA / "distrobridge"
+MENU = DATA / "applications"
+ICONS = DATA / "icons/hicolor"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "distrobridge"
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+HOST_MENU = Path("/usr/share/applications")
+TITLE = "Programs from other Linux versions"
+
+# One entry for each family of Linux versions. Everything that differs is here.
+APT = {"install": ["apt-get", "install", "-y"], "remove": ["apt-get", "remove", "-y", "--autoremove"],
+       "before": ["apt-get", "update", "-q"], "update": ["apt-get", "upgrade", "-y"]}
+DNF = {"install": ["dnf", "install", "-y"], "remove": ["dnf", "remove", "-y"], "update": ["dnf", "upgrade", "-y"]}
+PACMAN = {"install": ["pacman", "-Syu", "--noconfirm", "--needed"], "remove": ["pacman", "-Rs", "--noconfirm"],
+          "update": ["pacman", "-Syu", "--noconfirm"]}
+LINUX = {
+    "debian": ("Debian 13", "docker.io/library/debian:13", APT),
+    "ubuntu": ("Ubuntu 24.04", "docker.io/library/ubuntu:24.04", APT),
+    "fedora": ("Fedora 43", "registry.fedoraproject.org/fedora:43", DNF),
+    "arch": ("Arch", "docker.io/library/archlinux:latest", PACMAN),
+}
+# What package tools need, and nothing more. Never --privileged.
+RIGHTS = ("CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "SETUID", "SETGID", "SETFCAP", "SYS_CHROOT", "KILL")
+# Keeps the container alive and clears away finished programs.
+WAIT = "trap 'exit 0' TERM; while :; do sleep 3600 & wait $!; done"
+
+
+class Problem(Exception):
+    """Something the user can read and act on."""
+
+
+def podman(*words, check=True, **more):
+    """Runs podman with a list of words, never through a shell."""
+    try:
+        done = subprocess.run(["podman", *map(str, words)], check=False, **more)
+    except FileNotFoundError:
+        raise Problem("Podman is missing. Install it with: sudo apt install podman") from None
+    if check and done.returncode:
+        said = done.stderr if isinstance(done.stderr, str) else (done.stderr or b"").decode(errors="replace")
+        raise Problem(said.strip() or f"This step did not work: {words[0]}. Try: distrobridge doctor")
+    return done
+
+
+def quiet(*words, check=True):
+    return podman(*words, check=check, capture_output=True, text=True).stdout.strip()
+
+
+def box(name):
+    return f"distrobridge-{name}"
+
+
+def write(path, text):
+    """Replaces a file in one step, so a crash never leaves half of one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(f".{path.name}.part")
+    part.write_text(text)
+    part.replace(path)
+
+
+def load(name):
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,30}", name):
+        raise Problem("A name has small letters, digits and dashes, and starts with a letter.")
+    try:
+        settings = json.loads((CONFIG / f"{name}.json").read_text())
+    except FileNotFoundError:
+        raise Problem(f"There is no \"{name}\". See what there is with: distrobridge list") from None
+    except ValueError:
+        raise Problem(f"The settings of \"{name}\" are damaged: {CONFIG / name}.json") from None
+    if settings.get("linux") not in LINUX:
+        raise Problem(f"The settings of \"{name}\" name an unknown Linux version.")
+    return settings
+
+
+def everyone():
+    return sorted(file.stem for file in CONFIG.glob("*.json"))
+
+
+def state(name):
+    return quiet("container", "inspect", "-f", "{{.State.Status}}", box(name), check=False) or "missing"
+
+
+def share_session():
+    """Puts the screen and the sound into a folder that the containers see.
+
+    The rest of the session's folder stays out: it holds switches that could
+    start anything on this PC. A hard link keeps working when the user signs
+    in again, because the folder is filled anew each time.
+    """
+    folder = RUNTIME / "distrobridge"
+    (folder / "pulse").mkdir(parents=True, exist_ok=True, mode=0o700)
+    screen = os.environ.get("WAYLAND_DISPLAY", "")
+    wanted = {"pulse/native": RUNTIME / "pulse/native"}
+    if re.fullmatch(r"[\w.-]+", screen):
+        wanted[screen] = RUNTIME / screen
+    for target, source in wanted.items():
+        place = folder / target
+        place.unlink(missing_ok=True)
+        if source.is_socket():
+            os.link(source, place)
+    key = os.environ.get("XAUTHORITY") or str(HOME / ".Xauthority")
+    if os.path.isfile(key):
+        shutil.copyfile(key, folder / "xauthority")
+        (folder / "xauthority").chmod(0o600)
+    return folder
+
+
+def session_words():
+    words = ["-e", f"HOME={HOME}", "-e", f"XDG_RUNTIME_DIR=/run/user/{os.getuid()}", "-e", "LANG=C.UTF-8", "-w", str(HOME)]
+    for name in ("DISPLAY", "WAYLAND_DISPLAY", "XCURSOR_SIZE", "XCURSOR_THEME"):
+        if os.environ.get(name):
+            words += ["-e", f"{name}={os.environ[name]}"]
+    if (RUNTIME / "distrobridge/xauthority").exists():
+        words += ["-e", f"XAUTHORITY=/run/user/{os.getuid()}/xauthority"]
+    return words
+
+
+def build(name, settings):
+    """Makes the container. The settings say what it may share."""
+    home = HOME
+    if not settings["home"]:
+        home = BASE / name / "home"
+        home.mkdir(parents=True, exist_ok=True)
+    words = ["run", "-d", "--name", box(name), "--hostname", os.uname().nodename, "--userns", "keep-id",
+             "--cap-drop", "all", "--security-opt", "no-new-privileges", "--shm-size", "1g",
+             "--label", "org.wistos.distrobridge=" + name,
+             "-v", f"{home}:{HOME}", "-v", f"{share_session()}:/run/user/{os.getuid()}"]
+    for right in RIGHTS:
+        words += ["--cap-add", right]
+    if Path("/tmp/.X11-unix").is_dir():
+        words += ["-v", "/tmp/.X11-unix:/tmp/.X11-unix:ro"]
+    if settings["graphics"] and Path("/dev/dri").is_dir():
+        words += ["--device", "/dev/dri"]
+    quiet(*words, settings["image"], "sh", "-c", WAIT)
+
+
+def ready(name):
+    """Starts a Linux version if it is not running."""
+    settings, now = load(name), state(name)
+    share_session()
+    if now == "missing":
+        raise Problem(f"The files of \"{name}\" are gone. Make it again with: distrobridge rebuild {name}")
+    if now != "running":
+        quiet("start", box(name))
+    return settings
+
+
+def create(name, linux, home, graphics):
+    if (CONFIG / f"{name}.json").exists() or state(name) != "missing":
+        raise Problem(f"\"{name}\" exists already. Choose another name.")
+    if linux not in LINUX:
+        raise Problem("Choose one of: " + ", ".join(LINUX))
+    title, image, _ = LINUX[linux]
+    print(f"Getting {title} ...", flush=True)
+    make(name, {"linux": linux, "image": image, "home": home, "graphics": graphics, "hidden": [], "packages": []})
+    print(f"{title} is ready. Install a program with: distrobridge install {name} PROGRAM")
+
+
+def make(name, settings):
+    """All or nothing: a failure leaves no half-made Linux version behind."""
+    if podman("pull", "-q", settings["image"], check=False, stdout=subprocess.DEVNULL).returncode:
+        raise Problem(f"{settings['image']} could not be downloaded. Check the internet connection and try again.")
+    try:
+        build(name, settings)
+        write(CONFIG / f"{name}.json", json.dumps(settings, indent=2) + "\n")
+    except BaseException:
+        podman("rm", "-f", "-t", "0", box(name), check=False, capture_output=True)
+        raise
+
+
+def as_root(name, words, **more):
+    """For package tools. "root" in there has no rights on this PC."""
+    return podman("exec", "-u", "root", "-e", "HOME=/root", "-e", "DEBIAN_FRONTEND=noninteractive", "-w", "/", box(name), *words, **more)
+
+
+def packages(name, action, names):
+    settings = ready(name)
+    for one in names:
+        # Never starts with a dash: it must not be taken for an option.
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9+._:@-]*", one):
+            raise Problem(f"\"{one}\" is not a program name.")
+    tool = LINUX[settings["linux"]][2]
+    if "before" in tool and action != "remove":
+        as_root(name, tool["before"], stderr=subprocess.PIPE)
+    if as_root(name, [*tool[action], *names], check=False).returncode:
+        raise Problem(f"{LINUX[settings['linux']][0]} could not do this. Its own message is above. Is the name right?")
+    if action != "update":
+        kept = set(settings["packages"])
+        settings["packages"] = sorted(kept | set(names) if action == "install" else kept - set(names))
+        write(CONFIG / f"{name}.json", json.dumps(settings, indent=2) + "\n")
+    find_programs(name)
+    refresh()
+
+
+def entry(text):
+    """The main part of a menu entry, or None if it does not belong in a menu."""
+    parser = configparser.RawConfigParser(strict=False, delimiters=("=",), comment_prefixes=("#",))
+    parser.optionxform = str
+    try:
+        parser.read_string(text)
+        found = dict(parser["Desktop Entry"])
+    except (configparser.Error, KeyError):
+        return None
+    if found.get("Type") != "Application" or not found.get("Exec") or not found.get("Name"):
+        return None
+    if "true" in (found.get("NoDisplay"), found.get("Hidden"), found.get("Terminal")):
+        return None
+    return found
+
+
+def find_programs(name):
+    """Copies the menu entries and pictures out of a Linux version."""
+    data = podman("cp", f"{box(name)}:/usr/share/applications", "-", check=False, capture_output=True).stdout
+    found = {}
+    try:
+        with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+            for member in archive:
+                file = Path(member.name)
+                if member.isfile() and member.size < 200_000 and re.fullmatch(r"[\w.+-]+\.desktop", file.name):
+                    text = archive.extractfile(member).read().decode("utf-8", "replace")
+                    if entry(text):
+                        found[file.stem] = text
+    except tarfile.TarError:
+        pass  # nothing with a menu entry is installed
+    folder = BASE / name / "programs"
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("*.desktop"):
+        if old.stem not in found:
+            old.unlink()
+    for one, text in found.items():
+        write(folder / f"{one}.desktop", text)
+        picture(name, one, entry(text).get("Icon", ""))
+
+
+def picture(name, program, icon):
+    """Takes the program's picture out of the container."""
+    if not re.fullmatch(r"/?[\w.+/-]+", icon) or ".." in icon:
+        return
+    if icon.startswith("/"):
+        files = [icon]
+    else:
+        files = podman("exec", box(name), "find", "/usr/share/icons/hicolor", "/usr/share/pixmaps", "-name", f"{icon}.*",
+                       check=False, capture_output=True, text=True).stdout.split()
+
+    def size(file):
+        if file.endswith(".svg"):
+            return 1000
+        number = re.search(r"/(\d+)x\d+/", file)
+        return min(int(number.group(1)), 256) if number else 1
+    files = sorted((file for file in files if file.endswith((".svg", ".png"))), key=size)
+    if not files:
+        return
+    best = files[-1]
+    data = podman("exec", box(name), "cat", best, check=False, capture_output=True).stdout
+    if data and len(data) < 5_000_000:
+        place = ICONS / ("scalable" if best.endswith(".svg") else "256x256") / "apps"
+        place.mkdir(parents=True, exist_ok=True)
+        (place / f"distrobridge-{name}-{program}{Path(best).suffix}").write_bytes(data)
+
+
+def one_line(text):
+    return " ".join(text.split())
+
+
+def refresh():
+    """Writes the Start menu entries of all Linux versions anew."""
+    programs = []
+    for name in everyone():
+        settings = load(name)
+        for file in sorted((BASE / name / "programs").glob("*.desktop")):
+            found = entry(file.read_text())
+            if found and file.stem not in settings["hidden"]:
+                programs.append((name, settings, file.stem, found))
+    names = [one_line(found["Name"]) for *_, found in programs]
+    for file in HOST_MENU.glob("*.desktop"):
+        found = entry(file.read_text(errors="replace"))
+        if found:
+            names.append(one_line(found["Name"]))
+    wanted = {}
+    for name, settings, program, found in programs:
+        title = one_line(found["Name"])
+        linux = LINUX[settings["linux"]][0]
+        if names.count(title) > 1:
+            title += f" ({linux if name == settings['linux'] else name})"
+        ident = f"distrobridge-{name}-{program}"
+        lines = ["[Desktop Entry]", "Type=Application", f"Name={title}",
+                 f"Comment={one_line(found.get('Comment', '')) or 'Program'} · from {linux}",
+                 # Only names that we have checked. The program's own command
+                 # is read when it opens and never goes through a shell.
+                 f"Exec=/usr/bin/distrobridge open {name} {program} %U",
+                 f"Icon={ident if any(ICONS.glob(f'*/apps/{ident}.*')) else 'application-x-executable'}",
+                 f"StartupWMClass={one_line(found.get('StartupWMClass', '')) or program}"]
+        for key in ("Categories", "MimeType", "Keywords"):
+            if found.get(key):
+                lines.append(f"{key}={one_line(found[key])}")
+        wanted[ident] = "\n".join(lines) + "\n"
+    MENU.mkdir(parents=True, exist_ok=True)
+    for old in MENU.glob("distrobridge-*.desktop"):
+        if old.stem not in wanted:
+            old.unlink()
+            for image in ICONS.glob(f"*/apps/{old.stem}.*"):
+                image.unlink()
+    for ident, text in wanted.items():
+        write(MENU / f"{ident}.desktop", text)
+    if shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", str(MENU)], capture_output=True, check=False)
+    return sorted(wanted)
+
+
+def command(line, files):
+    """The words of an Exec line, with the files in the place it names."""
+    words, used = [], False
+    # First the escapes of the file format, then the quotes.
+    for word in shlex.split(line.replace("\\\\", "\\")):
+        if word in ("%f", "%u", "%F", "%U"):
+            words += files if word in ("%F", "%U") else files[:1]
+            used = True
+        elif word not in ("%i", "%c", "%k"):
+            words.append(re.sub(r"%[fFuUick]", "", word).replace("%%", "%"))
+    if not used:
+        words += files
+    return words
+
+
+def open_program(name, program, files):
+    settings = load(name)
+    if not re.fullmatch(r"[\w.+-]+", program):
+        raise Problem("This is not a program name.")
+    try:
+        found = entry((BASE / name / "programs" / f"{program}.desktop").read_text())
+    except FileNotFoundError:
+        found = None
+    if not found:
+        raise Problem(f"{program} is no longer in {LINUX[settings['linux']][0]}.")
+    ready(name)
+    began = time.monotonic()
+    done = podman("exec", *session_words(), box(name), *command(found["Exec"], files), check=False, stderr=subprocess.PIPE, text=True)
+    if done.returncode and time.monotonic() - began < 10:
+        raise Problem(f"{found['Name']} did not open.\n\n{done.stderr.strip()[-600:]}")
+
+
+def remove(name, sure):
+    settings = load(name)
+    if not sure:
+        if not sys.stdin.isatty():
+            raise Problem("Add --yes to remove it. Your own files stay.")
+        if input(f"Remove \"{name}\" ({LINUX[settings['linux']][0]}) and its programs? Your own files stay. [y/N] ").lower() != "y":
+            return
+    if state(name) != "missing":
+        quiet("rm", "-f", "-t", "2", box(name))
+    (CONFIG / f"{name}.json").unlink()
+    shutil.rmtree(BASE / name / "programs", ignore_errors=True)
+    refresh()
+    if not settings["home"]:
+        print(f"Its own files are still in {BASE / name / 'home'}")
+
+
+def rebuild(name):
+    """Makes a Linux version again from its settings."""
+    settings = load(name)
+    if state(name) != "missing":
+        quiet("rm", "-f", "-t", "2", box(name))
+    make(name, settings)
+    if settings["packages"]:
+        packages(name, "install", settings["packages"])
+
+
+def show():
+    for name in everyone():
+        settings = load(name)
+        size = quiet("ps", "-a", "--size", "--filter", f"name=^{box(name)}$", "--format", "{{.Size}}", check=False)
+        print(f"{name}\t{LINUX[settings['linux']][0]}\t{state(name)}\t{size}")
+
+
+def doctor():
+    """Says what works and what to do about the rest."""
+    good = True
+
+    def check(fine, what, fix=""):
+        nonlocal good
+        good = good and fine
+        print(("ok    " if fine else "FAULT ") + what + ("" if fine else f". {fix}"))
+    check(bool(shutil.which("podman")), "Podman is installed", "Install it with: sudo apt install podman")
+    if not good:
+        return 1
+    check(quiet("info", "-f", "{{.Host.Security.Rootless}}", check=False) == "true", "Podman runs without special rights",
+          "Do not run this as root")
+    folder = share_session()
+    check(any(folder.glob("wayland-*")) or bool(os.environ.get("DISPLAY")), "the screen is shared", "Sign in to the desktop first")
+    print(("ok    " if (folder / "pulse/native").is_socket() else "note  no ") + "sound is shared")
+    print(("ok    " if Path("/dev/dri").is_dir() else "note  no ") + "graphics card is shared")
+    names = everyone()
+    for name in names:
+        check(state(name) != "missing", f"{name} is there", f"Make it again with: distrobridge rebuild {name}")
+    for one in quiet("ps", "-a", "--filter", "label=org.wistos.distrobridge", "--format", "{{.Names}}", check=False).split():
+        check(one.removeprefix("distrobridge-") in names, f"{one} belongs to a Linux version", f"Look at it, then: podman rm {one}")
+    return 0 if good else 1
+
+
+def arguments():
+    parser = argparse.ArgumentParser(prog="distrobridge", description="Programs from other Linux versions, beside those of WistOS.")
+    does = parser.add_subparsers(dest="does", required=True, metavar="WHAT")
+
+    def add(name, text, *places):
+        one = does.add_parser(name, help=text, description=text)
+        for place, many in places:
+            one.add_argument(place, nargs=many)
+        return one
+    made = add("create", "add a Linux version: " + ", ".join(LINUX), ("linux", None))
+    made.add_argument("--name", help="your own name for it")
+    made.add_argument("--no-home", action="store_true", help="do not share your files with it")
+    made.add_argument("--no-graphics", action="store_true", help="do not share the graphics card with it")
+    add("list", "show the Linux versions")
+    add("install", "install programs", ("name", None), ("program", "+"))
+    add("uninstall", "remove programs", ("name", None), ("program", "+"))
+    add("update", "update all programs of a Linux version", ("name", None))
+    add("programs", "show the programs in the Start menu")
+    add("hide", "take a program out of the Start menu", ("name", None), ("program", None))
+    add("show", "put a program back into the Start menu", ("name", None), ("program", None))
+    add("refresh", "look for new programs", ("name", None))
+    add("open", "open a program", ("name", None), ("program", None), ("files", "*"))
+    add("run", "run a command: run NAME -- COMMAND", ("name", None), ("words", argparse.REMAINDER))
+    add("enter", "open a command line inside", ("name", None))
+    add("start", "start a Linux version", ("name", None))
+    add("stop", "stop a Linux version", ("name", None))
+    add("remove", "remove a Linux version", ("name", None)).add_argument("--yes", action="store_true", help="do not ask")
+    add("rebuild", "make a Linux version again from its settings", ("name", None))
+    add("doctor", "check that everything works")
+    return parser
+
+
+def main(words):
+    given = arguments().parse_args(words)
+    match given.does:
+        case "create":
+            create(given.name or given.linux, given.linux, not given.no_home, not given.no_graphics)
+        case "list":
+            show()
+        case "install":
+            packages(given.name, "install", given.program)
+        case "uninstall":
+            packages(given.name, "remove", given.program)
+        case "update":
+            packages(given.name, "update", [])
+        case "programs":
+            print("\n".join(refresh()))
+        case "hide" | "show":
+            settings = load(given.name)
+            hidden = set(settings["hidden"])
+            settings["hidden"] = sorted(hidden | {given.program} if given.does == "hide" else hidden - {given.program})
+            write(CONFIG / f"{given.name}.json", json.dumps(settings, indent=2) + "\n")
+            refresh()
+        case "refresh":
+            ready(given.name)
+            find_programs(given.name)
+            refresh()
+        case "open":
+            open_program(given.name, given.program, given.files)
+        case "run" | "enter":
+            ready(given.name)
+            inside = given.words[1:] if given.does == "run" and given.words[:1] == ["--"] else getattr(given, "words", [])
+            inside = inside or ["sh", "-c", "command -v bash > /dev/null && exec bash; exec sh"]
+            terminal = ["-it"] if sys.stdin.isatty() and sys.stdout.isatty() else ["-i"]
+            return podman("exec", *terminal, *session_words(), box(given.name), *inside, check=False).returncode
+        case "start":
+            ready(given.name)
+        case "stop":
+            load(given.name)
+            quiet("stop", "-t", "5", box(given.name))
+        case "remove":
+            remove(given.name, given.yes)
+        case "rebuild":
+            rebuild(given.name)
+        case "doctor":
+            return doctor()
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Problem as problem:
+        if sys.argv[1:2] == ["open"] and not sys.stderr.isatty() and shutil.which("kdialog"):
+            subprocess.run(["kdialog", "--title", TITLE, "--error", str(problem)], check=False)
+        sys.exit(str(problem))

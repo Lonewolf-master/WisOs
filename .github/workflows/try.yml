@@ -165,7 +165,7 @@ jobs:
 
   # Is the image ready for programs from other Linux versions?
   distros:
-    name: Four Linux versions side by side
+    name: DistroBridge with four Linux versions
     if: github.ref == 'refs/heads/try/distros'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -177,13 +177,14 @@ jobs:
           sudo modprobe tun
           docker build -t distros -f tests/distros/Containerfile .
           docker run -d --name pc --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp -v home:/home/tester \
-            -v "$PWD/tests/distros/foundation.sh:/opt/foundation.sh:ro" distros
+            -v "$PWD/tests/distros:/opt/distros:ro" \
+            -v "$PWD/os/config/includes.chroot/usr/bin/distrobridge:/usr/bin/distrobridge:ro" distros
           sleep 5
           docker exec pc sh -c 'chmod 0666 /dev/net/tun; loginctl enable-linger tester; chown tester:tester /home/tester'
       - name: Programs from Debian, Ubuntu, Fedora and Arch
         run: |
           docker exec -u tester -w /home/tester -e HOME=/home/tester -e XDG_RUNTIME_DIR=/run/user/1000 \
-            -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus pc timeout 900 /opt/foundation.sh
+            -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus pc timeout 900 /opt/distros/bridge.sh
       - if: always()
         run: docker cp pc:/home/tester/results results
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

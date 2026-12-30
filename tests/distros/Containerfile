@@ -7,6 +7,6 @@ COPY os/config/archives/backports.pref.chroot /etc/apt/preferences.d/backports.p
 COPY os/config/package-lists/windows.list.chroot /tmp/list
 RUN apt-get update \
  && grep -v '^#' /tmp/list | xargs apt-get install -y --no-install-recommends \
-      systemd systemd-sysv dbus-user-session libpam-systemd ca-certificates xvfb openbox imagemagick x11-utils \
+      systemd systemd-sysv dbus-user-session libpam-systemd ca-certificates xvfb openbox imagemagick x11-utils desktop-file-utils libglib2.0-bin python3 \
  && useradd -m -s /bin/bash tester
 CMD ["/sbin/init"]
