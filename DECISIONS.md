@@ -27,6 +27,14 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
+## 32. Folders by feature, and by architecture (founder, 30 December 2026)
+**Need:** a commercial product for two architectures. Today nearly all our programs lie in one folder, `os/config/includes.chroot`.
+
+**Choice:** `components/` with one folder for each feature and its tests, `platform/` with common, amd64 and arm64, `image/`, `packaging/`, `tests/` for the whole system, `docs/`. Not a tree for each architecture: the code would exist twice and drift apart.
+
+**When:** after the SSD test passes and before ARM64, as a change of its own with a full build.
+**What could fail:** *a file gets lost or changes its rights on the way.* The list of files in the packages is compared before and after.
+
 ## 31. Two architectures, AMD64 and ARM64 (founder, 30 December 2026)
 **Decision:** WisOs is made for both, as one product for paying users with many kinds of computers. One SSD can hold both systems. Audit approved: `wisos-system` and the themes serve both, each system has its own Debian.
 
@@ -51,11 +59,12 @@ Each design choice, the options and why. Newest first.
 | An installer of our own | Full control | Years of work on copying, users and languages again |
 | **The installer with our own disk step and starter step** | Small, and the rest is tested already | We own the step that erases a disk |
 
-- Internal disks are never listed. The disk is checked again by serial number and size just before it is erased.
+- Every brand and every kind of case works: USB, Thunderbolt and USB4 (founder: the SSD must be universal). Internal disks are never listed; in doubt a disk counts as internal.
+- Just before erasing, the disk is checked again by its size and by the number Linux gave it when it was plugged in. Serial numbers are not used: cheap cases have none.
 - One encrypted area (LUKS2) with two Btrfs parts, for system and home, that share the free space. Open: the starter (512 MB) and the kernels (2 GB).
 - The starter lies where every UEFI PC looks, so no PC has to remember the SSD. Updates of the starter follow the same rule.
 - The password is shown while typing and allows only plain letters: it is typed early at start, maybe on another keyboard.
-- Only 64-bit PCs with UEFI. Only disks that report themselves as USB: some Thunderbolt cases look like internal disks and are not offered.
+- Only 64-bit PCs with UEFI.
 
 **What could fail**
 - *The PC is not trustworthy:* it can record the password. We cannot prevent that and must say so.

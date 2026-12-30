@@ -3,8 +3,9 @@
 
   portable list                    external disks, as JSON
   portable speed DISK              reading speed in MB per second
-  portable prepare DISK SERIAL     remember the choice; the password comes on
-                                   standard input. Nothing is erased yet
+  portable prepare DISK NUMBER     remember the choice; the password comes on
+                                   standard input. Nothing is erased yet.
+                                   NUMBER is the "plugged" number from the list
   portable install [COMMAND...]    open the installer for that choice
   portable forget                  drop the choice and the password
 
@@ -51,12 +52,33 @@ def tree(disk):
         yield from tree(child)
 
 
+def outside(name, system=Path("/sys")):
+    """Is this disk plugged in from outside? Any brand and any kind of case:
+    USB, or Thunderbolt and USB4, where Linux marks the port as removable.
+    In doubt the answer is no, because a wrong yes could erase the PC."""
+    place = (system / "class/block" / name).resolve()
+    for folder in (place, *place.parents):
+        if re.fullmatch(r"usb\d+", folder.name):
+            return True
+        # Not the disk's own file: that one means "card reader or CD drive".
+        note = folder / "removable"
+        if folder != place and note.is_file() and note.read_text().strip() == "removable":
+            return True
+    return False
+
+
+def plugged(name):
+    """Linux counts every disk that is plugged in and never uses a number twice.
+    So this tells disks apart even when a cheap case reports no serial number."""
+    return (Path("/sys/class/block") / name / "diskseq").read_text().strip()
+
+
 def external(devices):
     """The external disks among what lsblk reports. Internal ones are never
     returned, not even as a disk that cannot be chosen."""
     found = []
     for disk in devices:
-        if disk["type"] != "disk" or disk.get("tran") != "usb" or not disk["size"]:
+        if disk["type"] != "disk" or not disk["size"] or not outside(disk["name"]):
             continue
         parts = list(tree(disk))
         mounts = [place for part in parts for place in part.get("mountpoints") or [] if place]
@@ -67,10 +89,8 @@ def external(devices):
             why = "it is write-protected"
         elif disk["size"] < SMALLEST:
             why = "it is smaller than 128 GB"
-        elif not (disk.get("serial") or "").strip():
-            why = "it has no serial number, so it cannot be told apart safely"
         found.append({
-            "path": disk["path"], "serial": (disk.get("serial") or "").strip(), "size": disk["size"],
+            "path": disk["path"], "plugged": plugged(disk["name"]), "size": disk["size"],
             "name": " ".join(f"{disk.get('vendor') or ''} {disk.get('model') or ''}".split()) or "External disk",
             "holds": [part["label"] or part["fstype"] for part in parts if part.get("fstype")],
             "mounts": mounts, "why_not": why})
@@ -78,14 +98,14 @@ def external(devices):
 
 
 def disks():
-    fields = "NAME,PATH,TYPE,TRAN,SIZE,VENDOR,MODEL,SERIAL,RO,MOUNTPOINTS,FSTYPE,LABEL"
+    fields = "NAME,PATH,TYPE,SIZE,VENDOR,MODEL,RO,MOUNTPOINTS,FSTYPE,LABEL"
     return external(json.loads(run("lsblk", "--json", "--bytes", "--output", fields))["blockdevices"])
 
 
-def chosen(path, serial, size=None):
+def chosen(path, number, size=None):
     """The disk, only if it is still the same one."""
     for disk in disks():
-        if disk["path"] == path and disk["serial"] == serial and size in (None, disk["size"]):
+        if disk["path"] == path and disk["plugged"] == number and size in (None, disk["size"]):
             if disk["why_not"]:
                 raise Problem(f"This disk cannot be used: {disk['why_not']}.")
             return disk
@@ -100,14 +120,14 @@ def check_password(word):
         raise Problem("Use only plain letters, numbers and common signs, so that every keyboard can type it.")
 
 
-def prepare(path, serial, word):
+def prepare(path, number, word):
     check_password(word)
     if not Path("/sys/firmware/efi").is_dir():
         raise Problem("Start the WisOs stick in UEFI mode first. Older BIOS mode cannot make a portable SSD.")
-    disk = chosen(path, serial)
+    disk = chosen(path, number)
     forget()
     PLACE.mkdir(mode=0o700)
-    (PLACE / "plan.json").write_text(json.dumps({k: disk[k] for k in ("path", "serial", "size", "name")}))
+    (PLACE / "plan.json").write_text(json.dumps({k: disk[k] for k in ("path", "plugged", "size", "name")}))
     key = os.open(PLACE / "key", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(key, "w") as file:
         file.write(word)
@@ -125,7 +145,7 @@ def part(disk, number):
 def erase():
     """Erases the chosen SSD and makes its parts. Returns them for the installer."""
     plan = json.loads((PLACE / "plan.json").read_text())
-    disk = chosen(plan["path"], plan["serial"], plan["size"])
+    disk = chosen(plan["path"], plan["plugged"], plan["size"])
     for place in disk["mounts"]:
         run("umount", place)
     path, key = disk["path"], PLACE / "key"
@@ -221,8 +241,8 @@ def main(words):
             print(json.dumps(disks()))
         case ["speed", path]:
             print(speed(path))
-        case ["prepare", path, serial]:
-            prepare(path, serial, sys.stdin.read().rstrip("\n"))
+        case ["prepare", path, number]:
+            prepare(path, number, sys.stdin.read().rstrip("\n"))
         case ["install", *command]:
             install(command or ["calamares"])
         case ["forget"]:

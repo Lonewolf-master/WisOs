@@ -82,7 +82,7 @@ def main():
     secret = password()
     if secret is None:
         return 1
-    ready = helper("prepare", disk["path"], disk["serial"], input=secret)
+    ready = helper("prepare", disk["path"], disk["plugged"], input=secret)
     if ready.returncode:
         dialog("--error", ready.stderr)
         return 1

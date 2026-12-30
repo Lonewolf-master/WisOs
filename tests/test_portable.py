@@ -17,6 +17,7 @@ loader = SourceFileLoader("portable", str(FILES / "usr/lib/wisos/portable"))
 portable = module_from_spec(spec_from_loader("portable", loader))
 sys.dont_write_bytecode = True
 loader.exec_module(portable)
+OUTSIDE = portable.outside
 
 # The parts of Debian 13's installer settings that matter here.
 SETTINGS = """modules-search: [ local, /usr/lib/calamares/modules ]
@@ -48,27 +49,51 @@ dont-chroot: false
 
 
 def disk(**changes):
-    return {"path": "/dev/sdb", "type": "disk", "tran": "usb", "size": 10**12, "vendor": "Samsung ", "model": "T7", "serial": "S1",
+    return {"path": "/dev/sdb", "name": "sdb", "type": "disk", "size": 10**12, "vendor": "Samsung ", "model": "T7",
             "ro": False, "mountpoints": [None], "fstype": None, "label": None, "children": [], **changes}
 
 
 class Portable(unittest.TestCase):
+    def setUp(self):
+        for name, stand_in in (("outside", lambda name: name == "sdb"), ("plugged", lambda name: "7")):
+            patch = mock.patch.object(portable, name, stand_in)
+            patch.start()
+            self.addCleanup(patch.stop)
+
     def test_internal_disks_are_never_listed(self):
-        inside = [disk(tran=t, path=p) for t, p in (("nvme", "/dev/nvme0n1"), ("sata", "/dev/sda"), (None, "/dev/vda"), ("mmc", "/dev/mmcblk0"))]
+        inside = [disk(name=n, path=f"/dev/{n}") for n in ("nvme0n1", "sda", "vda", "mmcblk0")]
         self.assertEqual([d["path"] for d in portable.external([*inside, disk()])], ["/dev/sdb"])
+
+    def test_every_kind_of_case_is_found_and_no_internal_disk(self):
+        with tempfile.TemporaryDirectory() as folder:
+            system = Path(folder).resolve()
+            pci = "devices/pci0000:00"
+            for name, place, port in (
+                    ("sdb", f"{pci}/0000:00:14.0/usb2/2-1/2-1:1.0/host6/target6:0:0/6:0:0:0/block/sdb", None),
+                    ("nvme1n1", f"{pci}/0000:00:07.0/0000:03:00.0/nvme/nvme1/nvme1n1", "removable"),
+                    ("nvme0n1", f"{pci}/0000:00:06.0/0000:01:00.0/nvme/nvme0/nvme0n1", "fixed"),
+                    ("sda", f"{pci}/0000:00:17.0/ata1/host0/target0:0:0/0:0:0:0/block/sda", None),
+                    ("sr0", f"{pci}/0000:00:17.0/ata2/host1/target1:0:0/1:0:0:0/block/sr0", "own")):
+                (system / place).mkdir(parents=True)
+                (system / place / "removable").write_text("1\n" if port == "own" else "0\n")
+                if port in ("removable", "fixed"):
+                    (system / place).parents[2].joinpath("removable").write_text(port + "\n")
+                (system / "class/block").mkdir(parents=True, exist_ok=True)
+                (system / "class/block" / name).symlink_to(system / place)
+            self.assertEqual([n for n in ("sdb", "nvme1n1", "nvme0n1", "sda", "sr0") if OUTSIDE(n, system)], ["sdb", "nvme1n1"])
 
     def test_the_stick_in_use_and_small_disks_cannot_be_chosen(self):
         stick = disk(children=[disk(type="part", mountpoints=["/run/live/medium"])])
-        for one in (stick, disk(size=64 * 10**9), disk(ro=True), disk(serial=None), disk(mountpoints=["/"])):
+        for one in (stick, disk(size=64 * 10**9), disk(ro=True), disk(mountpoints=["/"])):
             self.assertTrue(portable.external([one])[0]["why_not"])
         self.assertIsNone(portable.external([disk(size=128 * 10**9)])[0]["why_not"])
 
     def test_a_disk_that_was_swapped_is_refused(self):
-        with mock.patch.object(portable, "disks", lambda: portable.external([disk(serial="OTHER")])):
-            self.assertRaises(portable.Problem, portable.chosen, "/dev/sdb", "S1")
+        with mock.patch.object(portable, "plugged", lambda name: "8"), mock.patch.object(portable, "disks", lambda: portable.external([disk()])):
+            self.assertRaises(portable.Problem, portable.chosen, "/dev/sdb", "7")
         with mock.patch.object(portable, "disks", lambda: portable.external([disk()])):
-            self.assertRaises(portable.Problem, portable.chosen, "/dev/sdb", "S1", 5)
-            self.assertEqual(portable.chosen("/dev/sdb", "S1", 10**12)["name"], "Samsung T7")
+            self.assertRaises(portable.Problem, portable.chosen, "/dev/sdb", "7", 5)
+            self.assertEqual(portable.chosen("/dev/sdb", "7", 10**12)["name"], "Samsung T7")
 
     def test_passwords_every_keyboard_can_type(self):
         portable.check_password("four little words")

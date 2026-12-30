@@ -16,17 +16,17 @@ before="$(starts)" clock="$(cat /etc/adjtime 2>&1)"
 
 disks="$($tool list)"
 echo "$disks"
-read -r path serial < <(python3 -c 'import json, sys
+read -r path number < <(python3 -c 'import json, sys
 found = json.load(sys.stdin)
 assert len(found) == 1 and not found[0]["why_not"], found
-print(found[0]["path"], found[0]["serial"])' <<<"$disks") || fail "the list of disks"
-[[ "$serial" == WISOSSSD ]] || fail "wrong disk: $path $serial"
+print(found[0]["path"], found[0]["plugged"])' <<<"$disks") || fail "the list of disks"
+[[ "$(lsblk -dno SERIAL "$path")" == WISOSSSD ]] || fail "wrong disk: $path"
 echo "speed: $($tool speed "$path") MB/s"
 echo "a good long password" | $tool prepare /dev/vda "" && fail "the internal disk was accepted"
-echo "a good long password" | $tool prepare "$path" OTHER && fail "another disk was accepted"
-echo "short" | $tool prepare "$path" "$serial" && fail "a short password was accepted"
+echo "a good long password" | $tool prepare "$path" 999999 && fail "another disk was accepted"
+echo "short" | $tool prepare "$path" "$number" && fail "a short password was accepted"
 $tool install true && fail "installed without a choice"
-echo "$1" | $tool prepare "$path" "$serial" || fail "prepare"
+echo "$1" | $tool prepare "$path" "$number" || fail "prepare"
 
 mkdir -p /run/wisos-modules
 cp -r "$here/account" "$here/done" /run/wisos-modules/
