@@ -12,6 +12,7 @@ apt-get install -y -qq --no-install-recommends git curl openssl python3 gnupg ap
 
 step "practice keys: a main key and a working key"
 mkdir -m 0700 $GNUPGHOME
+install -d -o nobody /tmp/nobody
 new_main() { # name; prints the fingerprint
     gpg --batch --quiet --passphrase '' --quick-gen-key "$1" ed25519 cert,sign never
     gpg --with-colons --list-keys "$1" | awk -F: '$1 == "fpr" {print $10; exit}'
@@ -53,7 +54,7 @@ apt-get install -y -qq /tmp/wisos-source_*.deb >/dev/null
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends wisos-system wisos-themes >/dev/null
 grep -qx 'WisOs 0.1.0-dev+one' /etc/wisos-release
-wis --help >/dev/null
+runuser -u nobody -- env HOME=/tmp/nobody wis --help >/dev/null
 version_of() { dpkg-query -W -f '${Version}' "$1"; }
 themes="$(version_of wisos-themes)"
 
