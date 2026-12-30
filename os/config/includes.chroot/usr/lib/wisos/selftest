@@ -502,19 +502,23 @@ works_offline() {
 }
 
 browser_is_wistoria() {
-    # Our name and start page, and no wallet window in front of it.
-    local windows='workspace.windowList().map(w => w.resourceClass + "/" + w.caption).join(", ")' good=0
+    # Our name and start page, and no wallet window in front of it. Twice: the
+    # first start of a new user and the next one get the page in different ways.
+    local windows='workspace.windowList().map(w => w.resourceClass + "/" + w.caption).join(", ")' good=0 turn
     grep -q '^Name=Wistoria$' /usr/local/share/applications/chromium.desktop || return 1
-    as_user systemd-run --user --collect --unit=wisos-browser --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP chromium || return 1
+    rm -rf /home/wisos/.config/chromium
     # shellcheck disable=SC2317  # soon calls it
     start_page() { ask_kwin "$windows" | tail -n 1 | grep -q 'chromium/Wistoria'; }
-    soon start_page || good=1
-    ! ask_kwin "$windows" | tail -n 1 | grep -qi kwallet || good=1
-    echo "WISOS-INFO browser windows: $(ask_kwin "$windows" 2>&1 | tail -n 1)" >/dev/ttyS0
-    echo "WISOS-ASK picture browser" >/dev/ttyS0
-    sleep 5
-    as_user systemctl --user stop wisos-browser.service
-    [[ -e /home/wisos/.config/chromium/Default/Preferences ]] || good=1
+    for turn in first second; do
+        as_user systemd-run --user --collect --unit=wisos-browser --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP chromium || return 1
+        soon start_page || good=1
+        ! ask_kwin "$windows" | tail -n 1 | grep -qi kwallet || good=1
+        echo "WISOS-INFO browser, $turn time: $(ask_kwin "$windows" 2>&1 | tail -n 1)" >/dev/ttyS0
+        echo "WISOS-ASK picture browser-$turn" >/dev/ttyS0
+        sleep 12 # the browser saves its settings every ten seconds
+        as_user systemctl --user stop wisos-browser.service
+        sleep 1
+    done
     return $good
 }
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Opens Debian's Chromium with WisOs's files and asks which start page it shows:
-# the first time, and again after it was stopped while open.
+# the first time, and again after it was closed.
 # Runs inside a Debian 13 container; WisOs's folder is in /wisos.
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -24,7 +24,8 @@ print(" | ".join(one["title"] + " " + one["url"] for one in json.load(sys.stdin)
     grep -iE 'crx|manifest' "$home/log" | head -5
     ls "$home/.config/chromium/Default/Extensions" 2>/dev/null
     sleep 3
-    pkill -f "user-data-dir=$home/"
+    # Closes it as a user would: only the main program is asked, and it saves its settings.
+    pkill -TERM -of "^/usr/lib/chromium/chromium .*user-data-dir=$home/"
     wait
 done
 exit $status
