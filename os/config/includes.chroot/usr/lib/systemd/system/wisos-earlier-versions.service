@@ -1,0 +1,13 @@
+[Unit]
+Description=Earlier versions of personal files
+# Before the first sign-in, so that large folders can get their own place.
+Before=display-manager.service
+RequiresMountsFor=/home
+ConditionPathExists=!/run/live/medium
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/wisos/earlier-versions prepare
+
+[Install]
+WantedBy=multi-user.target

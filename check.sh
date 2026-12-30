@@ -20,6 +20,7 @@ scripts=(check.sh preview.sh os/themes.sh os/winpodx.sh os/umu.sh os/freerdp.sh 
     os/config/includes.chroot/usr/bin/wisos-android
     os/config/includes.chroot/usr/bin/wisos-pc
     os/config/includes.chroot/usr/lib/wisos/snapshot
+    os/config/includes.chroot/usr/lib/wisos/earlier-versions tests/earlier/real_disk.sh
     os/config/includes.chroot/usr/bin/wisos-style)
 shellcheck=koalaman/shellcheck:v0.9.0  # the version GitHub's computers have
 if command -v shellcheck >/dev/null; then

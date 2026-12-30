@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs inside the image while it is being built.
 set -e
-chmod 0755 /usr/bin/wisos-hwcheck /usr/bin/wisos-style /usr/bin/wisos-android /usr/bin/wisos-pc /usr/lib/wisos/selftest /usr/lib/wisos/android-setup /usr/lib/wisos/android-download /usr/lib/wisos/android-share /usr/lib/wisos/snapshot /usr/lib/wisos/windows-app
+chmod 0755 /usr/bin/wisos-hwcheck /usr/bin/wisos-style /usr/bin/wisos-android /usr/bin/wisos-pc /usr/lib/wisos/selftest /usr/lib/wisos/android-setup /usr/lib/wisos/android-download /usr/lib/wisos/android-share /usr/lib/wisos/snapshot /usr/lib/wisos/windows-app /usr/lib/wisos/earlier /usr/lib/wisos/earlier-versions
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
 systemctl enable ufw.service apparmor.service NetworkManager.service wisos-selftest.service
@@ -21,6 +21,10 @@ ln -sfn /var/lib/wisos/android-images /usr/share/waydroid-extra/images
 # Undoing an update needs both. Without them the build must stop.
 test -x /usr/bin/timeshift
 test -x /usr/bin/btrfs
+
+# Earlier versions of personal files. Snapper does nothing until it has a
+# configuration, which only an installed WisOs gets.
+systemctl enable wisos-earlier-versions.service snapper-timeline.timer snapper-cleanup.timer
 
 # Installer: use our name and colours, and refuse very short passwords.
 sed -i 's/^branding: .*/branding: wisos/' /etc/calamares/settings.conf

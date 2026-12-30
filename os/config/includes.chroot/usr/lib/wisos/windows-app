@@ -421,6 +421,10 @@ def click(file, more, trusted):
     if trusted and not known and not screen("--warningcontinuecancel", f"{file.name} is a Windows program. It can use all your files, "
                                             "like every program in WisOs.\n\nOpen it only if you trust where it came from."):
         return
+    if trusted and not known:
+        # A picture of the user's files, in case the program damages them. Only
+        # an installed WisOs can; elsewhere this does nothing.
+        subprocess.run(["systemctl", "start", "--no-ask-password", "wisos-earlier-versions-now.service"], capture_output=True, check=False)
     began = time.monotonic()
     code = open_program(file, more, trusted)
     if code and time.monotonic() - began < 20:
