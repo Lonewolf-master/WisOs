@@ -472,7 +472,7 @@ window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" 
 works_offline() {
     # The virtual PC has no network at all. Everyday programs must open the
     # user's files, and files can be copied and moved.
-    local here=/home/wisos/Documents/offline-test page program
+    local here=/home/wisos/Documents/offline-test page program missing=""
     [[ -z "$(ip route show default)" ]] || return 1
     as_user mkdir -p $here/moved
     as_user sh -c "echo 'a letter' >$here/letter.txt; echo '<title>page</title>offline' >$here/page.html"
@@ -480,14 +480,16 @@ works_offline() {
     as_user kioclient --noninteractive move $here/copy.txt $here/moved/ || return 1
     [[ "$(cat $here/moved/copy.txt)" == "a letter" && ! -e $here/copy.txt ]] || return 1
     page="$(find /usr/share/wallpapers/WisOs -name '*.png' -o -name '*.jpg' -o -name '*.svg' | head -n 1)"
-    for program in "kate $here/letter.txt" "chromium $here/page.html" "gwenview $page" konsole kcalc; do
+    # Kate goes to the background by itself unless it is told to stay.
+    for program in "kate --block $here/letter.txt" "chromium $here/page.html" "gwenview $page" konsole kcalc; do
         # shellcheck disable=SC2086  # a program and its file
         as_user systemd-run --user --collect --unit=wisos-offline --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $program || return 1
-        soon window_of "${program%% *}" || { echo "WISOS-INFO without internet ${program%% *} did not open" >/dev/ttyS0; return 1; }
+        soon window_of "${program%% *}" || missing+=" ${program%% *}"
         as_user systemctl --user stop wisos-offline.service
         sleep 1
     done
     as_user rm -r $here
+    [[ -z "$missing" ]] || { echo "WISOS-INFO did not open without internet:$missing" >/dev/ttyS0; return 1; }
 }
 
 screen_locked() { [[ "$(as_user busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive)" == "b $1" ]]; }
