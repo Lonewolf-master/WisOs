@@ -438,7 +438,8 @@ installer_features() {
     # Live: the page was written by the hardware check. Installed: the answer
     # was saved (the install test answers yes under UEFI and no under BIOS).
     if [[ -d /run/live/medium ]]; then
-        python3 -c 'import json; json.load(open("/etc/calamares/modules/features.conf"))'
+        python3 -c 'import json; json.load(open("/etc/calamares/modules/features.conf"))' &&
+            [[ "$(as_user kreadconfig6 --file kscreenlockerrc --group Daemon --key Autolock)" == false ]]
     elif [[ -d /sys/firmware/efi ]]; then
         [[ -e /var/lib/wisos/choices/android-yes ]]
     else

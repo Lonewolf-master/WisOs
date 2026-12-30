@@ -29,6 +29,14 @@ class Install(unittest.TestCase):
     def test_only_from_the_stick(self):
         self.assertNotIn(self.choose("pc", live=False), ("PC", "SSD"))
 
+    def test_the_stick_never_locks_or_sleeps(self):
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run([FILES / "usr/lib/wisos/stick", folder], check=True)
+            self.assertIn("Autolock=false", (Path(folder) / "kscreenlockerrc").read_text())
+            self.assertEqual((Path(folder) / "powerdevilrc").read_text().count("AutoSuspendAction=0"), 3)
+        service = (FILES / "etc/systemd/system/wisos-installer-features.service").read_text()
+        self.assertIn("ConditionPathExists=/run/live/medium", service)  # not on an installed WisOs
+
     def test_the_icon_opens_the_question(self):
         self.assertIn("\nExec=wisos-install\n", (FILES / "usr/share/applications/calamares-install-debian.desktop").read_text())
 

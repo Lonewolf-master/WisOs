@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 22:29 UTC (30 Dec) | Second ARM64 start passed (52849442596), now with pictures. They showed a fault for every processor: running from the stick, the screen locked by itself, and nobody was given a password | Locking and sleeping are switched off on the stick only. An installed WisOs still locks. In the next build |
+| 22:29 UTC (30 Dec) | SSD quick test passed (52851344335), also when the PC's own volume is provoked to open | The earlier failure was the order in the test |
 | 22:16 UTC (30 Dec) | One install icon that first asks where WisOs should live (decision 34) | Unit tests pass. To be seen in the next full build |
 | 22:16 UTC (30 Dec) | SSD quick test failed (52849451695): a pretend PC volume was open. Likely opened by the test machine before our rule was in place | Test now closes it first, then provokes it to open. Also checks that the rule is in the start files |
 | 22:04 UTC (30 Dec) | **Full pipeline PASSED** (52844048293), pictures looked at, merged into `main` (pull request 14) | `main` builds its own image now (52849208735) |
