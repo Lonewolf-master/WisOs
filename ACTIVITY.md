@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:55 UTC (30 Dec) | **Full image passed** (52737417191): built in 22 minutes, started under BIOS and UEFI, Android, installed under both, undo. New check for the Windows, Proton, `wis` and DistroBridge parts passed in all seven starts. Screenshots checked. 2,673 MB, 86 MB more than before | Merged into `main`, which builds once more and publishes to Docker Hub. Not tested: setting Windows up from the finished image on a real desktop |
 | 11:30 UTC (30 Dec) | Image parts passed with our repaired FreeRDP (52733992553). First full image build (52733997815) | FAILED early: the build machine had no Python, which the WinPodX step needs. Added; started again |
 | 11:10 UTC (30 Dec) | Check of the image parts (52732875118) | NOT PASSED: the image would have taken Debian's FreeRDP and not our repaired one. The version rule was written wrongly; repaired and proven in both directions. The full image build had not started by itself after the push, although this log said so; now started by hand |
 | 10:55 UTC (30 Dec) | Old Windows code removed (about 2,200 lines, kept in Git history). "Set up Windows programs" is now in the Start menu. The image checks its Windows, Proton, `wis` and DistroBridge parts at every boot. First full image build with all of it started | 24 checks pass on this PC (three tested the removed code). The full build is not finished |
