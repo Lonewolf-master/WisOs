@@ -181,7 +181,7 @@ press_in_android() { # text tries: presses a button by its words, or else with k
 
 android_shares_a_folder() {
     # Both sides must be able to read and change what the other one made.
-    local app found here=/home/wisos/Android there=/storage/emulated/0/WisOs
+    local app found here=/home/wisos/Documents there=/storage/emulated/0/WisOs/Documents
     local place=" /mnt/user/0/emulated/0/WisOs "
     connected() {
         local try
@@ -215,9 +215,14 @@ android_shares_a_folder() {
         # A program on the PC often saves by swapping in a new file.
         as_user bash -c "echo swapped >$here/.new && mv $here/.new $here/phone.txt" || return 1
         [[ "$(in_android "cat $there/phone.txt" | tr -d '\r')" == swapped ]] || return 1
-        # Nothing else from the home folder may be there, not even for Android's
-        # own administrator. The shared file shows that the search itself works.
-        as_user bash -c "echo secret >/home/wisos/Documents/wisos-private.txt"
+        # What Android made belongs to the user, and a new folder can be used.
+        [[ "$(stat -c %U $here/phone.txt)" == wisos ]] || return 1
+        in_android "mkdir $there/trip && echo photo >$there/trip/one.txt"
+        [[ "$(as_user cat $here/trip/one.txt)" == photo ]] || return 1
+        in_android "ls $there/.." | tr -d '\r' | grep -qx Pictures || return 1
+        # Hidden folders may not be there, not even for Android's own
+        # administrator. The shared file shows that the search itself works.
+        as_user bash -c "mkdir -p ~/.ssh; echo secret >/home/wisos/.ssh/wisos-private.txt"
         found="$(waydroid shell -- find / -path /proc -prune -o -path /sys -prune -o -name wisos-private.txt -print -o -name phone.txt -print 2>/dev/null)"
         [[ "$found" == *phone.txt* && "$found" != *wisos-private* ]] || return 1
         set +x
@@ -317,7 +322,7 @@ android_works() {
         cat /run/android-press.log
         cat /run/android-share.log
         cat /run/android-clipboard.log
-        ls -la /home/wisos/Android /var/lib/wisos/android-share/
+        ls -la /home/wisos /run/wisos-android/; findmnt -t fuse,fuse.bindfs
         # Through "cat", because Waydroid's output does not reach a serial port.
         {
             waydroid shell -- ls -la /data/media /data/media/0 /data/media/0/WisOs

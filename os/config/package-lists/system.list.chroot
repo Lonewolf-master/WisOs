@@ -12,6 +12,7 @@ calamares-settings-debian
 cryptsetup
 cryptsetup-initramfs
 btrfs-progs
+bindfs
 snapper
 apparmor
 apparmor-profiles

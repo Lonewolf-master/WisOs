@@ -2,6 +2,22 @@
 
 Each design choice, the options and why. Newest first.
 
+## 27. Android sees all visible folders of the user (30 December 2026)
+**Need (founder):** one storage for all systems. Replaces the single folder of decision 8.
+
+| Option | For | Against |
+|---|---|---|
+| The whole home folder | Exactly one storage | Every Android app, also without asking, could read saved browser passwords and keys in hidden folders |
+| **All visible folders** | The user sees all their files in both systems | Files that lie loose in the home folder are not shown; a new folder appears after a restart |
+| One folder | Small | The user must move files around |
+
+- bindfs, a finished Debian package, translates between Android's users and ours. It runs as the user, never as root.
+- Hidden folders hold settings, not the user's own files, so nobody misses them.
+
+**What could fail**
+- *An Android app spies on Documents or deletes them:* it can. The setup message says so, and earlier versions (decision 20) bring deleted files back.
+- *bindfs is slow with many files:* to be measured on a real PC.
+
 ## 26. When a Windows program cannot work, offer the WisOs version (30 December 2026)
 **Need (founder):** the user should not be left with an error when WisOs has another way.
 

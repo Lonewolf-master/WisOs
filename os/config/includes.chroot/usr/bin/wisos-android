@@ -10,7 +10,6 @@
 set -eu
 title="Android apps"
 images=/var/lib/wisos/android-images
-share=/var/lib/wisos/android-share
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/wisos-android"
 
 say() { if [[ -t 1 ]]; then echo "$1"; else kdialog --title "$title" --msgbox "$1"; fi; }
@@ -52,8 +51,6 @@ turn_on() {
 
 start() {
     turn_on
-    # A folder in the home folder that Android also sees, as "WisOs".
-    if [[ -d $share && ! -e "$HOME/Android" && ! -L "$HOME/Android" ]]; then ln -s $share "$HOME/Android"; fi
     if booted; then return; fi
     systemd-run --user --quiet --collect --unit=wisos-android waydroid session start || true
     for _ in $(seq 120); do
@@ -86,7 +83,7 @@ case "${1:-open}" in
         [[ -e /var/lib/wisos/choices/android-yes ]] || kdialog --title "$title" --yesno "Do you want to use Android apps on this PC? This needs one download of about 1 GB. You can also do it later from the Start menu." \
             --yes-label "Set up Android" --no-label "Not now" || exit 0
         turn_on
-        say "Android is ready. Open it from the Start menu. The Android folder in your home folder is shared with it: every Android app can read and change what you put there."
+        say "Android is ready. Open it from the Start menu. Android sees your Documents, Pictures and other folders in a folder called WisOs. Every Android app can read and change those files, so install only apps you trust."
         ;;
     install)
         file="${2:-}"

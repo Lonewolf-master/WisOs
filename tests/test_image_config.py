@@ -121,10 +121,13 @@ class ImageConfig(unittest.TestCase):
         for entry in (CONFIG / "includes.chroot/usr/local/share/applications").glob("*.desktop"):
             self.assertRegex(entry.read_text(), r"(?m)^Exec=wisos-android", entry.name)
 
-    def test_android_sees_one_shared_folder_only(self):
+    def test_android_never_sees_hidden_folders(self):
         share = (CONFIG / "includes.chroot/usr/lib/wisos/android-share").read_text()
         self.assertEqual(re.findall(r"lxc\.mount\.entry = (\S+)", share), ["$share"])
-        self.assertIn("share=/var/lib/wisos/android-share\n", share)
+        self.assertIn("\nshare=/run/wisos-android ", share)
+        self.assertIn("! -name '.*'", share)
+        # As the user: as root it could be led to files the user may not see.
+        self.assertRegex(share, r'runuser -u "\$user" -- bindfs')
 
     def test_android_command_refuses_a_file_that_is_not_an_app(self):
         import subprocess

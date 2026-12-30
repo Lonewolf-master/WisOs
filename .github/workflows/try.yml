@@ -47,6 +47,12 @@ jobs:
           curl -fsSL --retry 3 https://f-droid.org/repo/org.billthefarmer.notes_142.apk -o android-files/test.apk ||
             curl -fsSL --retry 3 https://f-droid.org/archive/org.billthefarmer.notes_142.apk -o android-files/test.apk
           echo "b2846e1055b655b7d877dde8a0584c15fb45a200cb29e17bc0c22e7d188cdc53  android-files/test.apk" | sha256sum -c
+      - name: Add packages that the finished ISO does not have yet
+        run: |
+          docker run --rm -v "$PWD:/wisos" debian:trixie sh -ec '
+            apt-get update -qq && cd /tmp && apt-get download bindfs libfuse2t64
+            for one in *.deb; do dpkg-deb -x "$one" /wisos/os/config/includes.chroot; done'
+          sudo chown -R "$(id -u)" os
       - run: python3 tests/boot/boot_test.py out/wisos-amd64.iso --refresh --android android-files --timeout 1100
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
