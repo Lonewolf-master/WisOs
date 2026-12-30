@@ -408,13 +408,20 @@ system_tools() {
 
 first_start_choices() {
     # An installed WisOs asks once, the live preview never does.
-    local end=$((SECONDS + 30))
+    local end=$((SECONDS + 45))
     if [[ -d /run/live/medium ]]; then ! pgrep -f 'wisos-welcome --first'; return; fi
     until pgrep -f 'kdialog --title Welcome to WisOs'; do
-        ((SECONDS < end)) || return 1
+        if ((SECONDS >= end)); then
+            {
+                echo "WISOS-INFO no welcome window. Running: $(pgrep -af 'welcome|kdialog|kscreen' | cut -c1-150 | tr '\n' ';')"
+                echo "WISOS-INFO welcome-done: $(find /home/wisos/.config/wisos -ls 2>&1 | tail -n 1)"
+                journalctl -b --no-pager -o cat | grep -iE 'welcome|kscreen|kdialog|Traceback|Error:' | tail -n 25
+            } >/dev/ttyS0
+            return 1
+        fi
         sleep 1
     done
-    as_user kscreen-doctor -j | grep -q '"scale"' || return 1
+    as_user kscreen-doctor -j | grep -q '"scale"' || { echo "WISOS-INFO KDE does not tell the screen's size" >/dev/ttyS0; return 1; }
     # Put it away, so the next checks see a normal desktop.
     pkill -f 'wisos-welcome --first'
     pkill kdialog

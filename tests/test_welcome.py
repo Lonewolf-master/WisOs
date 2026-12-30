@@ -3,8 +3,10 @@
 import importlib.machinery
 import importlib.util
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -43,15 +45,34 @@ class Welcome(unittest.TestCase):
         return [" ".join(c) for c in commands if c[0] in ("kscreen-doctor", "kwriteconfig6") and "-j" not in c]
 
     def test_size_is_kept_when_confirmed(self):
-        self.assertEqual(self.answer(welcome.choose_size, "1.5"), ["kscreen-doctor output.eDP-1.scale.1.5"])
+        self.assertEqual(self.answer(lambda: welcome.choose_size(welcome.screens()), "1.5"), ["kscreen-doctor output.eDP-1.scale.1.5"])
 
     def test_size_goes_back_when_refused_or_not_answered(self):
         for second in (1, None):
-            self.assertEqual(self.answer(welcome.choose_size, "2", second)[-1], "kscreen-doctor output.eDP-1.scale.1.0")
+            self.assertEqual(self.answer(lambda: welcome.choose_size(welcome.screens()), "2", second)[-1], "kscreen-doctor output.eDP-1.scale.1.0")
 
     def test_closing_a_window_changes_nothing(self):
-        self.assertEqual(self.answer(welcome.choose_size, None), [])
+        self.assertEqual(self.answer(lambda: welcome.choose_size(welcome.screens()), None), [])
         self.assertEqual(self.answer(welcome.choose_privacy, None), [])
+
+    def test_waits_until_the_desktop_knows_the_screens(self):
+        answers = [subprocess.TimeoutExpired("kscreen-doctor", 10), SimpleNamespace(stdout=""), SimpleNamespace(stdout=OUTPUTS)]
+        with mock.patch.object(welcome, "run", side_effect=answers), mock.patch.object(welcome.time, "sleep"):
+            self.assertEqual(welcome.screens(), {"eDP-1": 1.0})
+
+    def test_questions_still_come_when_the_screens_stay_unknown(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": home}), \
+                mock.patch.object(sys, "argv", ["wisos-welcome", "--first"]), mock.patch.object(welcome, "choose_privacy") as privacy, \
+                mock.patch.object(welcome, "screens", return_value={}), mock.patch.object(welcome.subprocess, "run"):
+            welcome.main()
+            self.assertTrue(privacy.called)
+            self.assertTrue((Path(home) / "wisos/welcome-done").exists())
+
+    def test_a_fault_before_the_questions_does_not_skip_them_for_ever(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": home}), \
+                mock.patch.object(sys, "argv", ["wisos-welcome", "--first"]), mock.patch.object(welcome, "screens", side_effect=RuntimeError):
+            self.assertRaises(RuntimeError, welcome.main)
+            self.assertFalse((Path(home) / "wisos/welcome-done").exists())
 
     def test_privacy_answers_are_saved(self):
         saved = " | ".join(self.answer(welcome.choose_privacy, "copied"))
