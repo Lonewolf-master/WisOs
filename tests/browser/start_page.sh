@@ -16,8 +16,13 @@ way() { # name, then extra words for the browser
     home="$(mktemp -d)"
     (
         export HOME="$home"
-        [[ $name != developer* ]] || { mkdir -p "$home/.config/chromium/Default"
+        [[ $name != *"developer mode" ]] || { mkdir -p "$home/.config/chromium/Default"
             echo '{"extensions":{"ui":{"developer_mode":true}}}' >"$home/.config/chromium/Default/Preferences"; }
+        if [[ $name == "opened before"* ]]; then  # and stopped while it was open
+            echo '<title>page</title>' >"$home/page.html"
+            timeout 12 xvfb-run -a chromium --no-sandbox --ozone-platform=x11 --user-data-dir="$home/.config/chromium" "$home/page.html" >/dev/null 2>&1
+            pkill -f "user-data-dir=$home/" ; sleep 1
+        fi
         timeout 45 xvfb-run -a chromium --no-sandbox --ozone-platform=x11 --remote-debugging-port=$port \
             --user-data-dir="$home/.config/chromium" --enable-logging=stderr "$@" >"$home/log" 2>&1 &
         for _ in $(seq 25); do
@@ -35,14 +40,13 @@ print(" | ".join(one["type"] + " " + one["title"] + " " + one["url"] for one in 
 }
 declare -A jobs_
 way "as shipped"
+way "opened before"
 if [[ "${1:-}" == all ]]; then
-    way "developer mode"
-    way "switch allowed" --disable-features=DisableLoadExtensionCommandLineSwitch
-    way "developer mode and switch" --disable-features=DisableLoadExtensionCommandLineSwitch
-    way "only ours" --load-extension=/usr/share/chromium/extensions/wistoria
+    way "opened before, developer mode"
+    way "opened before, only ours" --load-extension=/usr/share/chromium/extensions/wistoria
 fi
 status=0
 for id in "${!jobs_[@]}"; do
-    if wait "$id"; then echo "yes  ${jobs_[$id]}"; else echo "NO   ${jobs_[$id]}"; [[ "${jobs_[$id]}" != "as shipped" ]] || status=1; fi
+    if wait "$id"; then echo "yes  ${jobs_[$id]}"; else echo "NO   ${jobs_[$id]}"; [[ "${jobs_[$id]}" == try* ]] || status=1; fi
 done
 exit $status
