@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:21 UTC (30 Dec) | Own start screen passed in a window nobody sees (52842090100). Two mistakes found on the way: the test machine's serial port forced a text screen, and our script had a loop its language does not accept | I looked at the pictures: logo, question, plain message after a wrong password |
+| 21:21 UTC (30 Dec) | ARM64 image prepared: package lists, build job, hardware check. Android, Windows programs and Arch Linux are blocked there until someone tries them | First ARM64 image build started. Nothing about it is proven yet |
 | 21:10 UTC (30 Dec) | SSD layout with volumes (decision 33) tested on a pretend disk (52839780359): parts made, opened again, second system added, file unharmed, the PC's own volumes stay closed | The start screen part of the same test drew nothing yet: being corrected |
 | 21:10 UTC (30 Dec) | Own start screen, plain message after a wrong password, start parts hidden, Chromium's strip below the start page switched off | To be seen in the next full build |
 | 20:59 UTC (30 Dec) | Build 52838280036 stopped at the quick checks: one old path in `check.sh`, and the update test wrote into a folder that no longer exists | Both corrected. `check.sh` now stops when a listed script does not exist |

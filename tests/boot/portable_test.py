@@ -66,10 +66,10 @@ def ssd_options(ssd, start=True):
             "-device", "usb-storage,drive=ssd,serial=WISOSSSD" + (",bootindex=1" if start else "")]
 
 
-def type_line(sock, text):
-    """Types a line on the virtual keyboard."""
+def type_keys(sock, text):
+    """Types on the virtual keyboard. A new line is the Enter key."""
     special = {" ": ["spc"], "-": ["minus"]}
-    for sign in text + "\n":
+    for sign in text:
         keys = ["ret"] if sign == "\n" else special.get(sign) or (["shift", sign.lower()] if sign.isupper() else [sign])
         boot_test.talk(sock, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": k} for k in keys]}})
         time.sleep(0.05)
@@ -83,7 +83,9 @@ def unlock(sock, log, out, name, stop):
             return
         try:
             boot_test.screenshot(sock, out / f"password-{name}.png")
-            type_line(sock, word)
+            type_keys(sock, word)
+            boot_test.screenshot(sock, out / f"password-{name}-typed.png")
+            type_keys(sock, "\n")
         except (OSError, ValueError) as error:
             print(f"Typing failed: {error}")
 
