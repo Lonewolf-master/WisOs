@@ -45,6 +45,10 @@ What is finished, what is being tested and what comes next. Read this first when
 | Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Steam, games and the choice between Proton and WinPodX are not built |
 | Steam with `wis install steam` | FR-P01 to P33 | Passed up to its sign-in window. Signing in and games need the founder |
 | Earlier versions of files in the home folder: right-click, bring one back | To be added to the SRS | Passed on a real Btrfs disk. Not boot-tested; the right-click menu is not tested on a desktop |
+| Works without internet; user accounts, lock screen | WOS-FR-006, 013, NFR-001 | Automatic tests written, being tried |
+| Signed images | NFR-021, 022 | Written; the first signature comes with the next publish |
+| Guides: recovery, support list, licences | NFR-006, 015, 020 | Written, and in the image from the next build |
+| New WisOs versions for an installed WisOs | WOS-FR-030 | **Missing.** Only Debian's updates arrive now |
 | Folder shared with Android | WOS-FR-015 | Works: passed the full build |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |
 

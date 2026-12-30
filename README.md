@@ -18,6 +18,11 @@ A Debian-based desktop operating system with an offline-first AI layer, made by 
 
 Reasons, measurements and trade-offs: [docs/architecture/TECH-STACK.md](docs/architecture/TECH-STACK.md)
 
+## Help
+- [When something goes wrong](help/RECOVERY.md)
+- [What works on which PC](help/SUPPORT.md)
+- [Whose work WisOs is made of](help/LICENCES.md)
+
 ## Testing by hand
 Steps for a person with a real PC: [tests/manual/README.md](tests/manual/README.md)
 

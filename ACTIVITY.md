@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:01 UTC (30 Dec) | Small gaps of the spec: tests for offline use and user accounts, start-up time and memory measured in every build, images signed by GitHub, and three guides in `help/` (recovery, support list, licences) | Tests running on `try/checks`. Found: WisOs itself has no licence yet, and an installed WisOs cannot get new WisOs versions |
+| 12:52 UTC (30 Dec) | Founder: build the small gaps now, then the encrypted portable SSD. They send a spec for it first, and we debate it before building | No portable SSD code until then |
 | 12:46 UTC (30 Dec) | **Android sees all visible folders: passed** on three machines (52751441671). Files made on either side can be changed on the other, and hidden folders are not there | Ready for the full build |
 | 12:37 UTC (30 Dec) | Android with all visible folders (52750351991) FAILED: Android saw the folders but not the files in them. Android's `mount` does not take inner folders along | The helper inside Android now connects each folder by itself. Testing again (52751441671) |
 | 12:33 UTC (30 Dec) | "Get programs" in the Start menu: a window for `wis`. Understands everyday words, and suggests GIMP for Photoshop | 5 new tests pass |

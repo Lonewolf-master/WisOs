@@ -44,6 +44,7 @@ cp -a "$SRC/os/config/." config/
 "$SRC/os/freerdp.sh" "$PWD/config/packages.chroot"
 install -D -m 0755 "$SRC/components/hwcheck/wisos-hwcheck" config/includes.chroot/usr/bin/wisos-hwcheck
 install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wisos/features.json
+install -D -m 0644 -t config/includes.chroot/usr/share/doc/wisos "$SRC"/help/*.md
 echo "WisOs $VERSION" > config/includes.chroot/etc/wisos-release
 chmod 0755 config/hooks/normal/0500-wisos.hook.chroot config/includes.chroot/usr/lib/wisos/selftest
 
