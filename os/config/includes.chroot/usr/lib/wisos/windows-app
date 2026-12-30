@@ -20,6 +20,7 @@ umu-launcher runs Proton outside Steam; bubblewrap closes a program off.
 """
 import hashlib
 import json
+import mmap
 import os
 import re
 import shutil
@@ -45,6 +46,7 @@ ICONS = DATA / "icons/hicolor/128x128/apps"
 TITLE = "Windows programs"
 CHOICES = BASE / "choices.json"
 SETUP = "/usr/local/bin/setup-windows-apps"
+ALTERNATIVES = Path("/usr/share/wisos/windows/alternatives.json")
 READY = BASE / "ready"
 SHARED = HOME / "Windows files"
 # Folders that hold many unrelated things: a program from there gets its own
@@ -301,9 +303,80 @@ def needs_windows(file):
     return ""
 
 
+def product(file):
+    """The name the maker gave the program, or nothing."""
+    label = "ProductName\0".encode("utf-16-le")
+    try:
+        with open(file, "rb") as opened, mmap.mmap(opened.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            place = data.rfind(label)
+            if place < 0:
+                return ""
+            text = data[place + len(label):place + len(label) + 200].decode("utf-16-le", "ignore")
+    except (OSError, ValueError):
+        return ""
+    return text.lstrip("\0").split("\0")[0]
+
+
+def alternative(file):
+    """The WisOs version of this program, or one that does the same work.
+
+    The program's own name is only compared with our list. What is shown and
+    installed always comes from the list, never from the file."""
+    try:
+        known = json.loads(ALTERNATIVES.read_text())
+    except (OSError, ValueError):
+        return None
+    # The last one is for file names such as "SteamSetup".
+    for text in (product(file), file.stem, re.sub(r"(?<=[a-z])(?=[A-Z])", " ", file.stem)):
+        # As separate words: "npp.8.7" holds "npp", "unzoomed" does not hold "zoom".
+        words = " " + " ".join(re.findall(r"[a-z]+\+*|[0-9]+", text.lower())) + " "
+        fits = [(len(name), number) for number, one in enumerate(known) for name in one["names"] if f" {name} " in words]
+        if fits:
+            return known[max(fits)[1]]
+    return None
+
+
+def offer(one, why):
+    """Asks, installs from the app store and opens. True if the user said yes."""
+    about = f"WisOs has its own version of {one['title']}." if one["same"] else f"{one['title']} does the same kind of work in WisOs."
+    # Some come with WisOs itself; those need no download.
+    program = [one["command"]] if shutil.which(one.get("command", "")) else ["flatpak", "run", one["app"]]
+    here = len(program) == 1 or subprocess.run(["flatpak", "info", one["app"]], capture_output=True, check=False).returncode == 0
+    if not screen("--yesno", f"{why}\n\n{about}\n\n" + ("Open it?" if here else "Get it from the app store and open it? This needs the internet.")):
+        return False
+    if not here:
+        wait = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox",
+                                 f"Getting {one['title']}. This can take a while.\nIt opens by itself afterwards. You may close this message."])
+        try:
+            done = subprocess.run(["wis", "install", one["app"], "--from", "flathub", "--yes"], check=False).returncode
+        finally:
+            wait.terminate()
+        if done:
+            raise Problem(f"{one['title']} could not be installed. Check the internet connection and try again.")
+    subprocess.Popen(program, start_new_session=True)
+    return True
+
+
+def windows_blocked():
+    """Why this PC cannot run the real Windows; nothing if it can."""
+    try:
+        done = subprocess.run(["wisos-hwcheck", "--feature", "windows_vm"], capture_output=True, text=True, check=False, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return done.stdout.strip() if done.returncode == 2 else ""
+
+
 def in_windows(file):
     """Opens a program of the user in the real Windows."""
     if not windows_ready():
+        blocked = windows_blocked()
+        if blocked:
+            why = f"{file.name} needs a real Windows, and this PC cannot run it: {blocked}."
+            one = alternative(file)
+            if not one:
+                raise Problem(why)
+            offer(one, why)
+            return 0
         if not screen("--yesno", f"{file.name} needs a real Windows, which is not set up yet.\n\nSet it up now?"):
             return 1
         return subprocess.run([SETUP], check=False).returncode
@@ -322,6 +395,15 @@ if sys.argv[2] == "msi":
 else:
     launch_app(cfg, linux_to_unc(sys.argv[1], cfg.pod.home_share))
 """
+
+
+def keep_earlier_versions():
+    """Takes a picture of the user's files. Never holds a program up for long."""
+    try:
+        subprocess.run(["systemctl", "start", "--no-ask-password", "wisos-earlier-versions-now.service"],
+                       capture_output=True, check=False, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 def click(file, more, trusted):
@@ -348,11 +430,18 @@ def click(file, more, trusted):
     if trusted and not known and not screen("--warningcontinuecancel", f"{file.name} is a Windows program. It can use all your files, "
                                             "like every program in WisOs.\n\nOpen it only if you trust where it came from."):
         return
+    if trusted and not known:
+        # A picture of the user's files, in case the program damages them. Only
+        # an installed WisOs can; elsewhere this does nothing.
+        keep_earlier_versions()
     began = time.monotonic()
     code = open_program(file, more, trusted)
     if code and time.monotonic() - began < 20:
         if not trusted:
             raise Problem(f"{file.name} did not open.")
+        one = alternative(file)
+        if one and offer(one, f"{file.name} did not open."):
+            return
         if screen("--yesno", f"{file.name} did not open the quick way (Proton). Some programs need a real Windows.\n\n"
                              "Open it with Windows from now on?"):
             remember(file, "windows")

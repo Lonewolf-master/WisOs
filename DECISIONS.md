@@ -2,6 +2,80 @@
 
 Each design choice, the options and why. Newest first.
 
+## 29. The WisOs browser is Wistoria (30 December 2026)
+**Goal:** the browser is our own: a fork of Chromium, changed into an agentic WisOs browser with its own name and logo. The image holds Debian's unchanged Chromium today, as a stand-in.
+
+| Way | For | Against |
+|---|---|---|
+| Debian's Chromium with our name, look, start page and a built-in agent panel | Soon; Debian delivers the security fixes | Not a fork; cannot change the browser's inside |
+| **Our own small set of changes on Chromium's source, built by us** | A real fork; can change anything | About 100 GB to build, a build server, and a new build for every security release |
+| Start from BrowserOS, a finished agentic fork | Most is done | AGPL-3.0, so ask first; we depend on their speed with fixes |
+
+**Decided by the founder:** the first way only. The name is **Wistoria**, in full "The Wistoria agentic browser". The founder may change the name and logo later.
+
+**How it is built**
+- A menu entry with Debian's own file name in `/usr/local/share/applications`. It covers Debian's, and updates cannot overwrite it.
+- The start page is a built-in extension. It works offline and uses the search engine the user chose. The agent panel goes into the same extension.
+- The extension is packed and signed while the image is built, with a key that is thrown away. As a loose folder it loaded too late: from the second start on, DuckDuckGo's page came first. The very first start still uses the loose copy, because the packed one is only being added then.
+- Not chosen: setting the page by policy. It always works, but the browser then says "Managed by your organization", and the user cannot change the page.
+- The logo: two ribbons crossing to a W, purple for the web and teal for WisOs, with a gold dot for the assistant.
+- Saved passwords: KDE's wallet opens with the sign-in password. Without a wallet (USB stick, automatic sign-in) the browser keeps them in its own file, which is not locked with a password. Before, a technical window about wallets hid the browser at its first start.
+
+**Limits**
+- It still says Chromium in the window title, on the "About" page and in its settings. Only a fork can change that.
+- *Agentic* is the goal. No agent is in it yet: a web page could give an agent orders, so the permission service comes first.
+- If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
+- A company or trademark check for the name has not been done.
+
+## 28. How an installed WisOs gets new versions of itself (proposed, 30 December 2026)
+**Need:** WOS-FR-030 and NFR-022. Today only Debian's updates arrive. Our own parts are loose files in the image, so a fix of ours needs a new installation.
+
+| Option | For | Against |
+|---|---|---|
+| Install again from a new image | Nothing to build | Users lose time and may lose files; security fixes of ours never arrive |
+| A program of ours that downloads and replaces files | Quick to write | Our own updater, with our own security holes; no clean removal |
+| **Our parts as Debian packages, in a signed package source** | Debian's own tested way: signatures, versions, dependencies, removal, and `wis update` works at once | We must split our files into packages and guard one signing key |
+
+**What could fail**
+- *The signing key leaks:* someone could send harmful updates to every WisOs. It needs a founder decision: who holds it, and where the spare copy is.
+- *An update breaks the PC:* the picture of the system is taken before every change already (decision 14), and updates only go out after the full build passes.
+- *Users changed a settings file:* Debian asks or keeps theirs. Updates that run by themselves must always keep theirs.
+
+## 27. Android sees all visible folders of the user (30 December 2026)
+**Need (founder):** one storage for all systems. Replaces the single folder of decision 8.
+
+| Option | For | Against |
+|---|---|---|
+| The whole home folder | Exactly one storage | Every Android app, also without asking, could read saved browser passwords and keys in hidden folders |
+| **All visible folders** | The user sees all their files in both systems | Files that lie loose in the home folder are not shown; a new folder appears after a restart |
+| One folder | Small | The user must move files around |
+
+- bindfs, a finished Debian package, translates between Android's users and ours. It runs as the user, never as root.
+- Hidden folders hold settings, not the user's own files, so nobody misses them.
+
+**What could fail**
+- *An Android app spies on Documents or deletes them:* it can. The setup message says so, and earlier versions (decision 20) bring deleted files back.
+- *bindfs is slow with many files:* to be measured on a real PC.
+
+## 26. When a Windows program cannot work, offer the WisOs version (30 December 2026)
+**Need (founder):** the user should not be left with an error when WisOs has another way.
+
+| Option | For | Against |
+|---|---|---|
+| Offer it before opening | Often the better program | Gets in the way of programs that work |
+| **Offer it only after a failure, or when this PC cannot run Windows** | Never in the way | The user has waited for a failure first |
+| Search the app store by name | No list to keep | Finds wrong or look-alike programs |
+
+We keep our own list of 45 programs. The name inside the file is only compared with the list; it is never shown or run. Nothing is installed without a yes.
+
+**What could fail**
+- *A name fits by chance:* names are compared as whole words, and the user still has to say yes.
+- *A program leaves the app store:* the user gets a plain message. The list was checked on 30 December 2026 and needs a check before each release.
+
+## 25. The microphone in Windows programs (30 December 2026)
+**Need:** calls and recordings in Windows programs.
+**Choice:** always connected, as sound is. By FreeRDP's design it is opened only while a program in Windows records; whether the desktop then shows its microphone sign is still to be checked. Asking each time would mean closing and opening the connection to Windows.
+
 ## 24. Our own virtual PC for Windows is removed (30 December 2026)
 **Need:** WinPodX with a small Windows passed with a real Windows, so two ways to run Windows are one too many.
 
@@ -58,7 +132,11 @@ The home folder stays shared (decision 19). The founder may overrule both.
 - *Privacy:* the name searched for is sent to the servers of Ubuntu, Fedora, Arch and Flathub, and nothing else. Installing works only online.
 
 ## 20. Earlier versions of the home folder (29 December 2026)
-**Approved by the founder, not built yet.** Comes after WinPodX and Proton.
+**Approved by the founder. Built on 30 December 2026.** Changes to the plan while building:
+- Bringing a file back moves today's file to the wastebasket, so going back can itself be undone.
+- A folder is opened as it was, and never replaced as a whole.
+- A program may ask for an extra picture, at most one every ten minutes. It cannot delete any.
+- Old ones go sooner when less than a fifth of the disk is free. *Known weakness:* a harmful program could fill the disk to make them go.
 
 | Option | For | Against |
 |---|---|---|

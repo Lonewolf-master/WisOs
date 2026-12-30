@@ -78,6 +78,24 @@ Xvfb :9 -screen 0 1600x900x24 > "$out/screen.log" 2>&1 &
 sleep 2
 openbox > /dev/null 2>&1 &
 
+# A pretend microphone that hears a steady tone, and pretend loudspeakers.
+loudest() { python3 -c 'import sys, wave, array; w = wave.open(sys.argv[1]); a = array.array("h", w.readframes(w.getnframes())); print(max(map(abs, a), default=0))' "$1"; }
+sound_here() {
+    systemctl --user start pipewire pipewire-pulse wireplumber || return 1
+    for _ in $(seq 20); do pactl info > /dev/null 2>&1 && break; sleep 1; done
+    pactl load-module module-null-sink sink_name=voice && pactl load-module module-null-sink sink_name=speakers || return 1
+    pactl set-default-source voice.monitor && pactl set-default-sink speakers || return 1
+    python3 -c '
+import array, math, wave
+w = wave.open("/tmp/tone.wav", "wb"); w.setparams((1, 2, 48000, 0, "NONE", ""))
+w.writeframes(array.array("h", (int(12000 * math.sin(2 * math.pi * 440 * i / 48000)) for i in range(48000 * 60))).tobytes())'
+    ( while paplay --device=voice /tmp/tone.wav; do :; done ) &
+    sleep 2
+    # The same way FreeRDP does it: through ALSA.
+    arecord -q -d 2 -f S16_LE -r 44100 -c 1 /tmp/heard.wav || return 1
+    [ "$(loudest /tmp/heard.wav)" -gt 3000 ]
+}
+sound_here > "$out/sound-here.txt" 2>&1 || { cat "$out/sound-here.txt"; say "the test machine has no working sound"; exit 1; }
 say "Setting up"
 WINPODX_NO_PROVISION=1 winpodx setup --non-interactive --backend podman --storage-path "$HOME/windows" --win-iso "$iso"
 rm -f "$iso"
@@ -155,6 +173,12 @@ helper_answers() {
 # shellcheck disable=SC2016  # PowerShell's variables
 size() { say "     $1: $(du -sh --exclude='*.iso' "$HOME/windows" | cut -f1) on disk; inside: $(inside '$o = Get-CimInstance Win32_OperatingSystem; $v = Get-Volume C; "{0:n1} GB used, {1:n1} GB memory in use" -f (($v.Size - $v.SizeRemaining) / 1GB), (($o.TotalVisibleMemorySize - $o.FreePhysicalMemory) / 1MB)' | tr -d '\r' | head -1)"; }
 
+if [ -e /opt/probe.sh ]; then
+    # shellcheck source=/dev/null
+    . /opt/probe.sh
+    exit 0
+fi
+
 say "1. Normal Windows"
 size before
 # shellcheck disable=SC2016  # PowerShell's $_
@@ -194,10 +218,12 @@ Get-WinEvent -LogName Microsoft-Windows-Store/Operational -MaxEvents 25 -ErrorAc
     inside "Get-Process WinStore.App -ErrorAction SilentlyContinue | Stop-Process -Force" > /dev/null 2>&1
     [ "$colours" -gt 6000 ]
 }
-# Our setup tool's own step, not a copy of it.
+# Our setup tool's own steps, not a copy of them.
 say "     country of Windows: $(PYTHONPATH=/opt/winpodx/src python3 -B -c 'import importlib.util as u
 from importlib.machinery import SourceFileLoader as L
 l = L("setup", "/opt/setup-windows-apps"); m = u.module_from_spec(u.spec_from_loader("setup", l)); l.exec_module(m)
+m.connect_microphone()
+m.share_folders()
 print(m.country(), m.set_country(m.country()).strip())' 2>&1 | tail -1)"
 if store_works store-before; then say "     the Store works before trimming"; else say "     the Store does not work before trimming either"; fi
 close_all
@@ -254,7 +280,63 @@ check "Calculator shows its whole window, three times" whole_window calculator C
 check "the Store shows its whole window, three times" whole_window microsoft-store 'Microsoft Store' 480 500
 close_all
 
-say "5. Pausing and waking"
+say "5. Sound and microphone"
+sound() {
+    local script answer=""
+    script="$(base64 -w0 /opt/sound.ps1)"
+    close_all
+    winpodx app run character-map >> "$out/runs.txt" 2>&1 &
+    window 'character map' > /dev/null || return 1
+    inside "Remove-Item C:\\Users\\Public\\sound.txt -ErrorAction SilentlyContinue; [IO.File]::WriteAllBytes('C:\\Users\\Public\\sound.ps1', [Convert]::FromBase64String('$script'))" || return 1
+    timeout 60 parecord --device=speakers.monitor --file-format=wav /tmp/speakers.wav &
+    python3 -c '
+from winpodx.core.config import Config
+from winpodx.core.wisos_join import join
+assert join(Config.load(), r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", default_args=r"-NoProfile -ExecutionPolicy Bypass -File C:\Users\Public\sound.ps1")' || return 1
+    for _ in $(seq 20); do
+        sleep 2
+        answer="$(inside 'Get-Content C:\Users\Public\sound.txt -ErrorAction SilentlyContinue' | head -1)"
+        case "$answer" in microphone*) break ;; esac
+    done
+    pkill parecord; sleep 1
+    say "     $answer"
+    say "     loudspeakers: loudest $(loudest /tmp/speakers.wav)"
+}
+sound > "$out/sound.txt" 2>&1 || true
+cat "$out/sound.txt"
+microphone_works() { awk '/microphone loudest/ { for (i = 1; i < NF; i++) { if ($i == "loudest") l = $(i+1); if ($i == "tone") t = $(i+1) } } END { exit !(l > 1000 && t > 420 && t < 460) }' "$out/sound.txt"; }
+speakers_work() { awk '/loudspeakers: loudest/ { l = $NF } END { exit !(l > 1000) }' "$out/sound.txt"; }
+check "Windows hears the microphone" microphone_works
+check "sound from Windows is heard" speakers_work
+
+say "6. One storage"
+# A program asks Windows for "Documents" and writes there, as every program does.
+own_documents() {
+    local script line
+    rm -f "$HOME/Documents/by-windows.txt"
+    # shellcheck disable=SC2016  # PowerShell's variables
+    script="$(printf '%s' '$shell = New-Object -ComObject Shell.Application
+$text = foreach ($name in "Personal", "My Pictures", "My Music", "My Video", "Downloads") { $name + "=" + $shell.NameSpace("shell:" + $name).Self.Path }
+[IO.File]::WriteAllLines([Environment]::GetFolderPath("MyDocuments") + "\by-windows.txt", $text)' | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
+    winpodx app run character-map >> "$out/runs.txt" 2>&1 &
+    window 'character map' > /dev/null || return 1
+    python3 -c '
+import sys
+from winpodx.core.config import Config
+from winpodx.core.wisos_join import join
+assert join(Config.load(), r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", default_args="-NoProfile -EncodedCommand " + sys.argv[1])' "$script" || return 1
+    for _ in $(seq 15); do [ -s "$HOME/Documents/by-windows.txt" ] && break; sleep 2; done
+    tee "$out/own-documents.txt" < "$HOME/Documents/by-windows.txt" || return 1
+    for line in 'Personal=\\tsclient\home\Documents' 'My Pictures=\\tsclient\home\Pictures' 'My Music=\\tsclient\home\Music' \
+        'My Video=\\tsclient\home\Videos' 'Downloads=\\tsclient\home\Downloads'; do
+        tr -d '\r' < "$out/own-documents.txt" | grep -qxF "$line" || return 1
+    done
+}
+close_all
+check "Documents in Windows is the user's Documents" own_documents
+close_all
+
+say "7. Pausing and waking"
 pauses() {
     python3 -c 'from winpodx.core.config import Config; from winpodx.core.daemon import suspend_pod; assert suspend_pod(Config.load())' &&
         [ "$(podman inspect --format '{{.State.Status}}' winpodx-windows)" = paused ]

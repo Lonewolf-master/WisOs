@@ -1,0 +1,129 @@
+#!/usr/bin/python3
+"""Earlier versions of a file or folder.
+
+    earlier list FILE            the versions that differ, newest first
+    earlier back FILE NUMBER     bring one back; today's file goes to the wastebasket
+    earlier click FILE           the same with questions on the screen
+
+Runs with the user's own rights. It only reads the pictures that Snapper keeps.
+"""
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree
+from pathlib import Path
+
+HOME = Path(os.environ.get("WISOS_HOMES", "/home"))
+KEPT = HOME / ".snapshots"
+TITLE = "Earlier versions"
+NOTE = "These are kept on this PC only. They are no backup: if the disk breaks, they are gone too."
+
+
+class Problem(Exception):
+    """Something the user can understand."""
+
+
+def taken(folder):
+    """When the picture was made, in the time of this PC."""
+    try:
+        text = xml.etree.ElementTree.parse(folder / "info.xml").findtext("date", "")
+        return datetime.datetime.strptime(text, "%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.timezone.utc).astimezone()
+    except (OSError, ValueError, xml.etree.ElementTree.ParseError):
+        return datetime.datetime.fromtimestamp(folder.stat().st_mtime).astimezone()
+
+
+def versions(file):
+    """(number, time, path) of each different version, newest first."""
+    # The folder is followed, the file itself is not: it may be a link.
+    file = file.parent.resolve() / file.name
+    if not file.is_relative_to(HOME) or file.is_relative_to(KEPT):
+        raise Problem("Earlier versions are kept only for files in your home folder.")
+    try:
+        numbers = sorted((int(one.name) for one in KEPT.iterdir() if one.name.isdigit()), reverse=True)
+    except OSError:
+        raise Problem("This WisOs keeps no earlier versions. It needs an installed WisOs on a Btrfs disk.") from None
+    found, before = [], None
+    if os.path.lexists(file) and not file.is_dir():
+        now = file.lstat()
+        before = (now.st_mtime_ns, now.st_size)
+    for number in numbers:
+        old = KEPT / str(number) / "snapshot" / file.relative_to(HOME)
+        try:
+            state = old.lstat()
+        except OSError:
+            continue
+        same = (state.st_mtime_ns, state.st_size)
+        if old.is_dir() or same != before:
+            found.append((number, taken(KEPT / str(number)), old))
+        before = same
+    return found
+
+
+def back(file, old):
+    """Puts the old version in place. Copies first, so a full disk loses nothing."""
+    if old.is_dir():
+        raise Problem("Open the earlier folder and copy what you need out of it.")
+    part = file.with_name(f".{file.name}.earlier")
+    try:
+        shutil.copy2(old, part, follow_symlinks=False)
+        if os.path.lexists(file) and subprocess.run(["gio", "trash", "--", str(file)], check=False).returncode:
+            raise Problem("Today's file could not be moved to the wastebasket, so nothing was changed.")
+        part.rename(file)
+    except OSError as error:
+        raise Problem(f"The earlier version could not be brought back: {error.strerror}.") from error
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def dialog(*words):
+    done = subprocess.run(["kdialog", "--title", TITLE, *words], capture_output=True, text=True, check=False)
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def click(file):
+    found = versions(file)[:60]
+    if not found:
+        dialog("--msgbox", f"There is no other version of {file.name} yet.\n\nWisOs keeps one every hour, and only if the file changed. {NOTE}")
+        return
+    rows = [word for number, when, _ in found for word in (str(number), when.strftime("%A %d %B, %H:%M"))]
+    chosen = dialog("--menu", f"{file.name}, as it was on:\n\n{NOTE}", *rows)
+    old = next((path for number, _, path in found if str(number) == chosen), None)
+    if not old:
+        return
+    if old.is_dir():
+        subprocess.run(["dolphin", "--new-window", str(old)], check=False)
+        return
+    way = dialog("--menu", "What do you want to do?", "look", "Open it, to look only", "back", "Bring it back. Today's file goes to the wastebasket")
+    if way == "look":
+        subprocess.run(["xdg-open", str(old)], check=False)
+    elif way == "back":
+        back(file, old)
+        dialog("--passivepopup", f"{file.name} is back as it was.", "6")
+
+
+def main():
+    match sys.argv[1:]:
+        case ["list", file]:
+            for number, when, _ in versions(Path(file).absolute()):
+                print(f"{number}\t{when:%Y-%m-%d %H:%M}")
+        case ["back", file, number]:
+            file = Path(file).absolute()
+            old = next((path for one, _, path in versions(file) if str(one) == number), None)
+            if not old:
+                raise Problem("There is no such version.")
+            back(file, old)
+        case ["click", file]:
+            click(Path(file).absolute())
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Problem as problem:
+        if sys.argv[1:2] == ["click"]:
+            dialog("--error", str(problem))
+        sys.exit(str(problem))

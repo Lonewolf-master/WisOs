@@ -181,8 +181,8 @@ press_in_android() { # text tries: presses a button by its words, or else with k
 
 android_shares_a_folder() {
     # Both sides must be able to read and change what the other one made.
-    local app found here=/home/wisos/Android there=/storage/emulated/0/WisOs
-    local place=" /mnt/user/0/emulated/0/WisOs "
+    local app found helper here=/home/wisos/Documents there=/storage/emulated/0/WisOs/Documents
+    local place=" /mnt/user/0/emulated/0/WisOs/Documents "
     connected() {
         local try
         for try in $(seq 30); do
@@ -196,9 +196,14 @@ android_shares_a_folder() {
     {
         set -x
         connected || return 1
-        # The helper must connect it again when Android's storage restarts.
-        waydroid shell -- umount /mnt/user/0/emulated/0/WisOs | cat
+        # The helper must connect it again when Android's storage restarts. It is
+        # paused meanwhile, or it could be done before this test looks.
+        helper="$(waydroid shell -- pgrep -f '^/system/bin/sh /system/etc/wisos-share' | tr -d '\r' | head -n 1)"
+        [[ -n "$helper" ]] || return 1
+        waydroid shell -- kill -STOP "$helper" | cat
+        waydroid shell -- umount -l /mnt/user/0/emulated/0/WisOs | cat
         [[ -z "$(waydroid shell -- grep "$place" /proc/mounts)" ]] || return 1
+        waydroid shell -- kill -CONT "$helper" | cat
         connected || return 1
         as_user bash -c "echo from-pc >$here/pc.txt"
         [[ "$(in_android "cat $there/pc.txt" | tr -d '\r')" == from-pc ]] || return 1
@@ -215,9 +220,14 @@ android_shares_a_folder() {
         # A program on the PC often saves by swapping in a new file.
         as_user bash -c "echo swapped >$here/.new && mv $here/.new $here/phone.txt" || return 1
         [[ "$(in_android "cat $there/phone.txt" | tr -d '\r')" == swapped ]] || return 1
-        # Nothing else from the home folder may be there, not even for Android's
-        # own administrator. The shared file shows that the search itself works.
-        as_user bash -c "echo secret >/home/wisos/Documents/wisos-private.txt"
+        # What Android made belongs to the user, and a new folder can be used.
+        [[ "$(stat -c %U $here/phone.txt)" == wisos ]] || return 1
+        in_android "mkdir $there/trip && echo photo >$there/trip/one.txt"
+        [[ "$(as_user cat $here/trip/one.txt)" == photo ]] || return 1
+        in_android "ls $there/.." | tr -d '\r' | grep -qx Pictures || return 1
+        # Hidden folders may not be there, not even for Android's own
+        # administrator. The shared file shows that the search itself works.
+        as_user bash -c "mkdir -p ~/.ssh; echo secret >/home/wisos/.ssh/wisos-private.txt"
         found="$(waydroid shell -- find / -path /proc -prune -o -path /sys -prune -o -name wisos-private.txt -print -o -name phone.txt -print 2>/dev/null)"
         [[ "$found" == *phone.txt* && "$found" != *wisos-private* ]] || return 1
         set +x
@@ -317,7 +327,7 @@ android_works() {
         cat /run/android-press.log
         cat /run/android-share.log
         cat /run/android-clipboard.log
-        ls -la /home/wisos/Android /var/lib/wisos/android-share/
+        ls -la /home/wisos /run/wisos-android/; findmnt -t fuse,fuse.bindfs
         # Through "cat", because Waydroid's output does not reach a serial port.
         {
             waydroid shell -- ls -la /data/media /data/media/0 /data/media/0/WisOs
@@ -398,13 +408,20 @@ system_tools() {
 
 first_start_choices() {
     # An installed WisOs asks once, the live preview never does.
-    local end=$((SECONDS + 30))
+    local end=$((SECONDS + 45))
     if [[ -d /run/live/medium ]]; then ! pgrep -f 'wisos-welcome --first'; return; fi
     until pgrep -f 'kdialog --title Welcome to WisOs'; do
-        ((SECONDS < end)) || return 1
+        if ((SECONDS >= end)); then
+            {
+                echo "WISOS-INFO no welcome window. Running: $(pgrep -af 'welcome|kdialog|kscreen' | cut -c1-150 | tr '\n' ';')"
+                echo "WISOS-INFO welcome-done: $(find /home/wisos/.config/wisos -ls 2>&1 | tail -n 1)"
+                journalctl -b --no-pager -o cat | grep -iE 'welcome|kscreen|kdialog|Traceback|Error:' | tail -n 25
+            } >/dev/ttyS0
+            return 1
+        fi
         sleep 1
     done
-    as_user kscreen-doctor -j | grep -q '"scale"' || return 1
+    as_user kscreen-doctor -j | grep -q '"scale"' || { echo "WISOS-INFO KDE does not tell the screen's size" >/dev/ttyS0; return 1; }
     # Put it away, so the next checks see a normal desktop.
     pkill -f 'wisos-welcome --first'
     pkill kdialog
@@ -445,8 +462,114 @@ programs_from_elsewhere() {
     as_user distrobridge list || return 1
     as_user wis list || return 1
     as_user podman info || return 1
-    # Windows is set up later: nothing of it may be in the image.
-    [[ ! -e /home/wisos/.local/share/wisos/windows ]]
+    test -s /usr/share/wisos/windows/alternatives.json || return 1
+    grep -q '^Exec=wis window' /usr/share/applications/wisos-get.desktop || return 1
+    command -v bindfs || return 1
+    command -v snapper || return 1
+    # Windows is set up later: nothing of it may be in the image. An empty folder
+    # is fine: it keeps the Windows disk out of the earlier versions.
+    [[ -z "$(ls -A /home/wisos/.local/share/wisos/windows 2>/dev/null)" ]]
+}
+
+soon() { # Tries a check for up to 25 seconds.
+    local end=$((SECONDS + 25))
+    until "$@"; do
+        ((SECONDS < end)) || return 1
+        sleep 1
+    done
+}
+
+window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qi "$1"; }
+
+works_offline() {
+    # The virtual PC has no network at all. Everyday programs must open the
+    # user's files, and files can be copied and moved.
+    local here=/home/wisos/Documents/offline-test page program missing=""
+    [[ -z "$(ip route show default)" ]] || return 1
+    as_user mkdir -p $here/moved
+    as_user sh -c "echo 'a letter' >$here/letter.txt; echo '<title>page</title>offline' >$here/page.html"
+    as_user kioclient --noninteractive copy $here/letter.txt $here/copy.txt || return 1
+    as_user kioclient --noninteractive move $here/copy.txt $here/moved/ || return 1
+    [[ "$(cat $here/moved/copy.txt)" == "a letter" && ! -e $here/copy.txt ]] || return 1
+    page="$(find /usr/share/wallpapers/WisOs -name '*.png' -o -name '*.jpg' -o -name '*.svg' | head -n 1)"
+    # Kate goes to the background by itself unless it is told to stay.
+    for program in "kate --block $here/letter.txt" "chromium $here/page.html" "gwenview $page" konsole kcalc; do
+        # shellcheck disable=SC2086  # a program and its file
+        as_user systemd-run --user --collect --unit=wisos-offline --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $program || return 1
+        if ! soon window_of "${program%% *}"; then
+            missing+=" ${program%% *}"
+            {
+                echo "WISOS-INFO windows after ${program%% *}: $(ask_kwin 'workspace.windowList().map(w => w.resourceClass + "/" + w.caption).join(", ")' 2>&1 | tail -n 1)"
+                echo "WISOS-ASK picture no-${program%% *}"
+                journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-offline.service | tail -n 25
+                pgrep -u wisos -af "${program%% *}" | cut -c1-200 | head -n 8
+            } >/dev/ttyS0
+            sleep 4
+        fi
+        as_user systemctl --user stop wisos-offline.service
+        sleep 1
+    done
+    as_user rm -r $here
+    [[ -z "$missing" ]] || { echo "WISOS-INFO did not open without internet:$missing" >/dev/ttyS0; return 1; }
+}
+
+browser_is_wistoria() {
+    # Our name and start page, and no wallet window in front of it. Twice: the
+    # first start of a new user and the next one get the page in different ways.
+    local windows='workspace.windowList().map(w => w.resourceClass + "/" + w.caption).join(", ")' good=0 turn
+    grep -q '^Name=Wistoria$' /usr/local/share/applications/chromium.desktop || return 1
+    rm -rf /home/wisos/.config/chromium
+    # shellcheck disable=SC2317  # soon calls it
+    start_page() { ask_kwin "$windows" | tail -n 1 | grep -q 'chromium/Wistoria'; }
+    for turn in first second; do
+        as_user systemd-run --user --collect --unit=wisos-browser --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP chromium || return 1
+        soon start_page || good=1
+        ! ask_kwin "$windows" | tail -n 1 | grep -qi kwallet || good=1
+        echo "WISOS-INFO browser, $turn time: $(ask_kwin "$windows" 2>&1 | tail -n 1)" >/dev/ttyS0
+        echo "WISOS-ASK picture browser-$turn" >/dev/ttyS0
+        sleep 12 # the browser saves its settings every ten seconds
+        as_user systemctl --user stop wisos-browser.service
+        sleep 1
+    done
+    return $good
+}
+
+screen_locked() { [[ "$(as_user busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive)" == "b $1" ]]; }
+
+accounts_work() {
+    # A second user gets in with a password, cannot see the first one's files,
+    # and goes away again. The screen locks and unlocks.
+    local new=wisostwo accounts=(org.freedesktop.Accounts /org/freedesktop/Accounts org.freedesktop.Accounts) session step=create
+    while :; do
+        busctl call "${accounts[@]}" CreateUser ssi $new "Second user" 0 || break
+        step=password
+        echo "$new:a-Long-test-7" | chpasswd || break
+        [[ "$(echo a-Long-test-7 | as_user su $new -c 'id -un')" == "$new" ]] || break
+        if echo wrong | as_user su $new -c true; then break; fi
+        step=privacy
+        if runuser -u $new -- ls /home/wisos; then break; fi
+        if runuser -u $new -- sudo -n true; then break; fi
+        step=lock
+        session="$(loginctl --no-legend list-sessions | awk '$3 == "wisos" && $4 == "seat0" {print $1; exit}')"
+        loginctl lock-session "$session" || break
+        soon screen_locked true || break
+        loginctl unlock-session "$session" || break
+        soon screen_locked false || break
+        step=remove
+        busctl call "${accounts[@]}" DeleteUser xb "$(id -u $new)" true || break
+        if id $new; then break; fi
+        return 0
+    done
+    echo "WISOS-INFO accounts: failed at $step" >/dev/ttyS0
+    return 1
+}
+
+measure() {
+    # For comparing builds with each other. A virtual PC says nothing about the
+    # speed of a real one.
+    echo "WISOS-INFO speed: $(systemd-analyze time | head -n 1)"
+    free -m | awk '/^Mem/{print "WISOS-INFO memory: " $3 " MB used of " $2}'
+    echo "WISOS-INFO disk: $(df -m --output=used / | tail -n 1 | tr -d ' ') MB used by the system"
 }
 
 hwcheck_runs() {
@@ -479,6 +602,10 @@ check installer-features installer_features
 check first-start first_start_choices
 check settings-pages settings_pages
 check system-tools system_tools
+check works-offline works_offline
+check browser browser_is_wistoria
+check accounts accounts_work
+measure
 check window window_opens
 check island island_works
 check snap-layouts snap_layouts_work

@@ -1,5 +1,8 @@
 import json
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -118,13 +121,55 @@ class ImageConfig(unittest.TestCase):
         self.assertLess(setup.index("\nwisos-hwcheck"), setup.index("systemctl unmask"))
         self.assertNotRegex(setup, r"ufw (disable|default|reset)")
         self.assertNotIn("android-images.json", (CONFIG.parent / "build.sh").read_text())  # never shipped in the ISO
-        for entry in (CONFIG / "includes.chroot/usr/local/share/applications").glob("*.desktop"):
+        android = list((CONFIG / "includes.chroot/usr/local/share/applications").glob("[Ww]aydroid*.desktop"))
+        self.assertEqual(len(android), 2)
+        for entry in android:
             self.assertRegex(entry.read_text(), r"(?m)^Exec=wisos-android", entry.name)
 
-    def test_android_sees_one_shared_folder_only(self):
+    def test_the_browser_is_wistoria(self):
+        files = CONFIG / "includes.chroot"
+        # Debian's own file name in a place that comes first, so updates cannot bring the old name back.
+        entry = (files / "usr/local/share/applications/chromium.desktop").read_text()
+        self.assertIn("\nName=Wistoria\n", entry)
+        self.assertIn("\nIcon=wistoria\n", entry)
+        self.assertTrue((files / "usr/share/icons/hicolor/scalable/apps/wistoria.svg").exists())
+        page = CONFIG.parent / "wistoria"
+        manifest = json.loads((page / "manifest.json").read_text())
+        self.assertEqual(manifest["permissions"], ["search"])  # sees no page the user visits
+        self.assertNotIn("host_permissions", manifest)
+        self.assertTrue((page / manifest["chrome_url_overrides"]["newtab"]).exists())
+        self.assertNotRegex((page / "newtab.html").read_text(), r"https?://")  # works offline, loads nothing
+
+    def test_no_wallet_window_in_front_of_the_browser(self):
+        settings = CONFIG / "includes.chroot/etc/chromium.d/wistoria"
+        with tempfile.TemporaryDirectory() as home:
+            def flags():
+                return subprocess.run(["sh", "-c", f'CHROMIUM_FLAGS=--x; . "{settings}"; echo "$CHROMIUM_FLAGS"'], text=True,
+                                      env={"HOME": home, "PATH": os.environ["PATH"]}, capture_output=True, check=True).stdout.strip()
+            loose = "--load-extension=/usr/share/wisos/wistoria"
+            self.assertEqual(flags(), f"--x --password-store=basic {loose}")
+            wallet = Path(home) / ".local/share/kwalletd/kdewallet.kwl"
+            wallet.parent.mkdir(parents=True)
+            wallet.touch()
+            self.assertEqual(flags(), f"--x {loose}")
+            (Path(home) / ".config/chromium/Default/Extensions").mkdir(parents=True)
+            self.assertEqual(flags(), "--x --load-extension=")  # the packed one is there now
+
+    def test_the_start_page_is_packed_and_signed(self):
+        with tempfile.TemporaryDirectory() as root:
+            name = subprocess.run([CONFIG.parent / "pack-wistoria", root], check=True, capture_output=True, text=True).stdout.strip()
+            self.assertRegex(name, "^[a-p]{32}$")
+            note = json.loads((Path(root) / f"usr/share/chromium/extensions/{name}.json").read_text())
+            self.assertEqual((Path(root) / note["external_crx"][1:]).read_bytes()[:8], b"Cr24\x03\0\0\0")
+            self.assertEqual([one for one in Path(root).rglob("*") if one.suffix in (".pem", ".key")], [])
+
+    def test_android_never_sees_hidden_folders(self):
         share = (CONFIG / "includes.chroot/usr/lib/wisos/android-share").read_text()
         self.assertEqual(re.findall(r"lxc\.mount\.entry = (\S+)", share), ["$share"])
-        self.assertIn("share=/var/lib/wisos/android-share\n", share)
+        self.assertIn("\nshare=/run/wisos-android ", share)
+        self.assertIn("! -name '.*'", share)
+        # As the user: as root it could be led to files the user may not see.
+        self.assertRegex(share, r'runuser -u "\$user" -- bindfs')
 
     def test_android_command_refuses_a_file_that_is_not_an_app(self):
         import subprocess

@@ -1,0 +1,54 @@
+#!/bin/bash
+# Keeps earlier versions of the files in the home folders, with Snapper.
+#   earlier-versions prepare   once, on an installed WisOs
+#   earlier-versions now       one more picture, before something risky
+# Snapper's own timers do the rest. The pictures belong to root: programs of the
+# user can read them, but not change or delete them.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+snapper() { command snapper --no-dbus -c home "$@"; }
+
+# Only when /home is a Btrfs part of its own, as our installer makes it.
+command -v snapper >/dev/null || exit 0
+[[ "$(findmnt -no FSTYPE /home)" == btrfs && "$(stat -c %i /home)" == 256 ]] || exit 0
+
+case "${1:-}" in
+    prepare)
+        if [[ ! -e /etc/snapper/configs/home ]]; then
+            snapper create-config /home
+        fi
+        # Hours, days and weeks to keep. Older ones also go when less than a
+        # fifth of the disk is free.
+        snapper set-config TIMELINE_CREATE=yes TIMELINE_CLEANUP=yes TIMELINE_MIN_AGE=1800 \
+            TIMELINE_LIMIT_HOURLY=24 TIMELINE_LIMIT_DAILY=7 TIMELINE_LIMIT_WEEKLY=4 \
+            TIMELINE_LIMIT_MONTHLY=0 TIMELINE_LIMIT_QUARTERLY=0 TIMELINE_LIMIT_YEARLY=0 \
+            NUMBER_CLEANUP=yes NUMBER_MIN_AGE=1800 NUMBER_LIMIT=10 NUMBER_LIMIT_IMPORTANT=10 FREE_LIMIT=0.2
+        # Everyone may look; each file inside keeps its own permissions.
+        chmod 0755 /home/.snapshots
+        # Large things that change all the time get a Btrfs part of their own,
+        # which the pictures leave out. Made as the user, never as root: the
+        # folders around them are the user's.
+        for home in /home/*/; do
+            home="${home%/}"
+            user="$(stat -c %U "$home")"
+            [[ ! -L "$home" && "$user" != root && "$user" != UNKNOWN ]] || continue
+            for part in .cache .local/share/wisos/windows .local/share/containers .local/share/flatpak .local/share/Steam \
+                .local/share/umu .var/app/com.valvesoftware.Steam; do
+                # shellcheck disable=SC2016  # filled in by the inner shell
+                runuser -u "$user" -- sh -c '[ -e "$1" ] || { mkdir -p "${1%/*}" && btrfs -q subvolume create "$1" && chmod 0700 "$1"; }' sh "$home/$part" || true
+            done
+        done
+        ;;
+    now)
+        [[ -e /etc/snapper/configs/home ]] || exit 0
+        # A program that asks all the time must not push the useful ones out.
+        stamp=/run/wisos-earlier-versions
+        if [[ -n "$(find "$stamp" -mmin -10 2>/dev/null)" ]]; then exit 0; fi
+        snapper create --cleanup-algorithm number --description "before a new program"
+        touch "$stamp"
+        ;;
+    *)
+        sed -n '2,4s/^# \{0,1\}//p' "$0" >&2
+        exit 2
+        ;;
+esac

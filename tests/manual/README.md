@@ -138,23 +138,32 @@ Needs part 6.
 
 Some online games refuse to run on any Linux system, because of their anti-cheat. That is not a fault in WisOs.
 
-## Part 9. Sound in Windows programs
+## Part 9. Sound and microphone in Windows programs
 Needs part 6.
 
 - [ ] A video or sound in a Windows program can be heard.
-
-**Skip the microphone for now.** WisOs does not pass it to Windows programs yet, so it will not work there. In WisOs programs, such as the browser, it should work:
-
-- [ ] The microphone works in a call in the browser.
+- [ ] The microphone works, for example in the Windows sound recorder or a call. This needs a WisOs newer than 30 December 2026.
+- [ ] The microphone works in a call in the WisOs browser.
 
 ## Part 10. Android
 1. In the terminal, run `wisos-android`. The first time it downloads about 1 GB and asks for your password.
 
 - [ ] Android opens.
 - [ ] An `.apk` file installs: `wis install FILE.apk`
-- [ ] A file you put in the **Android** folder of your home folder is seen in Android.
+- [ ] In Android's Files app, the folder **WisOs** shows your Documents, Pictures and other folders. (In the image of 30 December 2026 it shows only the **Android** folder of your home folder.)
 
-## Part 11. The overall feel
+## Part 11. Earlier versions of a file
+Needs an installed WisOs that is newer than 30 December 2026.
+
+1. Make a text file in Documents, and leave the PC on for over an hour.
+2. Change the file and save it.
+3. Right-click the file > **Earlier versions**. Choose the old one, then "Bring it back".
+
+- [ ] The old text is back.
+- [ ] Today's text is in the wastebasket.
+- [ ] The words on the screen were easy to understand.
+
+## Part 12. The overall feel
 - [ ] Is anything slow? ______
 - [ ] Is anything confusing? ______
 - [ ] What did you miss from Windows or Android? ______
@@ -187,6 +196,7 @@ Look through the text before you share it. It may show your user name or file na
 | 6. Real Windows | | | |
 | 7. Microsoft 365 | | | |
 | 8. Steam and a game | | | |
-| 9. Sound | | | |
+| 9. Sound and microphone | | | |
 | 10. Android | | | |
-| 11. Overall feel | | | |
+| 11. Earlier versions | | | |
+| 12. Overall feel | | | |

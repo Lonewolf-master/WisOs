@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Packs Wistoria's start page as a built-in extension of the browser.
+
+Usage: pack-wistoria ROOT, where ROOT is the image's root folder.
+
+The browser accepts only signed extensions. The key is made here and thrown
+away: nobody can sign another file with it. A new image gets a new key and so a
+new name for the extension; the browser then removes the old one by itself.
+"""
+import hashlib
+import io
+import json
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent / "wistoria"
+
+
+def field(number, data):
+    """One field of Google's "protobuf" format: number, length, content."""
+    def size(value):
+        out = b""
+        while value > 127:
+            out += bytes([value & 127 | 128])
+            value >>= 7
+        return out + bytes([value])
+    return size(number << 3 | 2) + size(len(data)) + data
+
+
+def pack(folder):
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as file:
+        for one in sorted(folder.iterdir()):
+            file.writestr(zipfile.ZipInfo(one.name, (2026, 1, 1, 0, 0, 0)), one.read_bytes(), zipfile.ZIP_DEFLATED)
+    content = packed.getvalue()
+    with tempfile.TemporaryDirectory() as work:
+        key = Path(work) / "key.pem"
+        subprocess.run(["openssl", "genpkey", "-quiet", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", key], check=True)
+        public = subprocess.run(["openssl", "pkey", "-in", key, "-pubout", "-outform", "DER"], check=True, capture_output=True).stdout
+        ident = hashlib.sha256(public).digest()[:16]
+        about = field(1, ident)
+        signed = b"CRX3 SignedData\x00" + struct.pack("<I", len(about)) + about + content
+        signature = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key], input=signed, check=True, capture_output=True).stdout
+    header = field(2, field(1, public) + field(2, signature)) + field(10000, about)
+    name = "".join(chr(ord("a") + int(digit, 16)) for digit in ident.hex())
+    return name, b"Cr24" + struct.pack("<II", 3, len(header)) + header + content
+
+
+def main():
+    root = Path(sys.argv[1])
+    name, packed = pack(HERE)
+    target = root / "usr/share/wisos/wistoria.crx"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(packed)
+    # The loose copy is for the very first start, see etc/chromium.d/wistoria.
+    shutil.copytree(HERE, target.parent / "wistoria", dirs_exist_ok=True)
+    listed = root / "usr/share/chromium/extensions"
+    listed.mkdir(parents=True, exist_ok=True)
+    version = json.loads((HERE / "manifest.json").read_text())["version"]
+    (listed / f"{name}.json").write_text(json.dumps({"external_crx": "/usr/share/wisos/wistoria.crx", "external_version": version}) + "\n")
+    print(name)
+
+
+if __name__ == "__main__":
+    main()

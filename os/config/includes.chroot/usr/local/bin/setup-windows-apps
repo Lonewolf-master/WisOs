@@ -134,6 +134,62 @@ def set_country(code):
     return inside(f"Set-WinHomeLocation -GeoId ([Globalization.RegionInfo]::new('{code}').GeoId); (Get-WinHomeLocation).HomeLocation")
 
 
+# The user's folders: the name for xdg-user-dir, its usual name, and the names
+# under which Windows keeps the place of its own folder.
+FOLDERS = (("DOCUMENTS", "Documents", ("Personal", "{F42EE2D3-909F-4907-8871-4C22FC0BF756}")),
+           ("PICTURES", "Pictures", ("My Pictures", "{0DDD015D-B06C-45D5-8C4C-F59713854639}")),
+           ("MUSIC", "Music", ("My Music", "{A0C69A99-21C8-4671-8703-7934162FCF1D}")),
+           ("VIDEOS", "Videos", ("My Video", "{35286A68-3C57-41A1-BBB1-0EAE73D76C95}")),
+           ("DOWNLOAD", "Downloads", ("{374DE290-123F-4565-9164-39C4925E467B}", "{7D83EE9B-2244-4E70-B1F5-5393042AF1E4}")))
+
+
+def own_folders():
+    """Where the user's folders are, as Windows sees them. Their names depend on
+    the language. A folder outside the home folder is left out: Windows cannot
+    see it."""
+    home, found = Path.home(), {}
+    for word, usual, names in FOLDERS:
+        try:
+            said = subprocess.run(["xdg-user-dir", word], capture_output=True, text=True, check=False).stdout.strip()
+        except OSError:
+            said = ""
+        folder = home / usual if said in ("", str(home)) else Path(said)
+        if not folder.is_relative_to(home):
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        place = "\\".join(("", "", "tsclient", "home", *folder.relative_to(home).parts))
+        found.update(dict.fromkeys(names, place))
+    return found
+
+
+def share_folders():
+    """One storage: Documents in a Windows program is the user's Documents."""
+    # Encoded: a folder name may hold quotes or letters of any language.
+    places = base64.b64encode(json.dumps(own_folders()).encode()).decode()
+    # The second part counts this PC's own files as local, not as downloads
+    # from the internet, which Office would open for reading only.
+    # The third part keeps PowerShell's own parts on Windows' disk. It looks for
+    # them in Documents, and with a shared folder there it finds no command at all.
+    return inside(rf"""$places = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{places}')) | ConvertFrom-Json
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'
+foreach ($one in $places.PSObject.Properties) {{ New-ItemProperty $key $one.Name -Value $one.Value -PropertyType ExpandString -Force | Out-Null }}
+$zone = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ZoneMap\Domains\tsclient'
+New-Item $zone -Force | Out-Null
+New-ItemProperty $zone file -Value 1 -PropertyType DWord -Force | Out-Null
+New-ItemProperty 'HKCU:\Environment' PSModulePath -Value '%USERPROFILE%\Documents\WindowsPowerShell\Modules' -PropertyType ExpandString -Force | Out-Null
+(Get-ItemProperty $key).Personal""")
+
+
+def connect_microphone():
+    """Windows programs may use the microphone. It is opened only while a
+    program in Windows records."""
+    from winpodx.core.config import Config
+    settings = Config.load()
+    settings.rdp.extra_flags = "/microphone:sys:alsa"
+    settings.save()
+    inside(r"Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' fDisableAudioCapture 0 -Type DWord")
+
+
 def edition():
     name = inside("(Get-CimInstance Win32_OperatingSystem).OperatingSystemSKU")
     # 101, 98, 99 and 100 are the Home editions, which cannot show single windows.
@@ -188,6 +244,8 @@ def install(iso, dry_run):
     subprocess.run(["winpodx", "provision", "--require-agent", "--no-discovery", "--no-reverse-open"], check=True)
     edition()
     set_country(country())
+    connect_microphone()
+    share_folders()
     (DATA / "disk/custom.iso").unlink(missing_ok=True)
     note("trim")
     make_small()

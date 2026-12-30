@@ -1,33 +1,54 @@
 #!/bin/bash
-# Shares one folder between WisOs and Android, and nothing else.
-#   android-share UID   create the folder for this user (during setup)
-#   android-share       connect it again; runs before Android starts, because
-#                       a Waydroid update writes its settings anew
-# The folder belongs to the system's own path, so a program of the user cannot
-# swap it for a link to private files.
+# Lets Android see the user's visible folders: Documents, Pictures and all others.
+#   android-share UID   remember whose folders (during setup)
+#   android-share       connect them; runs before Android starts, because a
+#                       Waydroid update writes its settings anew
+# Every Android app can read and change what is shared, also without asking for
+# permission. Hidden folders hold saved passwords and keys, so they stay out. A
+# folder is shared only when it is found visible here, so nothing slips through.
 set -euo pipefail
-share=/var/lib/wisos/android-share
+owner=/var/lib/wisos/android-user
+share=/run/wisos-android  # belongs to root: no program can swap a place in it
 config=/var/lib/waydroid/lxc/waydroid/config
 media=1023  # Android's fixed group for shared storage
 apps=9997   # Android's fixed group that every app is in
-entry="lxc.mount.entry = $share data/media/0/WisOs none bind,create=dir,optional 0 0"
+entry="lxc.mount.entry = $share data/media/0/WisOs none rbind,create=dir,optional 0 0"
 
-if [[ -n "${1:-}" && ! -d $share ]]; then
+if [[ -n "${1:-}" ]]; then
     getent passwd "$1" >/dev/null
-    mkdir -m 0770 $share
-    chown "$1:$media" $share
-    chmod 2770 $share
-    # Files made on either side stay usable on both.
-    for kind in "" d:; do
-        setfacl -m "${kind}u:$1:rwx,${kind}g:$media:rwx,${kind}g:$apps:rwx,${kind}o::-" $share
-    done
+    echo "$1" >$owner
 fi
-if [[ ! -d $share || ! -f $config ]]; then exit 0; fi
-if ! grep -qxF "$entry" $config; then echo "$entry" >>$config; fi
+if [[ ! -s $owner || ! -f $config ]]; then exit 0; fi
+uid="$(<$owner)"
+IFS=: read -r user _ _ _ _ home _ < <(getent passwd "$uid")
+
+# What a stopped Android has left behind.
+while read -r old; do umount -l "$old"; done < <(findmnt -rno TARGET | grep "^$share/" | sed 's/\\x20/ /g' || true)
+mkdir -p $share
+chown 0:$apps $share
+chmod 0750 $share
+setfacl -m "u:$uid:x,g:$media:rx" $share
+
+# Android and WisOs have different users. bindfs shows the files to each side as
+# its own. It runs as the user, never as root, so it can reach nothing that the
+# user could not.
+grep -qx user_allow_other /etc/fuse.conf 2>/dev/null || echo user_allow_other >>/etc/fuse.conf
+while IFS= read -r -d '' folder; do
+    name="${folder##*/}"
+    if [[ ! -d "$folder" || "$name" == *$'\n'* || "$name" == *\\* ]]; then continue; fi
+    mkdir -p "$share/$name"
+    if ! mountpoint -q "$share/$name"; then chown "$uid" "$share/$name"; fi
+    runuser -u "$user" -- bindfs -o allow_other --force-user=$media --force-group=$apps --perms=0660:ug+D \
+        --chown-ignore --chgrp-ignore --chmod-ignore "$folder" "$share/$name" || rmdir "$share/$name" || true
+done < <(find "$home" -mindepth 1 -maxdepth 1 ! -name '.*' ! -name Android -print0)
+
+# Lines of older versions go, ours stays.
+sed -i '\#data/media/0/WisOs none#d' $config
+echo "$entry" >>$config
 
 # Android remembers the size of every file in shared storage and never looks
 # again, so it would miss changes made on the PC and could save an old copy over
-# them. Android/data avoids that by being connected directly; so does our folder.
+# them. Android/data avoids that by being connected directly; so do our folders.
 # Android's storage appears some time after Android says it has started, and
 # comes back empty if its media program restarts. So a small helper inside
 # Android waits for it, connects the folder, and keeps looking.
@@ -36,14 +57,27 @@ system=/var/lib/waydroid/overlay/system/etc
 mkdir -p $system/init
 cat >$system/wisos-share.sh <<'HELPER'
 # The first place is for Android's media program, the second is what apps see.
+from=/data/media/0/WisOs
+# Without this, Android disconnecting its copy could disconnect the original too,
+# and the folders would be gone until Android starts again.
+mount -o private none $from
 while true; do
     pause=15
     for place in /mnt/pass_through/0/emulated /mnt/user/0/emulated; do
-        if grep -q " $place/0/WisOs " /proc/mounts; then continue; fi
-        pause=2
-        if grep -q " $place " /proc/mounts && [ -d $place/0/WisOs ]; then
-            mount -o bind /data/media/0/WisOs $place/0/WisOs
+        to=$place/0/WisOs
+        if ! grep -q " $to " /proc/mounts; then
+            pause=2
+            if ! grep -q " $place " /proc/mounts || ! [ -d $to ]; then continue; fi
+            mount -o bind $from $to || continue
         fi
+        # One by one: Android's "mount" does not take inner folders along.
+        for one in $from/*; do
+            name="${one##*/}"
+            if [ -d "$one" ] && [ "$(stat -c %d "$one")" != "$(stat -c %d "$to/$name")" ]; then
+                pause=2
+                mount -o bind "$one" "$to/$name"
+            fi
+        done
     done
     sleep $pause
 done

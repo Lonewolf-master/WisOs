@@ -1,0 +1,9 @@
+// The person at this PC may ask for one more picture of the personal files,
+// without a password. Nothing else: not stopping, and no other service.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "wisos-earlier-versions-now.service" &&
+        action.lookup("verb") == "start" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

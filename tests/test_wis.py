@@ -121,6 +121,53 @@ class Wis(unittest.TestCase):
             self.assertEqual(self.wis.in_flathub("spotify"), ("com.spotify.Client", "Music"))
             self.assertIsNone(self.wis.in_flathub("helper"))
 
+    def window(self, *answers):
+        """Runs the window with these answers of the user; returns what was shown."""
+        shown, left = [], list(answers)
+
+        def dialog(*words):
+            shown.append(words)
+            return left.pop(0) if words[0] in ("--inputbox", "--menu") else ""
+        with mock.patch.object(self.wis, "dialog", dialog), mock.patch.object(self.wis, "Busy"), mock.patch("os.geteuid", return_value=1000):
+            self.wis.main(["window"])
+        return shown
+
+    def test_the_window_finds_by_everyday_words(self):
+        self.places()
+        with mock.patch.object(self.wis, "store", return_value=[("org.gnome.Shotwell", "Shotwell", "Photos\x1b[2J")]):
+            shown = self.window("photo editor", "0")
+        self.assertIn(["flatpak", "install", "--user", "-y", "flathub", "org.gnome.Shotwell"], self.ran)
+        self.assertNotIn("\x1b", "".join(shown[1]))
+        self.assertIn("is installed", shown[-1][1])
+
+    def test_the_window_offers_what_does_the_same_work(self):
+        self.places()
+        self.wis.ALTERNATIVES = TOOL.parent.parent / "share/wisos/windows/alternatives.json"
+        with mock.patch.object(self.wis, "store", return_value=[("org.gimp.GIMP", "GIMP", "Images")]):
+            rows, silent = self.wis.suggestions("Photoshop")
+        self.assertEqual([row[1] for row in rows], ["org.gimp.GIMP"])  # once, not twice
+        self.assertIn("same work as Photoshop", rows[0][3])
+        self.assertEqual(silent, [])
+
+    def test_the_window_asks_for_the_password_on_the_screen(self):
+        self.places(wisos=("vlc", "Player"))
+        with mock.patch.object(self.wis, "store", return_value=[]):
+            self.window("vlc", "0")
+        self.assertEqual(self.ran[0][:2] + self.ran[0][-4:], ["pkexec", "env", "apt-get", "install", "-y", "vlc"])
+
+    def test_cancel_installs_nothing(self):
+        self.places(wisos=("vlc", "Player"))
+        with mock.patch.object(self.wis, "store", side_effect=self.wis.Unsure):
+            self.window("vlc", None, None)
+            self.window("", )
+        self.assertEqual(self.ran, [])
+
+    def test_the_window_says_when_there_is_no_internet(self):
+        self.places(ubuntu=self.wis.Unsure)
+        with mock.patch.object(self.wis, "store", side_effect=self.wis.Unsure):
+            shown = self.window("something", None)
+        self.assertIn("internet", shown[1][1])
+
     def test_descriptions_cannot_control_the_screen(self):
         self.assertEqual(self.wis.clean("a\x1b[2J\nb"), "a [2J b")
 

@@ -20,6 +20,7 @@ scripts=(check.sh preview.sh os/themes.sh os/winpodx.sh os/umu.sh os/freerdp.sh 
     os/config/includes.chroot/usr/bin/wisos-android
     os/config/includes.chroot/usr/bin/wisos-pc
     os/config/includes.chroot/usr/lib/wisos/snapshot
+    os/config/includes.chroot/usr/lib/wisos/earlier-versions tests/earlier/real_disk.sh tests/browser/start_page.sh tests/android/share_mounts.sh
     os/config/includes.chroot/usr/bin/wisos-style)
 shellcheck=koalaman/shellcheck:v0.9.0  # the version GitHub's computers have
 if command -v shellcheck >/dev/null; then
@@ -39,8 +40,8 @@ else
 fi
 for test in tests/test_*.py; do
     name="$(basename "$test" .py)"
-    if [[ $name == test_boot_harness ]]; then
-        # Each case starts its own small virtual PC, so run them side by side.
+    if [[ $name == test_boot_harness || $name == test_windows_app ]]; then
+        # Slow cases that share nothing (own virtual PC, own folder): side by side.
         while read -r case; do
             start "$name.$case" python3 "$test" -k "*.$case"
         done < <(grep -oP '^    def \Ktest_\w+' "$test")

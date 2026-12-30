@@ -43,6 +43,9 @@ Type=oneshot
 StandardOutput=file:/dev/ttyS0
 StandardError=inherit
 ExecStart=/bin/bash -c 'findmnt -no SOURCE,FSROOT /; /usr/lib/wisos/snapshot "undo test" || cat /run/wisos-snapshot.log; \
+  runuser -u wisos -- sh -c "echo first >/home/wisos/letter.txt"; systemctl start wisos-earlier-versions-now.service; \
+  runuser -u wisos -- sh -c "echo second >/home/wisos/letter.txt"; \
+  echo EARLIER_HERE | base64 -d | bash; \
   touch /etc/wisos-changed /home/wisos/personal; device=$$(findmnt -nvo SOURCE /); \
   timeshift --list --btrfs --scripted --snapshot-device $$device; \
   name=$$(timeshift --list --btrfs --scripted --snapshot-device $$device | grep "undo test" | grep -oE "[0-9]{4}(-[0-9]{2}){2}_[0-9]{2}(-[0-9]{2}){2}" | tail -1); \
@@ -56,6 +59,22 @@ After=display-manager.service
 Type=oneshot
 StandardOutput=file:/dev/ttyS0
 ExecStart=/bin/bash -c 'sleep 5; if [[ ! -e /etc/wisos-changed && -e /home/wisos/personal ]] && systemctl is-active display-manager.service; then echo WISOS-UNDO pass; else ls -l /etc/wisos-changed /home/wisos; echo WISOS-UNDO fail; fi'
+"""
+# The home folder: an earlier version comes back, the user cannot delete the
+# pictures, and large changing folders are left out. Runs before the undo.
+EARLIER = """set -u
+as() { runuser -u wisos -- "$@"; }
+cd /; snapper --no-dbus -c home list; systemctl is-enabled snapper-timeline.timer snapper-cleanup.timer
+as /usr/lib/wisos/earlier list /home/wisos/letter.txt
+number=$(as /usr/lib/wisos/earlier list /home/wisos/letter.txt | head -1 | cut -f1)
+as /usr/lib/wisos/earlier back /home/wisos/letter.txt "$number"
+as rm -rf "/home/.snapshots/$number/snapshot/wisos" 2>/dev/null
+if [ "$(cat /home/wisos/letter.txt)" = first ] && [ -e "/home/.snapshots/$number/snapshot/wisos/letter.txt" ] &&
+    grep -rqx second /home/wisos/.local/share/Trash/files && [ "$(stat -c %i /home/wisos/.cache)" = 256 ]; then
+    echo WISOS-EARLIER pass
+else
+    ls -la /home/wisos /home/.snapshots; echo WISOS-EARLIER fail
+fi
 """
 
 
@@ -131,12 +150,15 @@ def run(iso, firmware, out, memory=4096):
         print(text)
         found = [f"installed system: {problem}" for problem in boot_test.verdict(text)]
 
-        for name, unit, sign in (("undo", UNDO_UNIT, r"^WISOS-UNDONE|reboot: "), ("after-undo", AFTER_UNIT, r"^WISOS-UNDO (pass|fail)")):
+        undo = UNDO_UNIT.replace("EARLIER_HERE", base64.b64encode(EARLIER.encode()).decode())
+        for name, unit, sign in (("undo", undo, r"^WISOS-UNDONE|reboot: "), ("after-undo", AFTER_UNIT, r"^WISOS-UNDO (pass|fail)")):
             cmd = boot_test.command(None, firmware, work, disk, logs[name], memory, start_unit(unit))
             watch(cmd, logs[name], sign, 240, work, out / f"{name}-{firmware}.png", firmware=firmware)
             print(logs[name].read_text(errors="replace")[-6000:])
         if not re.search(r"^WISOS-UNDO pass", logs["after-undo"].read_text(errors="replace"), re.M):
             found.append("a change to the system could not be undone")
+        if not re.search(r"^WISOS-EARLIER pass", logs["undo"].read_text(errors="replace"), re.M):
+            found.append("an earlier version of a file could not be brought back")
         return found
 
 

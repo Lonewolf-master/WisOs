@@ -19,6 +19,8 @@ gwenview
 kde-spectacle
 chromium
 chromium-sandbox
+# Opens the user's wallet of saved passwords at sign-in, without a question
+libpam-kwallet5
 kdialog
 libkscreen-bin
 # Runs our own windows, which are written in QML

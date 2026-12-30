@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Wistoria",
+  "version": "0.1.0",
+  "description": "The start page of the Wistoria agentic browser. It works without internet and sends nothing anywhere.",
+  "icons": {"128": "logo-128.png"},
+  "permissions": ["search"],
+  "chrome_url_overrides": {"newtab": "newtab.html"}
+}

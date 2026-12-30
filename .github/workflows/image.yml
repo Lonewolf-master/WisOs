@@ -26,6 +26,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso p7zip-full shellcheck qt6-declarative-dev-tools
       - run: ./check.sh
+      - name: Android's folders come back after its storage restarts
+        run: |
+          for order in "" late; do
+            docker run --rm --privileged -v "$PWD:/wisos:ro" debian:trixie /wisos/tests/android/share_mounts.sh \
+              /wisos/os/config/includes.chroot/usr/lib/wisos/android-share $order || exit 1
+          done
       - run: ./tests/docker_pack_test.sh
       - run: ./tests/packages_test.sh
 
@@ -138,12 +144,26 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write  # for the signature below
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: wisos-iso
           path: out
+      - run: cd out && sha256sum -c SHA256SUMS
+      # Signed by GitHub for this project, so there is no key that can leak.
+      # Anyone can check it: gh attestation verify wisos-amd64.iso -R Lonewolf-master/WisOs
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/wisos-amd64.iso
+      - name: Check the signature as a user would
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify out/wisos-amd64.iso -R "$GITHUB_REPOSITORY"
       - name: Log in to Docker Hub
         env:
           TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

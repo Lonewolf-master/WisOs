@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 TITLE = "Welcome to WisOs"
@@ -26,17 +27,27 @@ def ask(*question):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
-def screens():
-    outputs = json.loads(run("kscreen-doctor", "-j").stdout)["outputs"]
-    return {o["name"]: o["scale"] for o in outputs if o.get("enabled") and o.get("connected")}
+def screens(patience=20):
+    """The screens and their sizes. Just after signing in, the desktop may not
+    know them yet. Without an answer there is nothing to choose."""
+    end = time.monotonic() + patience
+    while True:
+        try:
+            outputs = json.loads(run("kscreen-doctor", "-j", timeout=10).stdout)["outputs"]
+            found = {o["name"]: o["scale"] for o in outputs if o.get("enabled") and o.get("connected")}
+        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as problem:
+            print(f"The screens are not known yet: {problem!r}", file=sys.stderr)
+            found = {}
+        if found or time.monotonic() > end:
+            return found
+        time.sleep(1)
 
 
 def set_scale(scales):
     run("kscreen-doctor", *(f"output.{name}.scale.{scale}" for name, scale in scales.items()))
 
 
-def choose_size():
-    before = screens()
+def choose_size(before):
     if not before:
         return
     now = f"{next(iter(before.values())):g}"
@@ -83,14 +94,16 @@ def main():
         if Path("/run/live/medium").exists():
             return
         if not done.exists():
+            before = screens()
+            # Noted only now: a fault before this point must not skip the questions for ever.
             done.parent.mkdir(parents=True, exist_ok=True)
             done.touch()
-            choose_size()
+            choose_size(before)
             choose_privacy()
         # One question after the other, never two windows at once.
         subprocess.run(["wisos-android", "offer"], check=False)
         return
-    choose_size()
+    choose_size(screens())
     choose_privacy()
 
 
