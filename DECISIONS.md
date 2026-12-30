@@ -27,6 +27,28 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
+## 30. WisOs on a portable SSD (founder, 30 December 2026)
+**Need:** WOS-FR-007 to 012, and the founder's specification v1.0 for the SSD.
+
+**Founder's choices:** the whole system is encrypted, not only the user's data. Shared storage is optional and off. Recovery lives on the SSD itself. The smallest SSD is 128 GB.
+
+| Option for the setup program | For | Against |
+|---|---|---|
+| The installer as it is | Nothing to build | Lists internal disks, writes to the PC's boot list, sets its clock, searches its disks for other systems |
+| An installer of our own | Full control | Years of work on copying, users and languages again |
+| **The installer with our own disk step and starter step** | Small, and the rest is tested already | We own the step that erases a disk |
+
+- Internal disks are never listed. The disk is checked again by serial number and size just before it is erased.
+- One encrypted area (LUKS2) with two Btrfs parts, for system and home, that share the free space. Open: the starter (512 MB) and the kernels (2 GB).
+- The starter lies where every UEFI PC looks, so no PC has to remember the SSD. Updates of the starter follow the same rule.
+- The password is shown while typing and allows only plain letters: it is typed early at start, maybe on another keyboard.
+- Only 64-bit PCs with UEFI. Only disks that report themselves as USB: some Thunderbolt cases look like internal disks and are not offered.
+
+**What could fail**
+- *The PC is not trustworthy:* it can record the password. We cannot prevent that and must say so.
+- *Somebody changes the open parts of a found SSD:* Secure Boot covers the starter and the kernel, not everything beside them. Known limit.
+- *An undone update no longer fits the kernels, which lie outside the undo:* to be solved with recovery (step 3).
+
 ## 28. How an installed WisOs gets new versions of itself (30 December 2026)
 **Need:** WOS-FR-030 and NFR-022. Today only Debian's updates arrive. Our own parts are loose files in the image, so a fix of ours needs a new installation.
 

@@ -146,10 +146,34 @@ jobs:
           path: boot-results/
           retention-days: 14
 
+  # Made on one virtual PC, used on two others that never saw it.
+  portable:
+    name: Portable SSD
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wisos-iso
+          path: out
+      - run: cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Allow this user to use hardware virtualization
+        run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/portable_test.py out/wisos-amd64.iso
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: portable-results
+          path: boot-results/
+          retention-days: 14
+
   # Only main, and only after every boot and install test has passed.
   publish:
     name: Publish to Docker Hub
-    needs: [boot, android, install, updates]
+    needs: [boot, android, install, updates, portable]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40

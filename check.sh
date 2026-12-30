@@ -14,7 +14,7 @@ start() {
 }
 
 scripts=(check.sh preview.sh os/themes.sh os/packages.sh os/sign-updates.sh tests/updates/signed_source.sh os/winpodx.sh os/umu.sh os/freerdp.sh tests/winpodx/slice.sh tests/winpodx/image_parts.sh tests/proton/slice.sh tests/distros/foundation.sh tests/distros/bridge.sh tests/distros/wis.sh tests/distros/steam.sh os/docker/publish.sh tests/docker_pack_test.sh tests/packages_test.sh os/build.sh os/build-in-container.sh
-    os/config/hooks/normal/0500-wisos.hook.chroot tests/boot/guest/install.sh
+    os/config/hooks/normal/0500-wisos.hook.chroot tests/boot/guest/install.sh tests/boot/guest/portable.sh
     os/config/includes.chroot/usr/lib/wisos/selftest os/config/includes.chroot/usr/lib/wisos/android-setup
     os/config/includes.chroot/usr/lib/wisos/android-share
     os/config/includes.chroot/usr/bin/wisos-android

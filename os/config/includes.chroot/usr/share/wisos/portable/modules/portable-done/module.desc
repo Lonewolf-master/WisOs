@@ -1,0 +1,6 @@
+---
+type: "job"
+name: "portable-done"
+interface: "python"
+script: "main.py"
+noconfig: true

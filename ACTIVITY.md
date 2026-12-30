@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 19:57 UTC (30 Dec) | Founder agreed to every SSD proposal. Step 1 written: choose, erase, encrypt, install, start. Found: Debian's installer searches the PC's disks, writes its boot list and sets its clock | All three stopped. Test on `try/portable`: made on one virtual PC, used on two others |
+| 19:40 UTC (30 Dec) | The image on `main` passed everything and is published (52818577288) | |
 | 19:16 UTC (30 Dec) | Founder sent the specification of the portable SSD. Checked against what WisOs has; risks and proposals written before any code, as agreed | Waiting for the founder's answers |
 | 19:15 UTC (30 Dec) | Founder: updates come from a separate public project | `WisOs-updates` made on GitHub. Empty until the first release |
 | 19:14 UTC (30 Dec) | **Signed updates passed** in a fresh Debian (52820531755): an update installs by itself and keeps the user's own setting. Refused: a stranger's stamp, a changed list, no stamp, a changed package, a stolen key. The main key alone replaced a stolen working key | An update of our own parts is 2.6 MB. Not tested yet: the image built from these packages, and an update on an installed WisOs |
