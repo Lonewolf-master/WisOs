@@ -138,7 +138,7 @@ class ImageConfig(unittest.TestCase):
         for folder in ("usr/share/applications", "usr/local/share/applications", "etc/xdg/autostart"):
             for entry in (CONFIG / "includes.chroot" / folder).glob("wistos-*.desktop"):
                 program = re.search(r"(?m)^Exec=(\S+)", entry.read_text()).group(1)
-                self.assertTrue((CONFIG / "includes.chroot/usr/bin" / program).stat().st_mode & 0o100, entry.name)
+                self.assertTrue((CONFIG / "includes.chroot" / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
 
     def test_no_install_test_code_ships_in_the_image(self):
         for path in CONFIG.rglob("*"):

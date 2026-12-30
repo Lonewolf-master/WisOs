@@ -60,6 +60,51 @@ class WindowsApp(unittest.TestCase):
         self.app.shutil.rmtree(prefix)  # as "reset" does
         self.assertEqual((self.home / "Documents/letter.txt").read_text(), "mine")
 
+    def link(self, prefix, name, target, words=""):
+        """A shortcut as Windows installers write them."""
+        import struct
+        path = target.encode("cp1252") + b"\0"
+        info = struct.pack("<7I", 28 + len(path), 28, 1, 0, 28, 0, 28 + len(path) - 1) + path
+        flags = 2 | 128 | (32 if words else 0)
+        data = struct.pack("<I16sI", 76, bytes(16), flags).ljust(76, b"\0") + info
+        if words:
+            data += struct.pack("<H", len(words)) + words.encode("utf-16-le")
+        file = prefix / "drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs" / f"{name}.lnk"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(data)
+        return file
+
+    def test_installed_programs_appear_and_disappear(self):
+        prefix = self.app.BASE / "programs/tool-12345678"
+        program = prefix / "drive_c/Program Files/Tool $1/Tool.exe"
+        program.parent.mkdir(parents=True)
+        program.write_bytes(b"MZ")
+        (program.parent / "unins000.exe").write_bytes(b"MZ")
+        self.link(prefix, "My Tool", "C:\\program files\\tool $1\\TOOL.EXE", "--open now")
+        self.link(prefix, "Uninstall My Tool", "C:\\Program Files\\Tool $1\\unins000.exe")
+        self.link(prefix, "Elsewhere", "C:\\..\\..\\secret.exe")
+        self.assertEqual(self.app.menu(), ["wistos-windows-tool-12345678-my-tool"])
+        entry = self.app.MENU / "wistos-windows-tool-12345678-my-tool.desktop"
+        text = entry.read_text()
+        self.assertIn("Name=My Tool\n", text)
+        self.assertIn("StartupWMClass=tool.exe\n", text)
+        self.assertIn('Tool \\\\$1/Tool.exe" "--open" "now"\n', text)
+        program.unlink()
+        self.assertEqual(self.app.menu(), [])
+        self.assertFalse(entry.exists())
+
+    def test_a_broken_shortcut_is_skipped(self):
+        file = self.link(self.app.BASE / "programs/x", "x", "C:\\x.exe")
+        for size in range(0, len(file.read_bytes()), 7):
+            short = self.file("short.lnk", b"")
+            short.write_bytes(file.read_bytes()[:size])
+            self.app.shortcut(short)
+
+    def test_nothing_opens_without_a_yes(self):
+        with mock.patch.object(self.app, "screen", return_value=False), mock.patch.object(self.app, "open_program") as opened:
+            self.app.click(self.file("Downloads/tool.exe"), [], True)
+            opened.assert_not_called()
+
     def test_a_download_sees_only_itself(self):
         file = self.file("Downloads/tool.exe")
         shown = self.shown(file)

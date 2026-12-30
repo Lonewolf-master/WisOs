@@ -119,6 +119,14 @@ say "     installed at: $installed"
 through_wistos() { WISTOS=1 opens none '7-zip' wistos-seven-zip "$installed"; }
 check "WistOS opens the installed program" through_wistos
 WISTOS=1 check "WistOS opens Notepad++" opens none 'notepad++' wistos-notepad "$HOME/npp/notepad++.exe"
+in_menu() {
+    local entry
+    entry="$(find "$HOME/.local/share/applications" -name 'wistos-windows-*7-zip-file-manager.desktop')"
+    [ -n "$entry" ] && desktop-file-validate "$entry" && cp "$entry" "$out/" || return 1
+    find "$HOME/.local/share/icons" -name '*7-zip*.png' -exec cp {} "$out/icon.png" \;
+    [ -s "$out/icon.png" ]
+}
+check "7-Zip is in the Start menu with its picture" in_menu
 free -m > "$out/$mode-memory.txt"
 [ -z "$failed" ] || { say "NOT PASSED"; exit 1; }
 say "PASSED"

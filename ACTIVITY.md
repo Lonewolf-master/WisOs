@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 05:23 (30 Dec) | Founder: work on the other parts while a test runs. Built for Proton: double-click on `.exe` and `.msi`, Start menu entries with pictures, and umu in the image as one 0.4 MB file (GPL-3.0, unchanged), without 32-bit packages | Unit tests pass; real test pushed to `try/proton` |
 | 05:15 (30 Dec) | Real Windows test, run 5 (52619501614): **the first real Windows program (Character Map) opened in its own window**, picture checked | The run itself counts as NOT PASSED: the tool that looks for windows (`wmctrl`) crashed and the test then hung until its time limit. Cause of the missing windows confirmed by Windows' own log: the hidden screen held the only sign-in. Now freed before a program opens. Seen in the picture: the window is cut off a little on the right |
 | 22:01 | Proton test, run 6 (52622114422): **PASSED**, with and without a network. A Windows program read a letter in the user's Documents and wrote a new one there | One storage works for Proton. Not in the image yet: double-click, Start menu entries and the router are still to be built |
 | 22:00 | Founder approved automatic earlier versions of the home folder (Snapper on Btrfs, not Git) | On the board, not built. Comes after WinPodX and Proton |

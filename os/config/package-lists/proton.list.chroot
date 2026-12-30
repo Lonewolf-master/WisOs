@@ -1,0 +1,4 @@
+# For Windows programs through Proton (os/umu.sh). Proton itself is not here.
+bubblewrap
+# Takes the picture out of an .exe for the Start menu
+icoutils
