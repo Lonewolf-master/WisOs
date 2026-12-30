@@ -41,6 +41,7 @@ say encrypted test "$root $home" = "/dev/mapper/wisos-amd64 /dev/mapper/wisos-am
 say luks2 sh -c "cryptsetup status wisos | tee /dev/stderr | grep -q 'type: *LUKS2'"
 say internal-disk-unused sh -c "! grep -q vda /proc/mounts /proc/swaps"
 say start-parts-hidden sh -c "test \$(for p in WisOs-start WisOs-kernel-amd64 WisOs; do udevadm info /dev/disk/by-partlabel/\$p; done | grep -c UDISKS_IGNORE=1) = 3"
+say volume-rule-at-start sh -c "lsinitramfs /boot/initrd.img-\$(uname -r) | grep -q etc/lvm/lvmlocal.conf"
 say our-start-screen test "$(plymouth-set-default-theme)" = wisos
 say undo-works sh -c "/usr/lib/wisos/snapshot test && timeshift --list --btrfs --scripted | tee /dev/stderr | grep -q 'WisOs: test'"
 say no-new-system sh -c "! cat /sys/firmware/efi/efivars/Boot0* | tr -d '\0' | grep -aiE 'debian|shim'"
@@ -167,9 +168,9 @@ def run(iso, out, files=None):
         text = start(work, out, "other", ssd, host, (CHECK + FIRST).replace("SELFTEST", "/usr/lib/wisos/selftest").replace("SECRET", secret),
                      r"reboot: Power down|^WISOS-NEVER", ["-machine", "pc", "-vga", "virtio"])
         problems += [f"on another PC: {problem}" for problem in boot_test.verdict(text)]
-        problems += portable_problems(text, "on another PC", 8)
+        problems += portable_problems(text, "on another PC", 9)
         text = start(work, out, "secure", ssd, host, SECOND.replace("SECRET", secret), r"^WISOS-SECOND done")
-        problems += portable_problems(text, "with Secure Boot", 11)
+        problems += portable_problems(text, "with Secure Boot", 12)
         if boot_test.digest(host) != before:
             problems.append("using the SSD changed the internal disk")
         # GRUB lies outside the encrypted part. Finding it proves that this search works.

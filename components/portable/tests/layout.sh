@@ -50,6 +50,13 @@ exec(text, step)
 print(step["FILES"]["etc/lvm/lvmlocal.conf"], end="")
 PY
 cat /etc/lvm/lvmlocal.conf
+# The test machine's own rules may have opened the foreign volume again before
+# ours were in place. Close it now: from here on only our rule keeps it closed.
+udevadm settle
+if [[ -e /dev/mapper/foreign-data ]]; then dmsetup remove foreign-data; fi
+udevadm trigger --action=change "/sys/class/block/$(basename "$pc")"
+udevadm settle
+check "the PC's own volumes are closed at the start" test ! -e /dev/mapper/foreign-data
 cryptsetup open --key-file "$work/kept" "${ssd}p5" wisos
 vgchange -ay
 check "the system's volume opens" test -e /dev/mapper/wisos-amd64

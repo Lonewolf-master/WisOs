@@ -1,0 +1,15 @@
+#!/bin/bash
+# Behind the icon "Install WisOs". Asks where WisOs should live, then opens the
+# installer for that place. Nothing is changed here.
+set -uo pipefail
+if [[ ! -d "${WISOS_LIVE:-/run/live/medium}" ]]; then
+    kdialog --title "Install WisOs" --sorry "Start this PC from the WisOs stick first. WisOs is installed from there."
+    exit 1
+fi
+place="$(kdialog --title "Install WisOs" --menu "Where should WisOs live?" \
+    pc "On this PC. You choose the disk in the next steps" \
+    ssd "On a portable SSD, locked with a password. This PC stays as it is")" || exit 0
+case "$place" in
+    pc) exec calamares-install-debian ;;
+    ssd) exec wisos-portable ;;
+esac

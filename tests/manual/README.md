@@ -52,8 +52,8 @@ Nothing is installed in this part, and the PC's own disk is not changed.
 If Windows programs are refused because virtualization is off, turn on "VT-x", "AMD-V" or "SVM" in the PC's BIOS or UEFI settings.
 
 ## Part 3. Install WisOs
-1. Start menu > **Install WisOs**.
-2. Answer the questions. On the disk page, **read twice which disk is chosen**. The last page shows what will change before anything happens.
+1. Double-click **Install WisOs** on the desktop. It is in the Start menu too.
+2. Choose **On this PC**, then answer the questions. On the disk page, **read twice which disk is chosen**. The last page shows what will change before anything happens.
 3. When it is finished, restart and take the stick out.
 
 - [ ] It installed and started from its own disk.

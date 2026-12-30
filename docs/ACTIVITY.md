@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 22:16 UTC (30 Dec) | One install icon that first asks where WisOs should live (decision 34) | Unit tests pass. To be seen in the next full build |
+| 22:16 UTC (30 Dec) | SSD quick test failed (52849451695): a pretend PC volume was open. Likely opened by the test machine before our rule was in place | Test now closes it first, then provokes it to open. Also checks that the rule is in the start files |
 | 22:04 UTC (30 Dec) | **Full pipeline PASSED** (52844048293), pictures looked at, merged into `main` (pull request 14) | `main` builds its own image now (52849208735) |
 | 22:04 UTC (30 Dec) | **ARM64 image starts and PASSED the self-test** in a virtual PC (52845278564): 1,232 seconds without hardware help | Three of its pictures were black because the screen went to sleep. Installing on ARM64 and real ARM64 computers are not tested |
 | 21:38 UTC (30 Dec) | First ARM64 image built (52842547664): 2.5 GB | Only built. Whether it starts is being tested now (52845278564) |
