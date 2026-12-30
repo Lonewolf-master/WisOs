@@ -2,6 +2,21 @@
 
 Each design choice, the options and why. Newest first.
 
+## 29. The WisOs browser (goal decided by the founder, 30 December 2026; the way there is proposed)
+**Goal:** the browser is our own: a fork of Chromium, changed into an agentic WisOs browser with its own name and logo. The image holds Debian's unchanged Chromium today, as a stand-in.
+
+| Way | For | Against |
+|---|---|---|
+| Debian's Chromium with our name, look, start page and a built-in agent panel | Soon; Debian delivers the security fixes | Not a fork; cannot change the browser's inside |
+| **Our own small set of changes on Chromium's source, built by us** | A real fork; can change anything | About 100 GB to build, a build server, and a new build for every security release |
+| Start from BrowserOS, a finished agentic fork | Most is done | AGPL-3.0, so ask first; we depend on their speed with fixes |
+
+**Proposed:** the first way as step one, the second as step two. The panel and the agent connection are written once and move into the fork unchanged.
+
+**What could fail**
+- *Late security fixes:* Chromium has weekly security updates, and a new version every two weeks since September 2026. A fork that falls behind is less safe than Debian's.
+- *A web page gives the agent orders:* pages are data. Every action goes through the policy service, which does not exist yet, so the agent part comes after it.
+
 ## 28. How an installed WisOs gets new versions of itself (proposed, 30 December 2026)
 **Need:** WOS-FR-030 and NFR-022. Today only Debian's updates arrive. Our own parts are loose files in the image, so a fix of ours needs a new installation.
 
