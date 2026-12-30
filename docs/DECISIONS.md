@@ -27,6 +27,23 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
+## 33. Layout of the SSD, with room for ARM64 (30 December 2026)
+**Need:** decision 31. A second system must fit on the SSD later, without erasing it.
+
+| Option | For | Against |
+|---|---|---|
+| Two systems in one Btrfs area | Simplest, shares all free space | Undo (Timeshift) accepts only one system in each area |
+| Two encrypted parts | Fully separate | Two passwords, sizes fixed for ever |
+| **One encrypted part with volumes (LVM) in it** | One password, sizes can change later, undo works for each system | One more layer |
+
+- Parts: starter 1 GB, kernels 2 GB for each system, recovery 8 GB, and the rest encrypted. The parts for ARM64 and recovery are empty for now.
+- The first system gets all the encrypted space. Adding ARM64 makes it smaller first. Tested on a pretend disk: a file was unharmed.
+- The SSD opens only its own volumes, never those of the PC it is plugged into.
+- The password may be tried as often as needed, so a typing mistake never ends in a technical screen.
+- The start parts are hidden in the file manager.
+
+**What could fail:** making a system smaller needs free space in it. The step that adds ARM64 must check that first.
+
 ## 32. Folders by feature, and by architecture (founder, 30 December 2026)
 **Need:** a commercial product for two architectures. Today nearly all our programs lie in one folder, `os/config/includes.chroot` (the old place).
 

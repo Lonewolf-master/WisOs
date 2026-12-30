@@ -38,34 +38,34 @@ fun write(sprite, text, y) {
 
 # While starting, the logo breathes slowly. It stands still while a person types.
 fun refresh() {
-    beat++;
-    if (asking) logo.sprite.SetOpacity(1);
-    else logo.sprite.SetOpacity(0.8 + 0.2 * Math.Cos(beat / 25));
+    global.beat++;
+    if (global.asking) logo.sprite.SetOpacity(1);
+    else logo.sprite.SetOpacity(0.8 + 0.2 * Math.Cos(global.beat / 25));
 }
 Plymouth.SetRefreshFunction(refresh);
 
 fun ask(question, bullets) {
-    asking = 1;
+    global.asking = 1;
     # Debian asks "Please unlock disk" with the internal name of the disk.
     if (has(question, "unlock disk")) question = "Type your password to open WisOs";
     write(prompt.sprite, question, middle.y - 10);
     place(field.sprite, field.image, middle.y + 30);
     field.sprite.SetOpacity(1);
-    for (i = 0; dots[i] || i < bullets; i++) {
-        if (!dots[i]) dots[i] = Sprite(dot.image);
+    for (i = 0; global.dots[i] || i < bullets; i++) {
+        if (!global.dots[i]) global.dots[i] = Sprite(dot.image);
         shown = bullets;
         if (shown > 20) shown = 20;
-        dots[i].SetPosition(middle.x - shown * 8 + i * 16 + 3, middle.y + 30 + field.image.GetHeight() / 2 - 5, 20);
-        dots[i].SetOpacity(i < shown);
+        global.dots[i].SetPosition(middle.x - shown * 8 + i * 16 + 3, middle.y + 30 + field.image.GetHeight() / 2 - 5, 20);
+        global.dots[i].SetOpacity(i < shown);
     }
 }
 Plymouth.SetDisplayPasswordFunction(ask);
 
 fun normal() {
-    asking = 0;
+    global.asking = 0;
     prompt.sprite.SetImage(Image.Text(""));
     field.sprite.SetOpacity(0);
-    for (i = 0; dots[i]; i++) dots[i].SetOpacity(0);
+    for (i = 0; global.dots[i]; i++) global.dots[i].SetOpacity(0);
 }
 Plymouth.SetDisplayNormalFunction(normal);
 

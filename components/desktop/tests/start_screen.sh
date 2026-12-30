@@ -12,7 +12,7 @@ plymouth-set-default-theme wisos
 Xvfb :7 -screen 0 1280x800x24 >/dev/null 2>&1 &
 sleep 2
 trap 'chmod -R a+rX /shots' EXIT
-plymouthd --no-daemon --mode=boot --debug --debug-file=/shots/log.txt --kernel-command-line="splash" >/dev/null 2>&1 &
+plymouthd --no-daemon --mode=boot --debug --debug-file=/shots/log.txt --kernel-command-line="splash plymouth.ignore-serial-consoles" >/dev/null 2>&1 &
 sleep 2
 plymouth show-splash
 picture() { sleep 2; import -window root "/shots/$1.png"; }
