@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3]  # three at once, to catch faults that come and go
+        machine: [1, 2, 3, 4, 5, 6]  # several at once, to catch faults that come and go
     env:
       FROM: main  # the branch whose newest ISO is used
     steps:

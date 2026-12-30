@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 14:45 UTC (30 Dec) | **Full Windows test PASSED** (52764005930): programs, Store, sound, microphone, and all five folders are the user's own | Ready for the image |
+| 14:45 UTC (30 Dec) | Android's shared folders failed again on one of three machines (52770787307), and my first explanation was not the whole story. A real fault: when Android restarted its storage, it could disconnect the original folders too, until Android was started again. The user's files were never in danger | Repaired. Repeated without Android in `tests/android/share_mounts.sh`, which failed before and passes now. Full test on six machines |
 | 14:31 UTC (30 Dec) | Wistoria passed in WisOs on three machines, opened twice (52769151110). Android's shared folders FAILED on one of the three: the test looked for "disconnected" after the helper had already connected them again | The test now pauses the helper while it looks. PowerShell works with the shared Documents on a real Windows (52763997598) |
 | 14:24 UTC (30 Dec) | Wistoria: offline use passed on three machines, but the start page FAILED (52763295997). From the second start on, DuckDuckGo's page came first | Packed as a built-in extension, tried in a small new test with Debian's own Chromium. The full test runs again |
 | 13:52 UTC (30 Dec) | Cause of the failed Documents test found (52758221568): Windows reads and writes the shared Documents well, but PowerShell looks for its own commands there first and then finds none, not even Get-Date | PowerShell's parts stay on Windows' own disk. The short probe and the full Windows test run side by side |

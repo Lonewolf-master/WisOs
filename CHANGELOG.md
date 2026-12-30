@@ -35,7 +35,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |
 | Windows programs through WinPodX, with a small Windows and the Microsoft Store | WOS-FR-027 | Passed with a real Windows (test version). Not tested: Microsoft 365, sound, a user's own Windows 11 Pro |
-| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | To be added to the SRS | **Failed** with a real Windows; the cause is being looked for |
+| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | To be added to the SRS | Tested with a real Windows; in the next image |
 | Android sees all visible folders of the user | WOS-FR-015 | Passed with a real Android on three machines; not in a full build yet |
 | "Get programs": a window for `wis` | To be added to the SRS | Built, and searches tried against the real stores; the window itself is not tested on a desktop |
 | Microphone in Windows programs | WOS-FR-027 | Passed with a real Windows and a pretend microphone. Not tested with a real one |
@@ -45,7 +45,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Steam, games and the choice between Proton and WinPodX are not built |
 | Steam with `wis install steam` | FR-P01 to P33 | Passed up to its sign-in window. Signing in and games need the founder |
 | Earlier versions of files in the home folder: right-click, bring one back | To be added to the SRS | Passed on a real Btrfs disk. Not boot-tested; the right-click menu is not tested on a desktop |
-| Works without internet; user accounts, lock screen | WOS-FR-006, 013, NFR-001 | Automatic tests written, being tried |
+| Works without internet; user accounts, lock screen | WOS-FR-006, 013, NFR-001 | Tested; in the next image |
 | Wistoria, our browser: name, logo, start page | WOS-FR-021 to 024 | Built on Debian's Chromium, being tested. **No agent in it yet** |
 | Signed images | NFR-021, 022 | Written; the first signature comes with the next publish |
 | Guides: recovery, support list, licences | NFR-006, 015, 020 | Written, and in the image from the next build |

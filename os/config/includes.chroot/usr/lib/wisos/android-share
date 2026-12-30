@@ -58,6 +58,9 @@ mkdir -p $system/init
 cat >$system/wisos-share.sh <<'HELPER'
 # The first place is for Android's media program, the second is what apps see.
 from=/data/media/0/WisOs
+# Without this, Android disconnecting its copy could disconnect the original too,
+# and the folders would be gone until Android starts again.
+mount -o private none $from
 while true; do
     pause=15
     for place in /mnt/pass_through/0/emulated /mnt/user/0/emulated; do
