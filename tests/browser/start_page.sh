@@ -1,52 +1,37 @@
 #!/bin/bash
-# Opens Debian's Chromium with WisOs's files and asks which start page it shows.
-# Runs inside a Debian 13 container; the WisOs files are in /wisos.
-# Each way gets its own profile, screen and port, so they run side by side.
+# Opens Debian's Chromium with WisOs's files and asks which start page it shows:
+# the first time, and again after it was stopped while open.
+# Runs inside a Debian 13 container; WisOs's folder is in /wisos.
+# Usage: start_page.sh [policy], to try another way of setting the page.
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
-{ apt-get update -qq && apt-get install -y -qq --no-install-recommends chromium webext-plasma-browser-integration xvfb curl python3 xauth; } >/dev/null 2>&1 || exit 1
+{ apt-get update -qq && apt-get install -y -qq --no-install-recommends chromium webext-plasma-browser-integration xvfb curl python3 openssl xauth procps; } >/dev/null 2>&1 || exit 1
 chromium --version
-cp -r /wisos/usr/share/chromium/extensions/wistoria /usr/share/chromium/extensions/
-cp /wisos/etc/chromium.d/wistoria /etc/chromium.d/
-ls -l /usr/share/chromium/extensions
-number=0
-way() { # name, then extra words for the browser
-    local name="$1" home port page; shift
-    number=$((number + 1)); port=$((9300 + number))
-    home="$(mktemp -d)"
-    (
-        export HOME="$home"
-        [[ $name != *"developer mode" ]] || { mkdir -p "$home/.config/chromium/Default"
-            echo '{"extensions":{"ui":{"developer_mode":true}}}' >"$home/.config/chromium/Default/Preferences"; }
-        if [[ $name == "opened before"* ]]; then  # and stopped while it was open
-            echo '<title>page</title>' >"$home/page.html"
-            timeout 12 xvfb-run -a chromium --no-sandbox --ozone-platform=x11 --user-data-dir="$home/.config/chromium" "$home/page.html" >/dev/null 2>&1
-            pkill -f "user-data-dir=$home/" ; sleep 1
-        fi
-        timeout 45 xvfb-run -a chromium --no-sandbox --ozone-platform=x11 --remote-debugging-port=$port \
-            --user-data-dir="$home/.config/chromium" --enable-logging=stderr "$@" >"$home/log" 2>&1 &
-        for _ in $(seq 25); do
-            sleep 1
-            page="$(curl -sf "http://127.0.0.1:$port/json" | python3 -c '
-import json, sys
-print(" | ".join(one["type"] + " " + one["title"] + " " + one["url"] for one in json.load(sys.stdin)))' 2>/dev/null)"
-            [[ "$page" != *'page Wistoria '* ]] || break
-        done
-        echo "== $name: $page"
-        grep -iE 'extension|manifest' "$home/log" | head -5
-        [[ "$page" == *'page Wistoria '* ]]
-    ) &
-    jobs_[$!]="$name"
-}
-declare -A jobs_
-way "as shipped"
-way "opened before"
-if [[ "${1:-}" == all ]]; then
-    way "opened before, developer mode"
-    way "opened before, only ours" --load-extension=/usr/share/chromium/extensions/wistoria
+mkdir -p /usr/share/wisos
+if [[ "${1:-}" == policy ]]; then
+    cp -r /wisos/os/wistoria /usr/share/wisos/
+    mkdir -p /etc/chromium/policies/managed
+    echo '{"NewTabPageLocation": "file:///usr/share/wisos/wistoria/newtab.html"}' >/etc/chromium/policies/managed/wistoria.json
+else
+    python3 /wisos/os/pack-wistoria / || exit 1
+    cp /wisos/os/config/includes.chroot/etc/chromium.d/wistoria /etc/chromium.d/
 fi
+home="$(mktemp -d)"
 status=0
-for id in "${!jobs_[@]}"; do
-    if wait "$id"; then echo "yes  ${jobs_[$id]}"; else echo "NO   ${jobs_[$id]}"; [[ "${jobs_[$id]}" == try* ]] || status=1; fi
+for time in first second third; do
+    HOME="$home" timeout 40 xvfb-run -a chromium --no-sandbox --ozone-platform=x11 --remote-debugging-port=9333 \
+        --user-data-dir="$home/profile" --enable-logging=stderr >"$home/log" 2>&1 &
+    for _ in $(seq 15); do
+        sleep 1
+        page="$(curl -sf http://127.0.0.1:9333/json | python3 -c '
+import json, sys
+print(" | ".join(one["title"] + " " + one["url"] for one in json.load(sys.stdin) if one["type"] == "page"))' 2>/dev/null)"
+        [[ "$page" != 'Wistoria '* ]] || break
+    done
+    if [[ "$page" == 'Wistoria '* ]]; then echo "yes  $time time: $page"; else echo "NO   $time time: $page"; status=1; fi
+    grep -iE 'crx|external|manifest|install' "$home/log" | head -5
+    sleep 3
+    pkill -f "user-data-dir=$home/"
+    wait
 done
 exit $status

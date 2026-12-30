@@ -9,3 +9,12 @@
 if [ ! -e "${XDG_DATA_HOME:-$HOME/.local/share}/kwalletd/kdewallet.kwl" ]; then
     CHROMIUM_FLAGS="$CHROMIUM_FLAGS --password-store=basic"
 fi
+
+# Debian's starter hands over everything in the extensions folder as a folder.
+# Ours is one packed file with a note beside it, so name only the real folders.
+wistoria_folders=""
+for folder in /usr/share/chromium/extensions/*/; do
+    if [ -d "$folder" ]; then wistoria_folders="$wistoria_folders${wistoria_folders:+,}${folder%/}"; fi
+done
+CHROMIUM_FLAGS="$CHROMIUM_FLAGS --load-extension=$wistoria_folders"
+unset wistoria_folders folder
