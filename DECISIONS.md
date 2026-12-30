@@ -2,6 +2,35 @@
 
 Each design choice, the options and why. Newest first.
 
+## 22. The base stays Debian 13 (30 December 2026)
+**Need:** the founder's `wis` document describes an Arch-based system with separate home folders. WistOS is built on Debian 13, and the founder decided on one shared storage the day before.
+
+| Option | For | Against |
+|---|---|---|
+| **Stay on Debian 13** | Everything built and tested so far works on it; slow, tested updates; Arch programs come through `wis` anyway | Newest desktop features come later |
+| Change to Arch | Newest software | Build, installer, boot tests, Android and Windows parts start again; updates break things more often |
+
+The home folder stays shared (decision 19). The founder may overrule both.
+
+## 21. One command, `wis install NAME` (30 December 2026)
+**Need:** the user names a program and never has to know which Linux version it belongs to (founder).
+
+| Option | For | Against |
+|---|---|---|
+| `wis apt install` | Known to Debian users | Names one system, which is what the user should not need to know |
+| `wis app install` | Tidy groups | One more word each time |
+| **`wis install`** | Shortest; same form as `apt install` | None. The two others work as well |
+
+**Order when several places have it:** WistOS, the app store, Ubuntu, Fedora, Arch. The first fits best and needs the least space. `--from` chooses another.
+
+**`wis` is not root.** It refuses to run with `sudo`, and calls `sudo` itself only when WistOS must change. Programs from other Linux versions need no password at all.
+
+**What could fail**
+- *Two different programs share a name:* the description and the source are shown before anything is installed.
+- *A Linux version's server is down:* the others still answer, and the user is told who did not.
+- *A command would replace one of WistOS's own:* never done; WistOS's own command stays.
+- *Privacy:* the name searched for is sent to the servers of Ubuntu, Fedora, Arch and Flathub, and nothing else. Installing works only online.
+
 ## 20. Earlier versions of the home folder (29 December 2026)
 **Approved by the founder, not built yet.** Comes after WinPodX and Proton.
 

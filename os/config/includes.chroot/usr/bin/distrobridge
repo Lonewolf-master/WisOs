@@ -26,18 +26,19 @@ ICONS = DATA / "icons/hicolor"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "distrobridge"
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
 HOST_MENU = Path("/usr/share/applications")
+COMMANDS = HOME / ".local/bin"
 TITLE = "Programs from other Linux versions"
 
 # One entry for each family of Linux versions. Everything that differs is here.
 APT = {"install": ["apt-get", "install", "-y"], "remove": ["apt-get", "remove", "-y", "--autoremove"],
-       "before": ["apt-get", "update", "-q"], "update": ["apt-get", "upgrade", "-y"]}
-DNF = {"install": ["dnf", "install", "-y"], "remove": ["dnf", "remove", "-y"], "update": ["dnf", "upgrade", "-y"]}
+       "before": ["apt-get", "update", "-q"], "update": ["apt-get", "upgrade", "-y"], "files": ["dpkg", "-L"]}
+DNF = {"install": ["dnf", "install", "-y"], "remove": ["dnf", "remove", "-y"], "update": ["dnf", "upgrade", "-y"], "files": ["rpm", "-ql"]}
 PACMAN = {"install": ["pacman", "-Syu", "--noconfirm", "--needed"], "remove": ["pacman", "-Rs", "--noconfirm"],
-          "update": ["pacman", "-Syu", "--noconfirm"]}
+          "update": ["pacman", "-Syu", "--noconfirm"], "files": ["pacman", "-Qlq"]}
 LINUX = {
     "debian": ("Debian 13", "docker.io/library/debian:13", APT),
     "ubuntu": ("Ubuntu 24.04", "docker.io/library/ubuntu:24.04", APT),
-    "fedora": ("Fedora 43", "registry.fedoraproject.org/fedora:43", DNF),
+    "fedora": ("Fedora 45", "registry.fedoraproject.org/fedora:45", DNF),
     "arch": ("Arch", "docker.io/library/archlinux:latest", PACMAN),
 }
 # What package tools need, and nothing more. Never --privileged.
@@ -126,7 +127,8 @@ def share_session():
 
 
 def session_words():
-    words = ["-e", f"HOME={HOME}", "-e", f"XDG_RUNTIME_DIR=/run/user/{os.getuid()}", "-e", "LANG=C.UTF-8", "-w", str(HOME)]
+    here = Path.cwd()
+    words = ["-e", f"HOME={HOME}", "-e", f"XDG_RUNTIME_DIR=/run/user/{os.getuid()}", "-e", "LANG=C.UTF-8", "-w", str(here if here.is_relative_to(HOME) else HOME)]
     for name in ("DISPLAY", "WAYLAND_DISPLAY", "XCURSOR_SIZE", "XCURSOR_THEME"):
         if os.environ.get(name):
             words += ["-e", f"{name}={os.environ[name]}"]
@@ -209,6 +211,7 @@ def packages(name, action, names):
         settings["packages"] = sorted(kept | set(names) if action == "install" else kept - set(names))
         write(CONFIG / f"{name}.json", json.dumps(settings, indent=2) + "\n")
     find_programs(name)
+    commands(name, settings)
     refresh()
 
 
@@ -276,6 +279,34 @@ def picture(name, program, icon):
         place = ICONS / ("scalable" if best.endswith(".svg") else "256x256") / "apps"
         place.mkdir(parents=True, exist_ok=True)
         (place / f"distrobridge-{name}-{program}{Path(best).suffix}").write_bytes(data)
+
+
+def commands(name, settings):
+    """Makes the commands of installed programs work on WistOS's command line.
+
+    A command that WistOS has itself always stays WistOS's own.
+    """
+    mark = f"# distrobridge {name}\n"
+    wanted = set()
+    if settings["packages"]:
+        files = podman("exec", box(name), *LINUX[settings["linux"]][2]["files"], *settings["packages"],
+                       check=False, capture_output=True, text=True).stdout.split("\n")
+        for file in files:
+            found = re.fullmatch(r"/usr/(?:s?bin|games)/([A-Za-z0-9][\w.+-]*)", file.strip())
+            if found:
+                wanted.add(found.group(1))
+    COMMANDS.mkdir(parents=True, exist_ok=True)
+    for file in COMMANDS.iterdir():
+        if file.is_file() and not file.is_symlink() and file.stat().st_size < 500 and mark in file.read_text(errors="replace") \
+                and file.name not in wanted:
+            file.unlink()
+    for command_name in wanted:
+        place = COMMANDS / command_name
+        taken = shutil.which(command_name)
+        if place.exists() or place.is_symlink() or (taken and Path(taken) != place):
+            continue
+        write(place, f"#!/bin/sh\n{mark}exec /usr/bin/distrobridge run {name} -- {command_name} \"$@\"\n")
+        place.chmod(0o755)
 
 
 def one_line(text):
@@ -366,6 +397,7 @@ def remove(name, sure):
             raise Problem("Add --yes to remove it. Your own files stay.")
         if input(f"Remove \"{name}\" ({LINUX[settings['linux']][0]}) and its programs? Your own files stay. [y/N] ").lower() != "y":
             return
+    commands(name, {**settings, "packages": []})
     if state(name) != "missing":
         quiet("rm", "-f", "-t", "2", box(name))
     (CONFIG / f"{name}.json").unlink()

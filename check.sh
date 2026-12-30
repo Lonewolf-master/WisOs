@@ -13,7 +13,7 @@ start() {
     jobs[$name]=$!
 }
 
-scripts=(check.sh preview.sh os/themes.sh os/winpodx.sh os/umu.sh tests/winpodx/slice.sh tests/winpodx/image_parts.sh tests/proton/slice.sh tests/distros/foundation.sh tests/distros/bridge.sh os/docker/publish.sh tests/docker_pack_test.sh tests/packages_test.sh tests/windows_firewall_test.sh os/build.sh os/build-in-container.sh
+scripts=(check.sh preview.sh os/themes.sh os/winpodx.sh os/umu.sh tests/winpodx/slice.sh tests/winpodx/image_parts.sh tests/proton/slice.sh tests/distros/foundation.sh tests/distros/bridge.sh tests/distros/wis.sh os/docker/publish.sh tests/docker_pack_test.sh tests/packages_test.sh tests/windows_firewall_test.sh os/build.sh os/build-in-container.sh
     os/config/hooks/normal/0500-wistos.hook.chroot tests/boot/guest/install.sh
     os/config/includes.chroot/usr/lib/wistos/selftest os/config/includes.chroot/usr/lib/wistos/android-setup
     os/config/includes.chroot/usr/lib/wistos/android-share
