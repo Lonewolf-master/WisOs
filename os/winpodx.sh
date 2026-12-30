@@ -62,6 +62,28 @@ for name, old, new in (
         sys.exit(f"WinPodX changed: {old[:50]!r} found {text.count(old)} times in {name}")
     open(path, "w", encoding="utf-8", newline="").write(text.replace(old, new))
 PY
+# - freeing that sign-in from the hidden screen before a program is opened.
+#   Otherwise the hidden screen keeps it. The helper goes on working there.
+python3 - "$place/src/winpodx/core/rdp.py" <<'PY'
+import re
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+new = '''_SESSION_STATE_PS = (
+    "if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { 'NOSHELL'; return }; "
+    # A line "console  NAME  ID" means that somebody is signed in there.
+    "$screen = query session | Select-String '^[ >]console\\\\s+\\\\S*[^\\\\d\\\\s]\\\\S*\\\\s+(\\\\d+)'; "
+    "if ($screen) { tsdiscon $screen.Matches[0].Groups[1].Value; Start-Sleep 1 }; "
+    "'READY'"
+)
+'''
+text, count = re.subn(r"^_SESSION_STATE_PS = \(\n.*?^\)\n", lambda _: new, text, flags=re.M | re.S)
+if count != 1 or text.count('if state == "READY":') != 1:
+    sys.exit("WinPodX changed: the check of the Windows session")
+# tsdiscon may print something before the last word.
+text = text.replace('if state == "READY":', 'if state.endswith("READY"):')
+open(path, "w", encoding="utf-8").write(text)
+PY
 echo "https://github.com/kernalix7/winpodx commit $commit, changed by WistOS (see os/winpodx.sh)" > "$place/SOURCE"
 python3 -m compileall -q "$place/src"
 

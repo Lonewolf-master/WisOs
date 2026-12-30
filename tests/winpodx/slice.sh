@@ -35,13 +35,20 @@ print(r.stdout, r.stderr)
 sys.exit(0 if r.ok else 1)
 PY
 }
+# Every window with its class and name. Not wmctrl: that crashes on windows of
+# Windows programs.
+windows() {
+    local id
+    for id in $(xprop -root _NET_CLIENT_LIST 2>/dev/null | grep -o '0x[0-9a-f]*'); do
+        echo "$id $(xprop -id "$id" WM_CLASS _NET_WM_NAME WM_NAME 2>/dev/null | tr '\n' ' ')"
+    done
+}
 # Waits until a window with this text in its name or class is shown.
 window() {
-    for _ in $(seq 35); do
-        if wmctrl -lxG 2>/dev/null | grep -i -- "$1"; then return 0; fi
+    for _ in $(seq 45); do
+        if windows | grep -i -- "$1"; then return 0; fi
         sleep 2
     done
-    wmctrl -lxG || true
     return 1
 }
 
@@ -52,8 +59,6 @@ openbox > /dev/null 2>&1 &
 say "Setting up"
 WINPODX_NO_PROVISION=1 winpodx setup --non-interactive --backend podman --storage-path "$HOME/windows" --win-iso "$iso"
 rm -f "$iso"
-# Windows may see one folder, not everything the user has.
-winpodx config set pod.home_share "$HOME/WinShare"
 winpodx config set rdp.multimon off
 
 say "Installing Windows"
@@ -86,7 +91,7 @@ opens() {
     if window "$text" >> "$out/windows.txt"; then shown=0; say "     $app: window after $(($(date +%s) - began)) seconds"; fi
     sleep 5
     picture "$3"
-    { echo "== $3"; wmctrl -lxG; } >> "$out/windows.txt" 2>&1
+    { echo "== $3"; windows; } >> "$out/windows.txt" 2>&1
     { echo "== $3"; inside "$who"; } >> "$out/sessions.txt" 2>&1 || true
     return "$shown"
 }
@@ -95,13 +100,28 @@ close_all() {
     inside 'Stop-Process -Name charmap,msinfo32,notepad,7zFM -Force -ErrorAction SilentlyContinue' > /dev/null 2>&1 || true
     sleep 6
 }
+# Runs open-in-session.ps1 as SYSTEM and shows what it says.
+join_session() {
+    inside "\$a = '-NoProfile -ExecutionPolicy Bypass -Command \"& C:\\ProgramData\\WistOS\\open.ps1 -Program ''$1'' -Arguments ''$2'' *> C:\\ProgramData\\WistOS\\open.log\"'
+Register-ScheduledTask -Force -TaskName WistOSOpen -User SYSTEM -RunLevel Highest -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument \$a) | Out-Null
+Start-ScheduledTask WistOSOpen; Start-Sleep 12; Get-Content C:\\ProgramData\\WistOS\\open.log" 2>&1 | tee -a "$out/join.txt"
+}
 second_program() {
-    inside 'Start-Process C:\Windows\System32\msinfo32.exe' > /dev/null || return 1
-    window 'system information' >> "$out/windows.txt"
+    inside "New-Item -ItemType Directory C:\\ProgramData\\WistOS -Force | Out-Null
+[IO.File]::WriteAllBytes('C:\\ProgramData\\WistOS\\open.ps1', [Convert]::FromBase64String('$(base64 -w0 /opt/open-in-session.ps1)'))" > /dev/null || return 1
+    join_session 'C:\Windows\System32\msinfo32.exe' ''
+    window 'system information' >> "$out/windows.txt" && windows | grep -i 'character map' >> "$out/windows.txt"
+}
+# One storage: Windows works on the user's own files.
+one_storage() {
+    mkdir -p "$HOME/Documents" && echo "a letter from WistOS" > "$HOME/Documents/letter.txt"
+    join_session 'C:\Windows\System32\cmd.exe' '/c copy \\tsclient\home\Documents\letter.txt \\tsclient\home\Documents\from-windows.txt'
+    cmp "$HOME/Documents/letter.txt" "$HOME/Documents/from-windows.txt"
 }
 helper_answers() {
-    for _ in $(seq 60); do
-        if inside 'exit 0' > /dev/null 2>&1; then return 0; fi
+    export -f inside
+    for _ in $(seq 40); do
+        if timeout 20 bash -c "inside 'exit 0'" > /dev/null 2>&1; then return 0; fi
         sleep 5
     done
     return 1
@@ -111,33 +131,18 @@ size() { say "     $1: $(du -sh --exclude='*.iso' "$HOME/windows" | cut -f1) on 
 
 say "1. Normal Windows"
 size before
-# Only one person can be signed in to Windows. Setup signs in on the hidden
-# screen, so our connection has to take that sign-in over. Three ways, best first.
 # shellcheck disable=SC2016  # PowerShell's $_
 signins() {
     { echo "== $1"; inside '"one session per user: " + (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server").fSingleSessionPerUser
       query session
       Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" -MaxEvents 25 | Format-Table TimeCreated, Id, Message -Wrap | Out-String -Width 170'; } >> "$out/signins.txt" 2>&1 || true
 }
-ordinary_opens() {
-    if opens character-map 'character map' ordinary; then say "     way: take over the sign-in"; return 0; fi
-    signins "take over"; close_all; helper_answers || true
-    inside 'tsdiscon 1' > /dev/null 2>&1 || true
-    sleep 5
-    if opens character-map 'character map' ordinary-2; then say "     way: disconnect the hidden screen first"; return 0; fi
-    signins "disconnect first"; close_all; helper_answers || true
-    inside 'logoff 1' > /dev/null 2>&1 || true
-    sleep 15
-    if opens character-map 'character map' ordinary-3; then say "     way: sign out on the hidden screen first"; return 0; fi
-    helper_answers || true
-    signins "sign out first"
-    return 1
-}
-check "an ordinary program opens in its own window" ordinary_opens
-if [ -n "$failed" ]; then say "NOT PASSED, stopped early:$failed"; exit 1; fi
+check "an ordinary program opens in its own window" opens character-map 'character map' ordinary
+if [ -n "$failed" ]; then signins "failed"; say "NOT PASSED, stopped early:$failed"; exit 1; fi
 signins "it works"
 check "a second program shares the connection" second_program
 picture two-programs
+check "Windows reads and writes the user's Documents" one_storage
 close_all
 check "a Store program opens (Notepad)" opens notepad notepad store-program
 close_all

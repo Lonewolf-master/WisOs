@@ -18,3 +18,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: ./tests/windows_helper_test.ps1
         shell: powershell
+      - name: The part that opens a second program is sound
+        run: |
+          ./os/config/includes.chroot/usr/share/wistos/windows/open-in-session.ps1 -Check
+          $find = '^[ >]console\s+\S*[^\d\s]\S*\s+(\d+)'
+          if (('>console                   WPX-User                  1  Active' | Select-String $find).Matches[0].Groups[1].Value -ne '1') { throw 'a signed-in screen is not found' }
+          if (' console                                             3  Conn' | Select-String $find) { throw 'an empty screen looks signed in' }
+          if (' rdp-tcp#0                 WPX-User                  2  Active' | Select-String $find) { throw 'our own connection looks like the screen' }
+          'sign-in lines are read correctly'
+        shell: powershell

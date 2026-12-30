@@ -93,6 +93,7 @@ jobs:
           docker cp image/opt/winpodx/. pc:/opt/winpodx
           docker cp tests/winpodx/slice.sh pc:/opt/slice.sh
           docker cp os/config/includes.chroot/usr/share/wistos/windows/trim.ps1 pc:/opt/trim.ps1
+          docker cp os/config/includes.chroot/usr/share/wistos/windows/open-in-session.ps1 pc:/opt/open-in-session.ps1
           docker exec pc chown -R root:root /opt/winpodx
           docker exec pc chown -R tester:tester /home/tester
           docker exec -u tester -w /home/tester -e XDG_RUNTIME_DIR=/run/user/1000 pc sh -ec '
@@ -109,7 +110,7 @@ jobs:
       - name: Notepad in its own window
         run: |
           docker exec -u tester -w /home/tester -e HOME=/home/tester -e XDG_RUNTIME_DIR=/run/user/1000 \
-            -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus pc /opt/slice.sh /home/tester/windows.iso
+            -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus pc timeout 5400 /opt/slice.sh /home/tester/windows.iso
       - if: always()
         run: docker cp pc:/home/tester/results results
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
