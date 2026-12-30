@@ -27,6 +27,19 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
+## 31. Two architectures, AMD64 and ARM64 (founder, 30 December 2026)
+**Decision:** WisOs is made for both, as one product for paying users with many kinds of computers. One SSD can hold both systems. Audit approved: `wisos-system` and the themes serve both, each system has its own Debian.
+
+| Option for the SSD | For | Against |
+|---|---|---|
+| Fixed partitions for each system | Simple | Two or three passwords, sizes hard to change |
+| Both systems in one Btrfs | Free space is shared | Timeshift (undo) accepts one system in each file system |
+| **One encrypted area with a volume (LVM) for each system and one for the user's files** | One password, sizes can change, undo works | One more layer |
+
+- Order: finish the AMD64 SSD with room for ARM64, an ARM64 image, both on one SSD, one stick for both, real devices.
+- Proton and Steam do not exist for ARM64. Users must see this before they download.
+- Only devices we tested are called supported.
+
 ## 30. WisOs on a portable SSD (founder, 30 December 2026)
 **Need:** WOS-FR-007 to 012, and the founder's specification v1.0 for the SSD.
 

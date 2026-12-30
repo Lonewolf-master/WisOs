@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 20:25 UTC (30 Dec) | Founder approved the audit for two architectures, for a commercial product. Asked about sizes and the folder structure | Decision 31 |
 | 20:16 UTC (30 Dec) | Founder's specification for AMD64 and ARM64 received. Audit made before building. Measured on GitHub's ARM64 computer (52830995539): all our Debian packages install together, our own packages and the repaired FreeRDP build | No hardware virtualization there (`/dev/kvm` is missing), so desktop tests on ARM64 will be very slow. Proton and Steam do not exist for ARM64. Waiting for the founder's answers |
 | 19:57 UTC (30 Dec) | Founder agreed to every SSD proposal. Step 1 written: choose, erase, encrypt, install, start. Found: Debian's installer searches the PC's disks, writes its boot list and sets its clock | All three stopped. Test on `try/portable`: made on one virtual PC, used on two others |
 | 19:40 UTC (30 Dec) | The image on `main` passed everything and is published (52818577288) | |
