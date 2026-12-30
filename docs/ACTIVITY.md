@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 22:40 UTC (30 Dec) | Image of `main` passed every test and was published to Docker Hub as `0.1.0-dev-4a0d0df` (52849208735) | It still has the hidden password on the stick; the fix is in the build now running (52854236302). First portable SSD made on a virtual ARM64 PC is being tested (52854367670) |
 | 22:29 UTC (30 Dec) | Second ARM64 start passed (52849442596), now with pictures. They showed a fault for every processor: running from the stick, the screen locked by itself, and nobody was given a password | Locking and sleeping are switched off on the stick only. An installed WisOs still locks. In the next build |
 | 22:29 UTC (30 Dec) | SSD quick test passed (52851344335), also when the PC's own volume is provoked to open | The earlier failure was the order in the test |
 | 22:16 UTC (30 Dec) | One install icon that first asks where WisOs should live (decision 34) | Unit tests pass. To be seen in the next full build |
