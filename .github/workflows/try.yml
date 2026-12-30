@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe"]'), github.ref) }}
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -84,6 +84,18 @@ jobs:
           sudo mkdir -p /mnt/top && sudo mount -o loop disk.img /mnt/top && sudo btrfs subvolume create /mnt/top/@home
           sudo mkdir -p /mnt/home && sudo mount -o loop,subvol=@home disk.img /mnt/home
           docker run --rm --privileged -v "$PWD:/wisos:ro" -v /mnt/home:/home debian:trixie /wisos/tests/earlier/real_disk.sh
+
+  # Wistoria: Debian's Chromium must show our start page.
+  browser:
+    name: Start page of the browser
+    if: github.ref == 'refs/heads/try/browser'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          docker run --rm --shm-size=1g -v "$PWD/os/config/includes.chroot:/wisos:ro" -v "$PWD/tests/browser:/tests:ro" \
+            debian:trixie /tests/start_page.sh all
 
   # Windows programs through WinPodX, with a real Windows: Microsoft's free
   # 90-day test version, fetched from Microsoft and thrown away afterwards.
