@@ -2,6 +2,20 @@
 
 Each design choice, the options and why. Newest first.
 
+## 23. Whole windows for Microsoft Store programs (30 December 2026)
+**Need:** Store programs showed only a small piece of their window. FreeRDP 3.34.1 ignores a second window size within one second, and these programs open tiny and then grow.
+
+| Option | For | Against |
+|---|---|---|
+| Debian 13's own FreeRDP 3.15 | Nothing to build | Lacks a later repair for windows that change size |
+| Wait for FreeRDP | No work | The repair is proposed (14784), not accepted; no date |
+| **Debian's 3.34.1 with that one repair** | One small condition, easy to check | We build a package; the image takes some minutes longer |
+
+**What could fail**
+- *We miss security updates:* our version is only a little higher than Debian's, so Debian's next one replaces ours.
+- *That next one lacks the repair:* cut-off windows would return. The Windows test measures window sizes; check it when Debian updates FreeRDP.
+- *FreeRDP accepts the repair:* the build then stops and says that our copy can go.
+
 ## 22. The base stays Debian 13 (30 December 2026)
 **Need:** the founder's `wis` document describes an Arch-based system with separate home folders. WisOs is built on Debian 13, and the founder decided on one shared storage the day before.
 

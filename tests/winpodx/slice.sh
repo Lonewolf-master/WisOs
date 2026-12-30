@@ -43,6 +43,28 @@ windows() {
         echo "$id $(xprop -id "$id" WM_CLASS _NET_WM_NAME WM_NAME 2>/dev/null | tr '\n' ' ')"
     done
 }
+# The size of the window with this text in its name, as "WIDTH HEIGHT".
+size_of() {
+    local id
+    id="$(windows | grep -i "_NET_WM_NAME[^=]*= \"[^\"]*$1" | head -1 | cut -d' ' -f1)"
+    [ -n "$id" ] && xwininfo -id "$id" | awk '/Width:/{w=$2} /Height:/{print w, $2}'
+}
+# A Store program first opens as a tiny window and then grows. Opens one three
+# times and wants a whole window each time.
+whole_window() {
+    local app="$1" name="$2" least_w="$3" least_h="$4" w h n good=0
+    for n in 1 2 3; do
+        close_all
+        winpodx app run "$app" >> "$out/runs.txt" 2>&1 &
+        window "$name" > /dev/null || true
+        sleep 6
+        read -r w h <<< "$(size_of "$name" || echo 0 0)"
+        say "     $app, time $n: ${w:-0} x ${h:-0}"
+        picture "whole-$app-$n"
+        if [ "${w:-0}" -ge "$least_w" ] && [ "${h:-0}" -ge "$least_h" ]; then good=$((good + 1)); fi
+    done
+    [ "$good" = 3 ]
+}
 # Waits until a window with this text in its name or class is shown.
 window() {
     for _ in $(seq 45); do
@@ -227,7 +249,9 @@ close_all
 check "7-Zip opens in its own window" opens 7-zip-file-manager '7-zip' small-tool
 close_all
 check "the Microsoft Store opens and shows its programs" store_works store
-check "Calculator is still there" opens calculator calculator calculator
+check "Calculator opens beside the Store" opens calculator '"Calculator"' calculator
+check "Calculator shows its whole window, three times" whole_window calculator Calculator 300 400
+check "the Store shows its whole window, three times" whole_window microsoft-store 'Microsoft Store' 480 500
 close_all
 
 say "5. Pausing and waking"

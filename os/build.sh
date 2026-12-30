@@ -41,6 +41,7 @@ cp -a "$SRC/os/config/." config/
 "$SRC/os/themes.sh" config/includes.chroot
 "$SRC/os/winpodx.sh" config/includes.chroot
 "$SRC/os/umu.sh" config/includes.chroot
+"$SRC/os/freerdp.sh" "$PWD/config/packages.chroot"
 install -D -m 0755 "$SRC/components/hwcheck/wisos-hwcheck" config/includes.chroot/usr/bin/wisos-hwcheck
 install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wisos/features.json
 CARGO_TARGET_DIR="$WORK/rust" cargo build --release --offline --manifest-path "$SRC/components/windows-service/Cargo.toml"

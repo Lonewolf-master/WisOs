@@ -7,6 +7,7 @@ os/winpodx.sh copies this file into WinPodX as winpodx/core/wisos_join.py.
 import base64
 import json
 import logging
+import re
 import uuid
 from pathlib import Path
 
@@ -16,8 +17,12 @@ SCRIPT = Path("/usr/share/wisos/windows/open-in-session.ps1")
 
 def request(app_executable, launch_uri, default_args, file_unc):
     """What Windows is asked to start: a program and its words."""
-    if launch_uri:  # a program from the Microsoft Store
-        return {"program": r"C:\Windows\explorer.exe", "arguments": launch_uri}
+    if launch_uri:  # a program from the Microsoft Store, by its family name
+        if not re.fullmatch(r"[A-Za-z0-9._-]+![A-Za-z0-9._-]+", launch_uri.strip()):
+            raise ValueError(f"not the name of a Store program: {launch_uri!r}")
+        # WinPodX's own starter. Explorer would open a folder instead.
+        return {"program": r"C:\Windows\System32\wscript.exe",
+                "arguments": r"C:\Users\Public\winpodx\launchers\launch_uwp.vbs " + launch_uri.strip()}
     words = [default_args or ""]
     if file_unc:
         words.append(f'"{file_unc}"')
@@ -58,7 +63,7 @@ def join(cfg, app_executable, launch_uri=None, default_args=None, file_unc=None)
         return False
     try:
         answer = AgentClient(cfg).exec(powershell(request(app_executable, launch_uri, default_args, file_unc)), timeout=40)
-    except (AgentError, OSError) as error:
+    except (AgentError, OSError, ValueError) as error:
         log.warning("could not join the open program: %s", error)
         return False
     log.info("join: %s", answer.stdout.strip())
