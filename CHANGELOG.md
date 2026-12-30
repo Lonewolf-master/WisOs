@@ -35,7 +35,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |
 | Windows programs through WinPodX, with a small Windows and the Microsoft Store | WOS-FR-027 | Passed with a real Windows (test version). Not tested: Microsoft 365, sound, a user's own Windows 11 Pro |
-| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | To be added to the SRS | Built; not yet tested with a real Windows |
+| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | To be added to the SRS | **Failed** with a real Windows; the cause is being looked for |
 | Android sees all visible folders of the user | WOS-FR-015 | Passed with a real Android on three machines; not in a full build yet |
 | "Get programs": a window for `wis` | To be added to the SRS | Built, and searches tried against the real stores; the window itself is not tested on a desktop |
 | Microphone in Windows programs | WOS-FR-027 | Passed with a real Windows and a pretend microphone. Not tested with a real one |

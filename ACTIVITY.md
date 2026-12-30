@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:18 UTC (30 Dec) | The user's own Documents in Windows (52750443702) FAILED: PowerShell, started in the open sign-in, never answers. The microphone test uses the same way and failed with it, though it passed before the folders were changed | Cause not known yet. A short probe times each step on a real Windows (52758221568) |
 | 13:12 UTC (30 Dec) | User accounts passed on three machines (52755124048). The offline check FAILED: Kate goes to the background when it starts, and the test took that for closing | Test corrected, and it now names every program that does not open. Running again (52757182983) |
 | 13:01 UTC (30 Dec) | Small gaps of the spec: tests for offline use and user accounts, start-up time and memory measured in every build, images signed by GitHub, and three guides in `help/` (recovery, support list, licences) | Tests running on `try/checks`. Found: WisOs itself has no licence yet, and an installed WisOs cannot get new WisOs versions |
 | 12:52 UTC (30 Dec) | Founder: build the small gaps now, then the encrypted portable SSD. They send a spec for it first, and we debate it before building | No portable SSD code until then |
