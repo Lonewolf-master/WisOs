@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:42 UTC (30 Dec) | Steam test 52712401739, with Steam's logs | NOT PASSED: Steam is online, but its page lost a part while its graphics process restarted. Its log warns of only 61 MB shared memory (Docker's limit is 64 MB). Suspected cause, not proven. The test machine now has 4 GB. Pushed again |
 | 08:30 UTC (30 Dec) | Steam test 52710761361: Steam updates itself and opens its own window (picture checked) | NOT PASSED: it stays at the loading ring, no sign-in form. Cause unknown; the next run collects Steam's logs |
 | 08:25 UTC (30 Dec) | Steam test 52709170930 | NOT PASSED: the same note stayed open. Read Steam's starter: it only checks access to `/dev/uinput`, which `steam-devices` gives on a real PC. The test machine now has that access. Pushed again |
 | 08:20 UTC (30 Dec) | Founder: the system is called **WisOS**, not WistOS. Renamed in all code, file names, commands, tests and current documents | All 26 checks pass. Not renamed: this log, the v1.0 papers, the project folder and the repository on GitHub |

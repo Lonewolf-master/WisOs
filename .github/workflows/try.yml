@@ -216,7 +216,8 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           sudo modprobe tun
           docker build -t distros -f tests/distros/Containerfile .
-          docker run -d --name pc --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp -v home:/home/tester \
+          # Docker gives 64 MB of shared memory; a real PC gives half its memory. Steam needs more than 64 MB.
+          docker run -d --name pc --privileged --shm-size=4g --cgroupns=private --tmpfs /run --tmpfs /tmp -v home:/home/tester \
             -v "$PWD/tests/distros:/opt/distros:ro" \
             -v "$PWD/os/config/includes.chroot/usr/bin/distrobridge:/usr/bin/distrobridge:ro" \
             -v "$PWD/os/config/includes.chroot/usr/bin/wis:/usr/bin/wis:ro" \

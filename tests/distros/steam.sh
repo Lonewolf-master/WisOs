@@ -22,7 +22,7 @@ for n in $(seq 60); do
     if ((n % 12 == 0)); then import -window root "$out/after-$((n * 5)).png"; fi
 done
 import -window root "$out/steam.png"
-free -m > "$out/memory.txt"
+{ free -m; df -h /dev/shm; } > "$out/memory.txt"
 # Steam's own logs say how far it came. Nobody is signed in, so they hold nothing private.
 mkdir -p "$out/logs"
 cp "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/logs/"*.txt "$out/logs/" 2> /dev/null
