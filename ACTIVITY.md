@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 12:46 UTC (30 Dec) | **Android sees all visible folders: passed** on three machines (52751441671). Files made on either side can be changed on the other, and hidden folders are not there | Ready for the full build |
 | 12:37 UTC (30 Dec) | Android with all visible folders (52750351991) FAILED: Android saw the folders but not the files in them. Android's `mount` does not take inner folders along | The helper inside Android now connects each folder by itself. Testing again (52751441671) |
 | 12:33 UTC (30 Dec) | "Get programs" in the Start menu: a window for `wis`. Understands everyday words, and suggests GIMP for Photoshop | 5 new tests pass |
 | 12:30 UTC (30 Dec) | Android sees all visible folders of the user, not one folder. Hidden folders stay out, because every Android app could read the saved passwords in them | Sent to `try/android-home`, three machines. Running |

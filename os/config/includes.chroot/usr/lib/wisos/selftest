@@ -450,8 +450,13 @@ programs_from_elsewhere() {
     as_user distrobridge list || return 1
     as_user wis list || return 1
     as_user podman info || return 1
-    # Windows is set up later: nothing of it may be in the image.
-    [[ ! -e /home/wisos/.local/share/wisos/windows ]]
+    test -s /usr/share/wisos/windows/alternatives.json || return 1
+    grep -q '^Exec=wis window' /usr/share/applications/wisos-get.desktop || return 1
+    command -v bindfs || return 1
+    command -v snapper || return 1
+    # Windows is set up later: nothing of it may be in the image. An empty folder
+    # is fine: it keeps the Windows disk out of the earlier versions.
+    [[ -z "$(ls -A /home/wisos/.local/share/wisos/windows 2>/dev/null)" ]]
 }
 
 hwcheck_runs() {
