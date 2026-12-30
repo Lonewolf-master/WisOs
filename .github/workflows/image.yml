@@ -35,6 +35,15 @@ jobs:
       - run: ./tests/docker_pack_test.sh
       - run: ./tests/packages_test.sh
 
+  # Our own packages from a signed source: installed, updated and attacked.
+  updates:
+    name: Signed updates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm -v "$PWD:/wisos:ro" debian:trixie /wisos/tests/updates/signed_source.sh
+
   build:
     name: Build ISO
     needs: quick
@@ -140,7 +149,7 @@ jobs:
   # Only main, and only after every boot and install test has passed.
   publish:
     name: Publish to Docker Hub
-    needs: [boot, android, install]
+    needs: [boot, android, install, updates]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40

@@ -371,7 +371,7 @@ def update(only, dry):
     """One place after the other; one failure does not stop the rest."""
     steps = []
     if only in (None, "wisos"):
-        steps += [("WisOs", ["sudo", "apt-get", "update", "-q"]), ("WisOs", ["sudo", "apt-get", "upgrade", "-y"])]
+        steps += [("WisOs", ["sudo", "apt-get", "update", "-q"]), ("WisOs", ["sudo", "apt-get", "upgrade", "--with-new-pkgs", "-y"])]
     if only in (None, "flathub") and shutil.which("flatpak"):
         steps.append(("the app store", ["flatpak", "update", "-y"]))
     steps += [(TITLES.get(one, one), ["distrobridge", "update", one]) for one in bridges() if only in (None, one)]

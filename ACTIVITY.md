@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 19:20 UTC (30 Dec) | Founder: a main signing key kept by them, and a smaller working key on GitHub. Our parts became Debian packages, with a test of signed updates | Decision 28. Sent to `try/updates`. Practice keys only |
+| 19:05 UTC (30 Dec) | Screenshots checked, and `proton` merged into `main` (pull request 13), as the founder asked | The final image is being built on `main` |
+| 16:11 UTC (30 Dec) | **Full image build PASSED** (52781939270), UEFI welcome questions included. Six more installs passed too (52785185785) | The cause of the earlier UEFI failure was never proved, but it did not come back |
 | 15:33 UTC (30 Dec) | Full image build (52775020247): everything passed except one check. On the installed system with UEFI, the welcome questions of the first start did not pass | Not proved why. A weakness found and repaired: if KDE did not know the screen yet, the program stopped after noting "already asked", and the user would never see the questions. The test now says what it sees. Built again |
 | 14:56 UTC (30 Dec) | Everything passed on six machines at once (52773159372): offline use, Wistoria, accounts, Android with the repaired folders | All parts have passed, so the full image build starts |
 | 14:45 UTC (30 Dec) | **Full Windows test PASSED** (52764005930): programs, Store, sound, microphone, and all five folders are the user's own | Ready for the image |

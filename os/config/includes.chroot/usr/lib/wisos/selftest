@@ -449,7 +449,9 @@ security_updates_only() {
     local config
     config="$(apt-config dump)"
     grep -q '^APT::Periodic::Unattended-Upgrade "1"' <<<"$config" || return 1
-    [[ "$(grep -c '^Unattended-Upgrade::Origins-Pattern:: ' <<<"$config")" == 1 ]] || return 1
+    [[ "$(grep -c '^Unattended-Upgrade::Origins-Pattern:: ' <<<"$config")" == 2 ]] || return 1
+    grep -q '^Unattended-Upgrade::Origins-Pattern:: "origin=WisOs,' <<<"$config" || return 1
+    dpkg-query -W wisos-system wisos-themes || return 1
     grep -q '^Unattended-Upgrade::Origins-Pattern:: .*Debian-Security' <<<"$config"
 }
 

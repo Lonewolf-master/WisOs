@@ -27,7 +27,7 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
-## 28. How an installed WisOs gets new versions of itself (proposed, 30 December 2026)
+## 28. How an installed WisOs gets new versions of itself (30 December 2026)
 **Need:** WOS-FR-030 and NFR-022. Today only Debian's updates arrive. Our own parts are loose files in the image, so a fix of ours needs a new installation.
 
 | Option | For | Against |
@@ -37,9 +37,22 @@ Each design choice, the options and why. Newest first.
 | **Our parts as Debian packages, in a signed package source** | Debian's own tested way: signatures, versions, dependencies, removal, and `wis update` works at once | We must split our files into packages and guard one signing key |
 
 **What could fail**
-- *The signing key leaks:* someone could send harmful updates to every WisOs. It needs a founder decision: who holds it, and where the spare copy is.
+- *The signing key leaks:* someone could send harmful updates to every WisOs. See the key decision below.
 - *An update breaks the PC:* the picture of the system is taken before every change already (decision 14), and updates only go out after the full build passes.
 - *Users changed a settings file:* Debian asks or keeps theirs. Updates that run by themselves must always keep theirs.
+
+**The signing key (founder, 30 December 2026):** a main key and a smaller working key.
+- *Main key:* held by the founder in two places, locked with a long passphrase, never on GitHub. The passphrase is kept somewhere else.
+- *Working key:* on GitHub, expires, and stamps the updates. Each release waits for the founder's approval.
+- *If the working key is stolen:* the main key can stamp an update by itself. That update brings a new working key and withdraws the old one.
+- *If the main key or its passphrase is lost:* no new working key can be made, and users must add a new key by hand.
+- Until the first real users, only practice keys are used, made inside a test and thrown away. The image has no source of updates of ours yet.
+
+**How it is built:** `wisos-system` holds our programs and settings, `wisos-themes` the large icons with a number of their own, and `wisos-source` the address and the public key. Files of the installer stay loose. Updates install by themselves, like Debian's security fixes, and keep settings the user changed.
+
+**Still open**
+- The address of the updates. The project on GitHub may become private, and then nobody could fetch from it.
+- An attacker on the network can hold back updates without being noticed: our lists have no end date, because each new stamp needs the founder.
 
 ## 27. Android sees all visible folders of the user (30 December 2026)
 **Need (founder):** one storage for all systems. Replaces the single folder of decision 8.

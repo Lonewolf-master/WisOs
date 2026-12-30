@@ -38,16 +38,19 @@ lb config \
     --bootappend-live "boot=live components quiet username=wisos hostname=wisos"
 
 cp -a "$SRC/os/config/." config/
-"$SRC/os/themes.sh" config/includes.chroot
-"$SRC/os/winpodx.sh" config/includes.chroot
-"$SRC/os/umu.sh" config/includes.chroot
-"$SRC/os/pack-wistoria" config/includes.chroot
+# Our own parts go in as packages, so that updates can replace them. Only the
+# installer's files stay loose, because Debian's packages own some of them.
+"$SRC/os/packages.sh" "$PWD/config/packages.chroot" "$VERSION" system themes
 "$SRC/os/freerdp.sh" "$PWD/config/packages.chroot"
-install -D -m 0755 "$SRC/components/hwcheck/wisos-hwcheck" config/includes.chroot/usr/bin/wisos-hwcheck
-install -D -m 0644 "$SRC/components/hwcheck/features.json" config/includes.chroot/usr/share/wisos/features.json
-install -D -m 0644 -t config/includes.chroot/usr/share/doc/wisos "$SRC"/help/*.md
-echo "WisOs $VERSION" > config/includes.chroot/etc/wisos-release
-chmod 0755 config/hooks/normal/0500-wisos.hook.chroot config/includes.chroot/usr/lib/wisos/selftest
+printf 'wisos-system\nwisos-themes\n' > config/package-lists/wisos.list.chroot
+loose=config/includes.chroot
+mv "$loose" all-files
+for path in etc/calamares usr/share/applications/calamares-install-debian.desktop etc/systemd/system/wisos-installer-features.service; do
+    mkdir -p "$loose/$(dirname "$path")"
+    mv "all-files/$path" "$loose/$path"
+done
+rm -r all-files
+chmod 0755 config/hooks/normal/0500-wisos.hook.chroot
 
 # The stock boot menu waits forever. Start automatically after five seconds.
 mkdir -p config/bootloaders
