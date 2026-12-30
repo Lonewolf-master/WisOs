@@ -16,12 +16,15 @@ Each design choice, the options and why. Newest first.
 **How it is built**
 - A menu entry with Debian's own file name in `/usr/local/share/applications`. It covers Debian's, and updates cannot overwrite it.
 - The start page is a built-in extension. It works offline and uses the search engine the user chose. The agent panel goes into the same extension.
+- The extension is packed and signed while the image is built, with a key that is thrown away. As a loose folder it loaded too late: from the second start on, DuckDuckGo's page came first. The very first start still uses the loose copy, because the packed one is only being added then.
+- Not chosen: setting the page by policy. It always works, but the browser then says "Managed by your organization", and the user cannot change the page.
 - The logo: two ribbons crossing to a W, purple for the web and teal for WisOs, with a gold dot for the assistant.
 - Saved passwords: KDE's wallet opens with the sign-in password. Without a wallet (USB stick, automatic sign-in) the browser keeps them in its own file, which is not locked with a password. Before, a technical window about wallets hid the browser at its first start.
 
 **Limits**
 - It still says Chromium in the window title, on the "About" page and in its settings. Only a fork can change that.
 - *Agentic* is the goal. No agent is in it yet: a web page could give an agent orders, so the permission service comes first.
+- If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
 ## 28. How an installed WisOs gets new versions of itself (proposed, 30 December 2026)
