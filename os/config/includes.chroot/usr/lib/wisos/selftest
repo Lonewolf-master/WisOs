@@ -484,7 +484,16 @@ works_offline() {
     for program in "kate --block $here/letter.txt" "chromium $here/page.html" "gwenview $page" konsole kcalc; do
         # shellcheck disable=SC2086  # a program and its file
         as_user systemd-run --user --collect --unit=wisos-offline --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $program || return 1
-        soon window_of "${program%% *}" || missing+=" ${program%% *}"
+        if ! soon window_of "${program%% *}"; then
+            missing+=" ${program%% *}"
+            {
+                echo "WISOS-INFO windows after ${program%% *}: $(ask_kwin 'workspace.windowList().map(w => w.resourceClass + "/" + w.caption).join(", ")' 2>&1 | tail -n 1)"
+                echo "WISOS-ASK picture no-${program%% *}"
+                journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-offline.service | tail -n 25
+                pgrep -u wisos -af "${program%% *}" | cut -c1-200 | head -n 8
+            } >/dev/ttyS0
+            sleep 4
+        fi
         as_user systemctl --user stop wisos-offline.service
         sleep 1
     done
