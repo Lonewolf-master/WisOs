@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 07:28 (30 Dec) | **`wis` passed** with real servers (52702950622): found Yazi only in Arch, added Arch, installed it in 5 seconds, its command worked, update and remove worked. DistroBridge passed again, now with Fedora 45 | Found in the logs: some programs from other Linux versions cannot save their settings, because they get no message channel. To be fixed with a filtered one (`xdg-dbus-proxy`) |
 | 07:26 (30 Dec) | Founder: one command `wis` for all programs, without naming a Linux version. Built `wis install, remove, search, open, list, update, doctor`; commands of installed programs now work on the WistOS command line; DistroBridge moved from Fedora 43 (no longer supported) to 45 | 12 unit tests pass; searches answer in about 3 seconds; real test pushed to `try/distros` |
 | 07:26 (30 Dec) | Windows run 7 (52695415343) never started: the download from Microsoft failed | Started again |
 | 06:32 (30 Dec) | **DistroBridge passed** (52688873357) and **Proton passed** online and offline (52688655695), including opening 7-Zip from its Start menu entry | |
