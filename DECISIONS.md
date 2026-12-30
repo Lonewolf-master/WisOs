@@ -2,6 +2,25 @@
 
 Each design choice, the options and why. Newest first.
 
+## 26. When a Windows program cannot work, offer the WisOs version (30 December 2026)
+**Need (founder):** the user should not be left with an error when WisOs has another way.
+
+| Option | For | Against |
+|---|---|---|
+| Offer it before opening | Often the better program | Gets in the way of programs that work |
+| **Offer it only after a failure, or when this PC cannot run Windows** | Never in the way | The user has waited for a failure first |
+| Search the app store by name | No list to keep | Finds wrong or look-alike programs |
+
+We keep our own list of 45 programs. The name inside the file is only compared with the list; it is never shown or run. Nothing is installed without a yes.
+
+**What could fail**
+- *A name fits by chance:* names are compared as whole words, and the user still has to say yes.
+- *A program leaves the app store:* the user gets a plain message. The list was checked on 30 December 2026 and needs a check before each release.
+
+## 25. The microphone in Windows programs (30 December 2026)
+**Need:** calls and recordings in Windows programs.
+**Choice:** always connected, as sound is. By FreeRDP's design it is opened only while a program in Windows records; whether the desktop then shows its microphone sign is still to be checked. Asking each time would mean closing and opening the connection to Windows.
+
 ## 24. Our own virtual PC for Windows is removed (30 December 2026)
 **Need:** WinPodX with a small Windows passed with a real Windows, so two ways to run Windows are one too many.
 

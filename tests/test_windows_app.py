@@ -2,7 +2,9 @@
 """Opening .exe files: the right files, one folder per program, and closed off on request."""
 import importlib.machinery
 import importlib.util
+import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -11,6 +13,7 @@ from unittest import mock
 
 sys.dont_write_bytecode = True  # no cache files in the image folder
 TOOL = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/lib/wisos/windows-app"
+LIST = TOOL.parent.parent.parent / "share/wisos/windows/alternatives.json"
 
 
 class WindowsApp(unittest.TestCase):
@@ -125,6 +128,80 @@ class WindowsApp(unittest.TestCase):
                 self.app.click(file, [], True)
                 self.assertEqual(windows.called, yes)
             self.assertEqual(self.app.choices(), way)
+
+    def named(self, name, maker_says=""):
+        """A program with the name its maker gave it, as Windows stores it."""
+        label = f"ProductName\0\0{maker_says}\0".encode("utf-16-le") if maker_says else b""
+        return self.file(f"Downloads/{name}", b"MZ" + bytes(30) + label)
+
+    def test_the_right_wisos_version_is_found(self):
+        self.app.ALTERNATIVES = LIST
+        for name, maker_says, title in (
+                ("setup.exe", "Adobe Photoshop 2026", "GIMP"), ("SteamSetup.exe", "Steam", "Steam"), ("npp.8.7.Installer.x64.exe", "", "Notepad Next"),
+                ("Notepad++.exe", "Notepad++", "Notepad Next"), ("7z2409-x64.exe", "7-Zip", "Ark"), ("x.exe", "qBittorrent", "qBittorrent"),
+                ("OfficeSetup.exe", "Microsoft Office", "LibreOffice"), ("outlook.exe", "Microsoft Outlook", "Thunderbird"),
+                ("ZoomInstallerFull.exe", "Zoom", "Zoom"), ("vlc-3.0.21-win64.exe", "", "VLC"), ("DiscordSetup.exe", "", "Discord")):
+            found = self.app.alternative(self.named(name, maker_says))
+            self.assertEqual(found and found["title"], title, name)
+        for name, maker_says in (("tool.exe", ""), ("unzoomed.exe", "Unzoomed"), ("tool.exe", "Steamroller"), ("notepad.exe", "Notepad")):
+            self.assertIsNone(self.app.alternative(self.named(name, maker_says)), name + maker_says)
+
+    def test_the_list_is_sound(self):
+        known = json.loads(LIST.read_text())
+        names = [name for one in known for name in one["names"]]
+        self.assertEqual(len(names), len(set(names)))
+        for one in known:
+            self.assertRegex(one["app"], r"^[A-Za-z0-9_]+(\.[A-Za-z0-9_-]+){2,}$")
+        for name in names:
+            self.assertEqual(name, " ".join(re.findall(r"[a-z]+\+*|[0-9]+", name)), "this name can never be found")
+
+    def test_a_program_that_fails_is_replaced_only_with_a_yes(self):
+        self.app.ALTERNATIVES = LIST
+        file = self.named("setup.exe", "Adobe Photoshop")
+        self.app.READY.parent.mkdir(parents=True, exist_ok=True)
+        self.app.READY.write_text(self.app.VERSION)
+        for yes in (True, False):
+            ran = []
+            done = lambda words, **more: ran.append(words) or mock.Mock(returncode=1 if words[1] == "info" else 0)
+            with mock.patch.object(self.app, "open_program", return_value=1), mock.patch.object(self.app, "in_windows") as windows, \
+                    mock.patch.object(self.app, "screen", side_effect=[True, yes, False]), \
+                    mock.patch.object(self.app.subprocess, "run", side_effect=done), mock.patch.object(self.app.subprocess, "Popen") as started:
+                self.app.click(file, [], True)
+            self.assertEqual(["wis", "install", "org.gimp.GIMP", "--from", "flathub", "--yes"] in ran, yes)
+            self.assertEqual(any(call.args[0] == ["flatpak", "run", "org.gimp.GIMP"] for call in started.call_args_list), yes)
+            windows.assert_not_called()
+
+    def test_a_program_that_works_is_never_replaced(self):
+        self.app.READY.parent.mkdir(parents=True, exist_ok=True)
+        self.app.READY.write_text(self.app.VERSION)
+        with mock.patch.object(self.app, "open_program", return_value=0), mock.patch.object(self.app, "screen", return_value=True), \
+                mock.patch.object(self.app, "offer") as offer:
+            self.app.click(self.named("SteamSetup.exe", "Steam"), [], True)
+            offer.assert_not_called()
+
+    def test_a_pc_that_cannot_run_windows_is_not_asked_to_set_it_up(self):
+        self.app.ALTERNATIVES = LIST
+        with mock.patch.object(self.app, "windows_ready", return_value=False), mock.patch.object(self.app, "screen") as asked, \
+                mock.patch.object(self.app, "windows_blocked", return_value="needs 7 GB memory"), mock.patch.object(self.app, "offer") as offer:
+            self.assertEqual(self.app.in_windows(self.named("OfficeSetup.exe", "Microsoft Office")), 0)
+            self.assertIn("7 GB", offer.call_args.args[1])
+            with self.assertRaises(self.app.Problem):
+                self.app.in_windows(self.named("tool.exe"))
+            asked.assert_not_called()
+
+    def test_what_comes_with_wisos_is_not_downloaded(self):
+        with mock.patch.object(self.app, "screen", return_value=True), mock.patch.object(self.app.shutil, "which", return_value="/usr/bin/ark"), \
+                mock.patch.object(self.app.subprocess, "run") as ran, mock.patch.object(self.app.subprocess, "Popen") as started:
+            self.app.offer({"app": "org.kde.ark", "command": "ark", "title": "Ark", "same": False}, "It did not open.")
+        ran.assert_not_called()
+        self.assertEqual(started.call_args.args[0], ["ark"])
+
+    def test_no_internet_says_so(self):
+        failed = mock.Mock(returncode=1)
+        with mock.patch.object(self.app, "screen", return_value=True), mock.patch.object(self.app.subprocess, "run", return_value=failed), \
+                mock.patch.object(self.app.subprocess, "Popen") as started, self.assertRaisesRegex(self.app.Problem, "internet"):
+            self.app.offer({"app": "org.gimp.GIMP", "title": "GIMP", "same": False}, "It did not open.")
+        self.assertEqual(started.call_count, 1)  # the message only, not the program
 
     def test_office_goes_straight_to_windows(self):
         file = self.file("Downloads/OfficeSetup.exe", b"MZ" + "Microsoft Office Click-to-Run".encode("utf-16-le"))
