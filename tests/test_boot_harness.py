@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent / "boot"))
 import boot_test
@@ -32,6 +33,14 @@ class Verdict(unittest.TestCase):
     def test_only_known_requests_are_followed(self):
         log = "WISOS-ASK picture snap-layouts\r\nWISOS-ASK click 353 156\r\nWISOS-ASK picture ../x\r\nWISOS-ASK quit\r\n"
         self.assertEqual(boot_test.requests(log), ["picture snap-layouts", "click 353 156"])
+
+    def test_an_arm64_iso_gets_an_arm64_pc(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(boot_test.shutil, "copy"):
+            work = Path(folder)
+            arm = boot_test.command(Path("out/wisos-arm64.iso"), "uefi", work, work / "host.img", work / "log", 4096)
+            self.assertEqual(arm[0], "qemu-system-aarch64")
+            self.assertIn("usb-storage,drive=stick,bootindex=1", arm)
+            self.assertEqual(boot_test.command(Path("out/wisos-amd64.iso"), "uefi", work, work / "host.img", work / "log", 4096)[0], "qemu-system-x86_64")
 
     def test_silence_fails(self):
         self.assertTrue(boot_test.verdict("kernel panic"))

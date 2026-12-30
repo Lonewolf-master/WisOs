@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Makes a portable WisOs on an external SSD. The questions; the work is done by
+/usr/lib/wisos/portable and the installer."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+TITLE = "WisOs on a portable SSD"
+HELPER = "/usr/lib/wisos/portable"
+SLOW = 100  # MB per second; a USB stick or an old USB port
+
+
+def dialog(*question):
+    """The answer, or None when the user closed the window or said no."""
+    done = subprocess.run(["kdialog", "--title", TITLE, *question], stdout=subprocess.PIPE, text=True, check=False)
+    return done.stdout.rstrip("\n") if done.returncode == 0 else None
+
+
+def helper(*words, **options):
+    return subprocess.run(["sudo", "-n", HELPER, *words], capture_output=True, text=True, check=False, **options)
+
+
+def size(number):
+    return f"{number / 10**12:.1f} TB" if number >= 10**12 else f"{number / 10**9:.0f} GB"
+
+
+def describe(disk):
+    holds = ", ".join(disk["holds"]) or "nothing"
+    return f"{disk['name']}, {size(disk['size'])}. Now on it: {holds}"
+
+
+def choose(disks):
+    usable = [disk for disk in disks if not disk["why_not"]]
+    if not usable:
+        others = "".join(f"\n\n{describe(disk)}\nCannot be used: {disk['why_not']}." for disk in disks)
+        dialog("--sorry", "No usable external SSD was found. Plug in an SSD of 128 GB or more and open this again.\n\n"
+               "Disks inside this PC are never shown here." + others)
+        return None
+    answer = dialog("--menu", "Which external SSD should become WisOs?\nDisks inside this PC are never shown here.",
+                    *(word for number, disk in enumerate(usable) for word in (str(number), describe(disk))))
+    return usable[int(answer)] if answer else None
+
+
+def password():
+    text = ("Choose a password for the SSD: at least 12 characters, for example four words.\n\n"
+            "It is shown while you type. Check it: you must type exactly this at every start.\n"
+            "Nobody can recover it. Without it, everything on the SSD is lost.")
+    while True:
+        word = dialog("--inputbox", text)
+        if word is None:
+            return None
+        if len(word) >= 12 and all(" " <= sign <= "~" for sign in word):
+            return word
+        dialog("--sorry", "Use at least 12 plain letters, numbers or common signs, so that every keyboard can type it.")
+
+
+def main():
+    if not Path("/run/live/medium").exists():
+        dialog("--sorry", "Start this PC from the WisOs stick first. A portable SSD is made from there.")
+        return 1
+    if not Path("/sys/firmware/efi").is_dir():
+        dialog("--sorry", "The stick was started in the older BIOS mode. Start it again and choose the entry with UEFI.")
+        return 1
+    listed = helper("list")
+    if listed.returncode:
+        dialog("--error", listed.stderr or "The disks could not be read.")
+        return 1
+    disk = choose(json.loads(listed.stdout))
+    if disk is None:
+        return 1
+    measured = helper("speed", disk["path"])
+    if measured.returncode == 0 and int(measured.stdout) < SLOW and dialog(
+            "--warningcontinuecancel", f"This disk reads only {int(measured.stdout)} MB per second. WisOs will feel slow. "
+            "Try another USB port, best a blue one or USB-C, or a faster SSD.") is None:
+        return 1
+    word = dialog("--inputbox", f"Everything on this disk will be erased:\n\n{describe(disk)}\n\nType ERASE to go on.")
+    if word is None or word.strip() != "ERASE":
+        dialog("--msgbox", "Nothing was changed.")
+        return 1
+    secret = password()
+    if secret is None:
+        return 1
+    ready = helper("prepare", disk["path"], disk["plugged"], input=secret)
+    if ready.returncode:
+        dialog("--error", ready.stderr)
+        return 1
+    # The installer runs as root and shows its window on this desktop.
+    subprocess.run(["xhost", "+si:localuser:root"], capture_output=True, check=False)
+    try:
+        done = subprocess.run(["sudo", "-n", "env", f"DISPLAY={os.environ.get('DISPLAY', ':0')}", "QT_QPA_PLATFORM=xcb",
+                               "QT_AUTO_SCREEN_SCALE_FACTOR=1", HELPER, "install"],
+                              stderr=subprocess.PIPE, text=True, check=False)
+    finally:
+        subprocess.run(["xhost", "-si:localuser:root"], capture_output=True, check=False)
+    if done.returncode:
+        dialog("--error", (done.stderr.strip().splitlines() or ["The SSD is not ready."])[-1])
+        return 1
+    dialog("--msgbox", "Your portable WisOs is ready.\n\n"
+           "1. Shut down this PC and remove the WisOs stick. Leave the SSD plugged in.\n"
+           "2. Switch on, and press the key for the start menu at once: often F12, F9, F8 or Esc.\n"
+           "3. Choose the SSD, then type its password.\n\n"
+           "Always shut down before you unplug the SSD.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

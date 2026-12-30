@@ -1,0 +1,80 @@
+# Start screen of WisOs: logo, password field and plain messages.
+Window.SetBackgroundTopColor(0.043, 0.200, 0.235);
+Window.SetBackgroundBottomColor(0.020, 0.090, 0.110);
+
+middle.x = Window.GetX() + Window.GetWidth() / 2;
+middle.y = Window.GetY() + Window.GetHeight() / 2;
+
+fun place(sprite, image, y) {
+    sprite.SetImage(image);
+    sprite.SetPosition(middle.x - image.GetWidth() / 2, y, 10);
+}
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite();
+place(logo.sprite, logo.image, middle.y - 190);
+
+prompt.sprite = Sprite();
+field.sprite = Sprite();
+field.image = Image("field.png");
+dot.image = Image("dot.png");
+note.sprite = Sprite();
+asking = 0;
+beat = 0;
+
+fun has(text, part) {
+    text = String(text);
+    part = String(part);
+    for (start = 0; text.CharAt(start); start++) {
+        i = 0;
+        while (part.CharAt(i) && text.CharAt(start + i) == part.CharAt(i)) i++;
+        if (!part.CharAt(i)) return 1;
+    }
+    return 0;
+}
+
+fun write(sprite, text, y) {
+    place(sprite, Image.Text(text, 0.93, 0.97, 0.97, 1, "Sans 14"), y);
+}
+
+# While starting, the logo breathes slowly. It stands still while a person types.
+fun refresh() {
+    global.beat++;
+    if (global.asking) logo.sprite.SetOpacity(1);
+    else logo.sprite.SetOpacity(0.8 + 0.2 * Math.Cos(global.beat / 25));
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun ask(question, bullets) {
+    global.asking = 1;
+    # Debian asks "Please unlock disk" with the internal name of the disk.
+    if (has(question, "unlock disk")) question = "Type your password to open WisOs";
+    write(prompt.sprite, question, middle.y - 10);
+    place(field.sprite, field.image, middle.y + 30);
+    field.sprite.SetOpacity(1);
+    for (i = 0; global.dots[i] || i < bullets; i++) {
+        if (!global.dots[i]) global.dots[i] = Sprite(dot.image);
+        shown = bullets;
+        if (shown > 20) shown = 20;
+        global.dots[i].SetPosition(middle.x - shown * 8 + i * 16 + 3, middle.y + 30 + field.image.GetHeight() / 2 - 5, 20);
+        global.dots[i].SetOpacity(i < shown);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(ask);
+
+fun normal() {
+    global.asking = 0;
+    prompt.sprite.SetImage(Image.Text(""));
+    field.sprite.SetOpacity(0);
+    for (i = 0; global.dots[i]; i++) global.dots[i].SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(normal);
+
+fun message(text) {
+    if (has(text, "bad password")) text = "Wrong password. Please try again.";
+    else if (has(text, "set up successfully")) text = " ";
+    write(note.sprite, text, middle.y + 95);
+}
+Plymouth.SetMessageFunction(message);
+fun hide(text) { write(note.sprite, " ", middle.y + 95); }
+Plymouth.SetHideMessageFunction(hide);

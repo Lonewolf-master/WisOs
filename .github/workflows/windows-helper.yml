@@ -4,7 +4,7 @@ name: Windows helper
 on:
   push:
     branches: ["**"]
-    paths: ["os/config/includes.chroot/usr/share/wisos/windows/**", ".github/workflows/windows-helper.yml"]
+    paths: ["components/windows/files/usr/share/wisos/windows/**", ".github/workflows/windows-helper.yml"]
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Our scripts have no mistakes in their language
         run: |
-          foreach ($file in Get-ChildItem os/config/includes.chroot/usr/share/wisos/windows -Filter *.ps1) {
+          foreach ($file in Get-ChildItem components/windows/files/usr/share/wisos/windows -Filter *.ps1) {
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors) | Out-Null
             if ($errors) { $errors; throw $file.Name }
@@ -27,7 +27,7 @@ jobs:
         shell: powershell
       - name: The part that opens a second program is sound
         run: |
-          ./os/config/includes.chroot/usr/share/wisos/windows/open-in-session.ps1 -Check
+          ./components/windows/files/usr/share/wisos/windows/open-in-session.ps1 -Check
           $find = '^[ >]console\s+\S*[^\d\s]\S*\s+(\d+)'
           if (('>console                   WPX-User                  1  Active' | Select-String $find).Matches[0].Groups[1].Value -ne '1') { throw 'a signed-in screen is not found' }
           if (' console                                             3  Conn' | Select-String $find) { throw 'an empty screen looks signed in' }

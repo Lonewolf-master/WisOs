@@ -75,7 +75,7 @@ def evaluate(facts, features):
     disk_left = facts["disk"] * (1 - DISK_RESERVE)
     report, supported = [], True
     for feature in features:
-        reasons = [] if facts["arch"] == "x86_64" else [f"{facts['arch']} is not supported yet"]
+        reasons = [] if facts["arch"] in feature.get("arch", ["x86_64"]) else [f"not available for {facts['arch']} processors yet"]
         reasons += problems(feature, facts, disk_left)
         if feature["id"] == "os":
             supported = not reasons

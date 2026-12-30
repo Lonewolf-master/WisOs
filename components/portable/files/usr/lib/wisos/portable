@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Puts WisOs on an external SSD, encrypted, without touching this PC. Runs as root.
+
+  portable list                    external disks, as JSON
+  portable speed DISK              reading speed in MB per second
+  portable prepare DISK NUMBER     remember the choice; the password comes on
+                                   standard input. Nothing is erased yet.
+                                   NUMBER is the "plugged" number from the list
+  portable install [COMMAND...]    open the installer for that choice
+  portable forget                  drop the choice and the password
+
+The installer (Calamares) does the work. Only its disk step and its starter step
+are ours, in /usr/share/wisos/portable/modules. The disk is erased there, after
+the user confirmed the summary.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+PLACE = Path("/run/wisos-portable")
+MODULES = Path("/usr/share/wisos/portable/modules")
+NAME = "wisos"  # of the opened encrypted part, and of the group of volumes in it
+SYSTEM = f"/dev/mapper/{NAME}-amd64"
+SMALLEST = 125 * 10**9  # sold as 128 GB
+GPT_LUKS = "CA7D7CCB-63ED-4C53-861C-1742536059CC"  # Windows ignores it instead of offering to format it
+# Room for a second system, for ARM64 computers, and for a recovery system is kept
+# from the start: these parts cannot be added later without erasing the SSD.
+# The large encrypted part holds volumes, which can be made smaller at any time.
+LAYOUT = f"""label: gpt
+size=1GiB, type=U, name=WisOs-start
+size=2GiB, type=L, name=WisOs-kernel-amd64
+size=2GiB, type=L, name=WisOs-kernel-arm64
+size=8GiB, type=L, name=WisOs-recovery
+type={GPT_LUKS}, name=WisOs
+"""
+
+
+class Problem(Exception):
+    """Something the user must know. The text is shown as it is."""
+
+
+def run(*command, **options):
+    done = subprocess.run([str(c) for c in command], capture_output=True, text=True, check=False, **options)
+    if done.returncode:
+        raise Problem(f"{command[0]} failed: {done.stderr.strip() or done.returncode}")
+    return done.stdout.strip()
+
+
+def tree(disk):
+    """The disk and everything on it."""
+    yield disk
+    for child in disk.get("children", []):
+        yield from tree(child)
+
+
+def outside(name, system=Path("/sys")):
+    """Is this disk plugged in from outside? Any brand and any kind of case:
+    USB, or Thunderbolt and USB4, where Linux marks the port as removable.
+    In doubt the answer is no, because a wrong yes could erase the PC."""
+    place = (system / "class/block" / name).resolve()
+    for folder in (place, *place.parents):
+        if re.fullmatch(r"usb\d+", folder.name):
+            return True
+        # Not the disk's own file: that one means "card reader or CD drive".
+        note = folder / "removable"
+        if folder != place and note.is_file() and note.read_text().strip() == "removable":
+            return True
+    return False
+
+
+def plugged(name):
+    """Linux counts every disk that is plugged in and never uses a number twice.
+    So this tells disks apart even when a cheap case reports no serial number."""
+    return (Path("/sys/class/block") / name / "diskseq").read_text().strip()
+
+
+def external(devices):
+    """The external disks among what lsblk reports. Internal ones are never
+    returned, not even as a disk that cannot be chosen."""
+    found = []
+    for disk in devices:
+        if disk["type"] != "disk" or not disk["size"] or not outside(disk["name"]):
+            continue
+        parts = list(tree(disk))
+        mounts = [place for part in parts for place in part.get("mountpoints") or [] if place]
+        why = None
+        if any(place.startswith("/run/live") or place in ("/", "[SWAP]") for place in mounts):
+            why = "WisOs is running from it"
+        elif disk["ro"]:
+            why = "it is write-protected"
+        elif disk["size"] < SMALLEST:
+            why = "it is smaller than 128 GB"
+        found.append({
+            "path": disk["path"], "plugged": plugged(disk["name"]), "size": disk["size"],
+            "name": " ".join(f"{disk.get('vendor') or ''} {disk.get('model') or ''}".split()) or "External disk",
+            "holds": [part["label"] or part["fstype"] for part in parts if part.get("fstype")],
+            "mounts": mounts, "why_not": why})
+    return found
+
+
+def disks():
+    fields = "NAME,PATH,TYPE,SIZE,VENDOR,MODEL,RO,MOUNTPOINTS,FSTYPE,LABEL"
+    return external(json.loads(run("lsblk", "--json", "--bytes", "--output", fields))["blockdevices"])
+
+
+def chosen(path, number, size=None):
+    """The disk, only if it is still the same one."""
+    for disk in disks():
+        if disk["path"] == path and disk["plugged"] == number and size in (None, disk["size"]):
+            if disk["why_not"]:
+                raise Problem(f"This disk cannot be used: {disk['why_not']}.")
+            return disk
+    raise Problem("The chosen disk is no longer there. Nothing was changed. Plug it in and start again.")
+
+
+def check_password(word):
+    if len(word) < 12:
+        raise Problem("The password needs at least 12 characters.")
+    # It is typed before Linux has fully started, maybe on another keyboard.
+    if not re.fullmatch(r"[ -~]+", word):
+        raise Problem("Use only plain letters, numbers and common signs, so that every keyboard can type it.")
+
+
+def prepare(path, number, word):
+    check_password(word)
+    if not Path("/sys/firmware/efi").is_dir():
+        raise Problem("Start the WisOs stick in UEFI mode first. Older BIOS mode cannot make a portable SSD.")
+    disk = chosen(path, number)
+    forget()
+    PLACE.mkdir(mode=0o700)
+    (PLACE / "plan.json").write_text(json.dumps({k: disk[k] for k in ("path", "plugged", "size", "name")}))
+    key = os.open(PLACE / "key", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(key, "w") as file:
+        file.write(word)
+
+
+def forget():
+    # In memory only: /run never reaches a disk.
+    shutil.rmtree(PLACE, ignore_errors=True)
+
+
+def part(disk, number):
+    return f"{disk}{'p' if disk[-1].isdigit() else ''}{number}"
+
+
+def erase():
+    """Erases the chosen SSD and makes its parts. Returns them for the installer,
+    and the number (UUID) of the encrypted part."""
+    plan = json.loads((PLACE / "plan.json").read_text())
+    disk = chosen(plan["path"], plan["plugged"], plan["size"])
+    for place in disk["mounts"]:
+        run("umount", place)
+    path, key = disk["path"], PLACE / "key"
+    # --lock and sfdisk's own check both refuse a disk that something still uses.
+    run("sfdisk", "--lock", "--wipe", "always", "--wipe-partitions", "always", path, input=LAYOUT)
+    run("udevadm", "settle")
+    start, kernel, locked = (part(path, n) for n in (1, 2, 5))
+    run("cryptsetup", "luksFormat", "--batch-mode", "--type", "luks2", "--pbkdf", "argon2id",
+        "--label", "WisOs", "--key-file", key, locked)
+    run("cryptsetup", "open", "--key-file", key, locked, NAME)
+    key.unlink()
+    run("mkfs.vfat", "-F32", "-n", "WISOS-START", start)
+    run("mkfs.ext4", "-qF", "-L", "wisos-kernel", kernel)
+    run("vgcreate", NAME, f"/dev/mapper/{NAME}")
+    run("lvcreate", "--yes", "--wipesignatures", "y", "--extents", "100%FREE", "--name", "amd64", NAME)
+    run("mkfs.btrfs", "-qf", "-L", "WisOs", SYSTEM)
+    run("udevadm", "settle")
+
+    def entry(device, place, system):
+        return {"device": device, "mountPoint": place, "fs": system, "fsName": system, "claimed": True,
+                "uuid": run("blkid", "-p", "-s", "UUID", "-o", "value", device),
+                # A volume is not a partition and has no such number.
+                "partuuid": "" if device == SYSTEM else run("blkid", "-s", "PARTUUID", "-o", "value", device)}
+
+    parts = [entry(SYSTEM, "/", "btrfs"), entry(kernel, "/boot", "ext4"), entry(start, "/boot/efi", "fat32")]
+    return parts, run("cryptsetup", "luksUUID", locked)
+
+
+def close():
+    """Locks the SSD again."""
+    if Path(f"/dev/mapper/{NAME}").exists():
+        subprocess.run(["vgchange", "--activate", "n", NAME], capture_output=True, check=False)
+        subprocess.run(["cryptsetup", "close", NAME], check=False)
+
+
+def settings(text):
+    """The installer's settings, changed for a portable SSD."""
+    def once(pattern, new, text):
+        text, count = re.subn(pattern, new, text, flags=re.M)
+        if count != 1:
+            raise Problem(f"The installer changed: {pattern!r} found {count} times.")
+        return text
+
+    text = once(r"^modules-search:.*$", f"modules-search: [ {MODULES}, local, /usr/lib/calamares/modules ]", text)
+    show, work = text.split("- exec:", 1)
+    show = once(r"^ +- partition\n", "", show)  # chosen already
+    work = once(r"^ +- hwclock\n", "", work)  # never set the clock of a borrowed PC
+    work = once(r"^( +)- umount\n", r"\1- umount\n\1- portable-done\n", work)
+    return once(r"^prompt-install:.*$", "prompt-install: true", f"{show}- exec:{work}")
+
+
+def configure():
+    """A copy of the installer's settings for this one run."""
+    copy = PLACE / "calamares"
+    shutil.rmtree(copy, ignore_errors=True)
+    shutil.copytree("/etc/calamares", copy, symlinks=True)
+    (copy / "settings.conf").write_text(settings((copy / "settings.conf").read_text()))
+    # Without this mount, no step can reach the PC's list of systems to start.
+    mount = copy / "modules/mount.conf"
+    text, count = re.subn(r"^    - device: efivarfs\n(?:      .*\n?)+", "", mount.read_text(), flags=re.M)
+    if count != 1:
+        raise Problem("The installer changed: efivarfs is not where it was.")
+    mount.write_text(text)
+    (copy / "modules/finished.conf").write_text("---\nrestartNowMode: never\n")
+    return copy
+
+
+def install(command):
+    if not (PLACE / "key").exists():
+        raise Problem("Choose a disk first.")
+    copy = configure()
+    done = PLACE / "done"
+    try:
+        # Seen by this one program only. A normal installation stays as it is.
+        subprocess.run(["unshare", "--mount", "sh", "-c",
+                        'mount --bind "$1" /etc/calamares && shift && exec "$@"', "sh", str(copy), *command], check=False)
+        finished = done.exists()
+    finally:
+        subprocess.run(["sync"], check=False)
+        close()
+        forget()
+    if not finished:
+        raise Problem("The SSD is not ready. The installer was closed or stopped before the end.")
+
+
+def speed(path):
+    if path not in {disk["path"] for disk in disks()}:
+        raise Problem("This is not an external disk.")
+    megabytes, started = 256, time.monotonic()
+    run("dd", f"if={path}", "of=/dev/null", "bs=4M", f"count={megabytes // 4}", "iflag=direct")
+    return round(megabytes * 1.048576 / (time.monotonic() - started))
+
+
+def main(words):
+    match words:
+        case ["list"]:
+            print(json.dumps(disks()))
+        case ["speed", path]:
+            print(speed(path))
+        case ["prepare", path, number]:
+            prepare(path, number, sys.stdin.read().rstrip("\n"))
+        case ["install", *command]:
+            install(command or ["calamares"])
+        case ["forget"]:
+            forget()
+        case _:
+            print(__doc__, file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        sys.exit(1)

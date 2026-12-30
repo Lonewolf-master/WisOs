@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=WisOs on a portable SSD
+Comment=Put an encrypted WisOs on an external SSD and carry it with you
+Exec=wisos-portable
+Icon=drive-removable-media-usb
+Categories=System;

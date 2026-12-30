@@ -1,0 +1,552 @@
+#!/usr/bin/env python3
+"""Opens a Windows program (.exe or .msi) through Proton, without Windows.
+
+    windows-app prepare              get Proton and its runtime, once (about 2.3 GB on disk)
+    windows-app open FILE [WORDS]    open a program
+    windows-app try FILE [WORDS]     open a program the user does not trust, closed off
+    windows-app click FILE           the same as open, with questions on the screen
+    windows-app click-try FILE       the same as try, with questions on the screen
+    windows-app windows FILE         open a program in the real Windows, if it is set up
+    windows-app use WAY FILE         remember how to open a program: proton, windows or ask
+    windows-app menu                 bring the Start menu up to date
+    windows-app reset FILE           throw away the program's own Windows folder
+
+WisOs is one system with one storage: a Windows program sees the same files as
+every other program, and its Documents, Downloads and so on are the user's own.
+Only its settings and installed parts live in a Windows folder of its own, so
+that two programs cannot break each other. "try" is the exception: there it sees
+that folder, "Windows files" and the opened file, and nothing else.
+umu-launcher runs Proton outside Steam; bubblewrap closes a program off.
+"""
+import hashlib
+import json
+import mmap
+import os
+import platform
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+VERSION = "GE-Proton11-20-x86_64"
+SOURCE = "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-20/GE-Proton11-20-x86_64.tar.gz"
+SHA256 = "7a5212a5ef8329daebd726afa45db6281f8e9d7d7b1f9da17db3020f8c22bff1"
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+BASE = DATA / "wisos/windows-apps"
+PROTON = BASE / "proton" / VERSION
+RUNTIME = DATA / "umu"
+MENU = DATA / "applications"
+ICONS = DATA / "icons/hicolor/128x128/apps"
+TITLE = "Windows programs"
+CHOICES = BASE / "choices.json"
+SETUP = "/usr/local/bin/setup-windows-apps"
+ALTERNATIVES = Path("/usr/share/wisos/windows/alternatives.json")
+READY = BASE / "ready"
+SHARED = HOME / "Windows files"
+# Folders that hold many unrelated things: a program from there gets its own
+# file only, not its neighbours.
+CROWDED = {HOME, *(HOME / name for name in ("Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos"))}
+
+
+class Problem(Exception):
+    """Something the user can understand and act on."""
+
+
+def kind(file):
+    try:
+        with open(file, "rb") as opened:
+            start = opened.read(8)
+    except OSError as error:
+        raise Problem("This file cannot be opened.") from error
+    if start[:2] == b"MZ":
+        return "exe"
+    if start == bytes.fromhex("d0cf11e0a1b11ae1"):
+        return "msi"
+    raise Problem("This is not a Windows program.")
+
+
+def own_folder(file):
+    name = re.sub(r"[^a-z0-9]+", "-", file.stem.lower()).strip("-")[:40] or "program"
+    return BASE / "programs" / f"{name}-{hashlib.sha256(str(file).encode()).hexdigest()[:8]}"
+
+
+def settings(prefix):
+    """The surroundings of the program, without the way to the user's session."""
+    keep = {key: value for key, value in os.environ.items() if key != "DBUS_SESSION_BUS_ADDRESS"}
+    # The full path of one version, and no updates: what works today must work
+    # tomorrow, also without a network.
+    return {**keep, "WINEPREFIX": str(prefix), "PROTONPATH": str(PROTON), "GAMEID": "umu-default", "UMU_RUNTIME_UPDATE": "0"}
+
+
+def closed_off(file, prefix):
+    """The bubblewrap command, as separate words and never as one shell text."""
+    session = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+    words = ["bwrap", "--die-with-parent", "--new-session", "--unshare-pid",
+             "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", "--proc", "/proc"]
+    for hidden in dict.fromkeys(("/home", "/root", "/media", "/mnt", "/srv", "/tmp", "/run/user", "/run/media", str(HOME))):
+        if Path(hidden).is_dir():
+            words += ["--tmpfs", hidden]
+    words += ["--perms", "0700", "--dir", str(session)]
+    # Screen and sound, but not the message bus: over it a program could start
+    # others outside.
+    screen = os.environ.get("WAYLAND_DISPLAY", "wayland-0")
+    for socket in (session / screen, session / "pulse/native", Path("/tmp/.X11-unix"), Path(os.environ.get("XAUTHORITY") or "/none")):
+        words += ["--ro-bind-try", str(socket), str(socket)]
+    words += ["--ro-bind", str(PROTON), str(PROTON)]
+    # The runtime writes lock files into its own folder. They go to a layer in
+    # memory that disappears with the program, so no program can change the
+    # runtime for the others.
+    words += ["--overlay-src", str(RUNTIME), "--tmp-overlay", str(RUNTIME)]
+    for place in (prefix, SHARED):
+        words += ["--bind", str(place), str(place)]
+    if not file.is_relative_to(prefix):
+        if file.parent in CROWDED or file.parent in HOME.parents:
+            words += ["--ro-bind", str(file), str(file)]
+        else:
+            words += ["--bind", str(file.parent), str(file.parent)]
+    return [*words, "--chdir", str(prefix), "--"]
+
+
+def personal(word, usual):
+    """The user's own folder of this kind; its name depends on the language."""
+    try:
+        found = subprocess.run(["xdg-user-dir", word], capture_output=True, text=True, check=False).stdout.strip()
+    except OSError:
+        found = ""
+    return HOME / usual if found in ("", str(HOME)) else Path(found)
+
+
+def one_storage(prefix):
+    """Makes the program's Documents, Downloads and so on the user's own.
+
+    Only for a Windows folder that was made a moment ago: what is replaced here
+    is what Proton has just put there, never something of the user.
+    """
+    windows = prefix / "drive_c/users/steamuser"
+    for word, name in (("DESKTOP", "Desktop"), ("DOCUMENTS", "Documents"), ("DOWNLOAD", "Downloads"),
+                       ("MUSIC", "Music"), ("PICTURES", "Pictures"), ("VIDEOS", "Videos")):
+        real = personal(word, name)
+        real.mkdir(parents=True, exist_ok=True)
+        place = windows / name
+        if place.is_symlink():
+            place.unlink()
+        elif place.exists():
+            shutil.rmtree(place)  # does not follow links
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.symlink_to(real)
+
+
+def shortcut(file):
+    """The program and its words from a Windows shortcut (.lnk), or None."""
+    data = file.read_bytes()
+    try:
+        if data[:4] != b"L\0\0\0":
+            return None
+        flags, place = struct.unpack_from("<I", data, 20)[0], 76
+        if flags & 1:  # a list we do not need
+            place += 2 + struct.unpack_from("<H", data, place)[0]
+        if not flags & 2:
+            return None
+        size, head, kinds, _, local, _, _ = struct.unpack_from("<7I", data, place)
+        if not kinds & 1:
+            return None
+        if head >= 0x24:  # the same path once more, in letters of any language
+            wide = data[place + struct.unpack_from("<I", data, place + 28)[0]:place + size]
+            target = wide.decode("utf-16-le", "ignore").split("\0")[0]
+        else:
+            target = data[place + local:place + size].split(b"\0")[0].decode("cp1252", "replace")
+        place += size
+        words = ""
+        for bit in (4, 8, 16, 32):  # name, relative path, folder, words
+            if flags & bit:
+                count = struct.unpack_from("<H", data, place)[0]
+                width = 2 if flags & 128 else 1
+                raw = data[place + 2:place + 2 + count * width]
+                place += 2 + count * width
+                if bit == 32:
+                    words = raw.decode("utf-16-le" if width == 2 else "cp1252", "replace")
+        return target, words
+    except (struct.error, IndexError):
+        return None
+
+
+def inside(prefix, windows_path):
+    """Where a path such as C:\\Program Files\\x.exe is on this PC. Windows
+    does not care about capitals, Linux does."""
+    if windows_path[:3].upper() != "C:\\":
+        return None
+    place = prefix / "drive_c"
+    for part in windows_path[3:].split("\\"):
+        if part in ("", ".", ".."):
+            return None
+        if not (place / part).exists():
+            try:
+                part = next(one.name for one in place.iterdir() if one.name.lower() == part.lower())
+            except (StopIteration, OSError):
+                return None
+        place /= part
+    return place
+
+
+def quoted(text):
+    """One word of an Exec line, by the rules for menu entries."""
+    text = re.sub(r'(["`$\\])', r"\\\1", text)
+    return '"' + text.replace("\\", "\\\\").replace("%", "%%") + '"'
+
+
+def picture(program, name):
+    """Takes the program's own picture out of it, for the Start menu."""
+    if not shutil.which("wrestool") or not shutil.which("icotool"):
+        return "application-x-ms-dos-executable"
+    with tempfile.TemporaryDirectory() as work:
+        subprocess.run(["wrestool", "-x", "-t", "14", "-o", work, str(program)], capture_output=True, check=False, timeout=30)
+        for file in sorted(Path(work).glob("*.ico"))[:1]:
+            subprocess.run(["icotool", "-x", "-o", work, str(file)], capture_output=True, check=False, timeout=30)
+        images = sorted(Path(work).glob("*.png"), key=lambda one: one.stat().st_size)
+        if not images:
+            return "application-x-ms-dos-executable"
+        ICONS.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(images[-1], ICONS / f"{name}.png")
+    return name
+
+
+def menu():
+    """One Start menu entry for each program that an installer has put into
+    Windows' own Start menu. Entries of programs that are gone disappear."""
+    wanted = {}
+    for prefix in sorted((BASE / "programs").glob("*")):
+        if prefix.name.endswith("-try"):
+            continue
+        drive = prefix / "drive_c"
+        for start in (drive / "ProgramData/Microsoft/Windows/Start Menu",
+                      drive / "users/steamuser/AppData/Roaming/Microsoft/Windows/Start Menu"):
+            for link in sorted(start.rglob("*.lnk")):
+                found = shortcut(link)
+                program = inside(prefix, found[0]) if found else None
+                if not program or program.suffix.lower() != ".exe" or not program.is_file():
+                    continue
+                if re.search(r"unins|remove", link.stem + program.stem, re.I):
+                    continue
+                name = "wisos-windows-" + prefix.name + "-" + (re.sub(r"[^a-z0-9]+", "-", link.stem.lower()).strip("-") or "program")
+                wanted[name] = (link.stem, program, found[1])
+    MENU.mkdir(parents=True, exist_ok=True)
+    changed = False
+    for old in MENU.glob("wisos-windows-*.desktop"):
+        if old.stem not in wanted:
+            old.unlink()
+            (ICONS / f"{old.stem}.png").unlink(missing_ok=True)
+            changed = True
+    for name, (title, program, words) in wanted.items():
+        entry = MENU / f"{name}.desktop"
+        if entry.exists():
+            continue
+        text = "\n".join(("[Desktop Entry]", "Type=Application", "Name=" + " ".join(title.replace("\\", "\\\\").split()),
+                          "Comment=Windows program", f"Exec=/usr/lib/wisos/windows-app click {quoted(str(program))}" +
+                          "".join(" " + quoted(word) for word in words.split() if '"' not in words),
+                          f"Icon={picture(program, name)}", f"StartupWMClass={program.name.lower()}", "Categories=Utility;", ""))
+        part = MENU / f".{name}.part"
+        part.write_text(text)
+        part.replace(entry)
+        changed = True
+    if changed and shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", str(MENU)], capture_output=True, check=False)
+    return sorted(wanted)
+
+
+def screen(*words):
+    return subprocess.run(["kdialog", "--title", TITLE, *words], check=False).returncode == 0
+
+
+def choices():
+    try:
+        return json.loads(CHOICES.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def remember(file, way):
+    """The user's choice for one program always wins."""
+    every = choices()
+    every.pop(str(file), None)
+    if way != "ask":
+        every[str(file)] = way
+    CHOICES.parent.mkdir(parents=True, exist_ok=True)
+    part = CHOICES.with_name(".choices.part")
+    part.write_text(json.dumps(every, indent=2))
+    part.replace(CHOICES)
+
+
+def windows_ready():
+    """Whether the real Windows has been set up."""
+    try:
+        said = subprocess.run([SETUP, "status"], capture_output=True, text=True, check=False, timeout=20).stdout
+        return json.loads(said).get("step") == "done"
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return False
+
+
+def needs_windows(file):
+    """Why Proton cannot run this program, if that is known beforehand."""
+    try:
+        with open(file, "rb") as opened:
+            data = opened.read(16_000_000)
+    except OSError:
+        return ""
+    if "Click-to-Run".encode("utf-16-le") in data and "Microsoft Office".encode("utf-16-le") in data:
+        return "Microsoft 365 needs a real Windows."
+    return ""
+
+
+def product(file):
+    """The name the maker gave the program, or nothing."""
+    label = "ProductName\0".encode("utf-16-le")
+    try:
+        with open(file, "rb") as opened, mmap.mmap(opened.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            place = data.rfind(label)
+            if place < 0:
+                return ""
+            text = data[place + len(label):place + len(label) + 200].decode("utf-16-le", "ignore")
+    except (OSError, ValueError):
+        return ""
+    return text.lstrip("\0").split("\0")[0]
+
+
+def alternative(file):
+    """The WisOs version of this program, or one that does the same work.
+
+    The program's own name is only compared with our list. What is shown and
+    installed always comes from the list, never from the file."""
+    try:
+        known = json.loads(ALTERNATIVES.read_text())
+    except (OSError, ValueError):
+        return None
+    # The last one is for file names such as "SteamSetup".
+    for text in (product(file), file.stem, re.sub(r"(?<=[a-z])(?=[A-Z])", " ", file.stem)):
+        # As separate words: "npp.8.7" holds "npp", "unzoomed" does not hold "zoom".
+        words = " " + " ".join(re.findall(r"[a-z]+\+*|[0-9]+", text.lower())) + " "
+        fits = [(len(name), number) for number, one in enumerate(known) for name in one["names"] if f" {name} " in words]
+        if fits:
+            return known[max(fits)[1]]
+    return None
+
+
+def offer(one, why):
+    """Asks, installs from the app store and opens. True if the user said yes."""
+    about = f"WisOs has its own version of {one['title']}." if one["same"] else f"{one['title']} does the same kind of work in WisOs."
+    # Some come with WisOs itself; those need no download.
+    program = [one["command"]] if shutil.which(one.get("command", "")) else ["flatpak", "run", one["app"]]
+    here = len(program) == 1 or subprocess.run(["flatpak", "info", one["app"]], capture_output=True, check=False).returncode == 0
+    if not screen("--yesno", f"{why}\n\n{about}\n\n" + ("Open it?" if here else "Get it from the app store and open it? This needs the internet.")):
+        return False
+    if not here:
+        wait = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox",
+                                 f"Getting {one['title']}. This can take a while.\nIt opens by itself afterwards. You may close this message."])
+        try:
+            done = subprocess.run(["wis", "install", one["app"], "--from", "flathub", "--yes"], check=False).returncode
+        finally:
+            wait.terminate()
+        if done:
+            raise Problem(f"{one['title']} could not be installed. Check the internet connection and try again.")
+    subprocess.Popen(program, start_new_session=True)
+    return True
+
+
+def windows_blocked():
+    """Why this PC cannot run the real Windows; nothing if it can."""
+    try:
+        done = subprocess.run(["wisos-hwcheck", "--feature", "windows_vm"], capture_output=True, text=True, check=False, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return done.stdout.strip() if done.returncode == 2 else ""
+
+
+def in_windows(file):
+    """Opens a program of the user in the real Windows."""
+    if not windows_ready():
+        blocked = windows_blocked()
+        if blocked:
+            why = f"{file.name} needs a real Windows, and this PC cannot run it: {blocked}."
+            one = alternative(file)
+            if not one:
+                raise Problem(why)
+            offer(one, why)
+            return 0
+        if not screen("--yesno", f"{file.name} needs a real Windows, which is not set up yet.\n\nSet it up now?"):
+            return 1
+        return subprocess.run([SETUP], check=False).returncode
+    return subprocess.run(["python3", "-c", WINDOWS_OPEN, str(file), kind(file)],
+                          env={**os.environ, "PYTHONPATH": "/opt/winpodx/src"}, check=False).returncode
+
+
+# Runs with WinPodX's own code, which brings Windows up when it sleeps.
+WINDOWS_OPEN = """
+import sys
+from winpodx.core.provisioner import ensure_ready
+from winpodx.core.rdp import launch_app, linux_to_unc
+cfg = ensure_ready()
+if sys.argv[2] == "msi":
+    launch_app(cfg, "C:\\\\Windows\\\\System32\\\\msiexec.exe", sys.argv[1], default_args="/i")
+else:
+    launch_app(cfg, linux_to_unc(sys.argv[1], cfg.pod.home_share))
+"""
+
+
+def keep_earlier_versions():
+    """Takes a picture of the user's files. Never holds a program up for long."""
+    try:
+        subprocess.run(["systemctl", "start", "--no-ask-password", "wisos-earlier-versions-now.service"],
+                       capture_output=True, check=False, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def click(file, more, trusted):
+    """Opening from the file manager or the Start menu."""
+    kind(file)
+    if trusted:
+        way = choices().get(str(file))
+        why = "" if way else needs_windows(file)
+        if way == "windows" or why:
+            if in_windows(file):
+                raise Problem(f"{file.name} did not open. {why}".strip())
+            return
+    if not (READY.exists() and READY.read_text() == VERSION):
+        if not screen("--yesno", "To open Windows programs, WisOs needs Proton once. That is a download of about 1.3 GB "
+                      "and takes about 2.3 GB of space.\n\nGet it now?"):
+            return
+        wait = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox",
+                                 "Getting Proton. This can take a while.\nThe program opens by itself afterwards. You may close this message."])
+        try:
+            prepare()
+        finally:
+            wait.terminate()
+    known = own_folder(file).exists() or file.is_relative_to(BASE / "programs")
+    if trusted and not known and not screen("--warningcontinuecancel", f"{file.name} is a Windows program. It can use all your files, "
+                                            "like every program in WisOs.\n\nOpen it only if you trust where it came from."):
+        return
+    if trusted and not known:
+        # A picture of the user's files, in case the program damages them. Only
+        # an installed WisOs can; elsewhere this does nothing.
+        keep_earlier_versions()
+    began = time.monotonic()
+    code = open_program(file, more, trusted)
+    if code and time.monotonic() - began < 20:
+        if not trusted:
+            raise Problem(f"{file.name} did not open.")
+        one = alternative(file)
+        if one and offer(one, f"{file.name} did not open."):
+            return
+        if screen("--yesno", f"{file.name} did not open the quick way (Proton). Some programs need a real Windows.\n\n"
+                             "Open it with Windows from now on?"):
+            remember(file, "windows")
+            in_windows(file)
+
+
+def prepare():
+    if READY.exists() and READY.read_text() == VERSION:
+        return
+    if not shutil.which("umu-run") or not shutil.which("bwrap"):
+        raise Problem("A part of WisOs is missing: umu-launcher or bubblewrap.")
+    parent = PROTON.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(parent).free < 5 * 10 ** 9:
+        raise Problem("This needs 5 GB of free space the first time. Make some room and try again.")
+    if not (PROTON / "proton").exists():
+        part = parent / "download"
+        given = os.environ.get("WISOS_PROTON_FILE")
+        try:
+            with (open(given, "rb") if given else urllib.request.urlopen(SOURCE, timeout=60)) as source, open(part, "wb") as target:
+                shutil.copyfileobj(source, target, 1 << 20)
+            with open(part, "rb") as opened:
+                if hashlib.file_digest(opened, "sha256").hexdigest() != SHA256:
+                    raise Problem("The download was damaged. Please try again.")
+            unpacked = parent / "unpacking"
+            shutil.rmtree(unpacked, ignore_errors=True)
+            with tarfile.open(part) as archive:
+                archive.extractall(unpacked, filter="tar")
+            (unpacked / VERSION).rename(PROTON)
+            unpacked.rmdir()
+        except (OSError, tarfile.TarError) as error:
+            raise Problem("Proton could not be downloaded. Check the internet connection and try again.") from error
+        finally:
+            part.unlink(missing_ok=True)
+    # umu gets its runtime from Valve the first time it runs something. This is
+    # a small program of Proton itself, so it need not be closed off.
+    first = BASE / "first"
+    first.mkdir(exist_ok=True)
+    surroundings = settings(first)
+    del surroundings["UMU_RUNTIME_UPDATE"]
+    done = subprocess.run(["umu-run", "cmd.exe", "/c", "exit"], env=surroundings, check=False)
+    shutil.rmtree(first, ignore_errors=True)
+    if done.returncode or not RUNTIME.is_dir():
+        raise Problem("The second download did not finish. Check the internet connection and try again.")
+    READY.write_text(VERSION)
+
+
+def open_program(file, more, trusted=True):
+    program = ["msiexec", "/i", str(file)] if kind(file) == "msi" else [str(file)]
+    prepare()
+    prefix = own_folder(file)
+    if file.is_relative_to(BASE / "programs"):  # something that was installed earlier
+        prefix = BASE / "programs" / file.relative_to(BASE / "programs").parts[0]
+    if not trusted:
+        prefix = prefix.with_name(prefix.name + "-try")
+        SHARED.mkdir(exist_ok=True)
+    fresh = not (prefix / "drive_c").exists()
+    prefix.mkdir(parents=True, exist_ok=True)
+    if trusted and fresh:
+        if subprocess.run(["umu-run", "cmd.exe", "/c", "exit"], env=settings(prefix), check=False).returncode:
+            shutil.rmtree(prefix, ignore_errors=True)
+            raise Problem("The program's Windows folder could not be made. Please try again.")
+        one_storage(prefix)
+    around = [] if trusted else closed_off(file, prefix)
+    code = subprocess.run([*around, "umu-run", *program, *more], env=settings(prefix), check=False).returncode
+    menu()
+    return code
+
+
+def main():
+    if os.geteuid() == 0:
+        sys.exit("Windows programs never run as root.")
+    if platform.machine() != "x86_64":
+        if sys.argv[1:] in (["prepare"], ["menu"]):  # run by itself, so without a message
+            return
+        raise Problem("Windows programs do not work on computers with an ARM processor yet.")
+    match sys.argv[1:]:
+        case ["prepare"]:
+            prepare()
+        case ["open", file, *more]:
+            sys.exit(open_program(Path(file).resolve(), more))
+        case ["try", file, *more]:
+            sys.exit(open_program(Path(file).resolve(), more, trusted=False))
+        case ["click", file, *more]:
+            click(Path(file).resolve(), more, True)
+        case ["click-try", file]:
+            click(Path(file).resolve(), [], False)
+        case ["windows", file]:
+            sys.exit(in_windows(Path(file).resolve()))
+        case ["use", "proton" | "windows" | "ask" as way, file]:
+            remember(Path(file).resolve(), way)
+        case ["menu"]:
+            print("\n".join(menu()))
+        case ["reset", file]:
+            shutil.rmtree(own_folder(Path(file).resolve()), ignore_errors=True)
+            menu()
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Problem as problem:
+        if sys.argv[1:2] in (["click"], ["click-try"]):
+            screen("--error", str(problem))
+        sys.exit(str(problem))

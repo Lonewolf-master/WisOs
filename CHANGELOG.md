@@ -9,6 +9,8 @@ What is finished, what is being tested and what comes next. Read this first when
 |---|---|---|
 | ISO build pipeline | WOS-FR-001 | Boot-tested |
 | Hardware check | WOS-FR-038 | Boot-tested, and used by the installer page |
+| Signed updates of WisOs' own parts | WOS-FR-030, WOS-NFR-022 | Built. Passed in a fresh Debian with practice keys; the full build, an address and the real key are still to come |
+| Encrypted WisOs on an external SSD, step 1 | WOS-FR-007 to 011 | Built. Passed on three virtual PCs, one with Secure Boot; the full build and real PCs are still to come |
 | No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
 | Windows-familiar desktop | WOS-FR-003 | Boot-tested |
 | Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Boot-tested |
@@ -23,7 +25,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Installer that works offline | WOS-FR-005 | Boot-tested |
 | First-start choices: screen size and privacy | WOS-FR-005 | The window appears once on an installed WisOs (full build). Choosing in it is not tested in WisOs yet |
 | Installer page with the features this PC can run | WOS-FR-038 | The page's list is right and installing works (full build). Clicking through the page is not tested yet |
-| Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
+| Encrypted portable SSD | WOS-FR-008, 011 | Step 1 passed on virtual PCs. New layout with room for ARM64 in test. Not tried on a real SSD |
 | Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not. Known fault: right after Android starts, an app sometimes needs a second click |
 | My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |

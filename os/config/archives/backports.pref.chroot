@@ -1,9 +1,0 @@
-Explanation: Debian 13 itself has FreeRDP 3.15; Windows programs are tested with the newer one.
-Package: freerdp3-x11 freerdp-x11 libfreerdp* libwinpr*
-Pin: release n=trixie-backports
-Pin-Priority: 990
-
-Explanation: Our repaired build (os/freerdp.sh). The same number as above, so the highest version wins and Debian's next one replaces ours.
-Package: freerdp3-x11 freerdp-x11 libfreerdp* libwinpr*
-Pin: version /[+]wisos/
-Pin-Priority: 990
