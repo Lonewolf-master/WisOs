@@ -77,7 +77,11 @@ The home folder stays shared (decision 19). The founder may overrule both.
 - *Privacy:* the name searched for is sent to the servers of Ubuntu, Fedora, Arch and Flathub, and nothing else. Installing works only online.
 
 ## 20. Earlier versions of the home folder (29 December 2026)
-**Approved by the founder, not built yet.** Comes after WinPodX and Proton.
+**Approved by the founder. Built on 30 December 2026.** Changes to the plan while building:
+- Bringing a file back moves today's file to the wastebasket, so going back can itself be undone.
+- A folder is opened as it was, and never replaced as a whole.
+- A program may ask for an extra picture, at most one every ten minutes. It cannot delete any.
+- Old ones go sooner when less than a fifth of the disk is free. *Known weakness:* a harmful program could fill the disk to make them go.
 
 | Option | For | Against |
 |---|---|---|

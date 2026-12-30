@@ -154,7 +154,18 @@ Needs part 6.
 - [ ] An `.apk` file installs: `wis install FILE.apk`
 - [ ] A file you put in the **Android** folder of your home folder is seen in Android.
 
-## Part 11. The overall feel
+## Part 11. Earlier versions of a file
+Needs an installed WisOs that is newer than 30 December 2026.
+
+1. Make a text file in Documents, and leave the PC on for over an hour.
+2. Change the file and save it.
+3. Right-click the file > **Earlier versions**. Choose the old one, then "Bring it back".
+
+- [ ] The old text is back.
+- [ ] Today's text is in the wastebasket.
+- [ ] The words on the screen were easy to understand.
+
+## Part 12. The overall feel
 - [ ] Is anything slow? ______
 - [ ] Is anything confusing? ______
 - [ ] What did you miss from Windows or Android? ______
@@ -189,4 +200,5 @@ Look through the text before you share it. It may show your user name or file na
 | 8. Steam and a game | | | |
 | 9. Sound | | | |
 | 10. Android | | | |
-| 11. Overall feel | | | |
+| 11. Earlier versions | | | |
+| 12. Overall feel | | | |

@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 12:25 UTC (30 Dec) | Earlier versions of personal files, built with Snapper: every hour, right-click to bring one back. Test on a real Btrfs disk sent to `try/earlier`, and a check added to the install test | Local tests pass. The real test is running |
+| 12:21 UTC (30 Dec) | **The WisOs image is on Docker Hub** as `latest` (0.1.0-dev-af66c45, run 52743293697), after all tests passed on `main` | It does not hold the features built after 11:50 |
+| 12:10 UTC (30 Dec) | Documents, Pictures, Music, Videos and Downloads in Windows become the user's own | Local tests pass. The test with a real Windows waits for the microphone test to end |
 | 11:56 UTC (30 Dec) | When a Windows program fails, or this PC cannot run Windows, WisOs offers its own version: 45 programs, for example Photoshop to GIMP. All 40 app store names checked against the store | 9 new tests, all quick checks pass. Not tried on a real desktop yet |
 | 11:52 UTC (30 Dec) | The Windows setup now passes the microphone to Windows programs. New test: a steady tone goes into a pretend microphone, Windows records it, and a Windows sound must come back | Sent to `try/winpodx` with a real Windows. Not passed yet |
 | 11:49 UTC (30 Dec) | Founder will test later and asked for the steps in a file: `tests/manual/README.md`, 11 parts with boxes to tick | Found while checking it: the microphone is not passed to Windows programs yet. The guide says so; it is on the board |

@@ -35,13 +35,14 @@ What is finished, what is being tested and what comes next. Read this first when
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |
 | Windows programs through WinPodX, with a small Windows and the Microsoft Store | WOS-FR-027 | Passed with a real Windows (test version). Not tested: Microsoft 365, sound, a user's own Windows 11 Pro |
+| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | To be added to the SRS | Built; not yet tested with a real Windows |
 | Microphone in Windows programs | WOS-FR-027 | Built; the test with a real Windows is running |
 | Offer the WisOs version when a Windows program cannot work | To be added to the SRS | Built, tested without a desktop; not boot-tested |
 | `wis`: one command to install, open, update and remove any program | Founder, 30 December 2026; to be added to the SRS | Passed with real servers: a program from Arch, one from the app store and a WisOs package. Not yet in an ISO |
 | DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | FR-D01 to D37, to be added to the SRS | Core built and passed with four real Linux versions. No window for it yet, and not yet in an ISO |
 | Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Steam, games and the choice between Proton and WinPodX are not built |
 | Steam with `wis install steam` | FR-P01 to P33 | Passed up to its sign-in window. Signing in and games need the founder |
-| Earlier versions of files in the home folder | To be added to the SRS | Planned, after WinPodX and Proton |
+| Earlier versions of files in the home folder: right-click, bring one back | To be added to the SRS | Built; tests on a real disk running. Not boot-tested |
 | Folder shared with Android | WOS-FR-015 | Works: passed the full build |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |
 
