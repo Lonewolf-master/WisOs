@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 12:40 UTC (30 Dec) | Android sees all visible folders of the user, not one folder. Hidden folders stay out, because every Android app could read the saved passwords in them | Sent to `try/android-home`, three machines. Running |
+| 12:30 UTC (30 Dec) | **Microphone and sound in Windows programs passed** (52744301663): the tone we played was recorded in Windows. All older Windows checks passed again | Next on the same machine: the user's own Documents |
+| 12:25 UTC (30 Dec) | **Earlier versions of files passed** on a real Btrfs disk (52749050202), 12 checks | Still to come: the installed system in the full build |
 | 12:25 UTC (30 Dec) | Earlier versions of personal files, built with Snapper: every hour, right-click to bring one back. Test on a real Btrfs disk sent to `try/earlier`, and a check added to the install test | Local tests pass. The real test is running |
 | 12:21 UTC (30 Dec) | **The WisOs image is on Docker Hub** as `latest` (0.1.0-dev-af66c45, run 52743293697), after all tests passed on `main` | It does not hold the features built after 11:50 |
 | 12:10 UTC (30 Dec) | Documents, Pictures, Music, Videos and Downloads in Windows become the user's own | Local tests pass. The test with a real Windows waits for the microphone test to end |
