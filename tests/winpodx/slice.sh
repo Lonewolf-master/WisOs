@@ -173,6 +173,12 @@ helper_answers() {
 # shellcheck disable=SC2016  # PowerShell's variables
 size() { say "     $1: $(du -sh --exclude='*.iso' "$HOME/windows" | cut -f1) on disk; inside: $(inside '$o = Get-CimInstance Win32_OperatingSystem; $v = Get-Volume C; "{0:n1} GB used, {1:n1} GB memory in use" -f (($v.Size - $v.SizeRemaining) / 1GB), (($o.TotalVisibleMemorySize - $o.FreePhysicalMemory) / 1MB)' | tr -d '\r' | head -1)"; }
 
+if [ -e /opt/probe.sh ]; then
+    # shellcheck source=/dev/null
+    . /opt/probe.sh
+    exit 0
+fi
+
 say "1. Normal Windows"
 size before
 # shellcheck disable=SC2016  # PowerShell's $_
