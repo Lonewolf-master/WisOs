@@ -13,7 +13,7 @@ start() {
     jobs[$name]=$!
 }
 
-scripts=(check.sh preview.sh components/desktop/themes.sh packaging/packages.sh packaging/sign-updates.sh packaging/tests/signed_source.sh components/windows/winpodx.sh components/windows/umu.sh components/windows/freerdp.sh components/windows/tests/winpodx/slice.sh components/windows/tests/winpodx/image_parts.sh components/windows/tests/proton/slice.sh components/linux-programs/tests/distros/foundation.sh components/linux-programs/tests/distros/bridge.sh components/linux-programs/tests/distros/wis.sh components/linux-programs/tests/distros/steam.sh image/docker/publish.sh image/docker/pack_test.sh tests/packages_test.sh image/build.sh image/assemble.sh image/build-in-container.sh
+scripts=(check.sh image/preview.sh components/desktop/themes.sh packaging/packages.sh packaging/sign-updates.sh packaging/tests/signed_source.sh components/windows/winpodx.sh components/windows/umu.sh components/windows/freerdp.sh components/windows/tests/winpodx/slice.sh components/windows/tests/winpodx/image_parts.sh components/windows/tests/proton/slice.sh components/linux-programs/tests/distros/foundation.sh components/linux-programs/tests/distros/bridge.sh components/linux-programs/tests/distros/wis.sh components/linux-programs/tests/distros/steam.sh image/docker/publish.sh image/docker/pack_test.sh tests/packages_test.sh image/build.sh image/assemble.sh image/build-in-container.sh
     image/hooks/normal/0500-wisos.hook.chroot tests/boot/guest/install.sh tests/boot/guest/portable.sh
     components/system/files/usr/lib/wisos/selftest components/android/files/usr/lib/wisos/android-setup
     components/android/files/usr/lib/wisos/android-share
@@ -22,6 +22,10 @@ scripts=(check.sh preview.sh components/desktop/themes.sh packaging/packages.sh 
     components/updates/files/usr/lib/wisos/snapshot
     components/files-history/files/usr/lib/wisos/earlier-versions components/files-history/tests/real_disk.sh components/browser/tests/start_page.sh components/android/tests/share_mounts.sh
     components/desktop/files/usr/bin/wisos-style)
+# Without this, a moved script would only be noticed on GitHub.
+for script in "${scripts[@]}"; do
+    if [[ ! -f $script ]]; then echo "FAIL  no such script: $script"; exit 1; fi
+done
 shellcheck=koalaman/shellcheck:v0.9.0  # the version GitHub's computers have
 if command -v shellcheck >/dev/null; then
     start shellcheck shellcheck "${scripts[@]}"

@@ -43,7 +43,7 @@ ls -l $source
 "$src/packaging/sign-updates.sh" $source "$working!"
 
 step "no file of ours belongs to a Debian package"
-for deb in $source/*.deb; do dpkg-deb --fsys-tarfile "$deb" | tar -t; done | grep -v '/$' | sed 's|^\./||' | sort >/tmp/ours
+for deb in "$source"/*.deb; do dpkg-deb --fsys-tarfile "$deb" | tar -t; done | grep -v '/$' | sed 's|^\./||' | sort >/tmp/ours
 gzip -dc /tmp/contents-*.gz |
     awk 'NR == FNR {ours[$0]; next} $1 in ours' /tmp/ours - >/tmp/clash
 if [[ -s /tmp/clash ]]; then cat /tmp/clash; die "Debian owns these files"; fi
@@ -68,7 +68,8 @@ files=/tmp/next/components
 echo "# from version 2" >>"$files/system/files$mine"
 echo "# from version 2" >>$files/browser/files/etc/chromium.d/wistoria
 echo "# from version 2" >>$files/wis/files/usr/bin/wis
-echo new >$files/system/files/usr/share/wisos/new-file
+mkdir -p $files/wis/files/usr/share/wisos
+echo new >$files/wis/files/usr/share/wisos/new-file
 dropped=/usr/share/applications/wisos-get.desktop
 rm "$files/wis/files$dropped"
 SOURCE_DATE_EPOCH=1800000100 /tmp/next/packaging/packages.sh $source 0.1.0-dev+two system >/tmp/log 2>&1 || { tail -30 /tmp/log; exit 1; }

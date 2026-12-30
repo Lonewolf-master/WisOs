@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 20:59 UTC (30 Dec) | Build 52838280036 stopped at the quick checks: one old path in `check.sh`, and the update test wrote into a folder that no longer exists | Both corrected. `check.sh` now stops when a listed script does not exist |
 | 20:55 UTC (30 Dec) | Folders by feature and by processor (decision 32). All 109 files of the image compared before and after: same content and rights, except one comment that names a script | Full image build started, because the way the image is put together changed |
 | 20:55 UTC (30 Dec) | **Portable SSD for every brand and case PASSED** (52835283162) | Next: a layout with room for ARM64 |
 | 20:37 UTC (30 Dec) | **Portable SSD, step 1 PASSED** on virtual PCs (52833395927): made on one, started on two others, one with Secure Boot. File and setting kept, wrong password refused, internal disk unchanged, nothing readable without the password | Not tested: a real SSD and real PCs, and the question windows by hand. To improve: Debian's picture on the password screen, and the kernel part showing up in the file manager |
