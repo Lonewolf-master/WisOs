@@ -57,14 +57,24 @@ system=/var/lib/waydroid/overlay/system/etc
 mkdir -p $system/init
 cat >$system/wisos-share.sh <<'HELPER'
 # The first place is for Android's media program, the second is what apps see.
+from=/data/media/0/WisOs
 while true; do
     pause=15
     for place in /mnt/pass_through/0/emulated /mnt/user/0/emulated; do
-        if grep -q " $place/0/WisOs " /proc/mounts; then continue; fi
-        pause=2
-        if grep -q " $place " /proc/mounts && [ -d $place/0/WisOs ]; then
-            mount -o rbind /data/media/0/WisOs $place/0/WisOs
+        to=$place/0/WisOs
+        if ! grep -q " $to " /proc/mounts; then
+            pause=2
+            if ! grep -q " $place " /proc/mounts || ! [ -d $to ]; then continue; fi
+            mount -o bind $from $to || continue
         fi
+        # One by one: Android's "mount" does not take inner folders along.
+        for one in $from/*; do
+            name="${one##*/}"
+            if [ -d "$one" ] && [ "$(stat -c %d "$one")" != "$(stat -c %d "$to/$name")" ]; then
+                pause=2
+                mount -o bind "$one" "$to/$name"
+            fi
+        done
     done
     sleep $pause
 done
