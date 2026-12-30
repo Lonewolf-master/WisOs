@@ -9,6 +9,7 @@ import base64
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import socket
@@ -26,6 +27,7 @@ REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firew
             "document-fonts", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
             "settings-pages", "system-tools", "works-offline", "accounts", "browser"}
 OVMF = Path("/usr/share/OVMF")
+AAVMF = Path("/usr/share/AAVMF")  # the same for ARM64
 
 
 def parse(log):
@@ -107,7 +109,28 @@ def fulfil(log, answered, sock_path, out, firmware):
     return len(asked)
 
 
+def command_arm64(iso, work, disk, serial, memory, extra=()):
+    """A virtual ARM64 PC. It starts from the ISO as from a USB stick."""
+    shutil.copy(AAVMF / "AAVMF_VARS.fd", work / "vars.fd")
+    cmd = ["qemu-system-aarch64", "-machine", "virt", "-smp", str(min(4, os.cpu_count())), "-m", str(memory),
+           "-display", "none", "-device", "virtio-gpu-pci", "-nic", "none", "-no-reboot",
+           "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
+           # The self-test writes to the first serial port of a PC, which "virt" lacks.
+           "-serial", f"file:{serial}.console", "-chardev", f"file,id=results,path={serial}", "-device", "pci-serial,chardev=results",
+           "-qmp", f"unix:{work}/qmp,server,nowait",
+           "-drive", f"file={disk},format=raw,if=virtio",
+           "-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}", "-device", "usb-storage,drive=stick,bootindex=1",
+           "-drive", f"if=pflash,format=raw,readonly=on,file={AAVMF}/AAVMF_CODE.fd", "-drive", f"if=pflash,format=raw,file={work}/vars.fd",
+           *extra]
+    if platform.machine() == "aarch64" and os.access("/dev/kvm", os.R_OK | os.W_OK):
+        return [*cmd, "-enable-kvm", "-cpu", "host"]
+    print("No hardware help for ARM64 here; this will be very slow.")
+    return [*cmd, "-cpu", "max,pauth-impdef=on"]
+
+
 def command(iso, firmware, work, disk, serial, memory, extra=()):
+    if iso and "arm64" in Path(iso).name:
+        return command_arm64(iso, work, disk, serial, memory, extra)
     cmd = ["qemu-system-x86_64", "-machine", "q35", "-smp", "2", "-m", str(memory),
            "-display", "none", "-vga", "std", "-nic", "none", "-no-reboot",
            "-device", "qemu-xhci", "-device", "usb-tablet",

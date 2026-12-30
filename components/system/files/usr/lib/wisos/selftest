@@ -2,9 +2,14 @@
 # Reports the state of a freshly booted image on the first serial port.
 # tests/boot/boot_test.py reads these lines. Changes nothing on the system.
 set -u
-WAIT="${WISOS_SELFTEST_WAIT:-240}"
+# A virtual PC without hardware help is about ten times slower: wait longer.
+SLOW=1
+if [[ "$(systemd-detect-virt --vm)" == qemu ]]; then SLOW=8; fi
+WAIT=$((${WISOS_SELFTEST_WAIT:-240} * SLOW))
 exec >/dev/ttyS0 2>/dev/null
 result=pass
+
+sleep() { command sleep $(($1 * SLOW)); }
 
 check() {
     local name="$1"; shift
@@ -27,7 +32,7 @@ desktop_up() {
 
 style_applied() {
     # The layout is written at first login, so it proves our style was used.
-    local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 60))
+    local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 60 * SLOW))
     until grep -q '^icon=wisos-start' "$layout" && grep -q 'wallpapers/WisOs' "$layout"; do
         ((SECONDS < end)) || return 1
         sleep 2
@@ -47,7 +52,7 @@ style_now() {
 }
 
 wait_for_style() {
-    local end=$((SECONDS + 40))
+    local end=$((SECONDS + 40 * SLOW))
     until [[ "$(style_now)" == "$1" ]]; do
         ((SECONDS < end)) || return 1
         sleep 2
@@ -109,7 +114,7 @@ window_opens() {
 }
 
 ask_kwin() { # Prints the answer of KDE's window manager to a line of script.
-    as_user timeout 20 python3 -c '
+    as_user timeout $((20 * SLOW)) python3 -c '
 import sys
 import dbus, dbus.service, dbus.mainloop.glib, tempfile
 from gi.repository import GLib
@@ -271,7 +276,7 @@ android_works() {
         /usr/lib/wisos/android-setup /run/android-files >/run/android-setup.log 2>&1 || break
         step=start
         as_user systemd-run --user --collect --unit=wisos-android --setenv=WAYLAND_DISPLAY waydroid session start || break
-        end=$((SECONDS + 400))
+        end=$((SECONDS + 400 * SLOW))
         until [[ "$(as_user waydroid prop get sys.boot_completed)" == 1 ]]; do
             ((SECONDS < end)) || break 2
             sleep 3
@@ -292,7 +297,7 @@ android_works() {
         for try in 1 2 3; do
             state="$(waydroid shell -- am get-started-user-state 0 | tr -d '\r')"
             as_user waydroid app launch $app
-            end=$((SECONDS + 20))
+            end=$((SECONDS + 20 * SLOW))
             until [[ -n "$(waydroid shell pidof $app)" ]]; do
                 if ((SECONDS >= end)); then
                     echo "WISOS-INFO android: did not open the app at try $try (user state: $state)" >/dev/ttyS0
@@ -309,7 +314,7 @@ android_works() {
         android_shares_the_clipboard || { set +x; break; }
         step=remove
         for try in 1 2 3 4; do
-            as_user timeout 25 wisos-android remove $app &
+            as_user timeout $((25 * SLOW)) wisos-android remove $app &
             sleep 8
             press_in_android OK $try
             sleep 5
@@ -409,7 +414,7 @@ system_tools() {
 
 first_start_choices() {
     # An installed WisOs asks once, the live preview never does.
-    local end=$((SECONDS + 45))
+    local end=$((SECONDS + 45 * SLOW))
     if [[ -d /run/live/medium ]]; then ! pgrep -f 'wisos-welcome --first'; return; fi
     until pgrep -f 'kdialog --title Welcome to WisOs'; do
         if ((SECONDS >= end)); then
@@ -475,7 +480,7 @@ programs_from_elsewhere() {
 }
 
 soon() { # Tries a check for up to 25 seconds.
-    local end=$((SECONDS + 25))
+    local end=$((SECONDS + 25 * SLOW))
     until "$@"; do
         ((SECONDS < end)) || return 1
         sleep 1
