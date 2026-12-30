@@ -4,7 +4,7 @@
 #
 # Never removed: Remote Desktop and its session parts (they show the program
 # windows), Windows Update, networking, the Microsoft Store with its installer,
-# WebView2 and the shared app runtimes.
+# Notepad, Calculator, Paint, Edge, WebView2 and the shared app runtimes.
 $ErrorActionPreference = 'Continue'
 $folder = 'C:\ProgramData\WistOS'
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
@@ -24,6 +24,9 @@ function Set-Number($path, $name, $value) {
 # 1. Programs that came with Windows: Xbox, News, Teams, Clipchamp and so on.
 # The Store stays, so any of them can be installed again.
 $runtime = 'VCLibs|UI\.Xaml|NET\.Native|WindowsAppRuntime|WinAppRuntime|WebView|WebExperienceHost|WindowsStore|StorePurchaseApp|DesktopAppInstaller|Services\.Store'
+# Small everyday programs, Edge, and the parts that show pictures and videos in
+# other programs.
+$runtime += '|WindowsNotepad|WindowsCalculator|Paint|MicrosoftEdge|ImageExtension|VideoExtension|WebMediaExtensions|CompatibilityEnhancements'
 foreach ($app in Get-AppxProvisionedPackage -Online | Where-Object DisplayName -NotMatch $runtime) {
     try { Remove-AppxProvisionedPackage -Online -PackageName $app.PackageName -AllUsers -ErrorAction Stop | Out-Null; $result.apps += $app.DisplayName }
     catch { $result.failed += $app.DisplayName }

@@ -38,8 +38,8 @@ What is finished, what is being tested and what comes next. Read this first when
 | Windows mode, step 3: Windows pauses when unused, then is saved to disk and gives its memory back. Open programs survive signing out. "Opening" window and settings | WOS-FR-027 | Built, switched off. Tested with a tiny virtual PC and stand-in windows, not with a real Windows. Repair is not written yet |
 | Windows mode window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | Built, switched off. Clicked through with a stand-in helper, not with a real Windows |
 | Windows programs through WinPodX, with a small Windows | WOS-FR-027 | Being tested with a real Windows. It replaces our own Windows mode above |
-| DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | FR-D01 to D37, to be added to the SRS | Core built, being tested with four real Linux versions. No window for it yet, and not yet in an ISO |
-| Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Opening, double-click and Start menu entries built, being tested. Steam, games and the choice between Proton and WinPodX are not built |
+| DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | FR-D01 to D37, to be added to the SRS | Core built and passed with four real Linux versions. No window for it yet, and not yet in an ISO |
+| Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Steam, games and the choice between Proton and WinPodX are not built |
 | Earlier versions of files in the home folder | To be added to the SRS | Planned, after WinPodX and Proton |
 | Folder shared with Android | WOS-FR-015 | Works: passed the full build |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |

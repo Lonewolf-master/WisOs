@@ -145,6 +145,27 @@ picture two-programs
 check "Windows reads and writes the user's Documents" one_storage
 close_all
 check "a Store program opens (Notepad)" opens notepad notepad store-program
+# The Store's window opens even when the Store does not work: then it shows a
+# plain page with an apology. Real content has thousands of colours.
+store_works() {
+    local colours=0
+    close_all
+    winpodx app run microsoft-store >> "$out/runs.txt" 2>&1 &
+    window 'store' > /dev/null || return 1
+    for _ in $(seq 12); do
+        sleep 5
+        import -window root "$out/$1.png"
+        colours="$(identify -format %k "$out/$1.png")"
+        if [ "$colours" -gt 6000 ]; then break; fi
+    done
+    say "     $1: $colours colours"
+    { echo "== $1"; inside "foreach (\$place in 'storeedgefd.dsx.mp.microsoft.com', 'displaycatalog.mp.microsoft.com', 'www.microsoft.com') { \"\$place \" + (Test-NetConnection \$place -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue) }
+Get-Date; Get-Service wuauserv, bits, ClipSVC, AppXSvc, InstallService, LicenseManager, wlidsvc, TokenBroker, DoSvc, CryptSvc | Format-Table Name, Status, StartType -AutoSize | Out-String
+Get-WinEvent -LogName Microsoft-Windows-Store/Operational -MaxEvents 25 -ErrorAction SilentlyContinue | Where-Object Level -le 3 | Format-List TimeCreated, Id, Message | Out-String -Width 300"; } >> "$out/store.txt" 2>&1
+    inside "Get-Process WinStore.App -ErrorAction SilentlyContinue | Stop-Process -Force" > /dev/null 2>&1
+    [ "$colours" -gt 6000 ]
+}
+if store_works store-before; then say "     the Store works before trimming"; else say "     the Store does not work before trimming either"; fi
 close_all
 
 say "2. Can Windows reach this PC and the network around it?"
@@ -193,7 +214,8 @@ check "Notepad opens in its own window" opens notepad notepad notepad
 close_all
 check "7-Zip opens in its own window" opens 7-zip-file-manager '7-zip' small-tool
 close_all
-check "the Microsoft Store opens in its own window" opens microsoft-store 'store' store
+check "the Microsoft Store opens and shows its programs" store_works store
+check "Calculator is still there" opens calculator calculator calculator
 close_all
 
 say "5. Pausing and waking"
