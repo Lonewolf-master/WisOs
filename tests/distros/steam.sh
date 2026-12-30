@@ -17,6 +17,9 @@ seen=""
 for n in $(seq 100); do
     sleep 5
     wmctrl -l >> "$out/windows.txt" 2>&1
+    # This machine has no game controllers, so Steam warns about them. WistOS
+    # has the package that Steam asks for (steam-devices).
+    if wmctrl -l | grep -q 'Missing permissions'; then wmctrl -c 'Missing permissions'; say "     closed the note about game controllers"; fi
     if wmctrl -l | grep -i 'sign in'; then seen=1; sleep 15; break; fi
     if ((n % 12 == 0)); then import -window root "$out/after-$((n * 5)).png"; fi
 done

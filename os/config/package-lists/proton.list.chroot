@@ -2,3 +2,5 @@
 bubblewrap
 # Takes the picture out of an .exe for the Start menu
 icoutils
+# Lets Steam use game controllers; without it Steam shows a warning at each start
+steam-devices
