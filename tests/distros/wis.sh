@@ -3,7 +3,7 @@
 # else. Runs after bridge.sh, as the same normal user.
 set -uo pipefail
 out="$HOME/results"
-export PATH="$HOME/.local/bin:$PATH"
+export DISPLAY=:9 PATH="$HOME/.local/bin:$PATH"
 say() { printf '%s  %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$out/steps.txt"; }
 failed=0
 check() {
@@ -24,4 +24,17 @@ updates() { wis update --only arch; }
 check "wis update works for one Linux version" updates
 removed() { wis remove yazi -y && [ ! -e "$HOME/.local/bin/yazi" ]; }
 check "wis remove takes the program and its command away" removed
+own_package() { ! command -v hello && wis install hello -y && hello && wis remove hello -y; }
+check "wis installs one of WistOS's own packages" own_package
+store() {
+    wis install clocks -y && flatpak list --user --app | grep org.gnome.clocks && wis list | grep -i clocks || return 1
+    dbus-run-session -- flatpak run --socket=x11 --nosocket=wayland org.gnome.clocks > "$out/clocks.log" 2>&1 &
+    for _ in $(seq 40); do
+        if wmctrl -l | grep -i clocks; then sleep 3; import -window root "$out/app-store.png"; return 0; fi
+        sleep 1
+    done
+    tail -5 "$out/clocks.log"
+    return 1
+}
+check "wis installs a program from the app store and it opens" store
 if [ "$failed" = 0 ]; then say "WIS PASSED"; else say "WIS NOT PASSED"; exit 1; fi

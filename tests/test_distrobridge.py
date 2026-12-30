@@ -113,7 +113,7 @@ class DistroBridge(unittest.TestCase):
                 one.bind(str(place))
         with mock.patch.dict("os.environ", {"WAYLAND_DISPLAY": "wayland-0", "XAUTHORITY": "/none"}):
             for _ in range(2):  # signing in again must work too
-                folder = self.tool.share_session()
+                folder = self.tool.share_session("debian")
         self.assertEqual(sorted(str(one.relative_to(folder)) for one in folder.rglob("*")), ["pulse", "pulse/native", "wayland-0"])
 
 

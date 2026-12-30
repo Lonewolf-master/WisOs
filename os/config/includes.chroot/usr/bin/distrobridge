@@ -27,6 +27,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "distrobr
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
 HOST_MENU = Path("/usr/share/applications")
 COMMANDS = HOME / ".local/bin"
+BUS = Path("/usr/share/wistos/distrobridge/bus.conf")
 TITLE = "Programs from other Linux versions"
 
 # One entry for each family of Linux versions. Everything that differs is here.
@@ -101,14 +102,34 @@ def state(name):
     return quiet("container", "inspect", "-f", "{{.State.Status}}", box(name), check=False) or "missing"
 
 
-def share_session():
-    """Puts the screen and the sound into a folder that the containers see.
+def message_channel(name, settings, folder):
+    """Lets the programs of one Linux version save settings and talk to each
+    other. It is not the session's own channel, and ends when the user signs out."""
+    unit = f"distrobridge-bus-{name}"
+    running = subprocess.run(["systemctl", "--user", "is-active", "-q", unit], check=False, capture_output=True).returncode == 0
+    if running and (folder / "bus").is_socket():
+        return
+    subprocess.run(["systemctl", "--user", "stop", unit], check=False, capture_output=True)
+    (folder / "bus").unlink(missing_ok=True)
+    home = HOME if settings["home"] else BASE / name / "home"
+    subprocess.run(["systemd-run", "--user", "--quiet", "--collect", f"--unit={unit}", f"--setenv=HOME={home}",
+                    "--setenv=DBUS_SESSION_BUS_ADDRESS=", "dbus-daemon", "--nofork", f"--config-file={BUS}",
+                    f"--address=unix:path={folder / 'bus'}"], check=False, capture_output=True)
+    for _ in range(30):
+        if (folder / "bus").is_socket():
+            return
+        time.sleep(0.1)
+    print("Programs may not be able to save their settings: the message channel did not start.", file=sys.stderr)
+
+
+def share_session(name):
+    """Puts the screen and the sound into a folder that this container sees.
 
     The rest of the session's folder stays out: it holds switches that could
     start anything on this PC. A hard link keeps working when the user signs
     in again, because the folder is filled anew each time.
     """
-    folder = RUNTIME / "distrobridge"
+    folder = RUNTIME / "distrobridge" / name
     (folder / "pulse").mkdir(parents=True, exist_ok=True, mode=0o700)
     screen = os.environ.get("WAYLAND_DISPLAY", "")
     wanted = {"pulse/native": RUNTIME / "pulse/native"}
@@ -126,13 +147,16 @@ def share_session():
     return folder
 
 
-def session_words():
+def session_words(name):
     here = Path.cwd()
     words = ["-e", f"HOME={HOME}", "-e", f"XDG_RUNTIME_DIR=/run/user/{os.getuid()}", "-e", "LANG=C.UTF-8", "-w", str(here if here.is_relative_to(HOME) else HOME)]
     for name in ("DISPLAY", "WAYLAND_DISPLAY", "XCURSOR_SIZE", "XCURSOR_THEME"):
         if os.environ.get(name):
             words += ["-e", f"{name}={os.environ[name]}"]
-    if (RUNTIME / "distrobridge/xauthority").exists():
+    folder = RUNTIME / "distrobridge" / name
+    if (folder / "bus").is_socket():
+        words += ["-e", f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{os.getuid()}/bus"]
+    if (folder / "xauthority").exists():
         words += ["-e", f"XAUTHORITY=/run/user/{os.getuid()}/xauthority"]
     return words
 
@@ -146,7 +170,7 @@ def build(name, settings):
     words = ["run", "-d", "--name", box(name), "--hostname", os.uname().nodename, "--userns", "keep-id",
              "--cap-drop", "all", "--security-opt", "no-new-privileges", "--shm-size", "1g",
              "--label", "org.wistos.distrobridge=" + name,
-             "-v", f"{home}:{HOME}", "-v", f"{share_session()}:/run/user/{os.getuid()}"]
+             "-v", f"{home}:{HOME}", "-v", f"{share_session(name)}:/run/user/{os.getuid()}"]
     for right in RIGHTS:
         words += ["--cap-add", right]
     if Path("/tmp/.X11-unix").is_dir():
@@ -159,7 +183,7 @@ def build(name, settings):
 def ready(name):
     """Starts a Linux version if it is not running."""
     settings, now = load(name), state(name)
-    share_session()
+    message_channel(name, settings, share_session(name))
     if now == "missing":
         raise Problem(f"The files of \"{name}\" are gone. Make it again with: distrobridge rebuild {name}")
     if now != "running":
@@ -385,7 +409,7 @@ def open_program(name, program, files):
         raise Problem(f"{program} is no longer in {LINUX[settings['linux']][0]}.")
     ready(name)
     began = time.monotonic()
-    done = podman("exec", *session_words(), box(name), *command(found["Exec"], files), check=False, stderr=subprocess.PIPE, text=True)
+    done = podman("exec", *session_words(name), box(name), *command(found["Exec"], files), check=False, stderr=subprocess.PIPE, text=True)
     if done.returncode and time.monotonic() - began < 10:
         raise Problem(f"{found['Name']} did not open.\n\n{done.stderr.strip()[-600:]}")
 
@@ -400,6 +424,8 @@ def remove(name, sure):
     commands(name, {**settings, "packages": []})
     if state(name) != "missing":
         quiet("rm", "-f", "-t", "2", box(name))
+    subprocess.run(["systemctl", "--user", "stop", f"distrobridge-bus-{name}"], check=False, capture_output=True)
+    shutil.rmtree(RUNTIME / "distrobridge" / name, ignore_errors=True)
     (CONFIG / f"{name}.json").unlink()
     shutil.rmtree(BASE / name / "programs", ignore_errors=True)
     refresh()
@@ -437,9 +463,10 @@ def doctor():
         return 1
     check(quiet("info", "-f", "{{.Host.Security.Rootless}}", check=False) == "true", "Podman runs without special rights",
           "Do not run this as root")
-    folder = share_session()
+    folder = share_session("doctor")
     check(any(folder.glob("wayland-*")) or bool(os.environ.get("DISPLAY")), "the screen is shared", "Sign in to the desktop first")
     print(("ok    " if (folder / "pulse/native").is_socket() else "note  no ") + "sound is shared")
+    shutil.rmtree(folder)
     print(("ok    " if Path("/dev/dri").is_dir() else "note  no ") + "graphics card is shared")
     names = everyone()
     for name in names:
@@ -513,7 +540,7 @@ def main(words):
             inside = given.words[1:] if given.does == "run" and given.words[:1] == ["--"] else getattr(given, "words", [])
             inside = inside or ["sh", "-c", "command -v bash > /dev/null && exec bash; exec sh"]
             terminal = ["-it"] if sys.stdin.isatty() and sys.stdout.isatty() else ["-i"]
-            return podman("exec", *terminal, *session_words(), box(given.name), *inside, check=False).returncode
+            return podman("exec", *terminal, *session_words(given.name), box(given.name), *inside, check=False).returncode
         case "start":
             ready(given.name)
         case "stop":

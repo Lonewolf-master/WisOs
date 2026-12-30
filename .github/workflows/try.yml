@@ -169,7 +169,7 @@ jobs:
     name: DistroBridge with four Linux versions
     if: github.ref == 'refs/heads/try/distros'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start a Debian 13 with the container packages of the image
@@ -180,13 +180,14 @@ jobs:
           docker run -d --name pc --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp -v home:/home/tester \
             -v "$PWD/tests/distros:/opt/distros:ro" \
             -v "$PWD/os/config/includes.chroot/usr/bin/distrobridge:/usr/bin/distrobridge:ro" \
-            -v "$PWD/os/config/includes.chroot/usr/bin/wis:/usr/bin/wis:ro" distros
+            -v "$PWD/os/config/includes.chroot/usr/bin/wis:/usr/bin/wis:ro" \
+            -v "$PWD/os/config/includes.chroot/usr/share/wistos/distrobridge:/usr/share/wistos/distrobridge:ro" distros
           sleep 5
           docker exec pc sh -c 'chmod 0666 /dev/net/tun; loginctl enable-linger tester; chown tester:tester /home/tester'
       - name: Programs from Debian, Ubuntu, Fedora and Arch
         run: |
           docker exec -u tester -w /home/tester -e HOME=/home/tester -e XDG_RUNTIME_DIR=/run/user/1000 \
-            -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus pc sh -c 'timeout 700 /opt/distros/bridge.sh; one=$?; timeout 300 /opt/distros/wis.sh && exit $one'
+            -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus pc sh -c 'timeout 700 /opt/distros/bridge.sh; one=$?; timeout 600 /opt/distros/wis.sh && exit $one'
       - if: always()
         run: docker cp pc:/home/tester/results results
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

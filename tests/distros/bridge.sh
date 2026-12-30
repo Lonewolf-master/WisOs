@@ -53,15 +53,27 @@ pictures() {
 }
 check "each has its picture" pictures
 closed() {
-    local seen
-    # Switches are sockets. The session has some; the container may see none
-    # but the screen and the sound. "pulse" proves that the command ran.
-    [ -S "/run/user/$(id -u)/bus" ] || { echo "no switch to look for"; return 1; }
+    local seen names
+    # Switches are sockets. The container may see only its screen, its sound and
+    # its own message channel. "pulse" proves that the command ran.
     seen="$(distrobridge run debian -- sh -c "ls /run/user/$(id -u); find /run /var/run/ -type s")"
     echo "$seen"
-    grep -qx pulse <<< "$seen" && ! grep '^/' <<< "$seen" | grep -vE '/(pulse/native|wayland-[0-9]+)$'
+    grep -qx pulse <<< "$seen" && ! grep '^/' <<< "$seen" | grep -vE '/(pulse/native|wayland-[0-9]+|bus)$' || return 1
+    # That channel must not lead to the session: nothing of it answers there.
+    for what in ListNames ListActivatableNames; do
+        names="$(gdbus call --address "unix:path=/run/user/$(id -u)/distrobridge/debian/bus" --dest org.freedesktop.DBus \
+            --object-path /org/freedesktop/DBus --method "org.freedesktop.DBus.$what")" || return 1
+        echo "$names"
+        if grep -qE 'systemd|kde|portal|gnome|PolicyKit' <<< "$names"; then return 1; fi
+    done
 }
 check "a program cannot reach the switches of the session" closed
+settings_stay() {
+    local view=org.xfce.mousepad.preferences.view
+    distrobridge run arch -- gsettings set "$view" show-line-numbers true && sleep 2
+    distrobridge stop arch && [ "$(distrobridge run arch -- gsettings get "$view" show-line-numbers)" = true ]
+}
+check "a program's settings are still there after a restart" settings_stay
 check "nothing is wrong" distrobridge doctor
 again() { distrobridge stop arch && distrobridge run arch -- true; }
 check "stops and starts again" again
