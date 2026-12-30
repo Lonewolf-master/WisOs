@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 20:37 UTC (30 Dec) | **Portable SSD, step 1 PASSED** on virtual PCs (52833395927): made on one, started on two others, one with Secure Boot. File and setting kept, wrong password refused, internal disk unchanged, nothing readable without the password | Not tested: a real SSD and real PCs, and the question windows by hand. To improve: Debian's picture on the password screen, and the kernel part showing up in the file manager |
 | 20:37 UTC (30 Dec) | Founder: new folder structure approved, and the SSD must be universal, not tied to a brand | Every USB, Thunderbolt and USB4 case is accepted, also without a serial number. Internal disks stay hidden. Decisions 30 and 32 |
 | 20:26 UTC (30 Dec) | First SSD test (52828610760) FAILED: the test started the PC from the empty SSD instead of the stick | A mistake in the test. Corrected and running again (52833395927) |
 | 20:25 UTC (30 Dec) | Founder approved the audit for two architectures, for a commercial product. Asked about sizes and the folder structure | Decision 31 |

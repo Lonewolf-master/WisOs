@@ -10,6 +10,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | ISO build pipeline | WOS-FR-001 | Boot-tested |
 | Hardware check | WOS-FR-038 | Boot-tested, and used by the installer page |
 | Signed updates of WisOs' own parts | WOS-FR-030, WOS-NFR-022 | Built. Passed in a fresh Debian with practice keys; the full build, an address and the real key are still to come |
+| Encrypted WisOs on an external SSD, step 1 | WOS-FR-007 to 011 | Built. Passed on three virtual PCs, one with Secure Boot; the full build and real PCs are still to come |
 | No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
 | Windows-familiar desktop | WOS-FR-003 | Boot-tested |
 | Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Boot-tested |
