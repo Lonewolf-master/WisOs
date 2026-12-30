@@ -13,6 +13,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -114,6 +115,25 @@ def create(iso, memory, threads):
     settings.save()
 
 
+def country():
+    """The user's country in two letters, from this PC's time zone."""
+    try:
+        zone = str(Path("/etc/localtime").resolve()).split("/zoneinfo/")[1]
+        for line in Path("/usr/share/zoneinfo/zone.tab").read_text().splitlines():
+            parts = line.split("\t")
+            if len(parts) > 2 and parts[2] == zone and re.fullmatch("[A-Z]{2}", parts[0]):
+                return parts[0]
+    except (OSError, IndexError):
+        pass
+    return "US"
+
+
+def set_country(code):
+    """Windows is installed without a country, and then the Microsoft Store
+    shows only an error page."""
+    return inside(f"Set-WinHomeLocation -GeoId ([Globalization.RegionInfo]::new('{code}').GeoId); (Get-WinHomeLocation).HomeLocation")
+
+
 def edition():
     name = inside("(Get-CimInstance Win32_OperatingSystem).OperatingSystemSKU")
     # 101, 98, 99 and 100 are the Home editions, which cannot show single windows.
@@ -167,6 +187,7 @@ def install(iso, dry_run):
     note("install")
     subprocess.run(["winpodx", "provision", "--require-agent", "--no-discovery", "--no-reverse-open"], check=True)
     edition()
+    set_country(country())
     (DATA / "disk/custom.iso").unlink(missing_ok=True)
     note("trim")
     make_small()

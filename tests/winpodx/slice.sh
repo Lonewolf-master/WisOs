@@ -172,6 +172,11 @@ Get-WinEvent -LogName Microsoft-Windows-Store/Operational -MaxEvents 25 -ErrorAc
     inside "Get-Process WinStore.App -ErrorAction SilentlyContinue | Stop-Process -Force" > /dev/null 2>&1
     [ "$colours" -gt 6000 ]
 }
+# Our setup tool's own step, not a copy of it.
+say "     country of Windows: $(PYTHONPATH=/opt/winpodx/src python3 -B -c 'import importlib.util as u
+from importlib.machinery import SourceFileLoader as L
+l = L("setup", "/opt/setup-windows-apps"); m = u.module_from_spec(u.spec_from_loader("setup", l)); l.exec_module(m)
+print(m.country(), m.set_country(m.country()).strip())' 2>&1 | tail -1)"
 if store_works store-before; then say "     the Store works before trimming"; else say "     the Store does not work before trimming either"; fi
 close_all
 

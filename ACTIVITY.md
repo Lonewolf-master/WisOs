@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:01 UTC (30 Dec) | Real Windows, run 7 (52695415343): everything passed except the Store. Notepad, 7-Zip and Calculator open after trimming (pictures checked) | The Store fails before trimming too: Windows has no country ("market=ZZ" in its log). Our setup now sets it from the PC's time zone. Run 8 also tests joining from the Start menu and a program among the user's files |
 | 07:58 UTC (30 Dec) | Steam test 52706104394: `wis install steam` installed it (3 GB with its parts) | NOT PASSED: it waited at a warning about missing rules for game controllers. `steam-devices` (Debian main) added to the image; the test closes the warning. Pushed again |
 | 07:48 UTC (30 Dec) | **DistroBridge and `wis` passed completely** (52705506003): saved settings survive a restart, the message channel offers nothing of the session, a WistOS package and an app store program install through `wis` | Next: Steam through `wis install steam`, on `try/steam` |
 | 08:55 (30 Dec) | Found while reading: only the test let a second Windows program join the first; the Start menu did not. Now built into WinPodX as we ship it. Also built: a program that fails in Proton can move to the real Windows, and the choice is remembered; Microsoft 365 goes straight to Windows | Unit tests pass; not yet tried with a real Windows (waits for the running test) |

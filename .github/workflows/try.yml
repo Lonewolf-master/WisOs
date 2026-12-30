@@ -96,6 +96,7 @@ jobs:
           curl -fsSL --retry 3 -o npp.zip https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.zip
           echo "cbcefa34677e10fe6dd19802f7d6b3b9860cd6de62afeaae7680e09c51b47779  npp.zip" | sha256sum -c
           docker cp npp.zip pc:/opt/npp.zip
+          docker cp os/config/includes.chroot/usr/local/bin/setup-windows-apps pc:/opt/setup-windows-apps
           docker exec pc mkdir -p /usr/share/wistos/windows /usr/lib/wistos
           docker cp os/config/includes.chroot/usr/share/wistos/windows/open-in-session.ps1 pc:/usr/share/wistos/windows/
           docker cp os/config/includes.chroot/usr/lib/wistos/windows-app pc:/usr/lib/wistos/windows-app
