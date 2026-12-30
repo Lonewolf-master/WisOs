@@ -1,0 +1,23 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Wistoria
+GenericName=Agentic web browser
+Comment=The Wistoria agentic browser
+Exec=/usr/bin/chromium %U
+Icon=wistoria
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=chromium
+StartupNotify=true
+Keywords=browser;internet;web;chromium;wistoria;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New window
+Exec=/usr/bin/chromium
+
+[Desktop Action new-private-window]
+Name=New private window
+Exec=/usr/bin/chromium --incognito

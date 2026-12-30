@@ -40,8 +40,8 @@ else
 fi
 for test in tests/test_*.py; do
     name="$(basename "$test" .py)"
-    if [[ $name == test_boot_harness ]]; then
-        # Each case starts its own small virtual PC, so run them side by side.
+    if [[ $name == test_boot_harness || $name == test_windows_app ]]; then
+        # Slow cases that share nothing (own virtual PC, own folder): side by side.
         while read -r case; do
             start "$name.$case" python3 "$test" -k "*.$case"
         done < <(grep -oP '^    def \Ktest_\w+' "$test")

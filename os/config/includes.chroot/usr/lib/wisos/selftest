@@ -501,6 +501,22 @@ works_offline() {
     [[ -z "$missing" ]] || { echo "WISOS-INFO did not open without internet:$missing" >/dev/ttyS0; return 1; }
 }
 
+browser_is_wistoria() {
+    # Our name and start page, and no wallet window in front of it.
+    local windows='workspace.windowList().map(w => w.resourceClass + "/" + w.caption).join(", ")' good=0
+    grep -q '^Name=Wistoria$' /usr/local/share/applications/chromium.desktop || return 1
+    as_user systemd-run --user --collect --unit=wisos-browser --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP chromium || return 1
+    # shellcheck disable=SC2317  # soon calls it
+    start_page() { ask_kwin "$windows" | tail -n 1 | grep -q 'chromium/Wistoria'; }
+    soon start_page || good=1
+    ! ask_kwin "$windows" | tail -n 1 | grep -qi kwallet || good=1
+    echo "WISOS-INFO browser windows: $(ask_kwin "$windows" 2>&1 | tail -n 1)" >/dev/ttyS0
+    echo "WISOS-ASK picture browser" >/dev/ttyS0
+    sleep 5
+    as_user systemctl --user stop wisos-browser.service
+    return $good
+}
+
 screen_locked() { [[ "$(as_user busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive)" == "b $1" ]]; }
 
 accounts_work() {
@@ -570,6 +586,7 @@ check first-start first_start_choices
 check settings-pages settings_pages
 check system-tools system_tools
 check works-offline works_offline
+check browser browser_is_wistoria
 check accounts accounts_work
 measure
 check window window_opens

@@ -46,6 +46,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Steam with `wis install steam` | FR-P01 to P33 | Passed up to its sign-in window. Signing in and games need the founder |
 | Earlier versions of files in the home folder: right-click, bring one back | To be added to the SRS | Passed on a real Btrfs disk. Not boot-tested; the right-click menu is not tested on a desktop |
 | Works without internet; user accounts, lock screen | WOS-FR-006, 013, NFR-001 | Automatic tests written, being tried |
+| Wistoria, our browser: name, logo, start page | WOS-FR-021 to 024 | Built on Debian's Chromium, being tested. **No agent in it yet** |
 | Signed images | NFR-021, 022 | Written; the first signature comes with the next publish |
 | Guides: recovery, support list, licences | NFR-006, 015, 020 | Written, and in the image from the next build |
 | New WisOs versions for an installed WisOs | WOS-FR-030 | **Missing.** Only Debian's updates arrive now |

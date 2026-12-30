@@ -50,7 +50,7 @@ jobs:
       - name: Add packages that the finished ISO does not have yet
         run: |
           docker run --rm -v "$PWD:/wisos" debian:trixie sh -ec '
-            apt-get update -qq && cd /tmp && apt-get download bindfs libfuse2t64 snapper libsnapper7t64
+            apt-get update -qq && cd /tmp && apt-get download bindfs libfuse2t64 snapper libsnapper7t64 libpam-kwallet5
             for one in *.deb; do dpkg-deb -x "$one" /wisos/os/config/includes.chroot; done'
           sudo chown -R "$(id -u)" os
       - run: python3 tests/boot/boot_test.py out/wisos-amd64.iso --refresh --android android-files --timeout 1100

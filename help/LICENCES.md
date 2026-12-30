@@ -10,6 +10,8 @@ WisOs joins finished open-source projects. Each keeps its own licence and author
 | [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) | 1.4.4 | GPL-3.0 | No | By hand |
 | Icon themes and window frames by [vinceliuice](https://github.com/vinceliuice) | Fixed commits in `os/themes.sh` | GPL-3.0 | Yes: files with company logos removed | By hand |
 
+Wistoria, the browser, is Debian's [Chromium](https://www.chromium.org) (BSD and other licences) with our name, logo and start page. Its inside is not changed.
+
 ## Fetched later, only when the user asks
 | What | From | Terms |
 |---|---|---|

@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:45 UTC (30 Dec) | Founder: Debian's Chromium with our own look only, no fork. The name is Wistoria, "The Wistoria agentic browser" | Name, logo and start page built. The agent comes after the permission service |
+| 13:45 UTC (30 Dec) | Why the browser did not open (52760524397): at its first start KDE's wallet asked a technical question, and the browser waited behind it. A fault of WisOs, not of the test | The wallet now opens at sign-in; without one the browser does not ask. Being tested |
 | 13:37 UTC (30 Dec) | Founder: the browser is our own agentic fork of Chromium, not a plain Chromium. Checked: no fork or copy exists yet in this project, on GitHub or in the usual folders of the PC | Decision 29 written with three ways to get there; waiting for the founder's choice |
 | 13:29 UTC (30 Dec) | Offline check (52757182983): the text editor, pictures, terminal and calculator open without internet. Chromium did NOT open on any of three machines | Cause not known yet. The test now sends the browser's messages and a picture (52760524397) |
 | 13:18 UTC (30 Dec) | The user's own Documents in Windows (52750443702) FAILED: PowerShell, started in the open sign-in, never answers. The microphone test uses the same way and failed with it, though it passed before the folders were changed | Cause not known yet. A short probe times each step on a real Windows (52758221568) |

@@ -26,6 +26,13 @@ test -x /usr/bin/btrfs
 # configuration, which only an installed WisOs gets.
 systemctl enable wisos-earlier-versions.service snapper-timeline.timer snapper-cleanup.timer
 
+# Wistoria, our browser, is Debian's Chromium with our name, logo and start page.
+# Debian's starter cannot load two extensions from this folder, so ours is alone.
+test "$(ls /usr/share/chromium/extensions)" = wistoria
+test -e /etc/chromium.d/wistoria
+test -e /usr/lib/x86_64-linux-gnu/security/pam_kwallet5.so
+grep -q pam_kwallet5 /etc/pam.d/sddm
+
 # Installer: use our name and colours, and refuse very short passwords.
 sed -i 's/^branding: .*/branding: wisos/' /etc/calamares/settings.conf
 grep -q '^branding: wisos' /etc/calamares/settings.conf

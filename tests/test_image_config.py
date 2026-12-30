@@ -1,5 +1,8 @@
 import json
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -118,8 +121,36 @@ class ImageConfig(unittest.TestCase):
         self.assertLess(setup.index("\nwisos-hwcheck"), setup.index("systemctl unmask"))
         self.assertNotRegex(setup, r"ufw (disable|default|reset)")
         self.assertNotIn("android-images.json", (CONFIG.parent / "build.sh").read_text())  # never shipped in the ISO
-        for entry in (CONFIG / "includes.chroot/usr/local/share/applications").glob("*.desktop"):
+        android = list((CONFIG / "includes.chroot/usr/local/share/applications").glob("[Ww]aydroid*.desktop"))
+        self.assertEqual(len(android), 2)
+        for entry in android:
             self.assertRegex(entry.read_text(), r"(?m)^Exec=wisos-android", entry.name)
+
+    def test_the_browser_is_wistoria(self):
+        files = CONFIG / "includes.chroot"
+        # Debian's own file name in a place that comes first, so updates cannot bring the old name back.
+        entry = (files / "usr/local/share/applications/chromium.desktop").read_text()
+        self.assertIn("\nName=Wistoria\n", entry)
+        self.assertIn("\nIcon=wistoria\n", entry)
+        self.assertTrue((files / "usr/share/icons/hicolor/scalable/apps/wistoria.svg").exists())
+        page = files / "usr/share/chromium/extensions/wistoria"
+        manifest = json.loads((page / "manifest.json").read_text())
+        self.assertEqual(manifest["permissions"], ["search"])  # sees no page the user visits
+        self.assertNotIn("host_permissions", manifest)
+        self.assertTrue((page / manifest["chrome_url_overrides"]["newtab"]).exists())
+        self.assertNotRegex((page / "newtab.html").read_text(), r"https?://")  # works offline, loads nothing
+
+    def test_no_wallet_window_in_front_of_the_browser(self):
+        settings = CONFIG / "includes.chroot/etc/chromium.d/wistoria"
+        with tempfile.TemporaryDirectory() as home:
+            def flags():
+                return subprocess.run(["sh", "-c", f'CHROMIUM_FLAGS=--x; . "{settings}"; echo "$CHROMIUM_FLAGS"'], text=True,
+                                      env={"HOME": home, "PATH": os.environ["PATH"]}, capture_output=True, check=True).stdout.strip()
+            self.assertEqual(flags(), "--x --password-store=basic")
+            wallet = Path(home) / ".local/share/kwalletd/kdewallet.kwl"
+            wallet.parent.mkdir(parents=True)
+            wallet.touch()
+            self.assertEqual(flags(), "--x")
 
     def test_android_never_sees_hidden_folders(self):
         share = (CONFIG / "includes.chroot/usr/lib/wisos/android-share").read_text()

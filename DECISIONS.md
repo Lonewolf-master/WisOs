@@ -2,7 +2,7 @@
 
 Each design choice, the options and why. Newest first.
 
-## 29. The WisOs browser (goal decided by the founder, 30 December 2026; the way there is proposed)
+## 29. The WisOs browser is Wistoria (30 December 2026)
 **Goal:** the browser is our own: a fork of Chromium, changed into an agentic WisOs browser with its own name and logo. The image holds Debian's unchanged Chromium today, as a stand-in.
 
 | Way | For | Against |
@@ -11,11 +11,18 @@ Each design choice, the options and why. Newest first.
 | **Our own small set of changes on Chromium's source, built by us** | A real fork; can change anything | About 100 GB to build, a build server, and a new build for every security release |
 | Start from BrowserOS, a finished agentic fork | Most is done | AGPL-3.0, so ask first; we depend on their speed with fixes |
 
-**Proposed:** the first way as step one, the second as step two. The panel and the agent connection are written once and move into the fork unchanged.
+**Decided by the founder:** the first way only. The name is **Wistoria**, in full "The Wistoria agentic browser". The founder may change the name and logo later.
 
-**What could fail**
-- *Late security fixes:* Chromium has weekly security updates, and a new version every two weeks since September 2026. A fork that falls behind is less safe than Debian's.
-- *A web page gives the agent orders:* pages are data. Every action goes through the policy service, which does not exist yet, so the agent part comes after it.
+**How it is built**
+- A menu entry with Debian's own file name in `/usr/local/share/applications`. It covers Debian's, and updates cannot overwrite it.
+- The start page is a built-in extension. It works offline and uses the search engine the user chose. The agent panel goes into the same extension.
+- The logo: two ribbons crossing to a W, purple for the web and teal for WisOs, with a gold dot for the assistant.
+- Saved passwords: KDE's wallet opens with the sign-in password. Without a wallet (USB stick, automatic sign-in) the browser keeps them in its own file, which is not locked with a password. Before, a technical window about wallets hid the browser at its first start.
+
+**Limits**
+- It still says Chromium in the window title, on the "About" page and in its settings. Only a fork can change that.
+- *Agentic* is the goal. No agent is in it yet: a web page could give an agent orders, so the permission service comes first.
+- A company or trademark check for the name has not been done.
 
 ## 28. How an installed WisOs gets new versions of itself (proposed, 30 December 2026)
 **Need:** WOS-FR-030 and NFR-022. Today only Debian's updates arrive. Our own parts are loose files in the image, so a fix of ours needs a new installation.

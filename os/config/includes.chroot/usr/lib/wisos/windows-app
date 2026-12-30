@@ -397,6 +397,15 @@ else:
 """
 
 
+def keep_earlier_versions():
+    """Takes a picture of the user's files. Never holds a program up for long."""
+    try:
+        subprocess.run(["systemctl", "start", "--no-ask-password", "wisos-earlier-versions-now.service"],
+                       capture_output=True, check=False, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def click(file, more, trusted):
     """Opening from the file manager or the Start menu."""
     kind(file)
@@ -424,7 +433,7 @@ def click(file, more, trusted):
     if trusted and not known:
         # A picture of the user's files, in case the program damages them. Only
         # an installed WisOs can; elsewhere this does nothing.
-        subprocess.run(["systemctl", "start", "--no-ask-password", "wisos-earlier-versions-now.service"], capture_output=True, check=False)
+        keep_earlier_versions()
     began = time.monotonic()
     code = open_program(file, more, trusted)
     if code and time.monotonic() - began < 20:

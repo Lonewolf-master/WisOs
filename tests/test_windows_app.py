@@ -28,6 +28,10 @@ class WindowsApp(unittest.TestCase):
         loader = importlib.machinery.SourceFileLoader("windows_app", str(TOOL))
         self.app = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
         loader.exec_module(self.app)
+        # Tests must not start services of the PC they run on.
+        keep = mock.patch.object(self.app, "keep_earlier_versions")
+        self.pictures = keep.start()
+        self.addCleanup(keep.stop)
 
     def file(self, name, start=b"MZ"):
         file = self.home / name
@@ -128,6 +132,7 @@ class WindowsApp(unittest.TestCase):
                 self.app.click(file, [], True)
                 self.assertEqual(windows.called, yes)
             self.assertEqual(self.app.choices(), way)
+        self.assertTrue(self.pictures.called)  # the user's files can be brought back
 
     def named(self, name, maker_says=""):
         """A program with the name its maker gave it, as Windows stores it."""
