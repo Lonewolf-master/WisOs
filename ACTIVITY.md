@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:30 UTC (30 Dec) | Image parts passed with our repaired FreeRDP (52733992553). First full image build (52733997815) | FAILED early: the build machine had no Python, which the WinPodX step needs. Added; started again |
 | 11:10 UTC (30 Dec) | Check of the image parts (52732875118) | NOT PASSED: the image would have taken Debian's FreeRDP and not our repaired one. The version rule was written wrongly; repaired and proven in both directions. The full image build had not started by itself after the push, although this log said so; now started by hand |
 | 10:55 UTC (30 Dec) | Old Windows code removed (about 2,200 lines, kept in Git history). "Set up Windows programs" is now in the Start menu. The image checks its Windows, Proton, `wis` and DistroBridge parts at every boot. First full image build with all of it started | 24 checks pass on this PC (three tested the removed code). The full build is not finished |
 | 10:40 UTC (30 Dec) | **Real Windows passed** (run 9, 52722827029): Store with real content, Calculator beside it, whole windows, Documents, own `.exe`, small Windows, pause, wake, shutdown. Pictures checked | In two of the Store pictures an old Calculator covered it; the test now closes it. Defender still runs. Not tested: a normal Windows 11 Pro from a user, Microsoft 365, sound |
