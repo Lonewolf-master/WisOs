@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 19:14 UTC (30 Dec) | **Signed updates passed** in a fresh Debian (52820531755): an update installs by itself and keeps the user's own setting. Refused: a stranger's stamp, a changed list, no stamp, a changed package, a stolen key. The main key alone replaced a stolen working key | An update of our own parts is 2.6 MB. Not tested yet: the image built from these packages, and an update on an installed WisOs |
 | 19:20 UTC (30 Dec) | Founder: a main signing key kept by them, and a smaller working key on GitHub. Our parts became Debian packages, with a test of signed updates | Decision 28. Sent to `try/updates`. Practice keys only |
 | 19:05 UTC (30 Dec) | Screenshots checked, and `proton` merged into `main` (pull request 13), as the founder asked | The final image is being built on `main` |
 | 16:11 UTC (30 Dec) | **Full image build PASSED** (52781939270), UEFI welcome questions included. Six more installs passed too (52785185785) | The cause of the earlier UEFI failure was never proved, but it did not come back |
