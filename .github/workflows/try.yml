@@ -222,7 +222,9 @@ jobs:
             -v "$PWD/os/config/includes.chroot/usr/bin/wis:/usr/bin/wis:ro" \
             -v "$PWD/os/config/includes.chroot/usr/share/wisos/distrobridge:/usr/share/wisos/distrobridge:ro" distros
           sleep 5
-          docker exec pc sh -c 'chmod 0666 /dev/net/tun; loginctl enable-linger tester; chown tester:tester /home/tester'
+          # What the package steam-devices does on a real PC: the user may use controllers.
+          docker exec pc sh -c '[ -e /dev/uinput ] || mknod /dev/uinput c 10 223'
+          docker exec pc sh -c 'chmod 0666 /dev/net/tun /dev/uinput; loginctl enable-linger tester; chown tester:tester /home/tester'
       - name: Steam up to its sign-in window
         run: |
           docker exec -u tester -w /home/tester -e HOME=/home/tester -e XDG_RUNTIME_DIR=/run/user/1000 \

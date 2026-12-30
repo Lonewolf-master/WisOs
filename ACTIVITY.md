@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:25 UTC (30 Dec) | Steam test 52709170930 | NOT PASSED: the same note stayed open. Read Steam's starter: it only checks access to `/dev/uinput`, which `steam-devices` gives on a real PC. The test machine now has that access. Pushed again |
 | 08:20 UTC (30 Dec) | Founder: the system is called **WisOS**, not WistOS. Renamed in all code, file names, commands, tests and current documents | All 26 checks pass. Not renamed: this log, the v1.0 papers, the project folder and the repository on GitHub |
 | 08:09 UTC (30 Dec) | Steam test 52707606205 | NOT PASSED: the test closed the warning with the X, and Steam then ends. It now presses OK, and stops early if Steam ends. Pushed again |
 | 08:01 UTC (30 Dec) | Real Windows, run 7 (52695415343): everything passed except the Store. Notepad, 7-Zip and Calculator open after trimming (pictures checked) | The Store fails before trimming too: Windows has no country ("market=ZZ" in its log). Our setup now sets it from the PC's time zone. Run 8 also tests joining from the Start menu and a program among the user's files |
