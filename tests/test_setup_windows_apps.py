@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True  # no cache files in the image folder
 TOOL = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/local/bin/setup-windows-apps"
@@ -67,6 +68,25 @@ class Setup(unittest.TestCase):
             windows, share = module.plan(memory, threads)
             self.assertLessEqual(windows, max(4, memory / 2))
             self.assertLessEqual(share, max(2, threads // 2))
+
+    def test_windows_uses_the_users_own_folders(self):
+        names = {"DOCUMENTS": "L'été", "PICTURES": "Bilder/Meine", "DOWNLOAD": "", "MUSIC": "/srv/music"}
+
+        def answer(words, **_):
+            name = names.get(words[1])
+            return mock.Mock(stdout=f"{name if name and name[0] == '/' else self.root / (name or '')}\n")
+        sent = []
+        with mock.patch.dict(os.environ, {"HOME": str(self.root)}), mock.patch.object(module.subprocess, "run", side_effect=answer), \
+                mock.patch.object(module, "inside", side_effect=lambda script: sent.append(script)):
+            found = module.own_folders()
+            module.share_folders()
+        self.assertEqual(found["Personal"], "\\\\tsclient\\home\\L'été")
+        self.assertEqual(found["My Pictures"], "\\\\tsclient\\home\\Bilder\\Meine")
+        # No answer for this one: the usual name. Outside the home folder: left alone.
+        self.assertEqual(found["{374DE290-123F-4565-9164-39C4925E467B}"], "\\\\tsclient\\home\\Downloads")
+        self.assertNotIn("My Music", found)
+        self.assertTrue((self.root / "Downloads").is_dir())
+        self.assertNotIn("été", sent[0])
 
 
 if __name__ == "__main__":

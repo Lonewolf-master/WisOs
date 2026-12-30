@@ -217,6 +217,7 @@ say "     country of Windows: $(PYTHONPATH=/opt/winpodx/src python3 -B -c 'impor
 from importlib.machinery import SourceFileLoader as L
 l = L("setup", "/opt/setup-windows-apps"); m = u.module_from_spec(u.spec_from_loader("setup", l)); l.exec_module(m)
 m.connect_microphone()
+m.share_folders()
 print(m.country(), m.set_country(m.country()).strip())' 2>&1 | tail -1)"
 if store_works store-before; then say "     the Store works before trimming"; else say "     the Store does not work before trimming either"; fi
 close_all
@@ -302,7 +303,34 @@ speakers_work() { awk '/loudspeakers: loudest/ { l = $NF } END { exit !(l > 1000
 check "Windows hears the microphone" microphone_works
 check "sound from Windows is heard" speakers_work
 
-say "6. Pausing and waking"
+say "6. One storage"
+# A program asks Windows for "Documents" and writes there, as every program does.
+own_documents() {
+    local script line
+    rm -f "$HOME/Documents/by-windows.txt"
+    # shellcheck disable=SC2016  # PowerShell's variables
+    script="$(printf '%s' '$shell = New-Object -ComObject Shell.Application
+$text = foreach ($name in "Personal", "My Pictures", "My Music", "My Video", "Downloads") { $name + "=" + $shell.NameSpace("shell:" + $name).Self.Path }
+[IO.File]::WriteAllLines([Environment]::GetFolderPath("MyDocuments") + "\by-windows.txt", $text)' | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
+    winpodx app run character-map >> "$out/runs.txt" 2>&1 &
+    window 'character map' > /dev/null || return 1
+    python3 -c '
+import sys
+from winpodx.core.config import Config
+from winpodx.core.wisos_join import join
+assert join(Config.load(), r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", default_args="-NoProfile -EncodedCommand " + sys.argv[1])' "$script" || return 1
+    for _ in $(seq 15); do [ -s "$HOME/Documents/by-windows.txt" ] && break; sleep 2; done
+    tee "$out/own-documents.txt" < "$HOME/Documents/by-windows.txt" || return 1
+    for line in 'Personal=\\tsclient\home\Documents' 'My Pictures=\\tsclient\home\Pictures' 'My Music=\\tsclient\home\Music' \
+        'My Video=\\tsclient\home\Videos' 'Downloads=\\tsclient\home\Downloads'; do
+        tr -d '\r' < "$out/own-documents.txt" | grep -qxF "$line" || return 1
+    done
+}
+close_all
+check "Documents in Windows is the user's Documents" own_documents
+close_all
+
+say "7. Pausing and waking"
 pauses() {
     python3 -c 'from winpodx.core.config import Config; from winpodx.core.daemon import suspend_pod; assert suspend_pod(Config.load())' &&
         [ "$(podman inspect --format '{{.State.Status}}' winpodx-windows)" = paused ]
