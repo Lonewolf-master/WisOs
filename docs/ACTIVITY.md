@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 23:48 UTC (31 Dec) | Full build passed (52854236302), pictures looked at, merged as PR 15 (29016d2): one install icon, no password on the stick | Result of the image of `main`: see run 52859598669 |
+| 23:48 UTC (31 Dec) | Encrypted SSD pulled out of a running virtual PC (52859803002): saved files survived, but **the desktop looked normal while nothing was saved any more** | Built a warning that lives in memory and turns the PC off. It passed (52862279921); a cleaner message and saving every few seconds are in test |
+| 23:48 UTC (31 Dec) | First picture of the install question: both choices were cut off | Shorter choices; passed on six virtual PCs (52862279898) |
 | 22:50 UTC (30 Dec) | Power-loss test passed at the first try (52855187999, UEFI): the power was cut three times while an installed WisOs was writing. It started again each time, all 3,264 saved files were undamaged and the disk check found no errors | Runs in every full build from the next one. Not covered: what a real SSD loses from its own memory, a cut during a system update, and the encrypted portable SSD |
 | 22:40 UTC (30 Dec) | Image of `main` passed every test and was published to Docker Hub as `0.1.0-dev-4a0d0df` (52849208735) | It still has the hidden password on the stick; the fix is in the build now running (52854236302). First portable SSD made on a virtual ARM64 PC is being tested (52854367670) |
 | 22:29 UTC (30 Dec) | Second ARM64 start passed (52849442596), now with pictures. They showed a fault for every processor: running from the stick, the screen locked by itself, and nobody was given a password | Locking and sleeping are switched off on the stick only. An installed WisOs still locks. In the next build |

@@ -27,6 +27,12 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
+## 36. When the portable SSD is unplugged by accident (founder's question, 31 December 2026)
+**Options:** run WisOs fully from memory; warn and turn off; freeze and continue when the SSD is back.
+**Choice:** warn and turn off now, and lose less: changes go to the SSD every few seconds. Freeze and continue is an experiment. It is used only if repeated unplugging never damages a file.
+**Why:** running from memory needs too much of it on an 8 GB PC and still loses new work. Continuing is risky: an SSD that lost power may have forgotten data it had reported as saved.
+**Weak points:** text never saved in a program is still lost. Real SSDs and loose cables are not tested. A short, tight cable and a clip should come with SSDs we sell.
+
 ## 35. No password while running from the stick (founder, 30 December 2026)
 Before WisOs is installed there is nothing to protect: signing in needs only Enter or a click. The screen does not lock by itself and the PC does not go to sleep. Debian's hidden password "live" is removed at each start from the stick.
 
