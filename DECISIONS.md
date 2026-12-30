@@ -50,8 +50,9 @@ Each design choice, the options and why. Newest first.
 
 **How it is built:** `wisos-system` holds our programs and settings, `wisos-themes` the large icons with a number of their own, and `wisos-source` the address and the public key. Files of the installer stay loose. Updates install by themselves, like Debian's security fixes, and keep settings the user changed.
 
+**Where updates come from (founder, 30 December 2026):** a separate public project on GitHub, `WisOs-updates`, with finished packages only. The main project can then become private without cutting anyone off.
+
 **Still open**
-- The address of the updates. The project on GitHub may become private, and then nobody could fetch from it.
 - An attacker on the network can hold back updates without being noticed: our lists have no end date, because each new stamp needs the founder.
 
 ## 27. Android sees all visible folders of the user (30 December 2026)
