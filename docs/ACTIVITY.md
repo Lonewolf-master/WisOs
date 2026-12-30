@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:38 UTC (30 Dec) | First ARM64 image built (52842547664): 2.5 GB | Only built. Whether it starts is being tested now (52845278564) |
 | 21:31 UTC (30 Dec) | **Full image with the new folders PASSED** (52838861274): start, installation, Android, signed updates and portable SSD. This is also the first image built from our own packages | Next full build: SSD layout, start screen, browser strip, ARM64 preparation |
 | 21:25 UTC (30 Dec) | Founder: the licence and the real signing key are the final step of the official launch | Practice keys only until then |
 | 21:21 UTC (30 Dec) | Own start screen passed in a window nobody sees (52842090100). Two mistakes found on the way: the test machine's serial port forced a text screen, and our script had a loop its language does not accept | I looked at the pictures: logo, question, plain message after a wrong password |
