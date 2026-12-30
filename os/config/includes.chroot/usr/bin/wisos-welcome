@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""First-start choices: size of everything on the screen, and privacy.
+
+Runs once at the first login of each user ("--first") and can be opened again
+from the Start menu. The installer already asks for user, language and keyboard.
+Closing a window keeps things as they are.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+TITLE = "Welcome to WisOs"
+SIZES = {"1": "Normal", "1.25": "A little larger (125%)", "1.5": "Larger (150%)", "2": "Double (200%)"}
+KEEP_SECONDS = 20
+
+
+def run(*command, **options):
+    return subprocess.run(command, capture_output=True, text=True, check=False, **options)
+
+
+def ask(*question):
+    """The answer, or None when the user closed the window."""
+    result = run("kdialog", "--title", TITLE, *question)
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def screens():
+    outputs = json.loads(run("kscreen-doctor", "-j").stdout)["outputs"]
+    return {o["name"]: o["scale"] for o in outputs if o.get("enabled") and o.get("connected")}
+
+
+def set_scale(scales):
+    run("kscreen-doctor", *(f"output.{name}.scale.{scale}" for name, scale in scales.items()))
+
+
+def choose_size():
+    before = screens()
+    if not before:
+        return
+    now = f"{next(iter(before.values())):g}"
+    choices = [part for size, text in SIZES.items()
+               for part in (size, text + (", in use now" if size == now else ""))]
+    size = ask("--menu", "How large should text and buttons be?", *choices)
+    if size not in SIZES or size == now:
+        return
+    set_scale(dict.fromkeys(before, size))
+    # On some screens the result can be unusable, so no answer means "go back".
+    try:
+        keep = run("kdialog", "--title", TITLE, "--yesno",
+                   f"Keep this size? Without an answer it changes back after {KEEP_SECONDS} seconds.",
+                   timeout=KEEP_SECONDS).returncode == 0
+    except subprocess.TimeoutExpired:
+        keep = False
+    if not keep:
+        set_scale(before)
+
+
+def write(file, group, key, value):
+    run("kwriteconfig6", "--file", file, "--group", group, "--key", key, value)
+
+
+def choose_privacy():
+    answer = ask("--separate-output", "--checklist",
+                 "What may WisOs remember? It stays on this PC and is never sent anywhere.",
+                 "recent", "Files and apps I used recently, to find them faster", "on",
+                 "copied", "Text I copied, also after I log out", "off")
+    if answer is None:
+        return
+    chosen = answer.split()
+    recent, copied = "recent" in chosen, "copied" in chosen
+    write("kdeglobals", "RecentDocuments", "UseRecent", str(recent).lower())
+    # 0 = all programs, 2 = none
+    write("kactivitymanagerd-pluginsrc", "Plugin-org.kde.ActivityManager.Resources.Scoring",
+          "what-to-remember", "0" if recent else "2")
+    write("klipperrc", "General", "KeepClipboardContents", str(copied).lower())
+
+
+def main():
+    if "--first" in sys.argv[1:]:
+        done = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "wisos/welcome-done"
+        if Path("/run/live/medium").exists():
+            return
+        if not done.exists():
+            done.parent.mkdir(parents=True, exist_ok=True)
+            done.touch()
+            choose_size()
+            choose_privacy()
+        # One question after the other, never two windows at once.
+        subprocess.run(["wisos-android", "offer"], check=False)
+        return
+    choose_size()
+    choose_privacy()
+
+
+if __name__ == "__main__":
+    main()

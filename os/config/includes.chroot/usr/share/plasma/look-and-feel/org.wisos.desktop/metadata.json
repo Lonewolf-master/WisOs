@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Category": "",
+        "Description": "Start menu and apps on the left",
+        "Id": "org.wisos.desktop",
+        "Name": "WisOs Classic",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

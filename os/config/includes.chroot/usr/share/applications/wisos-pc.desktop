@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=About this PC
+Comment=What this PC can run, free space and encryption
+Exec=wisos-pc
+Icon=computer
+Categories=System;

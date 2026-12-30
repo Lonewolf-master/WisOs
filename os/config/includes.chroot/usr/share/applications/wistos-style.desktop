@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Version=1.0
-Name=Change desktop style
-Comment=Choose between the Classic, Centred, Dock and Side styles
-Exec=wistos-style
-Icon=preferences-desktop-theme-global
-Terminal=false
-Categories=Settings;

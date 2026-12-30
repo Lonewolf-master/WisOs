@@ -23,43 +23,43 @@ class ImageConfig(unittest.TestCase):
         self.assertEqual(needed - set(self.packages()), set())
 
     def test_scripts_are_executable(self):
-        for path in ("hooks/normal/0500-wistos.hook.chroot", "includes.chroot/usr/lib/wistos/selftest",
-                     "includes.chroot/usr/bin/wistos-style", "includes.chroot/usr/bin/wistos-android",
-                     "includes.chroot/usr/lib/wistos/android-setup", "includes.chroot/usr/lib/wistos/android-download"):
+        for path in ("hooks/normal/0500-wisos.hook.chroot", "includes.chroot/usr/lib/wisos/selftest",
+                     "includes.chroot/usr/bin/wisos-style", "includes.chroot/usr/bin/wisos-android",
+                     "includes.chroot/usr/lib/wisos/android-setup", "includes.chroot/usr/lib/wisos/android-download"):
             self.assertTrue((CONFIG / path).stat().st_mode & 0o100, path)
 
     def test_style_files_agree(self):
         import json
         share = CONFIG / "includes.chroot/usr/share"
-        style = share / "plasma/look-and-feel/org.wistos.desktop"
-        for name, folder in (("org.wistos.desktop", style), *((i, style.parent / i) for i in ("org.wistos.centred", "org.wistos.dock", "org.wistos.wistos")), ("WistOS", share / "wallpapers/WistOS")):
+        style = share / "plasma/look-and-feel/org.wisos.desktop"
+        for name, folder in (("org.wisos.desktop", style), *((i, style.parent / i) for i in ("org.wisos.centred", "org.wisos.dock", "org.wisos.wisos")), ("WisOs", share / "wallpapers/WisOs")):
             self.assertEqual(json.loads((folder / "metadata.json").read_text())["KPlugin"]["Id"], name)
-        self.assertIn("LookAndFeelPackage=org.wistos.desktop", (share / "wistos/xdg/kdeglobals").read_text())
-        for folder, spacers in ((style, 0), (style.parent / "org.wistos.centred", 2)):
+        self.assertIn("LookAndFeelPackage=org.wisos.desktop", (share / "wisos/xdg/kdeglobals").read_text())
+        for folder, spacers in ((style, 0), (style.parent / "org.wisos.centred", 2)):
             layout = (folder / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
-            self.assertIn("wistos-start", layout)
+            self.assertIn("wisos-start", layout)
             self.assertEqual(layout.count("\naddSpacer();"), spacers)
-        self.assertTrue((share / "icons/hicolor/scalable/apps/wistos-start.svg").is_file())
-        self.assertTrue(list((share / "wallpapers/WistOS/contents/images").glob("*x*.png")))
+        self.assertTrue((share / "icons/hicolor/scalable/apps/wisos-start.svg").is_file())
+        self.assertTrue(list((share / "wallpapers/WisOs/contents/images").glob("*x*.png")))
 
     def test_island_is_in_every_style_and_stays_offline(self):
         import json
         share = CONFIG / "includes.chroot/usr/share/plasma"
-        island = share / "plasmoids/org.wistos.island"
+        island = share / "plasmoids/org.wisos.island"
         self.assertEqual(json.loads((island / "metadata.json").read_text())["KPlugin"]["Id"], island.name)
-        for layout in (share / "look-and-feel").glob("org.wistos.*/contents/layouts/*.js"):
-            self.assertEqual(layout.read_text().count('addWidget("org.wistos.island")'), 1, layout)
-        dock = (share / "look-and-feel/org.wistos.dock/contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+        for layout in (share / "look-and-feel").glob("org.wisos.*/contents/layouts/*.js"):
+            self.assertEqual(layout.read_text().count('addWidget("org.wisos.island")'), 1, layout)
+        dock = (share / "look-and-feel/org.wisos.dock/contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
         self.assertIn('island.writeConfig("floating", false)', dock)  # its menu bar is already at the top
         for source in island.rglob("*.qml"):
             self.assertNotRegex(source.read_text(), r"XMLHttpRequest|https?://|executable|Qt\.openUrl", source)
 
     def test_window_button_order_is_where_kde_reads_it(self):
         # KDE ignores the button order in "defaults"; it only reads "layouts/defaults".
-        for style in (CONFIG / "includes.chroot/usr/share/plasma/look-and-feel").glob("org.wistos.*"):
+        for style in (CONFIG / "includes.chroot/usr/share/plasma/look-and-feel").glob("org.wisos.*"):
             self.assertNotIn("ButtonsOn", (style / "contents/defaults").read_text(), style.name)
             order = (style / "contents/layouts/defaults").read_text()
-            left = "XIA" if style.name == "org.wistos.dock" else "M"
+            left = "XIA" if style.name == "org.wisos.dock" else "M"
             self.assertIn(f"[kwinrc][org.kde.kdecoration2]\nButtonsOnLeft={left}\nButtonsOnRight=", order)
 
     def test_build_keeps_its_own_version(self):
@@ -88,8 +88,8 @@ class ImageConfig(unittest.TestCase):
         modules = CONFIG / "includes.chroot/etc/calamares/modules"
         self.assertEqual(set(re.findall(r"- id: (\w+)", (modules / "style.conf").read_text())), styles)
         self.assertEqual(set(re.findall(r"--default (\w+)", (modules / "setstyle.conf").read_text())), styles)
-        self.assertEqual({p.stem for p in (share / "wistos/styles").glob("*.png")}, styles)
-        self.assertEqual(len(list((share / "plasma/look-and-feel").glob("org.wistos.*"))), len(styles))
+        self.assertEqual({p.stem for p in (share / "wisos/styles").glob("*.png")}, styles)
+        self.assertEqual(len(list((share / "plasma/look-and-feel").glob("org.wisos.*"))), len(styles))
 
     def test_every_optional_feature_can_be_saved_by_the_installer(self):
         modules = CONFIG / "includes.chroot/etc/calamares/modules"
@@ -101,34 +101,34 @@ class ImageConfig(unittest.TestCase):
         import os
         import subprocess
         import tempfile
-        tool = CONFIG / "includes.chroot/usr/bin/wistos-style"
+        tool = CONFIG / "includes.chroot/usr/bin/wisos-style"
         with tempfile.NamedTemporaryFile("r") as f:
-            env = {**os.environ, "WISTOS_DEFAULTS": f.name}
-            for style, package in (("classic", "desktop"), ("centred", "centred"), ("dock", "dock"), ("side", "wistos")):
+            env = {**os.environ, "WISOS_DEFAULTS": f.name}
+            for style, package in (("classic", "desktop"), ("centred", "centred"), ("dock", "dock"), ("side", "wisos")):
                 subprocess.run([tool, "--default", style], env=env, check=True)
-                self.assertIn(f"LookAndFeelPackage=org.wistos.{package}\n", Path(f.name).read_text())
+                self.assertIn(f"LookAndFeelPackage=org.wisos.{package}\n", Path(f.name).read_text())
             before = Path(f.name).read_text()
             self.assertNotEqual(subprocess.run([tool, "--default", "bad"], env=env, capture_output=True).returncode, 0)
             self.assertEqual(Path(f.name).read_text(), before)
 
     def test_android_is_locked_until_the_hardware_check_passes(self):
-        hook = (CONFIG / "hooks/normal/0500-wistos.hook.chroot").read_text()
+        hook = (CONFIG / "hooks/normal/0500-wisos.hook.chroot").read_text()
         self.assertIn("systemctl mask waydroid-container.service", hook)
-        setup = (CONFIG / "includes.chroot/usr/lib/wistos/android-setup").read_text()
-        self.assertLess(setup.index("\nwistos-hwcheck"), setup.index("systemctl unmask"))
+        setup = (CONFIG / "includes.chroot/usr/lib/wisos/android-setup").read_text()
+        self.assertLess(setup.index("\nwisos-hwcheck"), setup.index("systemctl unmask"))
         self.assertNotRegex(setup, r"ufw (disable|default|reset)")
         self.assertNotIn("android-images.json", (CONFIG.parent / "build.sh").read_text())  # never shipped in the ISO
         for entry in (CONFIG / "includes.chroot/usr/local/share/applications").glob("*.desktop"):
-            self.assertRegex(entry.read_text(), r"(?m)^Exec=wistos-android", entry.name)
+            self.assertRegex(entry.read_text(), r"(?m)^Exec=wisos-android", entry.name)
 
     def test_android_sees_one_shared_folder_only(self):
-        share = (CONFIG / "includes.chroot/usr/lib/wistos/android-share").read_text()
+        share = (CONFIG / "includes.chroot/usr/lib/wisos/android-share").read_text()
         self.assertEqual(re.findall(r"lxc\.mount\.entry = (\S+)", share), ["$share"])
-        self.assertIn("share=/var/lib/wistos/android-share\n", share)
+        self.assertIn("share=/var/lib/wisos/android-share\n", share)
 
     def test_android_command_refuses_a_file_that_is_not_an_app(self):
         import subprocess
-        tool = CONFIG / "includes.chroot/usr/bin/wistos-android"
+        tool = CONFIG / "includes.chroot/usr/bin/wisos-android"
         for args in (["install", str(tool)], ["install", "/missing.apk"], ["remove"], ["bad"]):
             shell = " ".join([str(tool), *args])
             result = subprocess.run(["script", "-qec", shell, "/dev/null"], capture_output=True, timeout=20)
@@ -136,14 +136,14 @@ class ImageConfig(unittest.TestCase):
 
     def test_menu_entries_start_programs_that_exist(self):
         for folder in ("usr/share/applications", "usr/local/share/applications", "etc/xdg/autostart"):
-            for entry in (CONFIG / "includes.chroot" / folder).glob("wistos-*.desktop"):
+            for entry in (CONFIG / "includes.chroot" / folder).glob("wisos-*.desktop"):
                 program = re.search(r"(?m)^Exec=(\S+)", entry.read_text()).group(1)
-                self.assertTrue((CONFIG / "includes.chroot/usr/bin" / program).stat().st_mode & 0o100, entry.name)
+                self.assertTrue((CONFIG / "includes.chroot" / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
 
     def test_no_install_test_code_ships_in_the_image(self):
         for path in CONFIG.rglob("*"):
             if path.is_file() and path.suffix != ".png":
-                self.assertNotIn("WISTOS-INSTALL", path.read_text(), path)
+                self.assertNotIn("WISOS-INSTALL", path.read_text(), path)
 
     def test_only_tested_main_builds_are_published(self):
         workflow = (CONFIG.parent.parent / ".github/workflows/image.yml").read_text()
@@ -155,7 +155,7 @@ class ImageConfig(unittest.TestCase):
         import sys
         sys.path.insert(0, str(Path(__file__).parent / "boot"))
         import boot_test
-        text = (CONFIG / "includes.chroot/usr/lib/wistos/selftest").read_text()
+        text = (CONFIG / "includes.chroot/usr/lib/wisos/selftest").read_text()
         self.assertEqual(boot_test.REQUIRED, set(re.findall(r"^check ([a-z-]+) ", text, re.M)))
 
 

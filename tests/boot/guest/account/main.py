@@ -10,10 +10,10 @@ def pretty_name():
 
 def run():
     chroot = libcalamares.utils.target_env_call
-    if chroot(["id", "wistos"]) != 0 and chroot(["useradd", "-m", "-s", "/bin/bash", "wistos"]) != 0:
+    if chroot(["id", "wisos"]) != 0 and chroot(["useradd", "-m", "-s", "/bin/bash", "wisos"]) != 0:
         return "Test account failed", "useradd returned an error"
     root = libcalamares.globalstorage.value("rootMountPoint")
     os.makedirs(f"{root}/etc/sddm.conf.d", exist_ok=True)
     with open(f"{root}/etc/sddm.conf.d/test-autologin.conf", "w", encoding="utf-8") as f:
-        f.write("[Autologin]\nUser=wistos\nSession=plasma\n")
+        f.write("[Autologin]\nUser=wisos\nSession=plasma\n")
     return None

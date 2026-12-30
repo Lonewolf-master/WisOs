@@ -29,7 +29,7 @@ sequence:
   - umount
 - show:
   - finished
-branding: wistos
+branding: wisos
 """
 
 
@@ -39,9 +39,9 @@ class Settings(unittest.TestCase):
         steps = [line.strip("- ") for line in text.splitlines() if line.startswith("  - ")]
         self.assertEqual(steps, ["partition", "mount", "unpackfs", "localecfg", "account", "bootloader", "umount", "done"])
         self.assertNotIn("show:", text)
-        self.assertIn("branding: wistos", text)
+        self.assertIn("branding: wisos", text)
         # First match wins, so the disk stand-in must be found before the real one.
-        self.assertIn("modules-search: [ /run/wistos-modules, local,", text)
+        self.assertIn("modules-search: [ /run/wisos-modules, local,", text)
 
     def test_stand_ins_can_be_loaded(self):
         """Calamares skips a module whose folder and name differ."""
@@ -61,7 +61,7 @@ class Units(unittest.TestCase):
         options = install_test.start_unit("[Service]\nExecStart=/bin/true\n")
         self.assertEqual(options[0], "-smbios")
         name, value = options[1].split("credential.binary:")[1].split("=", 1)
-        self.assertEqual(name, "systemd.extra-unit.wistos-test.service")
+        self.assertEqual(name, "systemd.extra-unit.wisos-test.service")
         self.assertEqual(base64.b64decode(value).decode(), "[Service]\nExecStart=/bin/true\n")
 
 

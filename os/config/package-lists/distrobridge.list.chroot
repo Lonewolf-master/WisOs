@@ -1,0 +1,4 @@
+# Programs from other Linux versions: their message channel, and the service
+# that saves the settings of GNOME and Xfce programs. Podman is in windows.list.
+dbus-daemon
+dconf-service

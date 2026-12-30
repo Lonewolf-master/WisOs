@@ -1,0 +1,3 @@
+# The person at the screen may use hardware virtualization, for Windows
+# programs. Nobody else gets it, so no group membership is needed.
+KERNEL=="kvm", TAG+="uaccess"

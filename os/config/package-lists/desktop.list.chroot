@@ -21,3 +21,6 @@ chromium
 chromium-sandbox
 kdialog
 libkscreen-bin
+# Runs our own windows, which are written in QML
+qml-qt6
+qml6-module-org-kde-plasma-plasma5support

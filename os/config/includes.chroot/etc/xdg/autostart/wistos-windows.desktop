@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Windows programs
-Comment=Continue Windows programs that were open when you signed out
-Exec=wistos-windows continue
-NoDisplay=true

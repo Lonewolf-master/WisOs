@@ -1,0 +1,33 @@
+#!/bin/bash
+# Takes a picture of the system with Timeshift, and keeps the newest five.
+# Personal files are not part of it: undoing never touches /home.
+#   snapshot [WHY]
+# Runs as root before programs are installed, updated or removed.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+why="WisOs: ${1:-before a change to programs}"
+keep=5
+stamp=/run/wisos-snapshot
+
+# Only an installed WisOs on Btrfs can do this.
+command -v timeshift >/dev/null || exit 0
+[[ "$(findmnt -no FSTYPE /)" == btrfs && "$(findmnt -no FSROOT /)" == /@ ]] || exit 0
+# One update calls this several times. The first picture is the useful one.
+if [[ $# -eq 0 && -n "$(find "$stamp" -mmin -30 2>/dev/null)" ]]; then exit 0; fi
+
+device="$(findmnt -nvo SOURCE /)"
+settings=/etc/timeshift/timeshift.json
+if [[ ! -e "$settings" ]]; then
+    mkdir -p "${settings%/*}"
+    printf '{"backup_device_uuid": "%s", "parent_device_uuid": "", "do_first_run": "false", "btrfs_mode": "true", "include_btrfs_home_for_backup": "false", "include_btrfs_home_for_restore": "false", "stop_cron_emails": "true", "schedule_monthly": "false", "schedule_weekly": "false", "schedule_daily": "false", "schedule_hourly": "false", "schedule_boot": "false", "exclude": [], "exclude-apps": []}\n' \
+        "$(findmnt -no UUID /)" >"$settings"
+fi
+timeshift --create --btrfs --scripted --snapshot-device "$device" --comments "$why" >/run/wisos-snapshot.log 2>&1
+touch "$stamp"
+
+# Only our own pictures are thinned out, never one the user made.
+timeshift --list --btrfs --scripted --snapshot-device "$device" 2>/dev/null |
+    awk '/ WisOs: /{for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}$/) print $i}' |
+    sort | head -n "-$keep" | while read -r old; do
+        timeshift --delete --btrfs --scripted --snapshot-device "$device" --snapshot "$old" >>/run/wisos-snapshot.log 2>&1 </dev/null
+    done

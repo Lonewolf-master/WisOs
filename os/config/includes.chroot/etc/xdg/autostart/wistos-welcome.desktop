@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=First-start choices
-Exec=wistos-welcome --first
-NoDisplay=true
-OnlyShowIn=KDE;

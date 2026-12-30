@@ -1,4 +1,4 @@
-# WistOS
+# WisOs
 
 A Debian-based desktop operating system with an offline-first AI layer, made by combining existing open-source projects.
 
@@ -22,5 +22,5 @@ Reasons, measurements and trade-offs: [docs/architecture/TECH-STACK.md](docs/arc
 | Command | What it does |
 |---|---|
 | `./check.sh` | Runs the quick checks |
-| `./components/hwcheck/wistos-hwcheck` | Shows which features this PC can run |
+| `./components/hwcheck/wisos-hwcheck` | Shows which features this PC can run |
 | `./os/build-in-container.sh` | Builds the ISO. Needs Docker and about 15 GB of free disk |

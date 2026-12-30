@@ -13,7 +13,7 @@ import boot_test
 PRINTER = bytes.fromhex("31c0 8ed8 be157c ac 84c0 7406 baf803 ee ebf5 f4 ebfd")
 # The same, but first overwrite sector 1 of the first hard disk (BIOS call 13h).
 DISK_WRITER = bytes.fromhex("31c0 8ed8 8ec0 b80103 b90100 ba8000 bb007c cd13 be257c ac 84c0 7406 baf803 ee ebf5 f4 ebfd")
-GOOD = "".join(f"WISTOS-CHECK {n} pass\r\n" for n in sorted(boot_test.REQUIRED)) + "WISTOS-RESULT pass\r\n"
+GOOD = "".join(f"WISOS-CHECK {n} pass\r\n" for n in sorted(boot_test.REQUIRED)) + "WISOS-RESULT pass\r\n"
 TOOLS = shutil.which("qemu-system-x86_64") and shutil.which("xorriso")
 
 
@@ -26,11 +26,11 @@ class Verdict(unittest.TestCase):
         self.assertEqual(boot_test.verdict(log), ["check failed: desktop"])
 
     def test_missing_check_is_not_ignored(self):
-        self.assertEqual(boot_test.verdict(GOOD.replace("WISTOS-CHECK firewall pass\r\n", "")),
+        self.assertEqual(boot_test.verdict(GOOD.replace("WISOS-CHECK firewall pass\r\n", "")),
                          ["check missing: firewall"])
 
     def test_only_known_requests_are_followed(self):
-        log = "WISTOS-ASK picture snap-layouts\r\nWISTOS-ASK click 353 156\r\nWISTOS-ASK picture ../x\r\nWISTOS-ASK quit\r\n"
+        log = "WISOS-ASK picture snap-layouts\r\nWISOS-ASK click 353 156\r\nWISOS-ASK picture ../x\r\nWISOS-ASK quit\r\n"
         self.assertEqual(boot_test.requests(log), ["picture snap-layouts", "click 353 156"])
 
     def test_silence_fails(self):

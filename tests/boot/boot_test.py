@@ -20,15 +20,15 @@ from pathlib import Path
 
 REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
             "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features",
-            "document-fonts", "screen-reader", "printing", "compressed-memory", "security-updates",
+            "document-fonts", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
             "settings-pages", "system-tools"}
 OVMF = Path("/usr/share/OVMF")
 OURS = Path(__file__).resolve().parents[2] / "os/config/includes.chroot"
 
 
 def parse(log):
-    checks = dict(re.findall(r"^WISTOS-CHECK (\S+) (pass|fail)\s*$", log, re.M))
-    result = re.search(r"^WISTOS-RESULT (pass|fail)\s*$", log, re.M)
+    checks = dict(re.findall(r"^WISOS-CHECK (\S+) (pass|fail)\s*$", log, re.M))
+    result = re.search(r"^WISOS-RESULT (pass|fail)\s*$", log, re.M)
     return checks, result.group(1) if result else None
 
 
@@ -49,7 +49,7 @@ def digest(path):
 
 
 def make_host_disk(path):
-    path.write_bytes(b"WISTOS-HOST-DISK" * (64 * 1024 * 1024 // 16))
+    path.write_bytes(b"WISOS-HOST-DISK" * (64 * 1024 * 1024 // 16))
     if shutil.which("mkswap"):  # a tempting target: Linux may use swap space it finds
         subprocess.run(["mkswap", path], check=True, capture_output=True)
     return digest(path)
@@ -87,7 +87,7 @@ def click(sock_path, x, y):
 
 def requests(log):
     """What the test inside the image asks us to do from outside."""
-    return re.findall(r"^WISTOS-ASK (picture [a-z-]+|click \d+ \d+)\s*$", log, re.M)
+    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+)\s*$", log, re.M)
 
 
 def fulfil(log, answered, sock_path, out, firmware):
@@ -132,12 +132,12 @@ def refresh(work):
     build steps still need one.
     """
     disc = work / "new.iso"
-    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISTOSNEW", "-o", disc, OURS], check=True)
-    unit = ("[Service]\nExecStartPre=/bin/sh -c 'mkdir -p /run/new && mount -o ro /dev/disk/by-label/WISTOSNEW /run/new"
-            " && cp -r --no-preserve=ownership --preserve=mode /run/new/. /; systemctl restart wistos-installer-features.service'\n")
+    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", disc, OURS], check=True)
+    unit = ("[Service]\nExecStartPre=/bin/sh -c 'mkdir -p /run/new && mount -o ro /dev/disk/by-label/WISOSNEW /run/new"
+            " && cp -r --no-preserve=ownership --preserve=mode /run/new/. /; systemctl restart wisos-installer-features.service'\n")
     encoded = base64.b64encode(unit.encode()).decode()
     return ("-drive", f"file={disc},format=raw,if=virtio,readonly=on", "-smbios",
-            f"type=11,value=io.systemd.credential.binary:systemd.unit-dropin.wistos-selftest.service={encoded}")
+            f"type=11,value=io.systemd.credential.binary:systemd.unit-dropin.wisos-selftest.service={encoded}")
 
 
 def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096,
@@ -146,7 +146,7 @@ def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096
     out.mkdir(parents=True, exist_ok=True)
     serial = out / f"serial-{firmware}.log"
     serial.write_text("")
-    with tempfile.TemporaryDirectory(prefix="wistos-boot-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="wisos-boot-") as tmp:
         work = Path(tmp)
         host_disk = work / "host.img"
         before = make_host_disk(host_disk)
@@ -204,9 +204,9 @@ def main():
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "ANDROIDFILES", "-o", disc,
                         *args.android.resolve().glob("*.zip"), args.android.resolve() / "test.apk"], check=True)
         more = {"memory": 12288, "required": REQUIRED | {"android"},
-                "extra": ("-fw_cfg", "name=opt/wistos/test,string=android",
+                "extra": ("-fw_cfg", "name=opt/wisos/test,string=android",
                           "-drive", f"file={disc},format=raw,if=virtio,readonly=on")}
-    with tempfile.TemporaryDirectory(prefix="wistos-refresh-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="wisos-refresh-") as tmp:
         if args.refresh:
             more["extra"] = (*more.get("extra", ()), *refresh(Path(tmp)))
         found = run(args.iso, args.firmware, args.timeout, args.out, **more)

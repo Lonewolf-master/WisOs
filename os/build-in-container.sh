@@ -4,7 +4,7 @@
 # --privileged is required because the build mounts filesystems.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${WISTOS_VERSION:-0.1.0-dev+$(git -C "$SRC" rev-parse --short HEAD)}"
+VERSION="${WISOS_VERSION:-0.1.0-dev+$(git -C "$SRC" rev-parse --short HEAD)}"
 EPOCH="$(git -C "$SRC" log -1 --format=%ct)"
 MIN_FREE_GB="${MIN_FREE_GB:-15}"
 
@@ -16,6 +16,6 @@ fi
 
 mkdir -p "$SRC/out"
 docker run --rm --privileged \
-    -e WISTOS_VERSION="$VERSION" -e SOURCE_DATE_EPOCH="$EPOCH" -e OUT=/out \
+    -e WISOS_VERSION="$VERSION" -e SOURCE_DATE_EPOCH="$EPOCH" -e OUT=/out \
     -v "$SRC:/src:ro" -v "$SRC/out:/out" -v /build \
     debian:trixie /src/os/build.sh

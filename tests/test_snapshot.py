@@ -5,17 +5,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/lib/wistos/snapshot"
+SCRIPT = Path(__file__).resolve().parent.parent / "os/config/includes.chroot/usr/lib/wisos/snapshot"
 LIST = """Num     Name                 Tags  Description
 ------------------------------------------------------------------------------
-0    >  2026-12-01_10-00-00  O     WistOS: before a change to programs
+0    >  2026-12-01_10-00-00  O     WisOs: before a change to programs
 1    >  2026-12-02_10-00-00  O     my own, before the big change
-2    >  2026-12-03_10-00-00  O     WistOS: before a change to programs
-3    >  2026-12-04_10-00-00  O     WistOS: before a change to programs
-4    >  2026-12-05_10-00-00  O     WistOS: before a change to programs
-5    >  2026-12-06_10-00-00  O     WistOS: before a change to programs
-6    >  2026-12-07_10-00-00  O     WistOS: before a change to programs
-7    >  2026-12-08_10-00-00  O     WistOS: before a change to programs
+2    >  2026-12-03_10-00-00  O     WisOs: before a change to programs
+3    >  2026-12-04_10-00-00  O     WisOs: before a change to programs
+4    >  2026-12-05_10-00-00  O     WisOs: before a change to programs
+5    >  2026-12-06_10-00-00  O     WisOs: before a change to programs
+6    >  2026-12-07_10-00-00  O     WisOs: before a change to programs
+7    >  2026-12-08_10-00-00  O     WisOs: before a change to programs
 """
 
 

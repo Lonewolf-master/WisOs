@@ -10,7 +10,7 @@ target="$(mkdir -p "$1" && cd "$1" && pwd)"
 icons="$target/usr/share/icons"
 windows="$target/usr/share/aurorae/themes"
 panels="$target/usr/share/plasma/desktoptheme"
-docs="$target/usr/share/doc/wistos-themes"
+docs="$target/usr/share/doc/wisos-themes"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$icons" "$windows" "$panels" "$docs"
@@ -27,7 +27,7 @@ fetch() { # name commit
     mkdir -p "$docs/$1"
     find "$dir" -maxdepth 1 -type f \( -name 'COPYING*' -o -name 'LICENSE*' -o -name 'AUTHORS*' \) \
         -exec cp -t "$docs/$1" {} +
-    echo "https://github.com/vinceliuice/$1 commit $2, changed by WistOS (see os/themes.sh)" >"$docs/$1/SOURCE"
+    echo "https://github.com/vinceliuice/$1 commit $2, changed by WisOs (see os/themes.sh)" >"$docs/$1/SOURCE"
 }
 
 fetch Fluent-icon-theme c8a244f571ef8fb47812bdc9dbce76546cedce69

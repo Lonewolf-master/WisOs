@@ -1,0 +1,12 @@
+[Unit]
+Description=Pauses Windows when no Windows program is open
+PartOf=graphical-session.target
+
+[Service]
+Environment=PYTHONPATH=/opt/winpodx/src
+ExecStart=/usr/bin/python3 -c "from winpodx.core.config import Config; from winpodx.core.daemon import run_idle_monitor; run_idle_monitor(Config.load())"
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=graphical-session.target

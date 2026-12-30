@@ -21,7 +21,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Choose a style while installing | WOS-FR-036 | Saving the choice is install-tested; the page itself is not |
 | Snap layouts: Meta+Z, then choose a place | WOS-FR-004 | Works: passed the full build, live and installed, with a real mouse click |
 | Installer that works offline | WOS-FR-005 | Boot-tested |
-| First-start choices: screen size and privacy | WOS-FR-005 | The window appears once on an installed WistOS (full build). Choosing in it is not tested in WistOS yet |
+| First-start choices: screen size and privacy | WOS-FR-005 | The window appears once on an installed WisOs (full build). Choosing in it is not tested in WisOs yet |
 | Installer page with the features this PC can run | WOS-FR-038 | The page's list is right and installing works (full build). Clicking through the page is not tested yet |
 | Encrypted portable SSD | WOS-FR-008, 011 | Later. The live preview from USB already works |
 | Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not. Known fault: right after Android starts, an app sometimes needs a second click |
@@ -33,9 +33,13 @@ What is finished, what is being tested and what comes next. Read this first when
 | Standard system tools and settings pages | WOS-FR-032 | All present in the full build. Scanners, VPN and other devices need real hardware to test |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
-| Windows mode, step 1: installs by itself, kept away from the home network | WOS-FR-027 | Built, switched off. Needs a test with a real Windows installer |
-| Windows mode, step 2: each Windows program in its own window and in the Start menu | WOS-FR-027 | Built, switched off. Tested with a stand-in Windows only |
-| Windows mode, step 3: Windows pauses when unused, then is saved to disk and gives its memory back. Open programs survive signing out. "Opening" window and settings | WOS-FR-027 | Built, switched off. Tested with a tiny virtual PC and stand-in windows, not with a real Windows. Repair is not written yet |
+| Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |
+| Windows programs through WinPodX, with a small Windows and the Microsoft Store | WOS-FR-027 | Passed with a real Windows (test version). Not tested: Microsoft 365, sound, a user's own Windows 11 Pro |
+| `wis`: one command to install, open, update and remove any program | Founder, 30 December 2026; to be added to the SRS | Passed with real servers: a program from Arch, one from the app store and a WisOs package. Not yet in an ISO |
+| DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | FR-D01 to D37, to be added to the SRS | Core built and passed with four real Linux versions. No window for it yet, and not yet in an ISO |
+| Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Steam, games and the choice between Proton and WinPodX are not built |
+| Steam with `wis install steam` | FR-P01 to P33 | Passed up to its sign-in window. Signing in and games need the founder |
+| Earlier versions of files in the home folder | To be added to the SRS | Planned, after WinPodX and Proton |
 | Folder shared with Android | WOS-FR-015 | Works: passed the full build |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |
 
@@ -47,7 +51,7 @@ What is finished, what is being tested and what comes next. Read this first when
 - Debian's security fixes install by themselves, except on metered connections and in the live preview.
 - Compressed memory, so 8 GB PCs fill up later.
 - A one-minute pipeline check that all listed packages can be installed together.
-- Android apps through Waydroid. WistOS asks once after the first login; saying yes downloads about 1 GB, and after that Android works without internet. Refused on PCs that fail the hardware check.
+- Android apps through Waydroid. WisOs asks once after the first login; saying yes downloads about 1 GB, and after that Android works without internet. Refused on PCs that fail the hardware check.
 - A quick test on GitHub (`try/` branches) that puts our newest files over a finished ISO, for minutes instead of a full build.
 - A pipeline test that starts Android, installs an app, opens it and removes it.
 - `preview.sh`: opens the ISO in a window without installing it.
@@ -59,8 +63,8 @@ What is finished, what is being tested and what comes next. Read this first when
 - A style page in the installer, and "Change desktop style" to switch later.
 - `ACTIVITY.md`, a log of the work behind each feature.
 - Boot tests for the desktop style and the version number.
-- WistOS installer: language, keyboard, user, disk and optional encryption, with our name and colours. It checks RAM and disk space first.
-- Install test: installs WistOS on an empty virtual disk with no internet, then starts it from that disk.
+- WisOs installer: language, keyboard, user, disk and optional encryption, with our name and colours. It checks RAM and disk space first.
+- Install test: installs WisOs on an empty virtual disk with no internet, then starts it from that disk.
 - Weekly automatic build of `main`, to catch Debian updates that break the image.
 - This changelog.
 
@@ -72,7 +76,7 @@ What is finished, what is being tested and what comes next. Read this first when
 - Dock window buttons are on the left. KDE ignored our setting because it was in the wrong file.
 - Apple, App Store, Finder and Windows logos that hid under everyday icon names are gone.
 - Installing without internet: the boot loader packages are now on the ISO.
-- The image called itself "WistOS 13 (trixie)" instead of its own version.
+- The image called itself "WisOs 13 (trixie)" instead of its own version.
 
 ### Removed
 - The KDE and Debian welcome window at first login.

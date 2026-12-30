@@ -13,14 +13,14 @@ start() {
     jobs[$name]=$!
 }
 
-scripts=(check.sh preview.sh os/themes.sh os/docker/publish.sh tests/docker_pack_test.sh tests/packages_test.sh tests/windows_firewall_test.sh os/build.sh os/build-in-container.sh
-    os/config/hooks/normal/0500-wistos.hook.chroot tests/boot/guest/install.sh
-    os/config/includes.chroot/usr/lib/wistos/selftest os/config/includes.chroot/usr/lib/wistos/android-setup
-    os/config/includes.chroot/usr/lib/wistos/android-share
-    os/config/includes.chroot/usr/bin/wistos-android
-    os/config/includes.chroot/usr/bin/wistos-pc
-    os/config/includes.chroot/usr/bin/wistos-windows os/config/includes.chroot/usr/lib/wistos/windows-setup os/config/includes.chroot/usr/lib/wistos/snapshot
-    os/config/includes.chroot/usr/bin/wistos-style)
+scripts=(check.sh preview.sh os/themes.sh os/winpodx.sh os/umu.sh os/freerdp.sh tests/winpodx/slice.sh tests/winpodx/image_parts.sh tests/proton/slice.sh tests/distros/foundation.sh tests/distros/bridge.sh tests/distros/wis.sh tests/distros/steam.sh os/docker/publish.sh tests/docker_pack_test.sh tests/packages_test.sh os/build.sh os/build-in-container.sh
+    os/config/hooks/normal/0500-wisos.hook.chroot tests/boot/guest/install.sh
+    os/config/includes.chroot/usr/lib/wisos/selftest os/config/includes.chroot/usr/lib/wisos/android-setup
+    os/config/includes.chroot/usr/lib/wisos/android-share
+    os/config/includes.chroot/usr/bin/wisos-android
+    os/config/includes.chroot/usr/bin/wisos-pc
+    os/config/includes.chroot/usr/lib/wisos/snapshot
+    os/config/includes.chroot/usr/bin/wisos-style)
 shellcheck=koalaman/shellcheck:v0.9.0  # the version GitHub's computers have
 if command -v shellcheck >/dev/null; then
     start shellcheck shellcheck "${scripts[@]}"
@@ -33,12 +33,9 @@ fi
 if [[ -x /usr/lib/qt6/bin/qmlformat ]]; then
     while read -r file; do
         start "qml.$(basename "$(dirname "${file%/contents/*}/x")").$(basename "$file")" /usr/lib/qt6/bin/qmlformat "$file"
-    done < <(find os/config -name '*.qml' \( -path '*/plasmoids/*' -o -path '*/kwin/*' \))
+    done < <(find os/config -name '*.qml' \( -path '*/plasmoids/*' -o -path '*/kwin/*' -o -path '*/windows-mode/*' \))
 else
     echo "note: qmlformat is not installed; it will still run on GitHub"
-fi
-if command -v cargo >/dev/null; then
-    start rust bash -c 'cd components/windows-service && cargo fmt --check && cargo clippy -q --offline --all-targets -- -D warnings && cargo test -q --offline'
 fi
 for test in tests/test_*.py; do
     name="$(basename "$test" .py)"

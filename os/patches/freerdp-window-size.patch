@@ -1,0 +1,28 @@
+Description: accept RemoteApp size updates that make a window bigger
+ Store programs open at 122x32 and grow within a second. FreeRDP ignored that
+ second size, so only a small piece of the window was shown.
+Origin: https://github.com/FreeRDP/FreeRDP/pull/14784 (commit 3932b1acc), Apache-2.0
+Forwarded: not-needed
+
+diff --git a/client/X11/xf_rail.c b/client/X11/xf_rail.c
+index 0f14df65a9a7..7cc940b5d6dd 100644
+--- a/client/X11/xf_rail.c
++++ b/client/X11/xf_rail.c
+@@ -668,8 +668,15 @@ static BOOL xf_rail_window_common(rdpContext* context, const WINDOW_ORDER_INFO*
+ 		const UINT32 newH = windowState->windowHeight;
+ 		const BOOL degenerate = (newW < 32) || (newH < 32);
+ 		const BOOL hadSane = (appWindow->windowWidth >= 32) && (appWindow->windowHeight >= 32);
+-
+-		if ((degenerate && hadSane) || burst)
++		/* The feedback loop described above only ever shrinks the window. Some
++		 * applications (e.g. UWP apps hosted by ApplicationFrameHost) create
++		 * their window at a tiny placeholder size and resize it to the real
++		 * size a few hundred ms later. Dropping that second update leaves the
++		 * window stuck at the placeholder size, so still accept updates of a
++		 * burst that grow the window. */
++		const BOOL grows = (newW > appWindow->windowWidth) || (newH > appWindow->windowHeight);
++
++		if ((degenerate && hadSane) || (burst && !grows))
+ 		{
+ 			WLog_Print(xfc->log, WLOG_DEBUG,
+ 			           "coalescing RAIL window size %" PRIu32 "x%" PRIu32

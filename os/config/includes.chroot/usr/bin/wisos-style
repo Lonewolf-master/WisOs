@@ -1,0 +1,35 @@
+#!/bin/bash
+# Switch the desktop style: wisos-style classic|centred|dock|side
+# With no choice given, asks in a small window. Files, apps and open windows
+# are not touched; only panels and desktop widgets go back to defaults.
+# "--default STYLE" is used by the installer (as root) to set what new users get.
+set -eu
+defaults="${WISOS_DEFAULTS:-/usr/share/wisos/xdg/kdeglobals}"
+
+package_of() {
+    case "$1" in
+        classic) echo org.wisos.desktop ;;
+        centred) echo org.wisos.centred ;;
+        dock) echo org.wisos.dock ;;
+        side) echo org.wisos.wisos ;;
+        *) echo "Use: wisos-style classic|centred|dock|side" >&2; return 2 ;;
+    esac
+}
+
+if [[ "${1:-}" == --default ]]; then
+    package="$(package_of "${2:-}")"
+    printf '[KDE]\nLookAndFeelPackage=%s\n' "$package" >"$defaults"
+    exit 0
+fi
+
+choice="${1:-}"
+if [[ -z "$choice" ]]; then
+    choice="$(kdialog --title "Desktop style" --menu \
+        "Choose a style. Changes you made to the panels will be reset." \
+        classic "Classic: taskbar with Start on the left" \
+        centred "Centred: taskbar with Start in the middle" \
+        dock "Dock: menu bar on top, dock below" \
+        side "Side: the WisOs look, slim bar on the left")" || exit 0
+fi
+package="$(package_of "$choice")"
+exec plasma-apply-lookandfeel --apply "$package" --resetLayout

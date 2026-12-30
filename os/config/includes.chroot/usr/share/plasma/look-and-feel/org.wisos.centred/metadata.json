@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Category": "",
+        "Description": "Start menu and apps in the middle",
+        "Id": "org.wisos.centred",
+        "Name": "WisOs Centred",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}
