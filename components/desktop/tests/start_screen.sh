@@ -11,6 +11,7 @@ plymouth-set-default-theme wisos
 [[ "$(plymouth-set-default-theme)" == wisos ]]
 Xvfb :7 -screen 0 1280x800x24 >/dev/null 2>&1 &
 sleep 2
+trap 'chmod -R a+rX /shots' EXIT
 plymouthd --no-daemon --mode=boot --debug --debug-file=/shots/log.txt --kernel-command-line="splash" >/dev/null 2>&1 &
 sleep 2
 plymouth show-splash
@@ -25,10 +26,9 @@ plymouth display-message --text="cryptsetup: ERROR: wisos: cryptsetup failed, ba
 picture 3-wrong
 plymouth display-message --text="cryptsetup: wisos: set up successfully"
 picture 4-opened
-plymouth quit
-grep -iE 'parse|syntax|error' /shots/log.txt | head -20 || true
+plymouth quit || echo "It had already stopped"
 colours="$(identify -format '%k' /shots/3-wrong.png)"
 echo "Colours in the picture: $colours"
-[[ "$colours" -gt 50 ]]
+if [[ "$colours" -le 50 ]]; then grep -vE 'udev|keyboard' /shots/log.txt | cut -c14-220 | head -150; exit 1; fi
 cmp -s /shots/2-password.png /shots/3-wrong.png && { echo "The message is not shown"; exit 1; }
 echo "Start screen drawn"
