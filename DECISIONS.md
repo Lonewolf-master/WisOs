@@ -13,7 +13,7 @@ Each design choice, the options and why. Newest first.
 
 **What could fail**
 - *The signing key leaks:* someone could send harmful updates to every WisOs. It needs a founder decision: who holds it, and where the spare copy is.
-- *An update breaks the PC:* the picture of the system is taken before every change already (decision 9), and updates only go out after the full build passes.
+- *An update breaks the PC:* the picture of the system is taken before every change already (decision 14), and updates only go out after the full build passes.
 - *Users changed a settings file:* Debian asks or keeps theirs. Updates that run by themselves must always keep theirs.
 
 ## 27. Android sees all visible folders of the user (30 December 2026)
