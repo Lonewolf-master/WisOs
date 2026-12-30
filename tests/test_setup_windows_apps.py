@@ -87,6 +87,7 @@ class Setup(unittest.TestCase):
         self.assertNotIn("My Music", found)
         self.assertTrue((self.root / "Downloads").is_dir())
         self.assertNotIn("été", sent[0])
+        self.assertIn(r"PSModulePath -Value '%USERPROFILE%\Documents", sent[0])  # or PowerShell finds no command
 
 
 if __name__ == "__main__":

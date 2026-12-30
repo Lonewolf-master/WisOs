@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:52 UTC (30 Dec) | Cause of the failed Documents test found (52758221568): Windows reads and writes the shared Documents well, but PowerShell looks for its own commands there first and then finds none, not even Get-Date | PowerShell's parts stay on Windows' own disk. The short probe and the full Windows test run side by side |
 | 13:45 UTC (30 Dec) | Founder: Debian's Chromium with our own look only, no fork. The name is Wistoria, "The Wistoria agentic browser" | Name, logo and start page built. The agent comes after the permission service |
 | 13:45 UTC (30 Dec) | Why the browser did not open (52760524397): at its first start KDE's wallet asked a technical question, and the browser waited behind it. A fault of WisOs, not of the test | The wallet now opens at sign-in; without one the browser does not ask. Being tested |
 | 13:37 UTC (30 Dec) | Founder: the browser is our own agentic fork of Chromium, not a plain Chromium. Checked: no fork or copy exists yet in this project, on GitHub or in the usual folders of the PC | Decision 29 written with three ways to get there; waiting for the founder's choice |

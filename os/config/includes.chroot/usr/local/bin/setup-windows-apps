@@ -168,12 +168,15 @@ def share_folders():
     places = base64.b64encode(json.dumps(own_folders()).encode()).decode()
     # The second part counts this PC's own files as local, not as downloads
     # from the internet, which Office would open for reading only.
+    # The third part keeps PowerShell's own parts on Windows' disk. It looks for
+    # them in Documents, and with a shared folder there it finds no command at all.
     return inside(rf"""$places = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{places}')) | ConvertFrom-Json
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'
 foreach ($one in $places.PSObject.Properties) {{ New-ItemProperty $key $one.Name -Value $one.Value -PropertyType ExpandString -Force | Out-Null }}
 $zone = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ZoneMap\Domains\tsclient'
 New-Item $zone -Force | Out-Null
 New-ItemProperty $zone file -Value 1 -PropertyType DWord -Force | Out-Null
+New-ItemProperty 'HKCU:\Environment' PSModulePath -Value '%USERPROFILE%\Documents\WindowsPowerShell\Modules' -PropertyType ExpandString -Force | Out-Null
 (Get-ItemProperty $key).Personal""")
 
 
