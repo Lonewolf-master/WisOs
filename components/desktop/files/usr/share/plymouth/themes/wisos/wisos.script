@@ -26,7 +26,8 @@ fun has(text, part) {
     text = String(text);
     part = String(part);
     for (start = 0; text.CharAt(start); start++) {
-        for (i = 0; part.CharAt(i) && text.CharAt(start + i) == part.CharAt(i); i++);
+        i = 0;
+        while (part.CharAt(i) && text.CharAt(start + i) == part.CharAt(i)) i++;
         if (!part.CharAt(i)) return 1;
     }
     return 0;

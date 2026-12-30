@@ -27,6 +27,7 @@ picture 3-wrong
 plymouth display-message --text="cryptsetup: wisos: set up successfully"
 picture 4-opened
 plymouth quit || echo "It had already stopped"
+if grep -A1 "Parser error" /shots/log.txt; then exit 1; fi
 colours="$(identify -format '%k' /shots/3-wrong.png)"
 echo "Colours in the picture: $colours"
 if [[ "$colours" -le 50 ]]; then grep -vE 'udev|keyboard' /shots/log.txt | cut -c14-220 | head -150; exit 1; fi
