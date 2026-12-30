@@ -14,7 +14,7 @@ say "yes  wis installs Steam: $(flatpak list --user --app --columns=application,
 say "     space used: $(du -sh "$HOME/.local/share/flatpak" | cut -f1)"
 dbus-run-session -- flatpak run com.valvesoftware.Steam > "$out/steam.log" 2>&1 & steam=$!
 seen=""
-for n in $(seq 100); do
+for n in $(seq 60); do
     sleep 5
     wmctrl -l >> "$out/windows.txt" 2>&1
     if ! kill -0 "$steam" 2> /dev/null; then say "     Steam ended by itself after $((n * 5)) seconds"; break; fi
@@ -23,4 +23,8 @@ for n in $(seq 100); do
 done
 import -window root "$out/steam.png"
 free -m > "$out/memory.txt"
+# Steam's own logs say how far it came. Nobody is signed in, so they hold nothing private.
+mkdir -p "$out/logs"
+cp "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/logs/"*.txt "$out/logs/" 2> /dev/null
+ps -eo etimes,pcpu,rss,args --sort=-pcpu | cut -c1-220 | head -25 > "$out/processes.txt"
 if [ -n "$seen" ]; then say "yes  Steam opens and shows its sign-in window"; say PASSED; else tail -15 "$out/steam.log"; say "NOT PASSED: no sign-in window"; exit 1; fi
