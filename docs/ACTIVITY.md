@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:25 UTC (30 Dec) | Founder: the licence and the real signing key are the final step of the official launch | Practice keys only until then |
 | 21:21 UTC (30 Dec) | Own start screen passed in a window nobody sees (52842090100). Two mistakes found on the way: the test machine's serial port forced a text screen, and our script had a loop its language does not accept | I looked at the pictures: logo, question, plain message after a wrong password |
 | 21:21 UTC (30 Dec) | ARM64 image prepared: package lists, build job, hardware check. Android, Windows programs and Arch Linux are blocked there until someone tries them | First ARM64 image build started. Nothing about it is proven yet |
 | 21:10 UTC (30 Dec) | SSD layout with volumes (decision 33) tested on a pretend disk (52839780359): parts made, opened again, second system added, file unharmed, the PC's own volumes stay closed | The start screen part of the same test drew nothing yet: being corrected |
