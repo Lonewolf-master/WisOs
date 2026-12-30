@@ -23,6 +23,7 @@ import boot_test
 import install_test
 
 SSD_SIZE = 130 * 10**9  # sparse: only written parts use real space
+NOTHING_STARTED = "UEFI Interactive Shell"  # the firmware found no system: stop at once
 PASSWORD = "four Little words-7"
 MAKE_UNIT = install_test.INSTALL_UNIT.replace("install.sh", f"portable.sh '{PASSWORD}'")
 # The self-test, then a file that must still be there on the next PC.
@@ -56,8 +57,10 @@ def unit(script):
             f"StandardError=inherit\nExecStart=/bin/bash -c 'echo {encoded} | base64 -d >/run/portable-check; bash /run/portable-check'\n")
 
 
-def ssd_options(ssd):
-    return ["-drive", f"if=none,id=ssd,format=raw,file={ssd}", "-device", "usb-storage,drive=ssd,serial=WISOSSSD,bootindex=9"]
+def ssd_options(ssd, start=True):
+    """start=False while the SSD is made: then the PC must start from the stick."""
+    return ["-drive", f"if=none,id=ssd,format=raw,file={ssd}",
+            "-device", "usb-storage,drive=ssd,serial=WISOSSSD" + (",bootindex=1" if start else "")]
 
 
 def type_line(sock, text):
@@ -97,7 +100,7 @@ def start(work, out, name, ssd, host, script, pattern, extra=()):
     typing = threading.Thread(target=unlock, args=(work / "qmp", log, out, name, stop))
     typing.start()
     try:
-        install_test.watch(cmd, log, pattern, 600, work, out / f"{name}.png", firmware="uefi")
+        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 600, work, out / f"{name}.png", firmware="uefi")
     finally:
         stop.set()
         typing.join()
@@ -147,8 +150,8 @@ def run(iso, out, files=None):
             log.write_text("")
         cmd = boot_test.command(Path(iso).resolve(), "uefi", work, host, logs["live"], 4096, [
             "-serial", f"file:{logs['install']}", "-drive", f"file={payload},media=cdrom,readonly=on",
-            *ssd_options(ssd), *install_test.start_unit(MAKE_UNIT)])
-        done = install_test.watch(cmd, logs["install"], r"^WISOS-INSTALL (pass|fail)", 1500, work, out / "make.png",
+            *ssd_options(ssd, start=False), *install_test.start_unit(MAKE_UNIT)])
+        done = install_test.watch(cmd, logs["install"], rf"^WISOS-INSTALL (pass|fail)|{NOTHING_STARTED}", 1500, work, out / "make.png",
                                   firmware="uefi", asking=logs["live"])
         print(logs["install"].read_text(errors="replace"))
         if boot_test.digest(host) != before:
