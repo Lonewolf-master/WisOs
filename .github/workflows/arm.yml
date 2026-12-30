@@ -1,0 +1,33 @@
+name: ARM64 probe
+on:
+  push:
+    branches: ["try/arm64"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fast virtual PCs
+        run: ls -l /dev/kvm || echo "PROBE no kvm"; nproc; free -g | head -2; df -h / | tail -1; lscpu | grep -i 'model name'
+      - name: Our packages together
+        if: always()
+        run: |
+          docker run --rm -v "$PWD:/wisos:ro" debian:trixie bash -euc '
+            dpkg --print-architecture
+            echo "deb http://deb.debian.org/debian trixie main non-free-firmware
+          deb http://security.debian.org/debian-security trixie-security main non-free-firmware
+          deb http://deb.debian.org/debian trixie-backports main" >/etc/apt/sources.list
+            rm -f /etc/apt/sources.list.d/*; apt-get update -qq
+            mapfile -t names < <(grep -hvE "^(#|$)" /wisos/os/config/package-lists/*.list.chroot | grep -vE "^(intel|amd64)-microcode$")
+            apt-get install -s "${names[@]}" linux-image-arm64 grub-efi-arm64 grub-efi-arm64-signed shim-signed >/tmp/plan || { tail -n 20 /tmp/plan; exit 1; }
+            echo "PROBE ${#names[@]} packages install together, $(grep -c ^Inst /tmp/plan) in all"
+            apt-get download -qq shim-signed grub-efi-arm64-signed 2>/dev/null; for d in *.deb; do dpkg-deb -c $d | grep -i efi.signed; done
+            apt-get install -y -qq --no-install-recommends git curl openssl python3 ca-certificates gtk-update-icon-cache >/dev/null
+            SOURCE_DATE_EPOCH=1800000000 /wisos/os/packages.sh /tmp/out 0.1.0-dev+arm system themes >/tmp/log 2>&1 || { tail /tmp/log; exit 1; }
+            ls -l /tmp/out; sha256sum /tmp/out/*'
+      - name: FreeRDP repair builds
+        if: always()
+        run: mkdir debs && docker run --rm -v "$PWD:/wisos:ro" -v "$PWD/debs:/debs" debian:trixie /wisos/os/freerdp.sh /debs | tail -8
