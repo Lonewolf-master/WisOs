@@ -2,25 +2,17 @@
 # Opens Debian's Chromium with WisOs's files and asks which start page it shows:
 # the first time, and again after it was stopped while open.
 # Runs inside a Debian 13 container; WisOs's folder is in /wisos.
-# Usage: start_page.sh [policy], to try another way of setting the page.
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 { apt-get update -qq && apt-get install -y -qq --no-install-recommends chromium webext-plasma-browser-integration xvfb curl python3 openssl xauth procps; } >/dev/null 2>&1 || exit 1
 chromium --version
-mkdir -p /usr/share/wisos
-if [[ "${1:-}" == policy ]]; then
-    cp -r /wisos/os/wistoria /usr/share/wisos/
-    mkdir -p /etc/chromium/policies/managed
-    echo '{"NewTabPageLocation": "file:///usr/share/wisos/wistoria/newtab.html"}' >/etc/chromium/policies/managed/wistoria.json
-else
-    python3 /wisos/os/pack-wistoria / || exit 1
-    cp /wisos/os/config/includes.chroot/etc/chromium.d/wistoria /etc/chromium.d/
-fi
+python3 /wisos/os/pack-wistoria / || exit 1
+cp /wisos/os/config/includes.chroot/etc/chromium.d/wistoria /etc/chromium.d/
 home="$(mktemp -d)"
 status=0
 for time in first second third; do
     HOME="$home" timeout 40 xvfb-run -a chromium --no-sandbox --ozone-platform=x11 --remote-debugging-port=9333 \
-        --user-data-dir="$home/profile" --enable-logging=stderr >"$home/log" 2>&1 &
+        --user-data-dir="$home/.config/chromium" --enable-logging=stderr >"$home/log" 2>&1 &
     for _ in $(seq 15); do
         sleep 1
         page="$(curl -sf http://127.0.0.1:9333/json | python3 -c '
@@ -29,7 +21,8 @@ print(" | ".join(one["title"] + " " + one["url"] for one in json.load(sys.stdin)
         [[ "$page" != 'Wistoria '* ]] || break
     done
     if [[ "$page" == 'Wistoria '* ]]; then echo "yes  $time time: $page"; else echo "NO   $time time: $page"; status=1; fi
-    grep -iE 'crx|external|manifest|install' "$home/log" | head -5
+    grep -iE 'crx|manifest' "$home/log" | head -5
+    ls "$home/.config/chromium/Default/Extensions" 2>/dev/null
     sleep 3
     pkill -f "user-data-dir=$home/"
     wait

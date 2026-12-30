@@ -16,5 +16,10 @@ wistoria_folders=""
 for folder in /usr/share/chromium/extensions/*/; do
     if [ -d "$folder" ]; then wistoria_folders="$wistoria_folders${wistoria_folders:+,}${folder%/}"; fi
 done
+# The browser adds the packed file during its first start, too late for the first
+# page. That one time it gets the loose copy.
+if [ ! -d "${XDG_CONFIG_HOME:-$HOME/.config}/chromium/Default/Extensions" ]; then
+    wistoria_folders="$wistoria_folders${wistoria_folders:+,}/usr/share/wisos/wistoria"
+fi
 CHROMIUM_FLAGS="$CHROMIUM_FLAGS --load-extension=$wistoria_folders"
 unset wistoria_folders folder

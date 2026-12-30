@@ -10,6 +10,7 @@ new name for the extension; the browser then removes the old one by itself.
 import hashlib
 import io
 import json
+import shutil
 import struct
 import subprocess
 import sys
@@ -56,6 +57,8 @@ def main():
     target = root / "usr/share/wisos/wistoria.crx"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(packed)
+    # The loose copy is for the very first start, see etc/chromium.d/wistoria.
+    shutil.copytree(HERE, target.parent / "wistoria", dirs_exist_ok=True)
     listed = root / "usr/share/chromium/extensions"
     listed.mkdir(parents=True, exist_ok=True)
     version = json.loads((HERE / "manifest.json").read_text())["version"]

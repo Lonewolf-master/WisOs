@@ -27,7 +27,8 @@ test -x /usr/bin/btrfs
 systemctl enable wisos-earlier-versions.service snapper-timeline.timer snapper-cleanup.timer
 
 # Wistoria, our browser, is Debian's Chromium with our name, logo and start page.
-test -e /usr/share/chromium/extensions/wistoria/manifest.json
+test -s /usr/share/wisos/wistoria.crx
+grep -q wistoria.crx /usr/share/chromium/extensions/*.json
 test -e /etc/chromium.d/wistoria
 test -e /usr/lib/x86_64-linux-gnu/security/pam_kwallet5.so
 grep -q pam_kwallet5 /etc/pam.d/sddm

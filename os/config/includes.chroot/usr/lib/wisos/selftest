@@ -514,6 +514,7 @@ browser_is_wistoria() {
     echo "WISOS-ASK picture browser" >/dev/ttyS0
     sleep 5
     as_user systemctl --user stop wisos-browser.service
+    [[ -e /home/wisos/.config/chromium/Default/Preferences ]] || good=1
     return $good
 }
 

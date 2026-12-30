@@ -133,7 +133,7 @@ class ImageConfig(unittest.TestCase):
         self.assertIn("\nName=Wistoria\n", entry)
         self.assertIn("\nIcon=wistoria\n", entry)
         self.assertTrue((files / "usr/share/icons/hicolor/scalable/apps/wistoria.svg").exists())
-        page = files / "usr/share/chromium/extensions/wistoria"
+        page = CONFIG.parent / "wistoria"
         manifest = json.loads((page / "manifest.json").read_text())
         self.assertEqual(manifest["permissions"], ["search"])  # sees no page the user visits
         self.assertNotIn("host_permissions", manifest)
@@ -146,11 +146,22 @@ class ImageConfig(unittest.TestCase):
             def flags():
                 return subprocess.run(["sh", "-c", f'CHROMIUM_FLAGS=--x; . "{settings}"; echo "$CHROMIUM_FLAGS"'], text=True,
                                       env={"HOME": home, "PATH": os.environ["PATH"]}, capture_output=True, check=True).stdout.strip()
-            self.assertEqual(flags(), "--x --password-store=basic")
+            loose = "--load-extension=/usr/share/wisos/wistoria"
+            self.assertEqual(flags(), f"--x --password-store=basic {loose}")
             wallet = Path(home) / ".local/share/kwalletd/kdewallet.kwl"
             wallet.parent.mkdir(parents=True)
             wallet.touch()
-            self.assertEqual(flags(), "--x")
+            self.assertEqual(flags(), f"--x {loose}")
+            (Path(home) / ".config/chromium/Default/Extensions").mkdir(parents=True)
+            self.assertEqual(flags(), "--x --load-extension=")  # the packed one is there now
+
+    def test_the_start_page_is_packed_and_signed(self):
+        with tempfile.TemporaryDirectory() as root:
+            name = subprocess.run([CONFIG.parent / "pack-wistoria", root], check=True, capture_output=True, text=True).stdout.strip()
+            self.assertRegex(name, "^[a-p]{32}$")
+            note = json.loads((Path(root) / f"usr/share/chromium/extensions/{name}.json").read_text())
+            self.assertEqual((Path(root) / note["external_crx"][1:]).read_bytes()[:8], b"Cr24\x03\0\0\0")
+            self.assertEqual([one for one in Path(root).rglob("*") if one.suffix in (".pem", ".key")], [])
 
     def test_android_never_sees_hidden_folders(self):
         share = (CONFIG / "includes.chroot/usr/lib/wisos/android-share").read_text()
