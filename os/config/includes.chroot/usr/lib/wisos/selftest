@@ -459,6 +459,75 @@ programs_from_elsewhere() {
     [[ -z "$(ls -A /home/wisos/.local/share/wisos/windows 2>/dev/null)" ]]
 }
 
+soon() { # Tries a check for up to 25 seconds.
+    local end=$((SECONDS + 25))
+    until "$@"; do
+        ((SECONDS < end)) || return 1
+        sleep 1
+    done
+}
+
+window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qi "$1"; }
+
+works_offline() {
+    # The virtual PC has no network at all. Everyday programs must open the
+    # user's files, and files can be copied and moved.
+    local here=/home/wisos/Documents/offline-test page program
+    [[ -z "$(ip route show default)" ]] || return 1
+    as_user mkdir -p $here/moved
+    as_user sh -c "echo 'a letter' >$here/letter.txt; echo '<title>page</title>offline' >$here/page.html"
+    as_user kioclient --noninteractive copy $here/letter.txt $here/copy.txt || return 1
+    as_user kioclient --noninteractive move $here/copy.txt $here/moved/ || return 1
+    [[ "$(cat $here/moved/copy.txt)" == "a letter" && ! -e $here/copy.txt ]] || return 1
+    page="$(find /usr/share/wallpapers/WisOs -name '*.png' -o -name '*.jpg' -o -name '*.svg' | head -n 1)"
+    for program in "kate $here/letter.txt" "chromium $here/page.html" "gwenview $page" konsole kcalc; do
+        # shellcheck disable=SC2086  # a program and its file
+        as_user systemd-run --user --collect --unit=wisos-offline --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $program || return 1
+        soon window_of "${program%% *}" || { echo "WISOS-INFO without internet ${program%% *} did not open" >/dev/ttyS0; return 1; }
+        as_user systemctl --user stop wisos-offline.service
+        sleep 1
+    done
+    as_user rm -r $here
+}
+
+screen_locked() { [[ "$(as_user busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive)" == "b $1" ]]; }
+
+accounts_work() {
+    # A second user gets in with a password, cannot see the first one's files,
+    # and goes away again. The screen locks and unlocks.
+    local new=wisostwo accounts=(org.freedesktop.Accounts /org/freedesktop/Accounts org.freedesktop.Accounts) session step=create
+    while :; do
+        busctl call "${accounts[@]}" CreateUser ssi $new "Second user" 0 || break
+        step=password
+        echo "$new:a-Long-test-7" | chpasswd || break
+        [[ "$(echo a-Long-test-7 | as_user su $new -c 'id -un')" == "$new" ]] || break
+        if echo wrong | as_user su $new -c true; then break; fi
+        step=privacy
+        if runuser -u $new -- ls /home/wisos; then break; fi
+        if runuser -u $new -- sudo -n true; then break; fi
+        step=lock
+        session="$(loginctl --no-legend list-sessions | awk '$3 == "wisos" && $4 == "seat0" {print $1; exit}')"
+        loginctl lock-session "$session" || break
+        soon screen_locked true || break
+        loginctl unlock-session "$session" || break
+        soon screen_locked false || break
+        step=remove
+        busctl call "${accounts[@]}" DeleteUser xb "$(id -u $new)" true || break
+        if id $new; then break; fi
+        return 0
+    done
+    echo "WISOS-INFO accounts: failed at $step" >/dev/ttyS0
+    return 1
+}
+
+measure() {
+    # For comparing builds with each other. A virtual PC says nothing about the
+    # speed of a real one.
+    echo "WISOS-INFO speed: $(systemd-analyze time | head -n 1)"
+    free -m | awk '/^Mem/{print "WISOS-INFO memory: " $3 " MB used of " $2}'
+    echo "WISOS-INFO disk: $(df -m --output=used / | tail -n 1 | tr -d ' ') MB used by the system"
+}
+
 hwcheck_runs() {
     # Exit code 2 means "this PC is too small", which is a valid answer here.
     wisos-hwcheck --json
@@ -489,6 +558,9 @@ check installer-features installer_features
 check first-start first_start_choices
 check settings-pages settings_pages
 check system-tools system_tools
+check works-offline works_offline
+check accounts accounts_work
+measure
 check window window_opens
 check island island_works
 check snap-layouts snap_layouts_work
