@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 07:48 UTC (30 Dec) | **DistroBridge and `wis` passed completely** (52705506003): saved settings survive a restart, the message channel offers nothing of the session, a WistOS package and an app store program install through `wis` | Next: Steam through `wis install steam`, on `try/steam` |
 | 08:55 (30 Dec) | Found while reading: only the test let a second Windows program join the first; the Start menu did not. Now built into WinPodX as we ship it. Also built: a program that fails in Proton can move to the real Windows, and the choice is remembered; Microsoft 365 goes straight to Windows | Unit tests pass; not yet tried with a real Windows (waits for the running test) |
 | 08:45 (30 Dec) | Test 52704870332: `wis install clocks` got Clocks from the app store and it opened (picture checked); a WistOS package installed and ran | NOT PASSED: the message channel's settings file missed a line and blocked replies (both fixed, tried on this PC in a scratch folder: a setting is saved); `wis remove -y` still asked a question (fixed). Pushed again |
 | 07:39 (30 Dec) | Founder: every part must pass before an image is built, except what only the founder can test. Each other Linux version now has its own message channel, separate from the session, so programs can save settings. Real tests added for a WistOS package and an app store program through `wis` | Pushed to `try/distros` |
