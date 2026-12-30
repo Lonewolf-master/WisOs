@@ -181,7 +181,7 @@ press_in_android() { # text tries: presses a button by its words, or else with k
 
 android_shares_a_folder() {
     # Both sides must be able to read and change what the other one made.
-    local app found here=/home/wisos/Documents there=/storage/emulated/0/WisOs/Documents
+    local app found helper here=/home/wisos/Documents there=/storage/emulated/0/WisOs/Documents
     local place=" /mnt/user/0/emulated/0/WisOs/Documents "
     connected() {
         local try
@@ -196,9 +196,14 @@ android_shares_a_folder() {
     {
         set -x
         connected || return 1
-        # The helper must connect it again when Android's storage restarts.
+        # The helper must connect it again when Android's storage restarts. It is
+        # paused meanwhile, or it could be done before this test looks.
+        helper="$(waydroid shell -- pgrep -f '^/system/bin/sh /system/etc/wisos-share' | tr -d '\r' | head -n 1)"
+        [[ -n "$helper" ]] || return 1
+        waydroid shell -- kill -STOP "$helper" | cat
         waydroid shell -- umount -l /mnt/user/0/emulated/0/WisOs | cat
         [[ -z "$(waydroid shell -- grep "$place" /proc/mounts)" ]] || return 1
+        waydroid shell -- kill -CONT "$helper" | cat
         connected || return 1
         as_user bash -c "echo from-pc >$here/pc.txt"
         [[ "$(in_android "cat $there/pc.txt" | tr -d '\r')" == from-pc ]] || return 1
