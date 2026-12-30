@@ -2,6 +2,20 @@
 
 Each design choice, the options and why. Newest first.
 
+## 28. How an installed WisOs gets new versions of itself (proposed, 30 December 2026)
+**Need:** WOS-FR-030 and NFR-022. Today only Debian's updates arrive. Our own parts are loose files in the image, so a fix of ours needs a new installation.
+
+| Option | For | Against |
+|---|---|---|
+| Install again from a new image | Nothing to build | Users lose time and may lose files; security fixes of ours never arrive |
+| A program of ours that downloads and replaces files | Quick to write | Our own updater, with our own security holes; no clean removal |
+| **Our parts as Debian packages, in a signed package source** | Debian's own tested way: signatures, versions, dependencies, removal, and `wis update` works at once | We must split our files into packages and guard one signing key |
+
+**What could fail**
+- *The signing key leaks:* someone could send harmful updates to every WisOs. It needs a founder decision: who holds it, and where the spare copy is.
+- *An update breaks the PC:* the picture of the system is taken before every change already (decision 9), and updates only go out after the full build passes.
+- *Users changed a settings file:* Debian asks or keeps theirs. Updates that run by themselves must always keep theirs.
+
 ## 27. Android sees all visible folders of the user (30 December 2026)
 **Need (founder):** one storage for all systems. Replaces the single folder of decision 8.
 
