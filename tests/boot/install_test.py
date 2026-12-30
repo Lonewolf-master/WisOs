@@ -99,11 +99,11 @@ def start_unit(text):
     return options
 
 
-def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", asking=None, cut=False):
+def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", asking=None, cut=False, ending=None):
     """Run a VM until the log matches. Return the match, or None.
 
     asking is the log with requests for pictures and clicks, if it is another one.
-    cut: end it like a power cut.
+    cut: end it like a power cut. ending: something to do before the last picture.
     """
     vm = subprocess.Popen(cmd)
     started = time.monotonic()
@@ -118,6 +118,8 @@ def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", 
         if vm.poll() is None:
             time.sleep(settle)
             try:
+                if ending:
+                    ending(work / "qmp")
                 boot_test.screenshot(work / "qmp", picture)
             except (OSError, ValueError) as error:
                 print(f"Screenshot failed: {error}")

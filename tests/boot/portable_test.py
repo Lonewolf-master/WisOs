@@ -8,6 +8,7 @@ is new: it has never seen the SSD. No network.
 import argparse
 import base64
 import os
+import random
 import re
 import secrets
 import shutil
@@ -64,7 +65,7 @@ def unit(script):
 def ssd_options(ssd, start=True):
     """start=False while the SSD is made: then the PC must start from the stick."""
     return ["-drive", f"if=none,id=ssd,format=raw,file={ssd}",
-            "-device", "usb-storage,drive=ssd,serial=WISOSSSD" + (",bootindex=1" if start else "")]
+            "-device", "usb-storage,id=plug,drive=ssd,serial=WISOSSSD" + (",bootindex=1" if start else "")]
 
 
 def type_keys(sock, text):
@@ -93,7 +94,7 @@ def unlock(sock, log, out, name, stop, arm64):
             print(f"Typing failed: {error}")
 
 
-def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False):
+def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False, **ending):
     """Uses the SSD on a PC that never saw it."""
     log = out / f"{name}.log"
     log.write_text("")
@@ -111,13 +112,35 @@ def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False):
     typing = threading.Thread(target=unlock, args=(work / "qmp", log, out, name, stop, arm64))
     typing.start()
     try:
-        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 600 * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi")
+        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 600 * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi", **ending)
     finally:
         stop.set()
         typing.join()
     text = log.read_text(errors="replace")
     print(text)
     return text
+
+
+def pull_out(sock):
+    """Unplugs the SSD, then gives the PC time to show what the user would see."""
+    boot_test.talk(sock, {"execute": "device_del", "arguments": {"id": "plug"}})
+    time.sleep(20)
+
+
+def unplug(work, out, ssd, host):
+    """Pulls the SSD out while it is busy, twice, and looks at it after each time."""
+    script = base64.b64encode((install_test.GUEST / "power.py").read_bytes()).decode()
+    script = f"sleep 10; echo {script} | base64 -d >/run/power.py; exec python3 /run/power.py"
+    before = ""
+    for turn in range(3):
+        last = turn == 2
+        ending = {"settle": 2} if last else {"settle": random.uniform(2, 12), "ending": pull_out}
+        now = start(work, out, f"unplug-{turn}", ssd, host, script, r"^WISOS-POWER" if last else r"^WISOS-SAVED \d+", cut=True, **ending)
+        problems = [f"unplugged {turn} times: {problem}" for problem in install_test.after_cut(before, now)]
+        if problems:
+            return problems
+        before = now
+    return []
 
 
 def contains(path, words):
@@ -141,7 +164,7 @@ def contains(path, words):
     return found
 
 
-def run(iso, out, files=None):
+def run(iso, out, files=None, only_unplug=False):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     problems, secret, arm64 = [], secrets.token_hex(16), boot_test.is_arm64(iso)
@@ -170,6 +193,8 @@ def run(iso, out, files=None):
             problems.append("making the SSD changed the internal disk")
         if done is None or done.group(1) != "pass":
             return problems + ["the SSD was not made"]
+        if only_unplug:
+            return problems + unplug(work, out, ssd, host)
 
         text = start(work, out, "other", ssd, host, (CHECK + FIRST).replace("SELFTEST", "/usr/lib/wisos/selftest").replace("SECRET", secret),
                      r"reboot: Power down|^WISOS-NEVER", ["-cpu", "cortex-a76"] if arm64 else ["-machine", "pc", "-vga", "virtio"], arm64)
@@ -184,6 +209,8 @@ def run(iso, out, files=None):
         if b"GRUB" not in found:
             problems.append("the search for readable files does not work")
         problems += [f"readable without the password: {word.decode()}" for word in found - {b"GRUB"}]
+        if not arm64:  # hours there, and nothing in it depends on the processor
+            problems += unplug(work, out, ssd, host)
     return problems
 
 
@@ -200,10 +227,11 @@ def main():
     parser.add_argument("iso", type=Path)
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
     parser.add_argument("--refresh", action="store_true", help="use this folder's own files instead of the ISO's while making the SSD")
+    parser.add_argument("--only-unplug", action="store_true", help="make the SSD, then only pull it out while it is busy")
     args = parser.parse_args()
     if not args.iso.is_file():
         parser.error(f"{args.iso} does not exist")
-    problems = run(args.iso, args.out, boot_test.tree.files() if args.refresh else None)
+    problems = run(args.iso, args.out, boot_test.tree.files() if args.refresh else None, args.only_unplug)
     print("FAIL: " + "; ".join(problems) if problems else "PASS")
     return 1 if problems else 0
 

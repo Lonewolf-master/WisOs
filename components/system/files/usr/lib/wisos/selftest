@@ -434,6 +434,18 @@ first_start_choices() {
     [[ -e /home/wisos/.config/wisos/welcome-done ]]
 }
 
+install_question() {
+    # The icon opens a question on the stick, and an explanation on an installed WisOs.
+    local good=0
+    as_user systemd-run --user --collect --unit=wisos-question --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-install || return 1
+    soon window_of kdialog || good=1
+    sleep $((2 * SLOW))
+    echo "WISOS-ASK picture install-question" >/dev/ttyS0
+    sleep $((4 * SLOW))
+    as_user systemctl --user stop wisos-question.service
+    return $good
+}
+
 installer_features() {
     # Live: the page was written by the hardware check. Installed: the answer
     # was saved (the install test answers yes under UEFI and no under BIOS).
@@ -609,6 +621,7 @@ check printing systemctl is-active cups.socket
 check compressed-memory grep -q '^/dev/zram0' /proc/swaps
 check security-updates security_updates_only
 check installer-features installer_features
+check install-question install_question
 check first-start first_start_choices
 check settings-pages settings_pages
 check system-tools system_tools
