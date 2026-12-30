@@ -23,6 +23,7 @@ def run():
     storage = libcalamares.globalstorage
     storage.insert("partitions", parts)
     storage.insert("wisosLocked", locked)
+    storage.insert("wisosNames", [portable.ARCH, portable.GRUB, portable.ENDING])
     storage.insert("firmwareType", "efi")
     storage.insert("bootLoader", {"installPath": "/boot/efi"})
     storage.insert("efiSystemPartition", "/boot/efi")

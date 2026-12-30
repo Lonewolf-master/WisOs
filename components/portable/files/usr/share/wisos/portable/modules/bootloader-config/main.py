@@ -9,8 +9,8 @@ import libcalamares
 
 # Kept for later updates of the starter too: they must never write to the list
 # of systems of whatever PC the SSD is plugged into.
-ANSWERS = """grub-efi-amd64 grub2/update_nvram boolean false
-grub-efi-amd64 grub2/force_efi_extra_removable boolean true
+ANSWERS = """grub-efi-{0} grub2/update_nvram boolean false
+grub-efi-{0} grub2/force_efi_extra_removable boolean true
 """
 FILES = {
     "etc/default/grub.d/wisos-portable.cfg": "# Do not look at the disks of the PC.\nGRUB_DISABLE_OS_PROBER=true\n",
@@ -34,7 +34,7 @@ def run():
     with open(f"{root}/etc/crypttab", "w", encoding="utf-8") as file:
         # tries=0: a typing mistake never ends in a technical screen.
         file.write(f"wisos UUID={storage.value('wisosLocked')} none luks,discard,tries=0\n")
-    for command, text in ((["debconf-set-selections"], ANSWERS),
+    for command, text in ((["debconf-set-selections"], ANSWERS.format(storage.value("wisosNames")[0])),
                           (["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-y", "install", "grub-efi", "shim-signed"], "")):
         if target.target_env_call(command, text) != 0:
             return "The starter could not be prepared", " ".join(command)

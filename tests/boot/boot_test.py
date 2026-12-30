@@ -101,6 +101,9 @@ def fulfil(log, answered, sock_path, out, firmware):
         what, *values = request.split()
         try:
             if what == "picture":
+                # On a slow virtual PC the screen may be asleep. Shift wakes it and does nothing else.
+                talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "shift"}]}})
+                time.sleep(1 if os.access("/dev/kvm", os.R_OK | os.W_OK) else 10)
                 screenshot(sock_path, out / f"{values[0]}-{firmware}.png")
             else:
                 click(sock_path, *map(int, values))

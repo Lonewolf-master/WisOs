@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 22:04 UTC (30 Dec) | **Full pipeline PASSED** (52844048293), pictures looked at, merged into `main` (pull request 14) | `main` builds its own image now (52849208735) |
+| 22:04 UTC (30 Dec) | **ARM64 image starts and PASSED the self-test** in a virtual PC (52845278564): 1,232 seconds without hardware help | Three of its pictures were black because the screen went to sleep. Installing on ARM64 and real ARM64 computers are not tested |
 | 21:38 UTC (30 Dec) | First ARM64 image built (52842547664): 2.5 GB | Only built. Whether it starts is being tested now (52845278564) |
 | 21:31 UTC (30 Dec) | **Full image with the new folders PASSED** (52838861274): start, installation, Android, signed updates and portable SSD. This is also the first image built from our own packages | Next full build: SSD layout, start screen, browser strip, ARM64 preparation |
 | 21:25 UTC (30 Dec) | Founder: the licence and the real signing key are the final step of the official launch | Practice keys only until then |
