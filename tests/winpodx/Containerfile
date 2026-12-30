@@ -5,6 +5,7 @@ RUN echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sou
  && apt-get install -y --no-install-recommends systemd systemd-sysv dbus-user-session libpam-systemd \
       podman podman-compose uidmap passt aardvark-dns netavark fuse-overlayfs crun iproute2 iptables nftables procps \
       python3 ca-certificates curl xvfb openbox wmctrl xdotool x11-utils imagemagick desktop-file-utils libnotify-bin \
+      pipewire-audio pulseaudio-utils alsa-utils \
  && apt-get install -y --no-install-recommends -t trixie-backports freerdp3-x11 \
  && useradd -m -s /bin/bash tester \
  && printf '#!/bin/sh\nPYTHONPATH=/opt/winpodx/src exec python3 -m winpodx "$@"\n' > /usr/local/bin/winpodx \

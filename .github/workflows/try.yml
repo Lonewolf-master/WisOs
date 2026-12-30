@@ -97,6 +97,7 @@ jobs:
           docker cp debs pc:/opt/debs
           docker exec pc sh -c 'apt-get install -y /opt/debs/*.deb && dpkg-query -W freerdp-x11 | grep wisos'
           docker cp tests/winpodx/slice.sh pc:/opt/slice.sh
+          docker cp tests/winpodx/sound.ps1 pc:/opt/sound.ps1
           docker cp os/config/includes.chroot/usr/share/wisos/windows/trim.ps1 pc:/opt/trim.ps1
           curl -fsSL --retry 3 -o npp.zip https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.x64.zip
           echo "cbcefa34677e10fe6dd19802f7d6b3b9860cd6de62afeaae7680e09c51b47779  npp.zip" | sha256sum -c

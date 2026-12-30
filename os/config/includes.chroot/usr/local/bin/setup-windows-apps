@@ -134,6 +134,16 @@ def set_country(code):
     return inside(f"Set-WinHomeLocation -GeoId ([Globalization.RegionInfo]::new('{code}').GeoId); (Get-WinHomeLocation).HomeLocation")
 
 
+def connect_microphone():
+    """Windows programs may use the microphone. It is opened only while a
+    program in Windows records."""
+    from winpodx.core.config import Config
+    settings = Config.load()
+    settings.rdp.extra_flags = "/microphone:sys:alsa"
+    settings.save()
+    inside(r"Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' fDisableAudioCapture 0 -Type DWord")
+
+
 def edition():
     name = inside("(Get-CimInstance Win32_OperatingSystem).OperatingSystemSKU")
     # 101, 98, 99 and 100 are the Home editions, which cannot show single windows.
@@ -188,6 +198,7 @@ def install(iso, dry_run):
     subprocess.run(["winpodx", "provision", "--require-agent", "--no-discovery", "--no-reverse-open"], check=True)
     edition()
     set_country(country())
+    connect_microphone()
     (DATA / "disk/custom.iso").unlink(missing_ok=True)
     note("trim")
     make_small()

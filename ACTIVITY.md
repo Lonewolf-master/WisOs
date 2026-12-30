@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:58 UTC (30 Dec) | The Windows setup now passes the microphone to Windows programs. New test: a steady tone goes into a pretend microphone, Windows records it, and a Windows sound must come back | Sent to `try/winpodx` with a real Windows. Not passed yet |
 | 12:15 UTC (30 Dec) | Founder will test later and asked for the steps in a file: `tests/manual/README.md`, 11 parts with boxes to tick | Found while checking it: the microphone is not passed to Windows programs yet. The guide says so; it is on the board |
 | 11:55 UTC (30 Dec) | **Full image passed** (52737417191): built in 22 minutes, started under BIOS and UEFI, Android, installed under both, undo. New check for the Windows, Proton, `wis` and DistroBridge parts passed in all seven starts. Screenshots checked. 2,673 MB, 86 MB more than before | Merged into `main`, which builds once more and publishes to Docker Hub. Not tested: setting Windows up from the finished image on a real desktop |
 | 11:30 UTC (30 Dec) | Image parts passed with our repaired FreeRDP (52733992553). First full image build (52733997815) | FAILED early: the build machine had no Python, which the WinPodX step needs. Added; started again |
