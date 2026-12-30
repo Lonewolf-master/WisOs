@@ -6,6 +6,7 @@ the image itself contains no way to start an unattended, disk-erasing install.
 """
 import argparse
 import base64
+import random
 import re
 import subprocess
 import sys
@@ -60,6 +61,16 @@ Type=oneshot
 StandardOutput=file:/dev/ttyS0
 ExecStart=/bin/bash -c 'sleep 5; if [[ ! -e /etc/wisos-changed && -e /home/wisos/personal ]] && systemctl is-active display-manager.service; then echo WISOS-UNDO pass; else ls -l /etc/wisos-changed /home/wisos; echo WISOS-UNDO fail; fi'
 """
+# The power goes while WisOs is busy writing. Killing the virtual PC loses all that
+# Linux had not sent to the disk yet. What a real disk's own memory loses is not covered.
+POWER_UNIT = """[Unit]
+Description=WisOs power-loss test
+After=display-manager.service multi-user.target
+[Service]
+StandardOutput=file:/dev/ttyS0
+ExecStart=/bin/sh -c 'sleep 10; echo POWER_HERE | base64 -d >/run/power.py; exec python3 /run/power.py'
+"""
+CUTS = 3
 # The home folder: an earlier version comes back, the user cannot delete the
 # pictures, and large changing folders are left out. Runs before the undo.
 EARLIER = """set -u
@@ -88,10 +99,11 @@ def start_unit(text):
     return options
 
 
-def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", asking=None):
+def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", asking=None, cut=False):
     """Run a VM until the log matches. Return the match, or None.
 
     asking is the log with requests for pictures and clicks, if it is another one.
+    cut: end it like a power cut.
     """
     vm = subprocess.Popen(cmd)
     started = time.monotonic()
@@ -111,7 +123,10 @@ def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", 
                 print(f"Screenshot failed: {error}")
     finally:
         if vm.poll() is None:
-            vm.terminate()
+            if cut:
+                vm.kill()
+            else:
+                vm.terminate()
             try:
                 vm.wait(15)
             except subprocess.TimeoutExpired:
@@ -120,7 +135,42 @@ def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", 
     return found
 
 
-def run(iso, firmware, out, memory=4096):
+def after_cut(before, now):
+    """What is wrong after a power cut, from the logs before and after it."""
+    result = re.search(r"^WISOS-POWER (pass|fail)(.*)", now, re.M)
+    kept = re.search(r"^WISOS-KEPT (\d+) (\d+)", now, re.M)
+    if not result or not kept:
+        return ["did not start again"]
+    problems = [result.group(2).strip()] if result.group(1) == "fail" else []
+    saved = max((int(n) for n in re.findall(r"^WISOS-SAVED (\d+)\r?$", before, re.M)), default=0)
+    if before and not saved:
+        problems.append("nothing was saved before the cut, so it proves nothing")
+    last, count = int(kept.group(1)), int(kept.group(2))
+    if last < saved or count != last:
+        problems.append(f"saved files are gone: {saved} were saved, {count} are left")
+    return problems
+
+
+def power(start, out, firmware, work):
+    """Cuts the power several times and looks at the system after each cut."""
+    unit = POWER_UNIT.replace("POWER_HERE", base64.b64encode((GUEST / "power.py").read_bytes()).decode())
+    found, before = [], ""
+    for turn in range(CUTS + 1):
+        log = out / f"power-{turn}-{firmware}.log"
+        log.write_text("")
+        last = turn == CUTS
+        watch(start(log, start_unit(unit)), log, r"^WISOS-POWER" if last else r"^WISOS-SAVED \d+", 420, work,
+              out / f"power-{turn}-{firmware}.png", settle=2 if last else random.uniform(2, 12), firmware=firmware, cut=True)
+        now = log.read_text(errors="replace")
+        print("\n".join(line for line in now.splitlines() if re.match("WISOS-(KEPT|POWER|INFO)", line)))
+        found += [f"power cut {turn}: {problem}" for problem in after_cut(before, now)]
+        before = now
+        if found:
+            break
+    return found
+
+
+def run(iso, firmware, out, memory=4096, only_power=False):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     logs = {n: out / f"{n}-{firmware}.log" for n in ("live", "install", "installed", "undo", "after-undo")}
@@ -143,6 +193,11 @@ def run(iso, firmware, out, memory=4096):
         if done is None or done.group(1) != "pass":
             return ["the installer failed" if done else "the installer never finished"]
 
+        def start(log, options):
+            return boot_test.command(None, firmware, work, disk, log, memory, options)
+
+        if only_power:
+            return power(start, out, firmware, work)
         cmd = boot_test.command(None, firmware, work, disk, logs["installed"], memory, start_unit(CHECK_UNIT))
         watch(cmd, logs["installed"], r"^WISOS-RESULT (pass|fail)", 420, work,
               out / f"installed-{firmware}.png", firmware=firmware)
@@ -159,7 +214,7 @@ def run(iso, firmware, out, memory=4096):
             found.append("a change to the system could not be undone")
         if not re.search(r"^WISOS-EARLIER pass", logs["undo"].read_text(errors="replace"), re.M):
             found.append("an earlier version of a file could not be brought back")
-        return found
+        return found + power(start, out, firmware, work)
 
 
 def main():
@@ -167,10 +222,11 @@ def main():
     parser.add_argument("iso", type=Path)
     parser.add_argument("--firmware", choices=["bios", "uefi"], default="bios")
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
+    parser.add_argument("--only-power", action="store_true", help="install, then only the power cuts")
     args = parser.parse_args()
     if not args.iso.is_file():
         parser.error(f"{args.iso} does not exist")
-    found = run(args.iso, args.firmware, args.out)
+    found = run(args.iso, args.firmware, args.out, only_power=args.only_power)
     print("FAIL: " + "; ".join(found) if found else f"PASS ({args.firmware})")
     return 1 if found else 0
 
