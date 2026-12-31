@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Which parts of this PC work with WisOs? For before installing.
+
+  wisos-check           in a window, with a sound to listen to
+  wisos-check --text    only what can be found out without a person
+
+Five answers: works, works partly, needs a step, does not work, unknown.
+"Works" is said only when it was seen to work. A driver alone is not a proof.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+WORKS, PARTLY, STEP, NOT, UNKNOWN = "works", "works partly", "needs a step", "does not work", "unknown"
+TITLE = "Check this PC"
+
+
+def output(*command):
+    try:
+        return subprocess.run(command, capture_output=True, text=True, check=False, timeout=30).stdout
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return ""
+
+
+def cards(system):
+    """Built-in parts: (kind of device, name of its driver or "")."""
+    for card in sorted((system / "bus/pci/devices").glob("*")):
+        driver = card / "driver"
+        yield (card / "class").read_text().strip()[2:6], driver.resolve().name if driver.exists() else ""
+
+
+def wifi(system, parts):
+    ways = [one.parent.name for one in (system / "class/net").glob("*/wireless")]
+    if ways:
+        seen = [line for line in output("nmcli", "-t", "-f", "SSID", "device", "wifi", "list").splitlines() if line]
+        if seen:
+            return WORKS, f"{len(set(seen))} networks found"
+        return STEP, "no network found. Turn Wi-Fi on, also with the key or switch on the PC, and check again"
+    if any(kind == "0280" for kind, _ in parts):
+        return NOT, "the PC has Wi-Fi, but WisOs has no driver for it. A small USB Wi-Fi stick helps"
+    return UNKNOWN, "no Wi-Fi was found in this PC"
+
+
+def graphics(system, parts):
+    drivers = {driver for kind, driver in parts if kind in ("0300", "0302")}
+    if not drivers:
+        return UNKNOWN, "no graphics card was found"
+    if drivers == {""}:
+        return PARTLY, "only the basic picture. Videos and games will be slow"
+    if "nouveau" in drivers:
+        return PARTLY, "an NVIDIA card with the free driver. The desktop works, games may be slow"
+    return WORKS, "you are looking at it: " + ", ".join(sorted(drivers - {""}))
+
+
+def sound(_, __):
+    text = Path("/proc/asound/cards").read_text() if Path("/proc/asound/cards").exists() else ""
+    if not re.search(r"^ *\d+ \[", text, re.M):
+        return NOT, "no sound card was found"
+    return UNKNOWN, "a sound card is there. Listen to the test sound"
+
+
+def camera(system, _):
+    if list((system / "class/video4linux").glob("video*")):
+        return UNKNOWN, "a camera is there. Open the camera page of a website to see it"
+    return UNKNOWN, "no camera was found. Some have a cover or a switch"
+
+
+def bluetooth(system, _):
+    if not list((system / "class/bluetooth").glob("hci*")):
+        return UNKNOWN, "no Bluetooth was found"
+    if re.search(r"Soft blocked: yes|Hard blocked: yes", output("rfkill", "list", "bluetooth")):
+        return STEP, "it is there, but switched off"
+    return UNKNOWN, "it is there. Connect a device to be sure"
+
+
+def fingerprint(system, _):
+    if "found" in output("fprintd-list", "root").lower() and "no devices" not in output("fprintd-list", "root").lower():
+        return UNKNOWN, "a reader with a driver is there. Try it in Settings > Users"
+    makers = {"27c6", "06cb", "138a", "04f3", "1c7a", "08ff", "147e"}  # makers of readers, but some also of other parts
+    found = {(one / "idVendor").read_text().strip() for one in (system / "bus/usb/devices").glob("*") if (one / "idVendor").exists()}
+    if makers & found:
+        return UNKNOWN, "there may be a reader. WisOs has no driver running for it"
+    return UNKNOWN, "no reader was found"
+
+
+def sleep(system, _):
+    file = system / "power/mem_sleep"
+    if not file.exists():
+        return NOT, "this PC does not offer it"
+    return UNKNOWN, "only a try shows it: close the lid for a minute after installing"
+
+
+def windows(system, _):
+    if Path("/dev/kvm").exists():
+        return WORKS, "the PC can run real Windows beside WisOs, if it has enough memory"
+    flags = Path("/proc/cpuinfo").read_text()
+    if re.search(r"\b(vmx|svm)\b", flags):
+        return STEP, "turn on virtualization in the settings of the PC (BIOS)"
+    return NOT, "the processor cannot run real Windows beside WisOs"
+
+
+CHECKS = {"Graphics": graphics, "Wi-Fi": wifi, "Sound": sound, "Camera": camera, "Bluetooth": bluetooth,
+          "Fingerprint reader": fingerprint, "Sleep": sleep, "Virtual machines": windows}
+
+
+def look(system=Path("/sys")):
+    parts, found = list(cards(system)), {}
+    for name, check in CHECKS.items():
+        try:
+            found[name] = check(system, parts)
+        except OSError:
+            found[name] = UNKNOWN, "it could not be read"
+    return found
+
+
+def text(found):
+    return "\n".join(f"{name}: {state.upper()} - {why}." for name, (state, why) in found.items())
+
+
+def dialog(*question):
+    return subprocess.run(["kdialog", "--title", TITLE, *question], check=False).returncode
+
+
+def main(words):
+    found = look()
+    if "--text" in words:
+        print(text(found))
+        return 0
+    if found["Sound"][0] == UNKNOWN and dialog("--yesno", "A short test sound is played now. Turn the volume up a little.",
+                                               "--yes-label", "Play", "--no-label", "Skip") == 0:
+        output("pw-play", "/usr/share/sounds/freedesktop/stereo/complete.oga")
+        heard = dialog("--yesno", "Did you hear it?")
+        found["Sound"] = (WORKS, "you heard it") if heard == 0 else (STEP, "you did not hear it. Choose another output with the loudspeaker "
+                                                                    "at the bottom right, then check again")
+    dialog("--msgbox", text(found) + "\n\nUnknown means: WisOs cannot tell, so try it before you install.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

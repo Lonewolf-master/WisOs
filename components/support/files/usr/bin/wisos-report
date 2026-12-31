@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""A report about a fault, for whoever helps the user. The user reads it first
+and decides where it goes. Nothing is sent from here.
+
+  wisos-report           in a window
+  wisos-report --text    print it
+"""
+import getpass
+import os
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+TITLE = "Report for support"
+
+
+def output(*command):
+    try:
+        return subprocess.run(command, capture_output=True, text=True, check=False, timeout=60, errors="replace").stdout.strip()
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return ""
+
+
+def names():
+    """Words that would tell who or where the user is."""
+    found = {getpass.getuser(): "USER", platform.node(): "PC"}
+    for line in Path("/etc/passwd").read_text().splitlines():
+        name, _, number, _, full, *_ = line.split(":")
+        if 1000 <= int(number) < 60000:
+            found[name] = "USER"
+            for word in full.split(",")[0].split():
+                found[word] = "USER"
+    for line in output("nmcli", "-t", "-f", "NAME", "connection", "show").splitlines():
+        found[re.sub(r"\\(.)", r"\1", line)] = "NETWORK"
+    return {word: instead for word, instead in found.items() if len(word) > 2 and word not in ("root", "wisos", "localhost")}
+
+
+def clean(text, words):
+    for word, instead in sorted(words.items(), key=lambda pair: -len(pair[0])):
+        text = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", instead, text, flags=re.I)
+    for pattern, instead in (
+            (r"/(home|media|run/media)/[^\s'\":]+(?: [^\s'\":/]+/[^\s'\":]*)*", r"/\1/..."),
+            (r"\b[\w.+-]+@[\w-]+\.[\w.]+\b", "MAIL"),
+            (r"\bhttps?://\S+", "ADDRESS"),
+            (r"\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b", "HARDWARE-ADDRESS"),
+            (r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "IP"),
+            (r"(?<![\w:])(?:[0-9a-f]{1,4}:){3,7}[0-9a-f]{1,4}\b|(?<![\w:])(?:[0-9a-f]{1,4}:){1,6}:(?:[0-9a-f]{1,4}\b)?", "IP"),
+            (r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", "NUMBER"),
+            (r"(serial(?: ?number)?|ssid)(\s*[=:]\s*)\S+", r"\1\2...")):
+        text = re.sub(pattern, instead, text, flags=re.I)
+    return text
+
+
+def shorter(text, most=60):
+    """One line for a fault that comes again and again, with how often."""
+    seen = {}
+    for line in text.splitlines():
+        kind = re.sub(r"\d+", "0", line.partition("] ")[2] or line)
+        first, count = seen.get(kind, (line[:300], 0))
+        seen[kind] = first, count + 1
+    return "\n".join(line + (f"  ({count} times)" if count > 1 else "") for line, count in list(seen.values())[-most:])
+
+
+def report():
+    parts = {
+        "WisOs": output("cat", "/etc/wisos-release") + "\n" + platform.release(),
+        "PC": "\n".join(Path("/sys/class/dmi/id", one).read_text().strip() for one in ("sys_vendor", "product_name")
+                        if Path("/sys/class/dmi/id", one).exists()),
+        "What it can run": output("wisos-hwcheck"),
+        "Its parts": output("wisos-check", "--text"),
+        "Memory and disk": output("free", "-m") + "\n" + output("df", "-h", "--output=size,avail,pcent", "/"),
+        "Devices": output("lspci", "-nnk"),
+        "Services that failed": output("systemctl", "--failed", "--plain", "--no-legend") or "none",
+        "Last changes": "\n".join(output("tail", "-n", "40", "/var/log/dpkg.log").splitlines()),
+        # Messages of programs can hold anything, so only those about faults.
+        "Faults since the PC was started": shorter(output(
+            "journalctl", "-b", "-p", "err", "-n", "3000", "--no-pager", "-o", "short-monotonic")) or "none"}
+    return clean("\n\n".join(f"== {title}\n{text or 'not known'}" for title, text in parts.items()) + "\n", names())
+
+
+def dialog(*question):
+    done = subprocess.run(["kdialog", "--title", TITLE, *question], stdout=subprocess.PIPE, text=True, check=False)
+    return done.stdout.rstrip("\n") if done.returncode == 0 else None
+
+
+def main(words):
+    text = report()
+    if "--text" in words:
+        print(text, end="")
+        return 0
+    with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
+        file.write("Read this before you give it to anybody. Names, addresses and files were taken out by a program, "
+                   "which can miss something.\nNothing is sent. Close this window to choose whether to save it.\n\n" + text)
+        file.flush()
+        dialog("--textbox", file.name, "900", "650")
+    place = Path(output("xdg-user-dir", "DOCUMENTS") or Path.home()) / time.strftime("WisOs report %Y-%m-%d %H-%M.txt")
+    if dialog("--yesno", f"Save the report as a file, so you can send it yourself?\n\n{place}", "--yes-label", "Save", "--no-label", "Throw away") is None:
+        return 0
+    handle = os.open(place, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(handle, "w") as saved:
+        saved.write(text)
+    dialog("--msgbox", "The report is in your Documents. You may open it and take out more before you send it.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

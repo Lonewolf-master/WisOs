@@ -8,7 +8,7 @@ Start at the top. Each step is safe and keeps your files, unless it says otherwi
 2. Changed or damaged: right-click the file > **Earlier versions**. *(Tested)*
 3. Gone for longer: right-click the **folder** it was in > **Earlier versions**, open an earlier day, and copy the file out. *(Tested)*
 
-Earlier versions are on the same disk. If the disk breaks, they are gone too. **Keep a backup on another disk:** Settings > Backups.
+Earlier versions are on the same disk. If the disk breaks, they are gone too. **Keep a backup on another disk:** Start menu > **Back up my files**.
 
 ## A program does not work since an update
 1. Open **Timeshift** from the Start menu.
@@ -51,4 +51,10 @@ To check that a file was really built by the WisOs project, with GitHub's `gh` p
 
 ## A forgotten password
 - **Your sign-in password:** another administrator of the PC can set a new one in Settings > Users.
-- **The disk encryption password:** nobody can recover it, and neither can we. The files are lost without a backup.
+- **The disk password:** if you made a recovery key, type it at the start screen, in small letters and without spaces. Then open **Disk password and recovery key** from the Start menu and choose a new password. *(Tested on small test disks, not at the start screen)*
+- **No recovery key and no backup:** the files are lost. Nobody can open the disk, and neither can we.
+
+Make the key now: Start menu > **Disk password and recovery key**.
+
+## Asking for help
+Start menu > **Report for support** collects what a helper needs. Read it first. Nothing is sent by itself.

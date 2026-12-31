@@ -1,0 +1,6 @@
+# Low-data mode counts data with vnstat. The PC check and the support report name the parts of the PC.
+vnstat
+pciutils
+usbutils
+sound-theme-freedesktop
+pipewire-bin

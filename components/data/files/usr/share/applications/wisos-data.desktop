@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Data use
+Comment=See how much data was used, and turn on low-data mode
+Exec=wisos-data
+Icon=network-connect
+Categories=System;Network;
+Keywords=data;metered;mobile;hotspot;internet;cost;

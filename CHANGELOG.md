@@ -40,6 +40,14 @@ What is finished, what is being tested and what comes next. Read this first when
 | Guides: privacy, updates with the browser, parts, speed goals | NFR-002, 009, 012, 018, 022; WOS-FR-022 | Written. The speed goals are not measured on real PCs, the network traffic is not recorded |
 | No crash reports sent in the background | NFR-012 | Written; in the next full build |
 | Go on after plugging the SSD in again | WOS-FR-047 | Experiment. Passed with a pretend disk (52872911637), not with a desktop or a real SSD |
+| Recovery key, new disk password | WOS-FR-050 | Built. Passed on small real encrypted disks; not at the start screen or on an installed WisOs |
+| Owner's name on the password screen | WOS-FR-058 | Built, not seen yet |
+| Low-data mode and data use | WOS-FR-052 | Built, small tests pass. Discover's own downloads are not checked |
+| Check this PC before installing | WOS-FR-053 | Built, tried on one real PC |
+| Report for support | WOS-FR-056 | Built, tried on one real PC |
+| Guest session | WOS-FR-055 | Built, its test needs the full build |
+| Move in from Windows: files and bookmarks | WOS-FR-054 | Built, tested with a pretend Windows disk. Wi-Fi names are not copied |
+| Backup on another disk | WOS-FR-051 | KDE's Kup, with a Start menu entry. Restoring is not tested yet |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |

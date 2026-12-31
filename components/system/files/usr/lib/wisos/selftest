@@ -409,6 +409,7 @@ system_tools() {
     for tool in systemsettings plasma-systemmonitor partitionmanager kinfocenter ksystemlog filelight kup-daemon skanlite kcalc fwupdmgr fprintd-enroll; do
         command -v "$tool" >/dev/null || missing+=" $tool"
     done
+    [[ -n "$(find /usr/lib/*-linux-gnu/qt6/plugins -name "kcm_kup*" -print -quit)" ]] || missing+=" backup-page"
     [[ -z "$missing" ]] || { echo "WISOS-INFO tools missing:$missing" >/dev/ttyS0; return 1; }
 }
 
@@ -444,6 +445,39 @@ install_question() {
     sleep $((4 * SLOW))
     as_user systemctl --user stop wisos-question.service
     return $good
+}
+
+guest_forgets() {
+    # Two guests, one after the other. The stick has none: it forgets everything.
+    if [[ -d /run/live/medium ]]; then ! /usr/lib/wisos/guest on; return; fi
+    local home=/run/wisos-guest number step=on good=1
+    while :; do
+        /usr/lib/wisos/guest on || break
+        number="$(id -u wisos-guest)"
+        step=groups; [[ "$(id -nG wisos-guest)" == wisos-guest ]] || break
+        step=start; systemctl start "user@$number.service" || break
+        step=memory; [[ "$(findmnt -no FSTYPE $home)" == tmpfs ]] || break
+        step="write"; runuser -u wisos-guest -- sh -c "echo secret >$home/letter; echo secret >/tmp/guest-letter; ! ls /home/wisos" || break
+        step=stop; systemctl stop "user@$number.service" || break
+        [[ ! -e $home/letter && ! -e /tmp/guest-letter ]] || break
+        step=again; systemctl start "user@$number.service" || break
+        [[ -d $home && ! -e $home/letter ]] || break
+        good=0
+        break
+    done
+    /usr/lib/wisos/guest off || { good=1; step=off; }
+    if id wisos-guest; then good=1; step=off; fi
+    ((good == 0)) || echo "WISOS-INFO guest: failed at $step" >/dev/ttyS0
+    return $good
+}
+
+help_tools() {
+    # The PC check, the report, and nothing that sends crash reports by itself.
+    as_user wisos-check --text | grep -q '^Graphics: ' || return 1
+    as_user wisos-report --text | grep -q '^== What it can run' || return 1
+    ! as_user wisos-report --text | grep -q '/home/wisos' || return 1
+    systemctl is-active vnstat.service || return 1
+    [[ "$(readlink /etc/systemd/user/drkonqi-sentry-postman.service)" == /dev/null ]]
 }
 
 installer_features() {
@@ -621,6 +655,8 @@ check printing systemctl is-active cups.socket
 check compressed-memory grep -q '^/dev/zram0' /proc/swaps
 check security-updates security_updates_only
 check installer-features installer_features
+check guest guest_forgets
+check help-tools help_tools
 check install-question install_question
 check first-start first_start_choices
 check settings-pages settings_pages

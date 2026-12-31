@@ -14,6 +14,11 @@ For people who maintain WisOs. Each part is a folder in `components/`, can be te
 | `linux-programs` | `distrobridge` | Podman |
 | `wis` | `wis`; reads the list of alternatives of `windows` | The three parts above, Flatpak, apt |
 | `files-history` | `/usr/lib/wisos/earlier` | Snapper, Btrfs |
+| `disk-password` | `wisos-disk-password`, `/usr/lib/wisos/disk-password`; the owner's text in `/etc/wisos/owner` | cryptsetup, `desktop` (start screen) |
+| `data` | `wisos-data`; `/usr/lib/wisos/metered` (exit code 0 = data costs money) | NetworkManager, vnStat |
+| `guest` | `wisos-guest` | systemd |
+| `move-in` | `wisos-move-in` | udisks |
+| `support` | `wisos-check --text`, `wisos-report --text` | `hwcheck` |
 | `updates` | `/usr/lib/wisos/snapshot` | Timeshift, apt |
 | `system` | `wisos-pc`, `/usr/lib/wisos/selftest` | All of them, only to check them |
 

@@ -188,6 +188,8 @@ class ImageConfig(unittest.TestCase):
         for folder in ("usr/share/applications", "usr/local/share/applications", "etc/xdg/autostart"):
             for entry in (FILES / folder).glob("wisos-*.desktop"):
                 program = re.search(r"(?m)^Exec=(\S+)", entry.read_text()).group(1)
+                if program == "systemsettings":  # KDE's; the self-test looks for it and for the page
+                    continue
                 self.assertTrue((FILES / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
 
     def test_no_install_test_code_ships_in_the_image(self):

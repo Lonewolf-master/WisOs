@@ -7,6 +7,10 @@ export DEBIAN_FRONTEND=noninteractive DISPLAY=:7
 { apt-get update -qq && apt-get install -y -qq --no-install-recommends plymouth plymouth-label plymouth-x11 plymouth-themes xvfb xdotool imagemagick fonts-noto-core procps; } >/tmp/apt.log 2>&1 ||
     { tail -20 /tmp/apt.log; exit 1; }
 cp -r /wisos/components/desktop/files/usr/share/plymouth/themes/wisos /usr/share/plymouth/themes/
+mkdir -p /etc/wisos
+echo "Ada, +237 600 000 000" >/etc/wisos/owner
+DESTDIR="" /wisos/components/disk-password/files/etc/initramfs-tools/hooks/wisos-owner
+grep -qx 'finder = "Ada, +237 600 000 000";' /usr/share/plymouth/themes/wisos/wisos.script
 plymouth-set-default-theme wisos
 [[ "$(plymouth-set-default-theme)" == wisos ]]
 Xvfb :7 -screen 0 1280x800x24 >/dev/null 2>&1 &

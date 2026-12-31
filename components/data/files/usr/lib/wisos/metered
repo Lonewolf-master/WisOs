@@ -1,0 +1,7 @@
+#!/bin/sh
+# Exit code 0 when the user pays for the data of this connection, as far as the
+# PC knows. 1 and 3 are NetworkManager's "yes" and "probably".
+case "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null)" in
+    "u 1" | "u 3") exit 0 ;;
+esac
+exit 1

@@ -154,6 +154,14 @@ def agree(question, sure):
     return input(f"{question} [Y/n] ").strip().lower() in ("", "y", "yes")
 
 
+def metered():
+    """Does the user pay for the data of this connection?"""
+    try:
+        return subprocess.run(["/usr/lib/wisos/metered"], check=False, capture_output=True).returncode == 0
+    except FileNotFoundError:
+        return False
+
+
 def bridges():
     """The Linux versions on this PC and their programs."""
     found = {}
@@ -296,6 +304,8 @@ def window():
         title = clean(title)
         if (place, ident) in places_of(ident):
             dialog("--msgbox", f"{title} is installed already. Find it in the Start menu.")
+            continue
+        if metered() and dialog("--warningcontinuecancel", f"This connection is marked as metered, so data may cost money. Install {title} now?") is None:
             continue
         extra = f"\n{TITLES[place]} is not on this PC yet. It is added once, about 100 to 300 MB." if place in ("ubuntu", "fedora", "arch") and place not in bridges() else ""
         with Busy(f"Installing {title} from {TITLES[place]}. This can take a while.{extra}\n\nYou may close this message; you will be told when it is ready."):
@@ -512,6 +522,8 @@ def main(words):
         return run(*given)
     match given.does:
         case "install":
+            if metered() and not agree("This connection is marked as metered, so data may cost money. Go on?", given.yes):
+                return 0
             return max(install(name, given.place, given.yes) for name in given.name)
         case "remove":
             return max(remove(name, given.place, given.yes) for name in given.name)
@@ -522,6 +534,8 @@ def main(words):
         case "list":
             listing()
         case "update":
+            if not given.dry_run and metered():
+                print("This connection is marked as metered. Stop with Ctrl+C if the data is too expensive.")
             return update(given.only, given.dry_run)
         case "window":
             return remove_window() if given.what else window()

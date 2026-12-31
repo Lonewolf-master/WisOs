@@ -27,8 +27,8 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
-## 37. New requirements 40 to 58 (founder asked for them, 31 December 2026)
-WOS-FR-040 to 048 write down what was decided or built already. The system architect proposes the rest; the founder may strike any of them:
+## 37. New requirements 40 to 58 (founder approved all, 31 December 2026)
+WOS-FR-040 to 048 write down what was decided or built already. The system architect proposed the rest and the founder approved them:
 - 049 recovery on the SSD, 050 recovery key and password change, 051 backup on another disk, 052 low-data mode, 053 check the PC before installing, 054 move in from Windows, 055 guest session, 056 report for support, 057 move to the next Debian version, 058 owner's name on the password screen
 - NFR-028 data cost, NFR-029 declared support period
 

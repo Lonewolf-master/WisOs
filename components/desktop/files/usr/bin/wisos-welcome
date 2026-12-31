@@ -101,6 +101,7 @@ def main():
             choose_size(before)
             choose_privacy()
         # One question after the other, never two windows at once.
+        subprocess.run(["wisos-disk-password", "offer"], check=False)
         subprocess.run(["wisos-android", "offer"], check=False)
         return
     choose_size(screens())
