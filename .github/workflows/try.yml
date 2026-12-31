@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -187,6 +187,32 @@ jobs:
         if: always()
         with:
           name: traffic-results
+          path: boot-results/
+          retention-days: 14
+
+  desktop:
+    name: Self-test with our newest files
+    if: github.ref == 'refs/heads/try/desktop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Allow this user to use hardware virtualization
+        run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/boot_test.py out/wisos-amd64.iso --firmware uefi --refresh --timeout 900
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desktop-results
           path: boot-results/
           retention-days: 14
 

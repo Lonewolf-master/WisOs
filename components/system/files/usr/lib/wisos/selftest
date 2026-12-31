@@ -547,6 +547,44 @@ crashes_stay_small() {
     [[ -z "$missing" ]] || { echo "WISOS-INFO after crashes missing:$missing" >/dev/ttyS0; return 1; }
 }
 
+our_windows() {
+    # Every window of ours opens on the real desktop, and gets its picture taken.
+    # Pressing its buttons is tested elsewhere, or by hand.
+    local name command missing=""
+    while read -r name command; do
+        # shellcheck disable=SC2086  # a program and its words
+        as_user systemd-run --user --collect --unit=wisos-look --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || missing+=" $name"
+        if soon window_of "kdialog|systemsettings|wisos"; then
+            sleep $((2 * SLOW))
+        else
+            missing+=" $name"
+            echo "WISOS-INFO $name: $(journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-look.service | tail -n 4 | tr '\n' ' ')" >/dev/ttyS0
+        fi
+        echo "WISOS-ASK picture window-$name" >/dev/ttyS0
+        sleep $((3 * SLOW))
+        as_user systemctl --user stop wisos-look.service
+        pkill -u wisos -x kdialog
+        sleep 1
+    done <<'END'
+password wisos-disk-password
+data wisos-data
+guest wisos-guest
+move-in wisos-move-in
+check wisos-check
+report wisos-report
+repair wisos-repair
+phone wisos-phone-screen
+get wis window
+remove wis window remove
+android wisos-android
+about wisos-pc
+style wisos-style
+welcome wisos-welcome
+backup systemsettings kcm_kup
+END
+    [[ -z "$missing" ]] || { echo "WISOS-INFO windows missing:$missing" >/dev/ttyS0; return 1; }
+}
+
 installer_features() {
     # Live: the page was written by the hardware check. Installed: the answer
     # was saved (the install test answers yes under UEFI and no under BIOS).
@@ -602,7 +640,7 @@ soon() { # Tries a check for up to 25 seconds.
     done
 }
 
-window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qi "$1"; }
+window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qiE "$1"; }
 
 works_offline() {
     # The virtual PC has no network at all. Everyday programs must open the
@@ -741,6 +779,7 @@ if asked_for android; then
 fi
 echo "WISOS-ASK picture before-crashes" >/dev/ttyS0
 sleep 4
+check our-windows our_windows
 check crashes crashes_stay_small
 echo "WISOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISOS-RESULT $result"
