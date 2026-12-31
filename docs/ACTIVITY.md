@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 03:40 UTC (31 Dec) | Move to Debian 14's preview, installed in a copy (52889970167) | Passed: UEFI, BIOS (failed before), and broken on purpose. Power cut still running |
 | 03:35 UTC (31 Dec) | Our own Menu Bar and Island on KDE | Work: song shown, opened by a click, Pause stopped the player. All three parts take 282 MB, limit 120: too much, being examined |
 | 03:15 UTC (31 Dec) | Our own Dock with a real mouse click | Opened the file manager, icon grew, name shown. 154 MB, limit 120, of which 90 MB are Quickshell alone |
 | 03:10 UTC (31 Dec) | Power cut in the middle of the move to Debian 14 | **Failed.** The half-new system could not bring the old one back. Rewritten: the new version is installed in a copy, then both change places in one step. To be tested |
