@@ -236,5 +236,20 @@ class WindowsApp(unittest.TestCase):
         self.assertEqual(words[words.index("--tmp-overlay") + 1], str(self.app.RUNTIME))
 
 
+    def test_removing_a_program_keeps_the_users_files(self):
+        letter = self.file("Documents/letter.txt")
+        programs = self.app.BASE / "programs"
+        for name in ("tool-12345678", "tool-2-87654321"):
+            (programs / name / "drive_c/users/me").mkdir(parents=True)
+            (programs / name / "dosdevices").mkdir()
+            (programs / name / "drive_c/users/me/Documents").symlink_to(letter.parent)
+            (programs / name / "dosdevices/z:").symlink_to("/")
+        self.app.remove("wisos-windows-tool-12345678-tool")
+        self.assertEqual([one.name for one in programs.iterdir()], ["tool-2-87654321"])
+        self.assertTrue(letter.exists())
+        for wrong in ("wisos-windows-tool-12345678-tool", "wisos-windows-", "../x"):
+            with self.assertRaises(self.app.Problem):
+                self.app.remove(wrong)
+
 if __name__ == "__main__":
     unittest.main()

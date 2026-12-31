@@ -4,6 +4,7 @@
     wis install NAME    finds the program and installs it
     wis install FILE    .exe, .msi, .apk, .deb or .flatpakref
     wis window          the same in a window
+    wis window remove   see the programs you added, and remove one
 
 wis runs with the user's own rights. It never becomes root itself: when WisOs
 must be changed it calls sudo, which asks for the password.
@@ -306,6 +307,40 @@ def window():
         return code
 
 
+def added():
+    """The programs the user added: (title, where from, how to remove it).
+    What belongs to WisOs itself is left out."""
+    rows = []
+    for line in output("flatpak", "list", "--app", "--columns=application,name").splitlines():
+        ident, title = (line.split("\t") + [""])[:2]
+        rows.append((clean(title) or ident, TITLES["flathub"], ["flatpak", "uninstall", "-y", ident]))
+    for linux, settings in bridges().items():
+        rows += [(name, TITLES.get(linux, linux), ["distrobridge", "uninstall", linux, name]) for name in settings.get("packages", [])]
+    for file, title in programs().items():
+        if file.name.startswith("wisos-windows-"):
+            rows.append((title, "Windows", [WINDOWS_APP, "remove", file.stem]))
+    return sorted(rows, key=lambda row: row[0].lower())
+
+
+def remove_window():
+    while True:
+        rows = added()
+        if not rows:
+            dialog("--msgbox", "You have not added any programs yet. Android apps are removed in Android itself.")
+            return 0
+        chosen = dialog("--menu", "The programs you added. Which one do you want to remove?",
+                        *(word for number, (title, place, _) in enumerate(rows) for word in (str(number), f"{title}  ({place})")))
+        if chosen is None or not chosen.isdigit() or int(chosen) >= len(rows):
+            return 0
+        title, place, words = rows[int(chosen)]
+        lost = "\nIts settings, and anything kept inside the program itself such as saved games, are removed too." if place == "Windows" else ""
+        if dialog("--warningcontinuecancel", f"Remove {title}? Files in your own folders stay.{lost}") is None:
+            continue
+        with Busy(f"Removing {title} ..."):
+            code = run(*words)
+        dialog(*(("--error", f"{title} was not removed.") if code else ("--msgbox", f"{title} is removed.")))
+
+
 def places_of(name):
     """Where a program is installed now."""
     found = []
@@ -461,7 +496,8 @@ def arguments(words):
     one = does.add_parser("update", help="update WisOs and all programs")
     one.add_argument("--only", choices=(*SOURCES, "debian"), help="update this place only")
     one.add_argument("--dry-run", action="store_true", help="only show what would be done")
-    does.add_parser("window", help="find and install programs in a window")
+    one = does.add_parser("window", help="find, install and remove programs in a window")
+    one.add_argument("what", nargs="?", choices=("remove",), help="see the programs you added, and remove one")
     does.add_parser("doctor", help="check that everything works")
     return parser.parse_args(words)
 
@@ -488,7 +524,7 @@ def main(words):
         case "update":
             return update(given.only, given.dry_run)
         case "window":
-            return window()
+            return remove_window() if given.what else window()
         case "doctor":
             return doctor()
     return 0

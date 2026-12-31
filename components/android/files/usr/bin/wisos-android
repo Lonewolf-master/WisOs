@@ -89,18 +89,27 @@ case "${1:-open}" in
         file="${2:-}"
         [[ -f "$file" ]] || fail "Choose an .apk file to install."
         # An .apk is a zip file that holds this entry.
-        python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).getinfo("AndroidManifest.xml")' "$file" 2>/dev/null \
+        # An app that does not ask for the internet there cannot use it.
+        # shellcheck disable=SC2016  # Python, not the shell
+        online="$(python3 -c 'import sys, zipfile
+asked = zipfile.ZipFile(sys.argv[1]).read("AndroidManifest.xml")
+word = "android.permission.INTERNET"
+print("yes" if word.encode() in asked or word.encode("utf-16-le") in asked else "no")' "$file" 2>/dev/null)" \
             || fail "$(basename "$file") is not an Android app."
+        note="It works without internet: it does not ask for access to it."
+        if [[ "$online" == yes ]]; then note="It can use the internet. Parts of it may not work without a connection."; fi
         if [[ ! -t 0 ]]; then
             kdialog --title "$title" --warningcontinuecancel \
-                "Install $(basename "$file")? Only install apps from people you trust." || exit 0
+                "Install $(basename "$file")? Only install apps from people you trust.
+
+$note" || exit 0
         fi
         start
         before="$(waydroid app list)"
         waydroid app install "$file"
         # Android gives no answer here, so look for the change ourselves.
         for _ in $(seq 20); do
-            if [[ "$(waydroid app list)" != "$before" ]]; then say "Installed. Find it in the Start menu."; exit 0; fi
+            if [[ "$(waydroid app list)" != "$before" ]]; then say "Installed. Find it in the Start menu. $note"; exit 0; fi
             sleep 1
         done
         say "Android accepted the file, but no new app appeared. This is normal for an update. Otherwise the app may not support this PC."

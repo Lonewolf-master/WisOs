@@ -10,6 +10,7 @@
     windows-app use WAY FILE         remember how to open a program: proton, windows or ask
     windows-app menu                 bring the Start menu up to date
     windows-app reset FILE           throw away the program's own Windows folder
+    windows-app remove ENTRY         remove an installed program, by its Start menu entry
 
 WisOs is one system with one storage: a Windows program sees the same files as
 every other program, and its Documents, Downloads and so on are the user's own.
@@ -512,6 +513,17 @@ def open_program(file, more, trusted=True):
     return code
 
 
+def remove(entry):
+    """Removes the program behind a Start menu entry, with its own Windows folder.
+    The user's folders are only linked in there, and links are not followed."""
+    for prefix in (BASE / "programs").glob("*"):
+        if entry.startswith(f"wisos-windows-{prefix.name}-") and not prefix.is_symlink():
+            shutil.rmtree(prefix)
+            menu()
+            return
+    raise Problem("This program is not installed.")
+
+
 def main():
     if os.geteuid() == 0:
         sys.exit("Windows programs never run as root.")
@@ -539,6 +551,8 @@ def main():
         case ["reset", file]:
             shutil.rmtree(own_folder(Path(file).resolve()), ignore_errors=True)
             menu()
+        case ["remove", entry]:
+            remove(entry)
         case _:
             sys.exit(__doc__)
 
