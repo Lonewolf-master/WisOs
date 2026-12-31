@@ -215,6 +215,29 @@ def contains(path, words):
     return found
 
 
+def make(iso, out, work, ssd, host, files=None, add=()):
+    """Installs WisOs on the SSD, from the ISO, as a user would. add=("add",)
+    puts a second system beside the one that is there. True when it worked."""
+    arm64 = boot_test.is_arm64(iso)
+    payload, guest = work / "test.iso", work / "guest"
+    shutil.copytree(install_test.GUEST, guest)
+    if files:
+        shutil.copytree(files, guest / "files", symlinks=True)
+    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSTEST", "-o", str(payload), str(guest)], check=True)
+    logs = {name: out / f"make-{name}.log" for name in ("live", "install")}
+    for log in logs.values():
+        log.write_text("")
+    unit = MAKE_UNIT.replace(f"'{PASSWORD}'", " ".join([f"'{PASSWORD}'", *add]))
+    cmd = boot_test.command(Path(iso).resolve(), "uefi", work, host, logs["live"], 4096, [
+        *(["-chardev", f"file,id=making,path={logs['install']}", "-device", "pci-serial,chardev=making"] if arm64
+          else ["-serial", f"file:{logs['install']}"]), "-drive", f"file={payload},media=cdrom,readonly=on",
+        *ssd_options(ssd, start=False), *install_test.start_unit(unit)])
+    done = install_test.watch(cmd, logs["install"], rf"^WISOS-INSTALL (pass|fail)|{NOTHING_STARTED}", 1500 * (8 if arm64 else 1), work, out / "make.png",
+                              firmware="uefi", asking=logs["live"])
+    print(logs["install"].read_text(errors="replace"))
+    return done is not None and done.group(1) == "pass"
+
+
 def run(iso, out, files=None, only_unplug=False):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -225,24 +248,10 @@ def run(iso, out, files=None, only_unplug=False):
         with ssd.open("wb") as file:
             file.truncate(SSD_SIZE)
         before = boot_test.make_host_disk(host)
-        payload, guest = work / "test.iso", work / "guest"
-        shutil.copytree(install_test.GUEST, guest)
-        if files:
-            shutil.copytree(files, guest / "files", symlinks=True)
-        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSTEST", "-o", str(payload), str(guest)], check=True)
-        logs = {name: out / f"make-{name}.log" for name in ("live", "install")}
-        for log in logs.values():
-            log.write_text("")
-        cmd = boot_test.command(Path(iso).resolve(), "uefi", work, host, logs["live"], 4096, [
-            *(["-chardev", f"file,id=making,path={logs['install']}", "-device", "pci-serial,chardev=making"] if arm64
-              else ["-serial", f"file:{logs['install']}"]), "-drive", f"file={payload},media=cdrom,readonly=on",
-            *ssd_options(ssd, start=False), *install_test.start_unit(MAKE_UNIT)])
-        done = install_test.watch(cmd, logs["install"], rf"^WISOS-INSTALL (pass|fail)|{NOTHING_STARTED}", 1500 * (8 if arm64 else 1), work, out / "make.png",
-                                  firmware="uefi", asking=logs["live"])
-        print(logs["install"].read_text(errors="replace"))
+        made = make(iso, out, work, ssd, host, files)
         if boot_test.digest(host) != before:
             problems.append("making the SSD changed the internal disk")
-        if done is None or done.group(1) != "pass":
+        if not made:
             return problems + ["the SSD was not made"]
         if only_unplug:
             return problems + unplug(work, out, ssd, host)

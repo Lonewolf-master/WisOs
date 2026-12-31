@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/two-systems", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -343,6 +343,109 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
       - run: components/updates/tests/next_debian.sh
+
+  # One SSD that an AMD64 and an ARM64 PC use in turn.
+  two-make:
+    name: Two systems, 1. SSD made on AMD64
+    if: github.ref == 'refs/heads/try/two-systems'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xorriso zstd qemu-system-x86 ovmf
+      - run: if [ -e /dev/kvm ]; then sudo chmod 0666 /dev/kvm; fi
+      - run: python3 tests/boot/both_test.py make out/wisos-amd64.iso ssd.img
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: two-systems-make
+          path: boot-results/
+          retention-days: 14
+      - run: tar --zstd -cSf ssd.tar.zst ssd.img && ls -l ssd.tar.zst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ssd-one
+          path: ssd.tar.zst
+          retention-days: 2
+          compression-level: 0
+
+  two-add:
+    name: Two systems, 2. ARM64 added
+    needs: two-make
+    if: github.ref == 'refs/heads/try/two-systems'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso-arm64&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso-arm64 -D out
+          cd out && sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ssd-one
+      - run: tar --zstd -xSf ssd.tar.zst && rm ssd.tar.zst && ls -ls ssd.img
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xorriso zstd qemu-system-arm qemu-system-gui qemu-efi-aarch64
+      - run: if [ -e /dev/kvm ]; then sudo chmod 0666 /dev/kvm; fi
+      - run: python3 tests/boot/both_test.py add out/wisos-arm64.iso ssd.img
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: two-systems-add
+          path: boot-results/
+          retention-days: 14
+      - run: tar --zstd -cSf ssd.tar.zst ssd.img && ls -l ssd.tar.zst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ssd-two
+          path: ssd.tar.zst
+          retention-days: 2
+          compression-level: 0
+
+  two-back:
+    name: Two systems, 3. back on AMD64
+    needs: two-add
+    if: github.ref == 'refs/heads/try/two-systems'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ssd-two
+      - run: tar --zstd -xSf ssd.tar.zst && rm ssd.tar.zst && ls -ls ssd.img
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xorriso zstd qemu-system-x86 ovmf
+      - run: if [ -e /dev/kvm ]; then sudo chmod 0666 /dev/kvm; fi
+      - run: python3 tests/boot/both_test.py back out/wisos-amd64.iso ssd.img
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: two-systems-back
+          path: boot-results/
+          retention-days: 14
 
   data-cost:
     name: Data for one month of updates
