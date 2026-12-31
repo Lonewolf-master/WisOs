@@ -512,6 +512,41 @@ backup_restores() {
     return $good
 }
 
+crashes_stay_small() {
+    # One part after the other is killed. It must come back, and the user's open
+    # window must survive, even when the part that draws all windows is gone.
+    local part unit old new missing="" kate
+    echo "not saved yet" >/tmp/crash.txt
+    chown wisos /tmp/crash.txt
+    as_user systemd-run --user --collect --unit=wisos-crash --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP \
+        --setenv=QT_WAYLAND_RECONNECT=1 kate --block /tmp/crash.txt || return 1
+    soon window_of kate || return 1
+    kate="$(as_user systemctl --user show -p MainPID --value wisos-crash.service)"
+    for part in pipewire plasma-plasmashell NetworkManager kwin_wayland; do
+        case $part in
+            NetworkManager) unit=(systemctl show -p MainPID --value NetworkManager.service) ;;
+            kwin_wayland) unit=(pgrep -o -u wisos -x kwin_wayland) ;;
+            *) unit=(as_user systemctl --user show -p MainPID --value "$part.service") ;;
+        esac
+        old="$("${unit[@]}")"
+        if [[ -z "$old" || "$old" == 0 ]]; then missing+=" $part-not-running"; continue; fi
+        kill -KILL "$old"
+        new=""
+        for _ in {1..20}; do
+            sleep 1
+            new="$("${unit[@]}")"
+            [[ -z "$new" || "$new" == 0 || "$new" == "$old" ]] || break
+            new=""
+        done
+        [[ -n "$new" ]] || missing+=" $part"
+    done
+    soon window_of kate || missing+=" window"
+    kill -0 "$kate" || missing+=" open-program"
+    as_user systemctl --user is-active plasma-plasmashell.service || missing+=" panel-after-all"
+    as_user systemctl --user stop wisos-crash.service
+    [[ -z "$missing" ]] || { echo "WISOS-INFO after crashes missing:$missing" >/dev/ttyS0; return 1; }
+}
+
 installer_features() {
     # Live: the page was written by the hardware check. Installed: the answer
     # was saved (the install test answers yes under UEFI and no under BIOS).
@@ -704,5 +739,8 @@ check snap-layouts snap_layouts_work
 if asked_for android; then
     check android android_works
 fi
+echo "WISOS-ASK picture before-crashes" >/dev/ttyS0
+sleep 4
+check crashes crashes_stay_small
 echo "WISOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISOS-RESULT $result"
