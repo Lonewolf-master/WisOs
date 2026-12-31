@@ -2,6 +2,14 @@
 
 Each design choice, the options and why. Newest first.
 
+## 41. KDE stays the foundation (founder, 31 December 2026)
+| Option | Good | Bad |
+|---|---|---|
+| **KDE Plasma (chosen)** | Settings, sound, Bluetooth, printers, screens and screen reader included; familiar to Windows users | Its panels limit how far our own design can go |
+| Hyprland with Quickshell | Freest design and animations | Those everyday parts must be collected or built; styles, snap layouts, island and many tests start again |
+
+In the design step, after layer 1, we try Quickshell on top of KDE for our own panel, menus and island. One panel first, because some of its features are made for Hyprland. Hyprland may come later as an extra for advanced users.
+
 ## 40. The move to the next main version of Debian (31 December 2026, WOS-FR-057)
 | Option | Good | Bad |
 |---|---|---|
