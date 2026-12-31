@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 01:33 UTC (31 Dec) | Full build of the recovery key, guest and others | Failed in every start test for one reason: the data counter gave up without a network. Fixed. Guest, undo and all other checks passed, also when installed |
+| 01:33 UTC (31 Dec) | Second system on a portable SSD, on a pretend SSD | Passed: files unharmed, shared folders open, adding twice refused. Not started on a real ARM64 PC |
+| 01:33 UTC (31 Dec) | Installer for the Arduino UNO Q, on Arduino's own Debian 13 | Written, first test started. No real board tried |
 | 01:28 UTC (31 Dec) | Network traffic recorded for the first time. First run spoiled by the self-test, which opened the browser; second run clean | Passed: only debian.org and fwupd.org in five minutes |
 | 01:28 UTC (31 Dec) | Adding a second system to a portable SSD, and one stick for both kinds of PC (WOS-FR-046) | Written, quick tests started |
 | 01:16 UTC (31 Dec) | Repair system written. Its test on a pretend SSD: first run stopped, because an earlier test had left its disk open; second run on a clean machine | Passed: wrong password refused, no faults, went back, newest letter kept, kernel without drivers put aside |
