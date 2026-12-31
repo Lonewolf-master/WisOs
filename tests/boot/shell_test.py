@@ -137,6 +137,16 @@ call clear; sleep 1
 say notices-cleared test "$(call count)" = 0
 echo "WISOS-INFO alone: $(pss $(as_user systemctl --user show -p MainPID --value wisos-shell)) MB"
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | grep -E 'WARN|ERROR' | tail -n 15
+# The desktop: a file opens with two clicks, and the free place has KDE's menu.
+call toggle; sleep 1
+as_user sh -c 'echo hello >/home/wisos/Desktop/"A note.txt"'; sleep 3
+echo "WISOS-ASK picture desktop-icons"; sleep 4
+echo "WISOS-ASK click 50 118 twice"; sleep 10
+echo "WISOS-ASK picture desktop-opened"; sleep 4
+say desktop-opens sh -c "pgrep -u wisos -x kate || pgrep -u wisos -x kwrite || pgrep -u wisos -x kdialog"
+echo "WISOS-ASK click 70 550 right"; sleep 3
+echo "WISOS-ASK picture desktop-menu"; sleep 4
+echo "WISOS-ASK keys esc"; sleep 2
 # After a crash it comes back by itself, and no window is lost.
 before=$(pgrep -u wisos -x kcalc); pkill -KILL -u wisos -x quickshell; sleep 3
 say comes-back as_user quickshell ipc -p /usr/share/wisos/shell call notices count
@@ -145,12 +155,13 @@ sleep 3; echo "WISOS-ASK picture after-crash"; sleep 4
 # If it cannot start at all, KDE's desktop takes over.
 mv /usr/share/wisos/shell/shell.qml /tmp/; pkill -KILL -u wisos -x quickshell; sleep 20
 say kde-takes-over pgrep -u wisos -x plasmashell
+as_user systemctl --user status wisos-shell plasma-plasmashell --no-pager -n 12; as_user systemctl --user show wisos-shell -p Result -p NRestarts -p OnFailure -p ActiveState
 echo "WISOS-ASK picture kde-again"; sleep 4
 say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 15
+CHECKS = 16
 
 
 def main():

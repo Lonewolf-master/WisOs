@@ -77,16 +77,16 @@ def screenshot(sock_path, target):
     talk(sock_path, {"execute": "screendump", "arguments": {"filename": str(target), "format": "png"}})
 
 
-def click(sock_path, x, y):
-    """Clicks the left mouse button. x and y are thousandths of the screen."""
+def click(sock_path, x, y, how=""):
+    """Clicks the left mouse button, "twice", or the "right" one. x and y are thousandths of the screen."""
     def send(*events):
         talk(sock_path, {"execute": "input-send-event", "arguments": {"events": list(events)}})
 
     send(*({"type": "abs", "data": {"axis": axis, "value": value * 32767 // 1000}}
            for axis, value in (("x", x), ("y", y))))
-    for down in (True, False):
-        time.sleep(0.3)
-        send({"type": "btn", "data": {"button": "left", "down": down}})
+    for down in (True, False) * (2 if how == "twice" else 1):
+        time.sleep(0.08 if how == "twice" else 0.3)
+        send({"type": "btn", "data": {"button": "right" if how == "right" else "left", "down": down}})
 
 
 def press(sock_path, names):
@@ -101,7 +101,7 @@ def press(sock_path, names):
 
 def requests(log):
     """What the test inside the image asks us to do from outside."""
-    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+|keys [a-z_ ]+?)\s*$", log, re.M)
+    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+(?: twice| right)?|keys [a-z_ ]+?)\s*$", log, re.M)
 
 
 def fulfil(log, answered, sock_path, out, firmware):
@@ -118,7 +118,7 @@ def fulfil(log, answered, sock_path, out, firmware):
             elif what == "keys":
                 press(sock_path, values)
             else:
-                click(sock_path, *map(int, values))
+                click(sock_path, int(values[0]), int(values[1]), *values[2:])
         except (OSError, ValueError) as error:
             print(f"{request} failed: {error}")
     return len(asked)

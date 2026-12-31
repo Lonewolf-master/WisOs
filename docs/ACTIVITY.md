@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 05:01 UTC (31 Dec) | Our own shell as a service, sound and crash | Sound slider changes the real level. After a crash the shell was back within 3 s, windows stayed. When it cannot start at all, KDE's desktop did not take over: open |
 | 04:39 UTC (31 Dec) | One stick for both kinds of PC (52884670264) | AMD64 with UEFI and BIOS passed. ARM64: started, all 30 checks that ran passed, then the time was over (2 h 10 min) before the keyboard and crash checks. Runs again with 4 hours |
 | 04:38 UTC (31 Dec) | Our own shell alone, without KDE's desktop and panel | Works: wallpaper, bar, dock, Notification Center. 98 MB, KDE's desktop 356 MB. Sound slider still wrong: Quickshell showed a level that the sound system never got; now sent another way |
 | 04:19 UTC (31 Dec) | Our own Control Center on KDE | Saving power really switched on. The slider showed 50 %, but the system still said 100 %: being examined. 81 MB |

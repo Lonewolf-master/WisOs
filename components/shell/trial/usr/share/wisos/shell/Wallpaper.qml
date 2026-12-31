@@ -20,4 +20,11 @@ PanelWindow {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }
+
+    DesktopIcons {
+        anchors.fill: parent
+        anchors.topMargin: 44
+        anchors.bottomMargin: 90
+        anchors.leftMargin: 12
+    }
 }

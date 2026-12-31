@@ -71,7 +71,16 @@ PanelWindow {
         }
     }
 
+    Tray {
+        window: bar
+        anchors.right: messages.left
+        anchors.rightMargin: 24
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
     Text {
+        id: messages
+
         anchors.right: state.left
         anchors.rightMargin: 24
         anchors.verticalCenter: parent.verticalCenter

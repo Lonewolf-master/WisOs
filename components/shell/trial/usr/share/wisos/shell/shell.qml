@@ -1,3 +1,4 @@
+//@ pragma UseQApplication
 // WisOs shell, first trial: the Dock. Runs in Quickshell on top of KWin.
 import Quickshell
 
