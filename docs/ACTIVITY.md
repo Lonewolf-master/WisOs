@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 01:37 UTC (31 Dec) | WisOs on a plain Debian 13 for ARM64, as on the Arduino board | Passed at the first try: 2.8 GB, no errors. No screen and no real board |
 | 01:33 UTC (31 Dec) | Full build of the recovery key, guest and others | Failed in every start test for one reason: the data counter gave up without a network. Fixed. Guest, undo and all other checks passed, also when installed |
 | 01:33 UTC (31 Dec) | Second system on a portable SSD, on a pretend SSD | Passed: files unharmed, shared folders open, adding twice refused. Not started on a real ARM64 PC |
 | 01:33 UTC (31 Dec) | Installer for the Arduino UNO Q, on Arduino's own Debian 13 | Written, first test started. No real board tried |
