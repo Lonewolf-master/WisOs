@@ -46,6 +46,12 @@ if systemctl is-enabled ssh.service >/dev/null 2>&1; then ufw allow 22/tcp; fi
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 systemctl --global mask drkonqi-sentry-postman.service drkonqi-sentry-postman.timer drkonqi-sentry-postman.path
 
+# Icons of what cannot work here stay out of the Start menu.
+mkdir -p /usr/local/share/applications
+grep -lE '^Exec=(wisos-android|setup-windows-apps|/usr/lib/wisos/windows-app|wisos-install|wisos-repair)' /usr/share/applications/*.desktop | while read -r entry; do
+    printf '[Desktop Entry]\nType=Application\nName=Not on this board\nHidden=true\n' >"/usr/local/share/applications/${entry##*/}"
+done
+
 # A small processor: no moving windows, no search index of all files.
 mkdir -p /etc/xdg
 printf '[KDE]\nAnimationDurationFactor=0\n' >/etc/xdg/kdeglobals

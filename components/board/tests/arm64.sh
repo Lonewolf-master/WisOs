@@ -21,6 +21,7 @@ docker run --rm -v "$PWD:/src:ro" -v "$PWD/out/wisos-board:/bundle" debian:trixi
     check "SDDM starts" test -e /etc/systemd/system/display-manager.service
     check "no installer for disks" sh -c "! command -v calamares"
     check "no Windows and Android parts" sh -c "! command -v podman && ! command -v waydroid"
+    check "no icons of what cannot work" grep -q Hidden=true /usr/local/share/applications/wisos-repair.desktop
     check "the browser is there" test -x /usr/bin/chromium
     check "the hardware check runs" sh -c "wisos-hwcheck --json >/tmp/facts; test \$? -ne 1 && grep -q aarch64 /tmp/facts"
     check "the firewall is on" grep -q "^ENABLED=yes" /etc/ufw/ufw.conf
