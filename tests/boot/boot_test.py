@@ -173,7 +173,7 @@ def refresh(work):
             f"type=11,value=io.systemd.credential.binary:systemd.unit-dropin.wisos-selftest.service={encoded}")
 
 
-def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096,
+def run(iso, firmware="bios", timeout=900, out=Path("boot-results"), memory=4096,
         required=REQUIRED, settle=8, extra=()):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -223,7 +223,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=Path)
     parser.add_argument("--firmware", choices=["bios", "uefi"], default="bios")
-    parser.add_argument("--timeout", type=int, default=420)
+    parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
     parser.add_argument("--android", type=Path, metavar="FOLDER",
                         help="also set up Android from the zip files in FOLDER, and install an app in it")

@@ -5,12 +5,13 @@
 #   data_cost.sh [DAYS]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-docker run --rm -e DAYS="${1:-30}" -v "$PWD/platform:/platform:ro" debian:trixie bash -euc '
+docker run --rm -e DAYS="${1:-30}" -v "$PWD/platform:/platform:ro" debian:trixie bash -euo pipefail -c '
     list() { # address of Debian, address of its security repairs
         rm -rf /etc/apt/sources.list.d/* /var/lib/apt/lists/*
-        printf "deb %s trixie main contrib non-free-firmware\ndeb %s trixie-security main contrib non-free-firmware\n" "$1" "$2" >/etc/apt/sources.list
+        printf "deb %s trixie main contrib non-free-firmware\ndeb %s trixie-security main contrib non-free-firmware\ndeb %s trixie-backports main\n" "$1" "$2" "$1" >/etc/apt/sources.list
         apt-get update -qq -o Acquire::Check-Valid-Until=false -o Acquire::Retries=4
         apt-get install --print-uris -qq "${names[@]}" | awk "{split(\$2, p, \"_\"); print p[1], \$2, \$3}" | sort >"$3"
+        test -s "$3"
     }
     mapfile -t names < <(grep -hvE "^(#|$|freerdp3-x11)" /platform/{common,amd64}/package-lists/*.list.chroot)
     then_="$(date -u -d "-$DAYS days" +%Y%m%dT000000Z)"
