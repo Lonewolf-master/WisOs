@@ -6,6 +6,11 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 02:32 UTC (31 Dec) | Founder's list of all desktop components received and compared with WisOs | `docs/architecture/COMPONENT-MAP.md`. Most functions exist through KDE; the shell in our own design is mostly missing |
+| 02:30 UTC (31 Dec) | One stick for both kinds of PC, with the corrected size | Starts on an AMD64 PC with UEFI, all checks passed. BIOS and ARM64 still running |
+| 02:30 UTC (31 Dec) | One SSD on two kinds of PC | AMD64 made it and started from it. On ARM64 the test stopped, because it did not expect to see the stick as a disk; WisOs had refused the stick correctly. Test corrected |
+| 02:28 UTC (31 Dec) | Move to Debian 14's preview on an installed WisOs | Broken on purpose (UEFI): went back by itself, passed. Old kind of PC (BIOS): the starter's package did not know its disk, so it failed and went back by itself. Corrected, to be run again. Good move and power cut still running |
+| 02:28 UTC (31 Dec) | Earlier versions of files after going back | Stopped working when the picture was older than their setup. Corrected, passed on a real Btrfs disk |
 | 02:15 UTC (31 Dec) | One stick for both kinds of PC: first starts | Old kind of start (BIOS): works, all but the crash check. New kind (UEFI): did not start, because the part with both starters was given its old, smaller size. Corrected, running again |
 | 02:10 UTC (31 Dec) | Power failure during the move to the next Debian, thought through | Found: the PC would have stayed half old and half new. It now goes back at the next start. In test on a virtual PC |
 | 02:05 UTC (31 Dec) | Crash test | Failed twice and passed twice: the panel is sometimes missing at the end. The check now waits and writes down why; cause still open |
