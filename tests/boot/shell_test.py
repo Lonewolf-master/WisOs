@@ -38,6 +38,47 @@ echo "WISOS-ASK picture dock-windows"; sleep 5
 echo "WISOS-ASK click 409 890"; sleep 8
 say click pgrep -u wisos -x dolphin
 echo "WISOS-ASK picture dock-pointed"; sleep 6
+cat >/run/player.py <<'END'
+# A pretend music player: what the island shows must come from a program.
+import dbus, dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+DBusGMainLoop(set_as_default=True)
+BASE, PLAYER, PROPS = "org.mpris.MediaPlayer2", "org.mpris.MediaPlayer2.Player", "org.freedesktop.DBus.Properties"
+name = dbus.service.BusName(BASE + ".wisostest", dbus.SessionBus())
+class Player(dbus.service.Object):
+    state = "Playing"
+    def all(self, face):
+        if face == BASE:
+            return {"Identity": "Test", "CanQuit": False, "CanRaise": False, "HasTrackList": False}
+        track = dbus.Dictionary({"mpris:trackid": dbus.ObjectPath("/one"), "xesam:title": "A song for the test", "xesam:artist": dbus.Array(["WisOs"], signature="s"), "mpris:length": dbus.Int64(180000000)}, signature="sv")
+        return {"PlaybackStatus": self.state, "Metadata": track, "Rate": 1.0, "MinimumRate": 1.0, "MaximumRate": 1.0, "Volume": 1.0, "Position": dbus.Int64(0), "CanControl": True, "CanPlay": True, "CanPause": True, "CanGoNext": True, "CanGoPrevious": False, "CanSeek": False}
+    @dbus.service.method(PROPS, in_signature="ss", out_signature="v")
+    def Get(self, face, key): return self.all(face)[key]
+    @dbus.service.method(PROPS, in_signature="s", out_signature="a{sv}")
+    def GetAll(self, face): return self.all(face)
+    @dbus.service.signal(PROPS, signature="sa{sv}as")
+    def PropertiesChanged(self, face, new, old): pass
+    def turn(self, state):
+        self.state = state
+        open("/tmp/player-state", "w").write(state)
+        self.PropertiesChanged(PLAYER, {"PlaybackStatus": state}, dbus.Array([], signature="s"))
+    @dbus.service.method(PLAYER)
+    def Pause(self): self.turn("Paused")
+    @dbus.service.method(PLAYER)
+    def Play(self): self.turn("Playing")
+    @dbus.service.method(PLAYER)
+    def PlayPause(self): self.turn("Paused" if self.state == "Playing" else "Playing")
+Player(name, "/org/mpris/MediaPlayer2")
+GLib.MainLoop().run()
+END
+as_user systemd-run --user --collect python3 /run/player.py; sleep 4
+echo "WISOS-ASK picture island-playing"; sleep 4
+echo "WISOS-ASK click 500 20"; sleep 4
+echo "WISOS-ASK picture island-open"; sleep 4
+echo "WISOS-ASK click 500 132"; sleep 4
+say island-pauses grep -qx Paused /tmp/player-state
+echo "WISOS-ASK picture island-paused"; sleep 4
 say still-running as_user systemctl --user is-active wisos-shell.service
 pid=$(as_user systemctl --user show -p MainPID --value wisos-shell.service)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
@@ -51,7 +92,7 @@ say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 5
+CHECKS = 6
 
 
 def main():

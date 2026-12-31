@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 03:15 UTC (31 Dec) | Our own Dock with a real mouse click | Opened the file manager, icon grew, name shown. 154 MB, limit 120, of which 90 MB are Quickshell alone |
 | 03:10 UTC (31 Dec) | Power cut in the middle of the move to Debian 14 | **Failed.** The half-new system could not bring the old one back. Rewritten: the new version is installed in a copy, then both change places in one step. To be tested |
 | 03:05 UTC (31 Dec) | Move to Debian 14's preview on an installed WisOs with UEFI | Passed: new version, desktop, files, all packages whole |
 | 03:00 UTC (31 Dec) | Full build of everything (52883150456) | Start and install tests passed under BIOS and UEFI. Android and Portable SSD stopped at "our windows": the test did not know Android's own window and the question for the sign-in password. Test corrected |

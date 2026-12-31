@@ -10,4 +10,22 @@ ShellRoot {
             screen: modelData
         }
     }
+
+    Variants {
+        model: Quickshell.screens
+
+        MenuBar {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Island {
+            required property var modelData
+            screen: modelData
+        }
+    }
 }

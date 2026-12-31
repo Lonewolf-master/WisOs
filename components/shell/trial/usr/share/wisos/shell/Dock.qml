@@ -9,7 +9,7 @@ PanelWindow {
 
     readonly property int icon: 48
     readonly property int gap: 10
-    readonly property real grown: 1.4
+    readonly property real grown: 1.25
     // Place of the mouse along the dock, or -1.
     property real mouse: -1
 
