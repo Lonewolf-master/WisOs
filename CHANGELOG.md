@@ -50,7 +50,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Backup on another disk | WOS-FR-051 | KDE's Kup, with a Start menu entry. Restoring is not tested yet |
 | Repair system on the portable SSD | WOS-FR-049 | Check, go back and reading files passed on a pretend SSD. Starting it is not tested yet |
 | Crashes stay small; record of network traffic; reminder about security repairs | NFR-005, 009, 029 | Written, tests running |
-| TV edition on the Arduino UNO Q | WOS-FR-034, 035 | Planned, after the PC version |
+| WisOs on the Arduino UNO Q, shown on a TV over HDMI | WOS-FR-034 | Planned, after the PC version. No separate TV edition: 035 is dropped |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |

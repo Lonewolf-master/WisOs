@@ -7,7 +7,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 | Time | Activity | Result |
 |---|---|---|
 | 01:16 UTC (31 Dec) | Repair system written. Its test on a pretend SSD: first run stopped, because an earlier test had left its disk open; second run on a clean machine | Passed: wrong password refused, no faults, went back, newest letter kept, kernel without drivers put aside |
-| 01:16 UTC (31 Dec) | Founder: the TV computer is an Arduino UNO Q | Decision 38: WisOs parts on Arduino's own Debian 13, after the PC version |
+| 01:16 UTC (31 Dec) | Founder: WisOs runs on an Arduino UNO Q and the TV is only its screen; no TV edition | Decision 38: WisOs parts on Arduino's own Debian 13, after the PC version |
 | 01:03 UTC (31 Dec) | Founder: implement all proposed requirements. Built WOS-FR-050, 052 to 056, 058 and an entry for 051, with small tests | Full build started. Open: 046, 049, 057, restoring a backup |
 | 00:49 UTC (31 Dec) | Requirements 1.2: 19 functional (WOS-FR-040 to 058) and 2 quality requirements added | 9 record what was decided or built, the rest are proposals for the founder |
 | 00:49 UTC (31 Dec) | Quick items without long tests: window to remove programs, internet note for Android apps, contrast test, four guides | Found while checking the image: KDE has a background service for sending crash reports. Blocked |

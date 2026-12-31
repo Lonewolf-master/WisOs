@@ -27,8 +27,8 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
-## 38. The TV computer is an Arduino UNO Q (founder, 31 December 2026)
-The founder plugs an Arduino UNO Q into the TV as an external PC. It takes the place of the Raspberry Pi as the first board for WOS-FR-034 and 035.
+## 38. WisOs on an Arduino UNO Q, with a TV as its screen (founder, 31 December 2026)
+**There is no TV edition.** The founder connects an Arduino UNO Q to the TV with HDMI. The TV seems smart, but it is only the screen: WisOs runs on the Arduino. The board takes the place of the Raspberry Pi in WOS-FR-034. The separate TV screen of WOS-FR-035 is dropped.
 
 **Facts:** ARM64 processor (Qualcomm QRB2210), 2 GB memory with 16 GB storage or 4 GB with 32 GB. The picture comes out of its one USB-C socket, so it needs a USB-C hub with HDMI and power. Reviewers call its desktop slow and online video weak.
 
@@ -39,7 +39,7 @@ The founder plugs an Arduino UNO Q into the TV as an external PC. It takes the p
 | Our own system from the ground up | Full control | Much work, and we would repeat what Arduino already maintains |
 
 **Chosen:** the second. First install WisOs parts on a running board; make an image of our own later with Arduino's recipes (arduino/arduino-deb-images, BSD-3-Clause, active in December 2026).
-**Limits to expect:** no Windows programs, no Windows games, probably no Android on this board. KDE's TV screen (Plasma Bigscreen) is not in Debian 13, and full Plasma may be too heavy for it. Measure memory, start time and 1080p video on the real board before choosing the screen.
+**Limits to expect:** no Windows programs, no Windows games, probably no Android on this board. The full WisOs desktop may be too heavy for it. Measure memory, start time and 1080p video on the real board first. If needed, switch off effects and background parts there. Letters must be large enough to read from a sofa.
 **Order:** after the PC version, as the requirements say (Must-Later).
 
 ## 39. Repairs from the SSD itself (31 December 2026)
