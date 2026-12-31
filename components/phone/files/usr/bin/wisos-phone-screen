@@ -14,7 +14,7 @@ HOW = ("On the phone:\n"
 
 
 def dialog(*question):
-    return subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-phone-screen", *question], check=False).returncode == 0
+    return subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-phone-screen", "--icon", "smartphone", *question], check=False).returncode == 0
 
 
 def phones(text):
@@ -40,7 +40,7 @@ def install():
     if not dialog("--yesno", "To show your phone's screen, a small program must be installed once. This needs the internet." +
                   (" Your connection is marked as costing money." if costs else ""), "--yes-label", "Install", "--no-label", "Not now"):
         return False
-    note = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-phone-screen", "--msgbox", "Installing. This window closes by itself."])
+    note = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-phone-screen", "--icon", "smartphone", "--msgbox", "Installing. This window closes by itself."])
     try:
         done = subprocess.run(["pkexec", "/usr/lib/wisos/phone-setup"], capture_output=True, text=True, check=False)
     finally:

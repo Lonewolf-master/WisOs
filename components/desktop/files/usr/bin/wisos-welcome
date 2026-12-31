@@ -23,7 +23,7 @@ def run(*command, **options):
 
 def ask(*question):
     """The answer, or None when the user closed the window."""
-    result = run("kdialog", "--title", TITLE, "--desktopfile", "wisos-welcome", *question)
+    result = run("kdialog", "--title", TITLE, "--desktopfile", "wisos-welcome", "--icon", "wisos-start", *question)
     return result.stdout.strip() if result.returncode == 0 else None
 
 
@@ -59,7 +59,7 @@ def choose_size(before):
     set_scale(dict.fromkeys(before, size))
     # On some screens the result can be unusable, so no answer means "go back".
     try:
-        keep = run("kdialog", "--title", TITLE, "--desktopfile", "wisos-welcome", "--yesno",
+        keep = run("kdialog", "--title", TITLE, "--desktopfile", "wisos-welcome", "--icon", "wisos-start", "--yesno",
                    f"Keep this size? Without an answer it changes back after {KEEP_SECONDS} seconds.",
                    timeout=KEEP_SECONDS).returncode == 0
     except subprocess.TimeoutExpired:

@@ -10,13 +10,13 @@ HELPER = "/usr/lib/wisos/repair"
 
 
 def dialog(*question):
-    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-repair", *question], stdout=subprocess.PIPE, text=True, check=False)
+    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-repair", "--icon", "tools-wizard", *question], stdout=subprocess.PIPE, text=True, check=False)
     return done.stdout.rstrip("\n") if done.returncode == 0 else None
 
 
 def helper(*words, wait="", **options):
     """The answer, or None after showing what went wrong."""
-    note = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-repair", "--msgbox", wait]) if wait else None
+    note = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-repair", "--icon", "tools-wizard", "--msgbox", wait]) if wait else None
     try:
         done = subprocess.run(["sudo", "-n", HELPER, *words], capture_output=True, text=True, check=False, **options)
     finally:

@@ -14,7 +14,7 @@ SLOW = 100  # MB per second; a USB stick or an old USB port
 
 def dialog(*question):
     """The answer, or None when the user closed the window or said no."""
-    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "calamares-install-debian", *question], stdout=subprocess.PIPE, text=True, check=False)
+    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "calamares-install-debian", "--icon", "wisos-start", *question], stdout=subprocess.PIPE, text=True, check=False)
     return done.stdout.rstrip("\n") if done.returncode == 0 else None
 
 

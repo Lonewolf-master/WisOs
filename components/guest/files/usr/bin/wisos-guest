@@ -3,16 +3,16 @@
 set -u
 title="Guest"
 if id wisos-guest >/dev/null 2>&1; then
-    kdialog --title "$title" --desktopfile wisos-guest --yesno "Guests can use this PC now: they choose Guest on the sign-in screen and need no password.\n\nTurn this off?" \
+    kdialog --title "$title" --desktopfile wisos-guest --icon system-users --yesno "Guests can use this PC now: they choose Guest on the sign-in screen and need no password.\n\nTurn this off?" \
         --yes-label "Turn it off" --no-label "Close" || exit 0
     want=off
 else
-    kdialog --title "$title" --desktopfile wisos-guest --yesno "Let guests use this PC?\n\nA guest needs no password, cannot see your files and cannot change WisOs. When the guest signs out, everything they did is erased, also files they saved. Tell them to use a USB stick for what they want to keep." \
+    kdialog --title "$title" --desktopfile wisos-guest --icon system-users --yesno "Let guests use this PC?\n\nA guest needs no password, cannot see your files and cannot change WisOs. When the guest signs out, everything they did is erased, also files they saved. Tell them to use a USB stick for what they want to keep." \
         --yes-label "Turn it on" --no-label "Not now" || exit 0
     want=on
 fi
 if why="$(pkexec /usr/lib/wisos/guest $want 2>&1)"; then
-    kdialog --title "$title" --desktopfile wisos-guest --msgbox "Guests are $want."
+    kdialog --title "$title" --desktopfile wisos-guest --icon system-users --msgbox "Guests are $want."
 else
-    kdialog --title "$title" --desktopfile wisos-guest --error "It was not changed. ${why##*$'\n'}"
+    kdialog --title "$title" --desktopfile wisos-guest --icon system-users --error "It was not changed. ${why##*$'\n'}"
 fi

@@ -23,7 +23,7 @@ class Problem(Exception):
 
 
 def dialog(*question):
-    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-move-in", *question], stdout=subprocess.PIPE, text=True, check=False)
+    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-move-in", "--icon", "folder-download", *question], stdout=subprocess.PIPE, text=True, check=False)
     return done.stdout.rstrip("\n") if done.returncode == 0 else None
 
 
@@ -179,7 +179,7 @@ def move(person):
               f"?\n\nThey go into a folder called \"{NAME}\" in your Documents, Pictures and so on.", "--yes-label", "Copy", "--no-label", "Cancel") is None:
         return
     # Said in the terminal too: a large copy can take hours.
-    bar = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-move-in", "--msgbox", "Copying. You can go on working. You will be told when it is ready."])
+    bar = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-move-in", "--icon", "folder-download", "--msgbox", "Copying. You can go on working. You will be told when it is ready."])
     last = [0.0]
 
     def tell(done, total):

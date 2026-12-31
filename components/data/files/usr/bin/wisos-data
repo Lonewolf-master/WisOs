@@ -21,7 +21,7 @@ def output(*command):
 
 
 def dialog(*question):
-    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-data", *question], stdout=subprocess.PIPE, text=True, check=False)
+    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-data", "--icon", "network-connect", *question], stdout=subprocess.PIPE, text=True, check=False)
     return done.stdout.rstrip("\n") if done.returncode == 0 else None
 
 
