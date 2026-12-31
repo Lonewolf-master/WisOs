@@ -88,6 +88,21 @@ awk '/^(Pss_|Private)/ {printf "%s %d MB; ", $1, $2 / 1024} END {print ""}' /pro
 mkdir -p /run/bare; echo 'import Quickshell; ShellRoot {}' >/run/bare/shell.qml
 as_user systemd-run --user --unit=bare --setenv=WAYLAND_DISPLAY quickshell -p /run/bare; sleep 4
 echo "WISOS-INFO bare shell: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$(as_user systemctl --user show -p MainPID --value bare.service)/smaps_rollup) MB"
+pss() { awk '/^Pss:/ {print int($2 / 1024)}' /proc/$1/smaps_rollup; }
+echo "WISOS-INFO KDE's own desktop: $(pss $(pgrep -u wisos -x plasmashell | head -n 1)) MB"
+# The same shell with other ways of drawing. Each is measured alone.
+as_user systemctl --user stop wisos-shell bare
+way() { # name, settings
+    as_user systemd-run --user --unit="way-$1" --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP "${@:2}" quickshell -p /usr/share/wisos/shell
+    sleep 8
+    echo "WISOS-INFO way $1: $(pss $(as_user systemctl --user show -p MainPID --value way-$1)) MB"
+    as_user systemctl --user stop way-$1; sleep 1
+}
+way usual
+way one-thread --setenv=QSG_RENDER_LOOP=basic
+way no-graphics-card --setenv=QT_QUICK_BACKEND=software
+way few-pools --setenv=MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0 --setenv=_RJEM_MALLOC_CONF=narenas:2
+way both --setenv=QSG_RENDER_LOOP=basic --setenv=MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0
 say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
