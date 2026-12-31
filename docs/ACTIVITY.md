@@ -6,6 +6,10 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 03:10 UTC (31 Dec) | Power cut in the middle of the move to Debian 14 | **Failed.** The half-new system could not bring the old one back. Rewritten: the new version is installed in a copy, then both change places in one step. To be tested |
+| 03:05 UTC (31 Dec) | Move to Debian 14's preview on an installed WisOs with UEFI | Passed: new version, desktop, files, all packages whole |
+| 03:00 UTC (31 Dec) | Full build of everything (52883150456) | Start and install tests passed under BIOS and UEFI. Android and Portable SSD stopped at "our windows": the test did not know Android's own window and the question for the sign-in password. Test corrected |
+| 02:50 UTC (31 Dec) | First trial of our own Dock on KDE | Quickshell builds for both kinds of processor. The Dock shows open programs. 151 MB of memory, limit 120. The mouse is not tested yet: the test clicked the wrong place |
 | 02:32 UTC (31 Dec) | Founder's list of all desktop components received and compared with WisOs | `docs/architecture/COMPONENT-MAP.md`. Most functions exist through KDE; the shell in our own design is mostly missing |
 | 02:30 UTC (31 Dec) | One stick for both kinds of PC, with the corrected size | Starts on an AMD64 PC with UEFI, all checks passed. BIOS and ARM64 still running |
 | 02:30 UTC (31 Dec) | One SSD on two kinds of PC | AMD64 made it and started from it. On ARM64 the test stopped, because it did not expect to see the stick as a disk; WisOs had refused the stick correctly. Test corrected |

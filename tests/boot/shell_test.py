@@ -34,18 +34,24 @@ echo "WISOS-ASK picture dock-alone"; sleep 5
 as_user systemd-run --user --collect kate; as_user systemd-run --user --collect konsole
 sleep 10
 echo "WISOS-ASK picture dock-windows"; sleep 5
-echo "WISOS-ASK click 640 712"; sleep 5
+# Thousandths of the screen: the first icon, the file manager.
+echo "WISOS-ASK click 409 890"; sleep 8
+say click pgrep -u wisos -x dolphin
 echo "WISOS-ASK picture dock-pointed"; sleep 6
 say still-running as_user systemctl --user is-active wisos-shell.service
 pid=$(as_user systemctl --user show -p MainPID --value wisos-shell.service)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 memory=$(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup)
 echo "WISOS-INFO shell: $memory MB, $(( (after - before) * 100 / 20 / $(getconf CLK_TCK) )) % of one core at rest (no graphics card here)"
+awk '/^(Pss_|Private)/ {printf "%s %d MB; ", $1, $2 / 1024} END {print ""}' /proc/$pid/smaps_rollup
+mkdir -p /run/bare; echo 'import Quickshell; ShellRoot {}' >/run/bare/shell.qml
+as_user systemd-run --user --unit=bare --setenv=WAYLAND_DISPLAY quickshell -p /run/bare; sleep 4
+echo "WISOS-INFO bare shell: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$(as_user systemctl --user show -p MainPID --value bare.service)/smaps_rollup) MB"
 say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 4
+CHECKS = 5
 
 
 def main():

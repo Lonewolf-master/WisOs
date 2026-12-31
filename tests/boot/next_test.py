@@ -3,8 +3,8 @@
 
 Installs the ISO, lets WisOs download the next version, and restarts. It must
 install before the desktop, without network, and come back as the new version.
-With --broken the installation fails half-way: then the old version must come
-back by itself. With --cut the power goes out in the middle: the same must happen
+With --broken the installation fails half-way: then the old version must still
+be there, untouched. With --cut the power goes out in the middle: the same must happen
 at the next start. A letter in the home folder must survive all of it.
 """
 import argparse
@@ -44,17 +44,20 @@ say() { if "${@:2}"; then echo "WISOS-NEXT $1 pass"; else echo "WISOS-NEXT $1 fa
 sleep 25
 cat /home/.wisos-next-version; uname -r
 say version grep -qx "VERSION_CODENAME=WANTED" /etc/os-release
+say kernel sh -c "uname -r | grep -q KERNEL"
 say told grep -qx "RESULT" /home/.wisos-next-version
 say letter grep -qx "dear diary" /home/wisos/letter.txt
 say desktop systemctl is-active display-manager.service
 say panel sh -c 'pgrep -u wisos -x plasmashell'
 say packages-whole test -z "$(dpkg --audit | tee /dev/stderr)"
 say not-again test ! -e /system-update
+mkdir -p /run/top && mount -o subvolid=5 "$(findmnt -nvo SOURCE /)" /run/top && ls /run/top
+say one-system sh -c "! ls -d /run/top/@next /run/top/@before-move"
 systemctl --failed --plain --no-legend
 journalctl -b --no-pager -o cat -u wisos-earlier-versions.service | tail -n 15
 echo "WISOS-NEXT done"
 """
-CHECKS = 7
+CHECKS = 9
 
 
 def unit(script):
@@ -112,7 +115,7 @@ def run(iso, firmware, out, broken, cut):
         for eye in eyes:
             eye.cancel()
 
-        script = AFTER.replace("WANTED", "trixie" if broken or cut else "forky").replace("RESULT", "failed" if broken or cut else "done")
+        script = AFTER.replace("WANTED", "trixie" if broken or cut else "forky").replace("KERNEL", "deb13" if broken or cut else "deb14").replace("RESULT", "failed" if broken or cut else "done")
         start("after", r"^WISOS-NEXT done", 10, *install_test.start_unit(unit(script)))
     checks = dict(re.findall(r"^WISOS-NEXT (\S+) (pass|fail)\s*$", logs["after"].read_text(errors="replace"), re.M))
     problems = [name for name, result in checks.items() if result == "fail"]

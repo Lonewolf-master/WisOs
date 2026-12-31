@@ -2,6 +2,20 @@
 
 Each design choice, the options and why. Newest first.
 
+## 43. A new main version is installed in a copy (31 December 2026)
+**Need:** the move to the next Debian must survive a power cut at any moment. A test showed that ours did not.
+
+| Option | For | Against |
+|---|---|---|
+| Change the running system, go back if it fails (before) | Simple | After a power cut the half-changed system must repair itself. It could not |
+| Repair from the starter's menu or the stick | Independent of the broken system | The user must do it, at the worst moment |
+| **Install in a Btrfs copy, then both change places in one step** | There is always one whole system | More steps; the starter is renewed after the change, still with the old kernel |
+
+**What could fail**
+- *The power goes out while the starter is renewed:* the old kernel and its drivers are still there and start the new system, which finishes the work.
+- *A program keeps data in its own Btrfs part inside the system:* the move refuses to begin and names it.
+- *Not enough space:* a copy costs only what changes; 12 GB must be free as before.
+
 ## 42. Several desktops on one WisOs, after layer 1 (founder, 31 December 2026)
 Mandatory, and final. It replaces the last paragraph of decision 41: Hyprland is no longer only a possible extra.
 - **Classic WisOs** stays KDE Plasma and always works.

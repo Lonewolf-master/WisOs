@@ -45,7 +45,7 @@ def moved(root):
     kind = "moved-" + "".join(sign for sign in when if sign.isdigit())
     if result == "done":
         return [(kind, "The new WisOs is installed", "Your files and programs are where they were. Programs from other sources than WisOs may need to be added again.")]
-    return [(kind, "The new WisOs was not installed", "Something went wrong, so WisOs went back to the version before. Your files are safe. Start menu > Report for support helps us find out why.")]
+    return [(kind, "The new WisOs was not installed", "Something went wrong, so WisOs stayed with the version before. Your files are safe. Start menu > Report for support helps us find out why.")]
 
 
 def main():

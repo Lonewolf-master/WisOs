@@ -47,6 +47,23 @@ class NextVersion(unittest.TestCase):
         self.assertEqual(why, "dpkg: error processing package grub-pc (--configure):\nE: dpkg returned an error code (1)")
         self.assertEqual(tool.cause("", ""), "no reason given")
 
+    def test_a_power_cut_leaves_the_old_system(self):
+        started = self.folder / "started.json"
+        started.write_text('{"from": "trixie", "to": "forky", "picture": "x"}')
+        repair = mock.Mock(Problem=tool.Problem)
+        with mock.patch.multiple(tool, PLACE=self.folder, newest_picture=lambda: (repair, []), clean_up=mock.DEFAULT,
+                                 install_in_copy=mock.DEFAULT, renew_starter=mock.DEFAULT, finish=mock.DEFAULT) as used:
+            tool.apply(restart=False)
+            used["clean_up"].assert_called_once()
+            used["install_in_copy"].assert_not_called()
+            self.assertIn("Nothing was changed", used["finish"].call_args.args[0])
+            # After the change of places only the starter is left to do.
+            started.write_text('{"changed": true}')
+            tool.apply(restart=False)
+            used["renew_starter"].assert_called_once()
+            used["install_in_copy"].assert_not_called()
+            self.assertEqual(used["finish"].call_args.args[0], "done")
+
     def test_battery(self):
         def part(name, **files):
             (self.folder / name).mkdir()

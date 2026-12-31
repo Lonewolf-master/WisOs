@@ -616,7 +616,7 @@ our_windows() {
     while read -r name command; do
         # shellcheck disable=SC2086  # a program and its words
         as_user systemd-run --user --collect --unit=wisos-look --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || missing+=" $name"
-        if soon window_of "kdialog|systemsettings|wisos"; then
+        if soon window_of "kdialog|systemsettings|wisos|waydroid|polkit"; then
             sleep $((2 * SLOW))
         else
             missing+=" $name"
