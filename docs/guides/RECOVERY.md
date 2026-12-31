@@ -24,6 +24,18 @@ Earlier versions are on the same disk. If the disk breaks, they are gone too. **
 ## The power failed or the PC froze
 Hold the power button for ten seconds, then start again. The disk format (Btrfs) keeps the last complete state of each file. Work that was not saved is lost.
 
+## The portable SSD was unplugged while WisOs was running
+1. WisOs shows a message and turns the PC off after 30 seconds. *(Tested. In versions without the message, hold the power button for ten seconds.)*
+2. Plug the SSD in firmly and start the PC from it again.
+3. Look at the file you were working on. Up to about 10 seconds of work, and everything you had not saved, can be missing. *(Tested in virtual PCs)*
+
+Do not plug it into another PC first to "look at it": start WisOs from it once, so it can put itself in order.
+
+## The portable SSD does not start any more
+1. Try another port, another cable, then another PC.
+2. Start any PC from the WisOs stick and open the SSD in the file manager. It asks for the SSD's password. Copy your files to another disk. *(Not tested)*
+3. A recovery system on the SSD itself is planned. Its place is kept free, but it is **not built yet**. So keep a backup.
+
 ## Windows programs do not open
 1. Run `winpodx doctor` in the terminal and read what it says.
 2. Run `winpodx pod restart`.

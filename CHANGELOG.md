@@ -34,21 +34,26 @@ What is finished, what is being tested and what comes next. Read this first when
 | Undo an update with Timeshift | WOS-FR-030 | Works: the full build changed the system, went back and restarted. Using Timeshift's own window is not tested |
 | Standard system tools and settings pages | WOS-FR-032 | All present in the full build. Scanners, VPN and other devices need real hardware to test |
 | Survives power loss | NFR-005 | Passed on an installed WisOs in a virtual PC, three cuts. Real SSDs, a cut during a system update, and crashing programs are not tested |
-| Portable SSD unplugged by accident: message, PC turns off, about 6 seconds of work lost | WOS-FR-011, NFR-005 | Passed in the quick test on a virtual PC. Real SSDs and loose cables are not tested |
+| Portable SSD unplugged by accident: message, PC turns off, about 6 seconds of work lost | WOS-FR-047, NFR-005 | Passed in the quick test on a virtual PC. Real SSDs and loose cables are not tested |
+| Remove programs in a window | WOS-FR-026, 040 | Built, small tests pass. Not seen on a desktop yet |
+| Say whether an Android app can use the internet, before installing | WOS-FR-020 | Built, small tests pass |
+| Guides: privacy, updates with the browser, parts, speed goals | NFR-002, 009, 012, 018, 022; WOS-FR-022 | Written. The speed goals are not measured on real PCs, the network traffic is not recorded |
+| No crash reports sent in the background | NFR-012 | Written; in the next full build |
+| Go on after plugging the SSD in again | WOS-FR-047 | Experiment. Passed with a pretend disk (52872911637), not with a desktop or a real SSD |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |
 | Windows programs through WinPodX, with a small Windows and the Microsoft Store | WOS-FR-027 | Passed with a real Windows (test version). Not tested: Microsoft 365, sound, a user's own Windows 11 Pro |
-| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | To be added to the SRS | Tested with a real Windows; in the next image |
+| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | WOS-FR-043 | Tested with a real Windows; in the next image |
 | Android sees all visible folders of the user | WOS-FR-015 | Passed with a real Android on three machines; not in a full build yet |
-| "Get programs": a window for `wis` | To be added to the SRS | Built, and searches tried against the real stores; the window itself is not tested on a desktop |
+| "Get programs": a window for `wis` | WOS-FR-040 | Built, and searches tried against the real stores; the window itself is not tested on a desktop |
 | Microphone in Windows programs | WOS-FR-027 | Passed with a real Windows and a pretend microphone. Not tested with a real one |
-| Offer the WisOs version when a Windows program cannot work | To be added to the SRS | Built, tested without a desktop; not boot-tested |
-| `wis`: one command to install, open, update and remove any program | Founder, 30 December 2026; to be added to the SRS | Passed with real servers: a program from Arch, one from the app store and a WisOs package. Not yet in an ISO |
-| DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | FR-D01 to D37, to be added to the SRS | Core built and passed with four real Linux versions. No window for it yet, and not yet in an ISO |
-| Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Steam, games and the choice between Proton and WinPodX are not built |
-| Steam with `wis install steam` | FR-P01 to P33 | Passed up to its sign-in window. Signing in and games need the founder |
-| Earlier versions of files in the home folder: right-click, bring one back | To be added to the SRS | Passed on a real Btrfs disk. Not boot-tested; the right-click menu is not tested on a desktop |
+| Offer the WisOs version when a Windows program cannot work | WOS-FR-045 | Built, tested without a desktop; not boot-tested |
+| `wis`: one command to install, open, update and remove any program | WOS-FR-040 | Passed with real servers: a program from Arch, one from the app store and a WisOs package. Not yet in an ISO |
+| DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | WOS-FR-041 | Core built and passed with four real Linux versions. No window for it yet, and not yet in an ISO |
+| Proton: Windows games and simple programs without Windows | WOS-FR-042 | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Steam, games and the choice between Proton and WinPodX are not built |
+| Steam with `wis install steam` | WOS-FR-042 | Passed up to its sign-in window. Signing in and games need the founder |
+| Earlier versions of files in the home folder: right-click, bring one back | WOS-FR-044 | Passed on a real Btrfs disk. Not boot-tested; the right-click menu is not tested on a desktop |
 | Works without internet; user accounts, lock screen | WOS-FR-006, 013, NFR-001 | Tested; in the next image |
 | Wistoria, our browser: name, logo, start page | WOS-FR-021 to 024 | Built on Debian's Chromium, being tested. **No agent in it yet** |
 | Signed images | NFR-021, 022 | Written; the first signature comes with the next publish |

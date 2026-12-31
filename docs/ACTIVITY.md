@@ -6,6 +6,10 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 00:49 UTC (31 Dec) | Requirements 1.2: 19 functional (WOS-FR-040 to 058) and 2 quality requirements added | 9 record what was decided or built, the rest are proposals for the founder |
+| 00:49 UTC (31 Dec) | Quick items without long tests: window to remove programs, internet note for Android apps, contrast test, four guides | Found while checking the image: KDE has a background service for sending crash reports. Blocked |
+| 00:49 UTC (31 Dec) | Full build passed (52866546970), pictures looked at, merged as PR 16 (47195a8) | Power cut six times and SSD pulled out three times: no saved file damaged |
+| 00:49 UTC (31 Dec) | Experiment with a pretend disk (52872911637): unplugged five times while writing, work paused and went on, 423 files undamaged | A part of Linux (udev) hangs while the disk is gone, so a helper in memory is needed. Desktop and real SSD still open |
 | 23:59 UTC (31 Dec) | Improved unplug warning passed (52864270758): SSD pulled out three times, clear message, the PC turned itself off, all 643 saved files undamaged. Work lost in a program that writes but never waits for the disk: 6 seconds | Goes into the full build. Measured once, in a virtual PC |
 | 23:48 UTC (31 Dec) | Full build passed (52854236302), pictures looked at, merged as PR 15 (29016d2): one install icon, no password on the stick | The image of `main` passed too and is on Docker Hub as `0.1.0-dev-29016d2` (52859598669) |
 | 23:48 UTC (31 Dec) | Encrypted SSD pulled out of a running virtual PC (52859803002): saved files survived, but **the desktop looked normal while nothing was saved any more** | Built a warning that lives in memory and turns the PC off. It passed (52862279921); a cleaner message and saving every few seconds are in test |

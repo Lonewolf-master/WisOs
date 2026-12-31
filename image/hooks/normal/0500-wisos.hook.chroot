@@ -10,6 +10,11 @@ systemctl enable ufw.service apparmor.service NetworkManager.service wisos-selft
 # security holes in 2024. Printing finds modern printers without it.
 if [ -e /usr/lib/systemd/system/cups-browsed.service ]; then systemctl mask cups-browsed.service; fi
 
+# KDE can send reports about crashed programs to its makers in the background.
+# WisOs sends nothing by itself. A user can still report a fault by hand.
+systemctl --global mask drkonqi-sentry-postman.service drkonqi-sentry-postman.timer drkonqi-sentry-postman.path
+test "$(readlink /etc/systemd/user/drkonqi-sentry-postman.service)" = /dev/null
+
 # Android stays off and locked until wisos-android has checked the hardware.
 # Without the lock, any program could start it. LXC's own network is not needed.
 systemctl disable waydroid-container.service lxc.service lxc-net.service
