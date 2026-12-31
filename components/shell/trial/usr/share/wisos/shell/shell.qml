@@ -18,6 +18,7 @@ ShellRoot {
             required property var modelData
             screen: modelData
             onMarkClicked: apps.visible = !apps.visible
+            onStateClicked: control.visible = !control.visible
         }
     }
 
@@ -33,5 +34,9 @@ ShellRoot {
     // One for all screens; it opens on the screen in use.
     AppsMenu {
         id: apps
+    }
+
+    ControlCenter {
+        id: control
     }
 }

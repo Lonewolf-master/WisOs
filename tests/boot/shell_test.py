@@ -86,6 +86,18 @@ echo "WISOS-ASK picture apps-search"; sleep 4
 echo "WISOS-ASK keys ret"; sleep 6
 say apps-opens pgrep -u wisos -x kcalc
 echo "WISOS-ASK picture apps-opened"; sleep 4
+# A pretend loudspeaker: the virtual PC has none.
+as_user pactl load-module module-null-sink sink_name=wisostest; as_user pactl set-default-sink wisostest; sleep 2
+powerprofilesctl set balanced
+echo "WISOS-ASK click 937 20"; sleep 4
+echo "WISOS-ASK picture control"; sleep 4
+echo "WISOS-ASK click 797 199"; sleep 3
+say saves-power test "$(powerprofilesctl get)" = power-saver
+echo "WISOS-ASK click 859 293"; sleep 3
+as_user pactl get-sink-volume wisostest
+say sound-half as_user sh -c 'pactl get-sink-volume wisostest | grep -qE " (49|50|51)%"'
+echo "WISOS-ASK picture control-changed"; sleep 4
+echo "WISOS-ASK keys esc"; sleep 2
 say still-running as_user systemctl --user is-active wisos-shell.service
 pid=$(as_user systemctl --user show -p MainPID --value wisos-shell.service)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
@@ -112,7 +124,7 @@ say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 7
+CHECKS = 9
 
 
 def main():

@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 04:55 UTC (31 Dec) | Our own Apps Menu on KDE | Passed: opened, found the calculator by typing, opened it. All four shell parts 80 MB without a graphics card, limit 120 |
 | 04:35 UTC (31 Dec) | Move to Debian 14's preview (52894670334), power cut at two exact moments | All five passed: UEFI, BIOS, broken on purpose, cut while installing (old system whole), cut right after the change (new system finished). Not tested: a portable SSD, ARM64, a real PC |
 | 04:05 UTC (31 Dec) | Memory of our own shell, several ways of drawing | 279 to 353 MB with an imitated graphics card, 111 MB without; KDE's own desktop 358 MB. The shell now chooses by itself |
 | 03:50 UTC (31 Dec) | Power cut during the move, second try | The cut came after everything was finished, so it proved nothing. The test now cuts at two exact moments: while installing, and right after the change of places |

@@ -54,6 +54,17 @@ PanelWindow {
             }
         }
 
+        HoverHandler {
+            id: pointer
+        }
+
+        // It must not stay in front of the windows.
+        Timer {
+            interval: 3000
+            running: island.open && !pointer.hovered
+            onTriggered: island.open = false
+        }
+
         MouseArea {
             anchors.fill: parent
             onClicked: island.open = !island.open && island.player !== null

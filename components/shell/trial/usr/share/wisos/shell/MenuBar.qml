@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Wayland
 import org.kde.taskmanager as TaskManager
@@ -9,15 +8,15 @@ PanelWindow {
     id: bar
 
     signal markClicked
+    signal stateClicked
 
-    readonly property var sound: Pipewire.defaultAudioSink?.audio ?? null
     readonly property var battery: UPower.displayDevice
 
     anchors.top: true
     anchors.left: true
     anchors.right: true
     implicitHeight: 32
-    color: Theme.glass
+    color: "transparent"
     WlrLayershell.namespace: "wisos-menu-bar"
     WlrLayershell.layer: WlrLayer.Top
 
@@ -27,8 +26,10 @@ PanelWindow {
         groupMode: TaskManager.TasksModel.GroupDisabled
     }
 
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
+    // Not the window's own colour: without a graphics card that one turns dark.
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.glass
     }
 
     SystemClock {
@@ -69,15 +70,25 @@ PanelWindow {
         }
     }
 
+    MouseArea {
+        anchors.fill: state
+        anchors.margins: -8
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Control Center")
+        Accessible.onPressAction: bar.stateClicked()
+        onClicked: bar.stateClicked()
+    }
+
     Row {
+        id: state
+
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         spacing: 16
 
         Text {
-            visible: bar.sound !== null
-            text: !bar.sound ? "" : bar.sound.muted ? qsTr("Muted") : qsTr("Sound %1 %").arg(Math.round(bar.sound.volume * 100))
+            text: Sound.text
             color: Theme.text
             font.pixelSize: 13
         }
