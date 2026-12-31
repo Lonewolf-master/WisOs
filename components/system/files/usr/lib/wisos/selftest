@@ -515,7 +515,7 @@ backup_restores() {
 crashes_stay_small() {
     # One part after the other is killed. It must come back, and the user's open
     # window must survive, even when the part that draws all windows is gone.
-    local part unit old new missing="" kate
+    local part unit old new missing="" kate good second
     echo "not saved yet" >/tmp/crash.txt
     chown wisos /tmp/crash.txt
     as_user systemd-run --user --collect --unit=wisos-crash --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP \
@@ -542,7 +542,22 @@ crashes_stay_small() {
     done
     soon window_of kate || missing+=" window"
     kill -0 "$kate" || missing+=" open-program"
-    as_user systemctl --user is-active plasma-plasmashell.service || missing+=" panel-after-all"
+    # The panel may restart once more, because it lost the part that draws it.
+    # It must be there and stay: five good seconds in a row, within 30.
+    good=0
+    for ((second = 1; second <= 30 * SLOW && good < 5; second++)); do
+        sleep 1
+        if as_user systemctl --user is-active plasma-plasmashell.service; then good=$((good + 1)); else good=0; fi
+    done
+    if ((good == 5)); then
+        echo "WISOS-INFO panel steady $((second - 6)) s after the crashes" >/dev/ttyS0
+    else
+        missing+=" panel-after-all"
+        {
+            echo "WISOS-INFO panel: $(as_user systemctl --user show -p ActiveState,SubState,Result,NRestarts,ExecMainStatus plasma-plasmashell.service | tr '\n' ' ')"
+            journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service + USER_UNIT=plasma-plasmashell.service | tail -n 15
+        } >/dev/ttyS0
+    fi
     as_user systemctl --user stop wisos-crash.service
     [[ -z "$missing" ]] || { echo "WISOS-INFO after crashes missing:$missing" >/dev/ttyS0; return 1; }
 }
