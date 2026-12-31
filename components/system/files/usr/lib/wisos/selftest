@@ -439,7 +439,7 @@ install_question() {
     # The icon opens a question on the stick, and an explanation on an installed WisOs.
     local good=0
     as_user systemd-run --user --collect --unit=wisos-question --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-install || return 1
-    soon window_of kdialog || good=1
+    soon window_of "kdialog|calamares-install" || good=1
     sleep $((2 * SLOW))
     echo "WISOS-ASK picture install-question" >/dev/ttyS0
     sleep $((4 * SLOW))

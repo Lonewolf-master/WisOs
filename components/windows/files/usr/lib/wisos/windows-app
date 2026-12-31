@@ -262,7 +262,7 @@ def menu():
 
 
 def screen(*words):
-    return subprocess.run(["kdialog", "--title", TITLE, *words], check=False).returncode == 0
+    return subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-windows-app", *words], check=False).returncode == 0
 
 
 def choices():
@@ -347,7 +347,7 @@ def offer(one, why):
     if not screen("--yesno", f"{why}\n\n{about}\n\n" + ("Open it?" if here else "Get it from the app store and open it? This needs the internet.")):
         return False
     if not here:
-        wait = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox",
+        wait = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-windows-app", "--msgbox",
                                  f"Getting {one['title']}. This can take a while.\nIt opens by itself afterwards. You may close this message."])
         try:
             done = subprocess.run(["wis", "install", one["app"], "--from", "flathub", "--yes"], check=False).returncode
@@ -422,7 +422,7 @@ def click(file, more, trusted):
         if not screen("--yesno", "To open Windows programs, WisOs needs Proton once. That is a download of about 1.3 GB "
                       "and takes about 2.3 GB of space.\n\nGet it now?"):
             return
-        wait = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox",
+        wait = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-windows-app", "--msgbox",
                                  "Getting Proton. This can take a while.\nThe program opens by itself afterwards. You may close this message."])
         try:
             prepare()

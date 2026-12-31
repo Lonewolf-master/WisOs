@@ -119,7 +119,7 @@ def text(found):
 
 
 def dialog(*question):
-    return subprocess.run(["kdialog", "--title", TITLE, *question], check=False).returncode
+    return subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-check", *question], check=False).returncode
 
 
 def main(words):
