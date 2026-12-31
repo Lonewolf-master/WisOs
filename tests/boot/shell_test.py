@@ -97,6 +97,8 @@ echo "WISOS-ASK click 859 293"; sleep 3
 as_user pactl get-sink-volume wisostest
 say sound-half as_user sh -c 'pactl get-sink-volume wisostest | grep -qE " (49|50|51)%"'
 echo "WISOS-ASK picture control-changed"; sleep 4
+# What do others see? The slider once showed 50 % while the system said 100 %.
+as_user wpctl status | sed -n '/Audio/,/Video/p' | head -n 25; as_user wpctl get-volume @DEFAULT_AUDIO_SINK@; as_user pactl get-default-sink; as_user pactl list sinks | grep -E 'Name|Volume'
 echo "WISOS-ASK keys esc"; sleep 2
 say still-running as_user systemctl --user is-active wisos-shell.service
 pid=$(as_user systemctl --user show -p MainPID --value wisos-shell.service)
@@ -120,11 +122,27 @@ way() { # name, settings
 way usual
 way one-thread --setenv=QSG_RENDER_LOOP=basic
 way no-graphics-card --setenv=QT_QUICK_BACKEND=software
+# Without KDE's desktop: our own wallpaper, and the messages come to us.
+as_user systemctl --user stop plasma-plasmashell; pkill -u wisos -x plasmashell; sleep 2
+as_user systemd-run --user --unit=alone --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-shell --alone; sleep 7
+call() { as_user quickshell ipc -p /usr/share/wisos/shell call notices "$@"; }
+as_user notify-send --app-name=Letters "A new letter" "From the test. <b>Not bold</b>, only text."; sleep 2
+echo "WISOS-ASK picture notice-popup"; sleep 4
+say notice-kept test "$(call count)" = 1
+call quiet true; as_user notify-send --app-name=Letters "A quiet letter" "Does not pop up."; sleep 8
+echo "WISOS-ASK picture notice-quiet"; sleep 4
+call toggle; sleep 2
+echo "WISOS-ASK picture notice-center"; sleep 4
+say notices-two test "$(call count)" = 2
+call clear; sleep 1
+say notices-cleared test "$(call count)" = 0
+echo "WISOS-INFO alone: $(pss $(as_user systemctl --user show -p MainPID --value alone)) MB"
+journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=alone.service | grep -E 'WARN|ERROR' | tail -n 15
 say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 9
+CHECKS = 12
 
 
 def main():

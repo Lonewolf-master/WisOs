@@ -9,6 +9,7 @@ PanelWindow {
 
     signal markClicked
     signal stateClicked
+    signal noticesClicked
 
     readonly property var battery: UPower.displayDevice
 
@@ -67,6 +68,24 @@ PanelWindow {
             font.pixelSize: 13
             Accessible.role: Accessible.StaticText
             Accessible.name: qsTr("Program in use: %1").arg(text)
+        }
+    }
+
+    Text {
+        anchors.right: state.left
+        anchors.rightMargin: 24
+        anchors.verticalCenter: parent.verticalCenter
+        text: (Notices.quiet ? qsTr("Quiet") + "  " : "") + (Notices.all.length ? qsTr("Messages: %1").arg(Notices.all.length) : qsTr("No messages"))
+        color: Theme.text
+        font.pixelSize: 13
+        Accessible.role: Accessible.Button
+        Accessible.name: text
+        Accessible.onPressAction: bar.noticesClicked()
+
+        MouseArea {
+            anchors.fill: parent
+            anchors.margins: -8
+            onClicked: bar.noticesClicked()
         }
     }
 

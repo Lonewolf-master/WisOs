@@ -3,6 +3,16 @@ import Quickshell
 
 ShellRoot {
     Variants {
+        // KDE's desktop draws its own. "wisos-shell --alone" says that it does not run.
+        model: Quickshell.env("WISOS_ALONE") ? Quickshell.screens : []
+
+        Wallpaper {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    Variants {
         model: Quickshell.screens
 
         Dock {
@@ -19,6 +29,7 @@ ShellRoot {
             screen: modelData
             onMarkClicked: apps.visible = !apps.visible
             onStateClicked: control.visible = !control.visible
+            onNoticesClicked: notices.visible = !notices.visible
         }
     }
 
@@ -39,4 +50,10 @@ ShellRoot {
     ControlCenter {
         id: control
     }
+
+    NoticeCenter {
+        id: notices
+    }
+
+    Popups {}
 }

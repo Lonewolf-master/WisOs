@@ -3,4 +3,6 @@
 # imitate one, which takes more than twice the memory. Qt can draw without it.
 set -euo pipefail
 if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
+# --alone: instead of KDE's desktop, not beside it.
+if [[ "${1:-}" == --alone ]]; then shift; export WISOS_ALONE=1; fi
 exec quickshell -p /usr/share/wisos/shell "$@"
