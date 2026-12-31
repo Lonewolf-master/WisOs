@@ -133,8 +133,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Get the pretend disk for this kernel
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)" btrfs-progs cryptsetup-bin dmsetup
+      - run: sudo apt-get update -qq && sudo apt-get install -qqy --no-install-recommends btrfs-progs cryptsetup-bin dmsetup
+      - run: modinfo -n scsi_debug dm_multipath dm_service_time
       - run: sudo GITHUB_ACTIONS=true tests/reconnect/probe.sh
 
   # The power goes while an installed WisOs is writing.
