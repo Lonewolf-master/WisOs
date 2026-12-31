@@ -33,10 +33,17 @@ class Problem(Exception):
     """Something the user must know. The text is shown as it is."""
 
 
+def cause(out, err):
+    """The lines that say what went wrong, without apt's many warnings."""
+    lines = [line for line in err.splitlines() if not line.startswith("W: ")]
+    lines = [line for line in out.splitlines() if re.search(r"error|cannot|failed", line, re.I)][-8:] + lines
+    return "\n".join(lines)[-1200:].strip() or "no reason given"
+
+
 def run(*command, **options):
     done = subprocess.run([str(c) for c in command], capture_output=True, text=True, check=False, env=QUIET, **options)
     if done.returncode:
-        raise Problem(f"{command[0]} failed: {(done.stderr or done.stdout).strip()[-600:]}")
+        raise Problem(f"{command[0]} failed: {cause(done.stdout, done.stderr)}")
     return done.stdout.strip()
 
 

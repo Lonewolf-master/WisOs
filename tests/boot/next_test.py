@@ -24,7 +24,7 @@ import install_test
 
 PREPARE = r"""exec >/dev/ttyS0 2>&1
 mkdir -p /run/new && mount -o ro /dev/disk/by-label/WISOSNEW /run/new && cp -r --no-preserve=ownership --preserve=mode /run/new/. /
-systemctl daemon-reload
+systemctl daemon-reload; systemctl start wisos-starter-disk
 mkdir -p /usr/share/wisos; echo '{"codename": "forky"}' >/usr/share/wisos/next.json
 runuser -u wisos -- sh -c "echo dear diary >/home/wisos/letter.txt"
 for ((i = 0; i < 30; i++)); do getent hosts deb.debian.org && break; sleep 2; done
@@ -51,6 +51,7 @@ say panel sh -c 'pgrep -u wisos -x plasmashell'
 say packages-whole test -z "$(dpkg --audit | tee /dev/stderr)"
 say not-again test ! -e /system-update
 systemctl --failed --plain --no-legend
+journalctl -b --no-pager -o cat -u wisos-earlier-versions.service | tail -n 15
 echo "WISOS-NEXT done"
 """
 CHECKS = 7

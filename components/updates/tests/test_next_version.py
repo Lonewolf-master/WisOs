@@ -42,6 +42,11 @@ class NextVersion(unittest.TestCase):
         (self.folder / "sources.list").unlink()
         self.assertRaises(tool.Problem, tool.switch, self.folder, "trixie", "forky")
 
+    def test_the_reason_is_named(self):
+        why = tool.cause("Setting up x\ndpkg: error processing package grub-pc (--configure):\n", "W: twice\nE: dpkg returned an error code (1)\n")
+        self.assertEqual(why, "dpkg: error processing package grub-pc (--configure):\nE: dpkg returned an error code (1)")
+        self.assertEqual(tool.cause("", ""), "no reason given")
+
     def test_battery(self):
         def part(name, **files):
             (self.folder / name).mkdir()

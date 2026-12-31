@@ -1,0 +1,9 @@
+[Unit]
+Description=Tell the starter's package its disk
+ConditionPathExists=!/sys/firmware/efi
+ConditionPathExists=!/run/live/medium
+Before=apt-daily.service apt-daily-upgrade.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/wisos/starter-disk

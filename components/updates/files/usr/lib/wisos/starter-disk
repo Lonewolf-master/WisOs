@@ -1,0 +1,22 @@
+#!/bin/bash
+# On PCs without UEFI, the package of the starter (grub-pc) must know its disk.
+# Without an answer its update stops with an error. The installer gives none.
+set -euo pipefail
+dpkg-query -W -f '${db:Status-Abbrev}' grub-pc 2>/dev/null | grep -q '^ii' || exit 0
+answer="$(echo 'GET grub-pc/install_devices' | debconf-communicate grub-pc 2>/dev/null | sed -n 's/^0 //p')"
+if [[ -n "$answer" ]]; then
+    good=1
+    while read -r one; do [[ -e "$one" ]] || good=0; done < <(tr ',' '\n' <<<"$answer" | tr -d ' ')
+    ((good == 0)) || exit 0
+fi
+place="$(findmnt -nvo SOURCE /boot || findmnt -nvo SOURCE /)"
+disks=()
+while read -r disk; do
+    # A name that stays the same when disks change places, if there is one.
+    name="$(find /dev/disk/by-id -type l ! -name '*-part*' ! -name 'dm-*' ! -name 'lvm-*' -exec sh -c '[ "$(readlink -f "$1")" = "$2" ] && echo "$1"' _ {} "$disk" \; 2>/dev/null | sort | head -n 1)"
+    disks+=("${name:-$disk}")
+done < <(lsblk -nlspo NAME,TYPE "$place" | awk '$2 == "disk" {print $1}' | sort -u)
+((${#disks[@]})) || { echo "The disk of the starter was not found." >&2; exit 1; }
+list="$(printf '%s, ' "${disks[@]}")"
+printf 'grub-pc grub-pc/install_devices multiselect %s\ngrub-pc grub-pc/install_devices_empty boolean false\n' "${list%, }" | debconf-set-selections
+echo "The starter is on ${list%, }"
