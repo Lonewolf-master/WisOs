@@ -9,6 +9,8 @@ Mandatory, and final. It replaces the last paragraph of decision 41: Hyprland is
 - **A Windows-inspired and a macOS-inspired design** follow, each from a repository the founder supplies. Each is judged alone: KDE if it can reproduce the design completely, without substitutes; otherwise Hyprland with Quickshell.
 - **Order:** finish and report layer 1, then the second session, then study of both repositories and a written feasibility check, and only then building.
 
+**Founder's answers, later that night:** Quickshell on top of KDE counts as a KDE solution, if it reproduces the design completely, with its animations. The macOS-inspired design comes first, from the open-source project WacOs. Copy what its licence allows, otherwise build the same thing ourselves. The founder will also send a list of more parts for layer 1; layer 1 is not complete before those are done.
+
 **Risks to solve first:** Hyprland may have to be built and kept up to date by us, if Debian 13 does not have it. Every session adds tests, for both kinds of processor. The rule against Microsoft's and Apple's logos, icons, fonts and wallpapers still applies, and a repository without a licence cannot be copied.
 
 ## 41. KDE stays the foundation (founder, 31 December 2026)
