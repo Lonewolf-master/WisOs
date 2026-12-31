@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/two-systems", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/next-start", "refs/heads/try/two-systems", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -444,6 +444,39 @@ jobs:
         if: always()
         with:
           name: two-systems-back
+          path: boot-results/
+          retention-days: 14
+
+  next-start:
+    name: Installed WisOs moves to the next Debian (${{ matrix.firmware }}${{ matrix.how }})
+    if: github.ref == 'refs/heads/try/next-start'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {firmware: uefi, how: ""}
+          - {firmware: bios, how: ""}
+          - {firmware: uefi, how: " --broken"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/next_test.py out/wisos-amd64.iso --firmware ${{ matrix.firmware }}${{ matrix.how }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: next-start-${{ strategy.job-index }}
           path: boot-results/
           retention-days: 14
 

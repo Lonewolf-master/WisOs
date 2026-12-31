@@ -29,6 +29,15 @@ class Reminder(unittest.TestCase):
             os.utime(stamp, (moment, moment))
             return [kind for kind, _, _ in tool.reminders(root, date.fromisoformat(today))]
 
+    def test_told_after_the_move(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertEqual(tool.moved(root), [])
+            (root / "home").mkdir()
+            for result, title in (("done", "The new WisOs is installed"), ("failed\napt-get failed: x", "The new WisOs was not installed")):
+                (root / "home/.wisos-next-version").write_text(f"2028-01-02 03:04\n{result}\n")
+                self.assertEqual([one[:2] for one in tool.moved(root)], [("moved-202801020304", title)])
+
     def test_support(self):
         for today, kinds in (("2027-01-01", []), ("2028-08-08", []), ("2028-08-09", ["full"]), ("2030-01-02", ["end"]), ("2030-07-01", ["end"])):
             self.assertEqual(self.kinds(today), kinds, today)

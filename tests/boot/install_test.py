@@ -184,6 +184,22 @@ def power(start, out, firmware, work):
     return found
 
 
+def install(iso, firmware, out, work, disk, logs, memory=4096):
+    """Installs the ISO on the disk. Returns what went wrong, or nothing."""
+    payload = work / "test.iso"
+    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSTEST",
+                    "-o", str(payload), str(GUEST)], check=True)
+    extra = ["-serial", f"file:{logs['install']}", "-drive", f"file={payload},media=cdrom,readonly=on",
+             *start_unit(INSTALL_UNIT)]
+    cmd = boot_test.command(Path(iso).resolve(), firmware, work, disk, logs["live"], memory, extra)
+    done = watch(cmd, logs["install"], r"^WISOS-INSTALL (pass|fail)", 1200, work,
+                 out / f"install-{firmware}.png", firmware=firmware, asking=logs["live"])
+    print(logs["install"].read_text(errors="replace"))
+    if done is None:
+        return "the installer never finished"
+    return "" if done.group(1) == "pass" else "the installer failed"
+
+
 def run(iso, firmware, out, memory=4096, only_power=False):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -195,17 +211,9 @@ def run(iso, firmware, out, memory=4096, only_power=False):
         disk = work / "target.img"
         with disk.open("wb") as f:
             f.truncate(DISK_SIZE)
-        payload = work / "test.iso"
-        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSTEST",
-                        "-o", str(payload), str(GUEST)], check=True)
-        extra = ["-serial", f"file:{logs['install']}", "-drive", f"file={payload},media=cdrom,readonly=on",
-                 *start_unit(INSTALL_UNIT)]
-        cmd = boot_test.command(Path(iso).resolve(), firmware, work, disk, logs["live"], memory, extra)
-        done = watch(cmd, logs["install"], r"^WISOS-INSTALL (pass|fail)", 1200, work,
-                     out / f"install-{firmware}.png", firmware=firmware, asking=logs["live"])
-        print(logs["install"].read_text(errors="replace"))
-        if done is None or done.group(1) != "pass":
-            return ["the installer failed" if done else "the installer never finished"]
+        problem = install(iso, firmware, out, work, disk, logs, memory)
+        if problem:
+            return [problem]
 
         def start(log, options):
             return boot_test.command(None, firmware, work, disk, log, memory, options)

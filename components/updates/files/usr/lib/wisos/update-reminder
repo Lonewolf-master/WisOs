@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """At sign-in: says when security repairs have not come for a month, and when the
-support of this WisOs is about to end. Says each thing at most once a week."""
+support of this WisOs is about to end, at most once a week. After a move to the
+next main version it says once how that went."""
 import json
 import subprocess
 import sys
@@ -35,14 +36,26 @@ def reminders(root, today):
     return found
 
 
+def moved(root):
+    """What /usr/lib/wisos/next-version left behind."""
+    try:
+        when, result, *_ = (root / "home/.wisos-next-version").read_text().splitlines()
+    except (OSError, ValueError):
+        return []
+    kind = "moved-" + "".join(sign for sign in when if sign.isdigit())
+    if result == "done":
+        return [(kind, "The new WisOs is installed", "Your files and programs are where they were. Programs from other sources than WisOs may need to be added again.")]
+    return [(kind, "The new WisOs was not installed", "Something went wrong, so WisOs went back to the version before. Your files are safe. Start menu > Report for support helps us find out why.")]
+
+
 def main():
     if Path("/run/live/medium").exists():
         return 0
     said = Path.home() / ".local/state/wisos"
     said.mkdir(parents=True, exist_ok=True)
-    for kind, title, text in reminders(Path("/"), date.today()):
+    for kind, title, text in moved(Path("/")) + reminders(Path("/"), date.today()):
         mark = said / f"reminder-{kind}"
-        if mark.exists() and time.time() - mark.stat().st_mtime < 7 * DAY:
+        if mark.exists() and (kind.startswith("moved") or time.time() - mark.stat().st_mtime < 7 * DAY):
             continue
         if subprocess.run(["notify-send", "--app-name=WisOs", "--icon=system-software-update", "--urgency=critical", title, text], check=False).returncode == 0:
             mark.touch()

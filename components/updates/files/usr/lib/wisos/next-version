@@ -96,6 +96,14 @@ def switch(folder, old, new):
         file.write_text(re.sub(rf"\b{old}(-backports)?\b", rf"{new}\1", file.read_text()))
 
 
+def take_picture():
+    """The name of a new picture of the system, or nothing."""
+    run("/usr/lib/wisos/snapshot", "before the next main version")
+    tool, found = newest_picture()
+    tool.close()
+    return found[0]["name"] if found and "next main version" in found[0]["why"] else ""
+
+
 def newest_picture():
     tool = load("repair")
     tool.PLACE.mkdir(mode=0o755, exist_ok=True)
@@ -119,10 +127,7 @@ def prepare(ask=True):
     run("apt-get", "-qy", *KEEP, "full-upgrade")  # the newest of the old version first
     picture = ""
     if ask:
-        run("/usr/lib/wisos/snapshot", "before the next main version")
-        tool, found = newest_picture()
-        picture = found[0]["name"] if found and "next main version" in found[0]["why"] else ""
-        tool.close()
+        picture = take_picture()
         if not picture:
             raise Problem("The picture of the system is missing. Nothing was changed.")
     shutil.rmtree(PLACE, ignore_errors=True)
@@ -146,6 +151,8 @@ def apply(restart=True):
     Path("/system-update").unlink(missing_ok=True)
     (PLACE / "ready.json").rename(PLACE / "started.json")
     try:
+        if plan["picture"]:  # a newer one: days may have passed since the download
+            plan["picture"] = take_picture() or plan["picture"]
         switch(SOURCES, plan["from"], plan["to"])
         shutil.rmtree("/var/lib/apt/lists")
         shutil.move(PLACE / "lists", "/var/lib/apt/lists")
