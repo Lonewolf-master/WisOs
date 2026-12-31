@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 04:39 UTC (31 Dec) | One stick for both kinds of PC (52884670264) | AMD64 with UEFI and BIOS passed. ARM64: started, all 30 checks that ran passed, then the time was over (2 h 10 min) before the keyboard and crash checks. Runs again with 4 hours |
 | 04:38 UTC (31 Dec) | Our own shell alone, without KDE's desktop and panel | Works: wallpaper, bar, dock, Notification Center. 98 MB, KDE's desktop 356 MB. Sound slider still wrong: Quickshell showed a level that the sound system never got; now sent another way |
 | 04:19 UTC (31 Dec) | Our own Control Center on KDE | Saving power really switched on. The slider showed 50 %, but the system still said 100 %: being examined. 81 MB |
 | 04:13 UTC (31 Dec) | Full build (52894025800) and merge to `main` (pull request 17) | All nine jobs passed, pictures looked at. Merged at 04:13 UTC. Our own shell is not in the image |

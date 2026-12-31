@@ -274,7 +274,7 @@ jobs:
     name: Start the ARM64 ISO
     if: github.ref == 'refs/heads/try/arm64-start'
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 150
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Get the newest ARM64 ISO
@@ -286,7 +286,7 @@ jobs:
           gh run download "$run" -n wisos-iso-arm64 -D out
           cd out && sha256sum -c SHA256SUMS
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-arm qemu-system-gui qemu-efi-aarch64 xorriso
-      - run: python3 tests/boot/boot_test.py out/wisos-arm64.iso --firmware uefi --refresh --timeout 7800
+      - run: python3 tests/boot/boot_test.py out/wisos-arm64.iso --firmware uefi --refresh --timeout 14400
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -586,9 +586,9 @@ jobs:
         include:
           - {pc: AMD64 with UEFI, runner: ubuntu-24.04, firmware: uefi, file: wisos-both.iso, more: "", packages: qemu-system-x86 ovmf}
           - {pc: AMD64 with BIOS, runner: ubuntu-24.04, firmware: bios, file: wisos-both.iso, more: "", packages: qemu-system-x86 ovmf}
-          - {pc: ARM64, runner: ubuntu-24.04-arm, firmware: uefi, file: wisos-both-arm64.iso, more: --timeout 7800, packages: qemu-system-arm qemu-system-gui qemu-efi-aarch64}
+          - {pc: ARM64, runner: ubuntu-24.04-arm, firmware: uefi, file: wisos-both-arm64.iso, more: --timeout 14400, packages: qemu-system-arm qemu-system-gui qemu-efi-aarch64}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 150
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
