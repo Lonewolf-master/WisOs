@@ -151,14 +151,14 @@ class ImageConfig(unittest.TestCase):
             def flags():
                 return subprocess.run(["sh", "-c", f'CHROMIUM_FLAGS=--x; . "{settings}"; echo "$CHROMIUM_FLAGS"'], text=True,
                                       env={"HOME": home, "PATH": os.environ["PATH"]}, capture_output=True, check=True).stdout.strip()
-            loose = "--load-extension=/usr/share/wisos/wistoria --disable-features=NtpFooter"
+            loose = "--load-extension=/usr/share/wisos/wistoria --disable-features=NtpFooter,OptimizationHints"
             self.assertEqual(flags(), f"--x --password-store=basic {loose}")
             wallet = Path(home) / ".local/share/kwalletd/kdewallet.kwl"
             wallet.parent.mkdir(parents=True)
             wallet.touch()
             self.assertEqual(flags(), f"--x {loose}")
             (Path(home) / ".config/chromium/Default/Extensions").mkdir(parents=True)
-            self.assertEqual(flags(), "--x --load-extension= --disable-features=NtpFooter")  # the packed one is there now
+            self.assertEqual(flags(), "--x --load-extension= --disable-features=NtpFooter,OptimizationHints")  # the packed one is there now
 
     def test_the_start_page_is_packed_and_signed(self):
         with tempfile.TemporaryDirectory() as root:
