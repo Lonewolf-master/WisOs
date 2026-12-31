@@ -3,6 +3,7 @@
 # disk is unplugged, and go on when it is back? Uses a pretend disk in memory.
 # Not covered: a real SSD that forgets what it had not stored yet when its power goes.
 set -euo pipefail
+trap 'echo "FAIL: stopped at line $LINENO"; dmesg | tail -25' ERR
 [[ "${GITHUB_ACTIONS:-}" == true && $EUID == 0 ]] || { echo "Runs as root on GitHub only."; exit 1; }
 modprobe scsi_debug dev_size_mb=2048 lbpu=1
 modprobe dm_multipath
@@ -10,7 +11,15 @@ modprobe dm_service_time
 udevadm settle
 
 pretend() { # The pretend disk's present name. It gets another one each time it is plugged in.
-    lsblk -dnro NAME,MODEL | awk '/scsi_debug/ {print $1; exit}'
+    # Straight from the kernel: udev may itself be waiting for the missing disk.
+    local model
+    for model in /sys/block/sd*/device/model; do
+        if grep -qs scsi_debug "$model"; then
+            model="${model#/sys/block/}"
+            echo "${model%%/*}"
+            return
+        fi
+    done
 }
 layout() { # With no way to the disk, everything waits instead of failing.
     local size=$1 number=$2
@@ -51,12 +60,15 @@ for round in 1 2 3 4 5; do
     kill -0 $writer || { echo "FAIL: writing broke off in round $round"; dmesg | tail -20; exit 1; }
     [[ "$(cat /run/count)" == "$paused" ]] || { echo "FAIL: writing went on without a disk"; exit 1; }
     for scan in /sys/class/scsi_host/*/scan; do echo "- - -" >"$scan"; done
-    udevadm settle
-    disk="$(pretend)"
+    for ((wait = 0; wait < 20; wait++)); do
+        disk="$(pretend)"
+        [[ -z "$disk" ]] || break
+        sleep 0.5
+    done
     [[ -n "$disk" ]] || { echo "FAIL: the disk did not come back"; exit 1; }
-    dmsetup suspend --noflush --nolockfs ssd
-    dmsetup reload ssd --table "$(layout "$size" "$(cat "/sys/block/$disk/dev")")"
-    dmsetup resume ssd
+    timeout 20 dmsetup suspend --noudevsync --noflush --nolockfs ssd
+    timeout 20 dmsetup reload ssd --table "$(layout "$size" "$(cat "/sys/block/$disk/dev")")"
+    timeout 20 dmsetup resume --noudevsync ssd
     sleep 4
     now="$(cat /run/count)"
     echo "round $round: paused at $paused, back as $disk, now at $now"
