@@ -24,6 +24,17 @@ Wistoria is Debian's Chromium with our name, logo and start page. We do not chan
 
 Check your version: open `chrome://version` in the browser. Newest at Debian: https://security-tracker.debian.org/tracker/source-package/chromium
 
+## How much data
+About **400 to 700 MB a month** for the system and the browser. Measured on 31 December 2026 for the packages of WisOs:
+
+| Part | Size | How often |
+|---|---|---|
+| Browser | 124 MB | 3 to 5 times a month |
+| Everything else | about 50 MB in 30 days | as repairs come out |
+
+Not counted: the small daily lists of what is new, programs from the app store, Android, Windows and Proton, and a move to a new Debian point release, which can be larger.
+**On expensive data:** turn on low-data mode (Start menu > **Data use**). Updates then wait for another connection. Going to free Wi-Fi once every week or two fetches only the newest browser instead of each one.
+
 ## How long
 WisOs tells you at sign-in when half a year of support is left, and when no security repairs came for a month.
 

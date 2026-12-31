@@ -52,6 +52,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Crashes stay small; record of network traffic; reminder about security repairs | NFR-005, 009, 029 | Written, tests running |
 | WisOs on the Arduino UNO Q, shown on a TV over HDMI | WOS-FR-034 | An installer for the board passed on a plain Debian 13 for ARM64 (2.8 GB). Not tried on a real board. No separate TV edition: 035 is dropped |
 | Both kinds of processor on one SSD, and one stick for both | WOS-FR-046 | Adding a second system passed on a pretend SSD. Joining the two sticks is in test |
+| Data that updates cost each month | NFR-028 | Measured: 400 to 700 MB. In the updates guide |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |
