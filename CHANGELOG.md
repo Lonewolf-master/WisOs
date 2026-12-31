@@ -53,7 +53,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | WisOs on the Arduino UNO Q, shown on a TV over HDMI | WOS-FR-034 | An installer for the board passed on a plain Debian 13 for ARM64 (2.8 GB). Not tried on a real board. No separate TV edition: 035 is dropped |
 | Both kinds of processor on one SSD, and one stick for both | WOS-FR-046 | Adding a second system passed on a pretend SSD. Joining the two sticks is in test |
 | Move to the next main version of Debian, with going back | WOS-FR-057 | Passed against Debian's preview of 14 in a container: all our packages stayed. The start before the desktop, going back after a fault and after a power cut are in test. Not offered to anybody |
-| All our own windows open on the desktop | NFR-014 | 15 windows opened and looked at (quick test 52879845079). Own icons and names are in test. Their buttons are not clicked |
+| All our own windows open on the desktop | NFR-014 | 15 windows opened and looked at (quick test 52879845079). All show one same icon, which is still open. Used with the keyboard only: the first-start questions; other buttons are not pressed |
 | Data that updates cost each month | NFR-028 | Measured: 400 to 700 MB. In the updates guide |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |

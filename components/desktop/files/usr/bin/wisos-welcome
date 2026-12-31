@@ -74,7 +74,7 @@ def write(file, group, key, value):
 
 def choose_privacy():
     answer = ask("--separate-output", "--checklist",
-                 "What may WisOs remember? It stays on this PC and is never sent anywhere.",
+                 "What may WisOs remember? Blue means yes. Click a line to change it.\nIt stays on this PC and is never sent anywhere.",
                  "recent", "Files and apps I used recently, to find them faster", "on",
                  "copied", "Text I copied, also after I log out", "off")
     if answer is None:
