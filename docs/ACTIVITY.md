@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 01:28 UTC (31 Dec) | Network traffic recorded for the first time. First run spoiled by the self-test, which opened the browser; second run clean | Passed: only debian.org and fwupd.org in five minutes |
+| 01:28 UTC (31 Dec) | Adding a second system to a portable SSD, and one stick for both kinds of PC (WOS-FR-046) | Written, quick tests started |
 | 01:16 UTC (31 Dec) | Repair system written. Its test on a pretend SSD: first run stopped, because an earlier test had left its disk open; second run on a clean machine | Passed: wrong password refused, no faults, went back, newest letter kept, kernel without drivers put aside |
 | 01:16 UTC (31 Dec) | Founder: WisOs runs on an Arduino UNO Q and the TV is only its screen; no TV edition | Decision 38: WisOs parts on Arduino's own Debian 13, after the PC version |
 | 01:03 UTC (31 Dec) | Founder: implement all proposed requirements. Built WOS-FR-050, 052 to 056, 058 and an entry for 051, with small tests | Full build started. Open: 046, 049, 057, restoring a backup |

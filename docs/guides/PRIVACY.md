@@ -1,7 +1,7 @@
 # What leaves your PC
 
 WisOs has no account, no advertising and no counting of users. We receive nothing from your PC.
-This list comes from the settings and the programs in the image. *We have not yet recorded the real network traffic to prove it.*
+This list comes from the settings and the programs in the image. A test starts WisOs, touches nothing for five minutes, runs the daily jobs and records every packet. On 31 December 2026 it saw only Debian's update servers and fwupd.org. It does not cover later hours, the browser, or programs you add.
 
 ## By itself, without a click
 | What | Goes to | What they can see | Turn it off |
