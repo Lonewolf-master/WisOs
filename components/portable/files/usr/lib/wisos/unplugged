@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Tells the user when the portable SSD that WisOs runs from is unplugged, and
+turns the PC off. Without this the desktop looks normal while nothing is saved.
+
+Nothing can be loaded from the SSD at that moment. So everything needed is kept
+in memory from the start, and no other program is called.
+"""
+import ctypes
+import fcntl
+import os
+import sys
+import time
+from pathlib import Path
+
+SECONDS = 30
+SCREEN = 12  # a text screen that nothing else uses
+VT_ACTIVATE = 0x5606
+TEXT = """\033[?25l\033[2J\033[H
+
+
+
+
+
+
+          The WisOs SSD was unplugged.
+
+          Files you had saved should still be on it.
+          Work that was not saved is lost.
+
+          When this PC is off, plug the SSD in firmly and turn the PC on again.
+          This PC turns off in {} seconds.
+"""
+
+
+def disk_under(volume, system=Path("/sys/class/block")):
+    """The whole disk that holds this volume, below encryption and partitions."""
+    place = (system / Path(volume).resolve().name).resolve()
+    while lower := sorted(place.glob("slaves/*")):
+        place = lower[0].resolve()
+    return place.parent if (place / "partition").exists() else place
+
+
+def still_there(note, number):
+    """Linux never gives a second plugged-in disk the same number."""
+    try:
+        with open(note, "rb") as file:
+            return file.read() == number
+    except OSError:
+        return False
+
+
+def main():
+    volumes = sorted(Path("/dev/mapper").glob("wisos-*"))
+    if not volumes:
+        return
+    note = str(disk_under(volumes[0]) / "diskseq")
+    with open(note, "rb") as file:
+        number = file.read()
+    screen = os.open(f"/dev/tty{SCREEN}", os.O_RDWR | os.O_NOCTTY)
+    switch = os.open("/proc/sysrq-trigger", os.O_WRONLY)
+    messages = os.open("/proc/sys/kernel/printk", os.O_WRONLY)
+    texts = [TEXT.format(left).encode() for left in range(SECONDS, 0, -1)]
+    if ctypes.CDLL(None, use_errno=True).mlockall(3):  # all of it, now and later
+        sys.exit("could not stay in memory")
+
+    while still_there(note, number):
+        time.sleep(0.5)
+    os.write(messages, b"1")  # Linux reports each failed write, over our text
+    os.write(screen, texts[0])
+    try:
+        fcntl.ioctl(screen, VT_ACTIVATE, SCREEN)
+    except OSError:
+        pass  # turning off matters more than the message
+    for text in texts:
+        os.write(screen, text)
+        time.sleep(1)
+    # Straight to Linux: a normal shutdown would need programs from the SSD.
+    os.write(switch, b"o")
+    time.sleep(10)
+    os.write(switch, b"b")
+
+
+if __name__ == "__main__":
+    main()

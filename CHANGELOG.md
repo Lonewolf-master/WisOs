@@ -33,6 +33,8 @@ What is finished, what is being tested and what comes next. Read this first when
 | Automatic security updates | WOS-FR-030, 033 | Built |
 | Undo an update with Timeshift | WOS-FR-030 | Works: the full build changed the system, went back and restarted. Using Timeshift's own window is not tested |
 | Standard system tools and settings pages | WOS-FR-032 | All present in the full build. Scanners, VPN and other devices need real hardware to test |
+| Survives power loss | NFR-005 | Passed on an installed WisOs in a virtual PC, three cuts. Real SSDs, a cut during a system update, and crashing programs are not tested |
+| Portable SSD unplugged by accident: message, PC turns off, about 6 seconds of work lost | WOS-FR-011, NFR-005 | Passed in the quick test on a virtual PC. Real SSDs and loose cables are not tested |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |

@@ -65,5 +65,35 @@ class Units(unittest.TestCase):
         self.assertEqual(base64.b64decode(value).decode(), "[Service]\nExecStart=/bin/true\n")
 
 
+
+class PowerCuts(unittest.TestCase):
+    BEFORE = "WISOS-KEPT 0 0\nWISOS-POWER pass\nWISOS-SAVED 1\nWISOS-SAVED 2\n"
+
+    def judge(self, now, before=BEFORE):
+        return install_test.after_cut(before, now)
+
+    def test_everything_saved_is_still_there(self):
+        self.assertEqual(self.judge("WISOS-KEPT 2 2\nWISOS-POWER pass\n"), [])
+        # One more may have reached the disk before it could be reported.
+        self.assertEqual(self.judge("WISOS-KEPT 3 3\nWISOS-POWER pass\n"), [])
+
+    def test_losses_are_noticed(self):
+        self.assertTrue(self.judge("WISOS-KEPT 1 1\nWISOS-POWER pass\n"))
+        self.assertTrue(self.judge("WISOS-KEPT 2 1\nWISOS-POWER pass\n"))
+        self.assertIn("damaged-1", self.judge("WISOS-KEPT 2 2\nWISOS-POWER fail damaged-1\n")[0])
+        self.assertTrue(self.judge("GRUB rescue>"))
+
+    def test_only_the_last_seconds_of_unsaved_work_may_be_lost(self):
+        typed = "WISOS-TYPED 1\nWISOS-TYPED 30\n"
+        now = "WISOS-TYPED-KEPT {}\nWISOS-KEPT 0 0\nWISOS-POWER pass\n"
+        self.assertEqual(self.judge(now.format(25), typed), [])
+        self.assertTrue(self.judge(now.format(5), typed))
+        self.assertTrue(self.judge("WISOS-KEPT 0 0\nWISOS-POWER pass\n", typed))
+
+    def test_a_cut_without_saved_files_proves_nothing(self):
+        self.assertTrue(self.judge("WISOS-KEPT 0 0\nWISOS-POWER pass\n", "WISOS-POWER pass\n"))
+        self.assertEqual(self.judge("WISOS-KEPT 0 0\nWISOS-POWER pass\n", ""), [])  # before the first cut
+
+
 if __name__ == "__main__":
     unittest.main()

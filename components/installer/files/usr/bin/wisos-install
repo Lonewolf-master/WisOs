@@ -6,9 +6,12 @@ if [[ ! -d "${WISOS_LIVE:-/run/live/medium}" ]]; then
     kdialog --title "Install WisOs" --sorry "Start this PC from the WisOs stick first. WisOs is installed from there."
     exit 1
 fi
-place="$(kdialog --title "Install WisOs" --menu "Where should WisOs live?" \
-    pc "On this PC. You choose the disk in the next steps" \
-    ssd "On a portable SSD, locked with a password. This PC stays as it is")" || exit 0
+place="$(kdialog --title "Install WisOs" --menu "Where should WisOs live?
+
+This PC: you choose the disk in the next steps.
+Portable SSD: locked with a password. This PC stays as it is." \
+    pc "On this PC" \
+    ssd "On a portable SSD")" || exit 0
 case "$place" in
     pc) exec calamares-install-debian ;;
     ssd) exec wisos-portable ;;
