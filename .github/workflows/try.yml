@@ -499,6 +499,44 @@ jobs:
           path: debs/
           retention-days: 30
 
+  shell-trial:
+    name: Our Dock on the desktop
+    needs: shell-build
+    if: github.ref == 'refs/heads/try/shell'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: quickshell-X64
+          path: debs
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Unpack Quickshell and what the ISO does not have
+        run: |
+          mkdir shell
+          docker run --rm -v "$PWD:/w" debian:trixie sh -ec '
+            apt-get update -qq && cd /tmp && apt-get download libjemalloc2
+            for one in libjemalloc2*.deb /w/debs/*.deb; do dpkg-deb -x "$one" /w/shell; done'
+          sudo chown -R "$(id -u)" shell
+          mkdir -p shell/usr && if [ -e shell/lib ]; then cp -a shell/lib/. shell/usr/lib/ && rm -r shell/lib; fi
+      - run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/shell_test.py out/wisos-amd64.iso shell
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shell-results
+          path: boot-results/
+          retention-days: 14
+
   data-cost:
     name: Data for one month of updates
     if: github.ref == 'refs/heads/try/data-cost'
