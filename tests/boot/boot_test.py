@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import tree
 
 REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
-            "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question", "guest", "help-tools", "backup", "crashes", "our-windows",
+            "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question", "guest", "help-tools", "backup", "crashes", "our-windows", "keyboard-only",
             "document-fonts", "all-letters", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
             "settings-pages", "system-tools", "works-offline", "accounts", "browser"}
 OVMF = Path("/usr/share/OVMF")
@@ -89,9 +89,19 @@ def click(sock_path, x, y):
         send({"type": "btn", "data": {"button": "left", "down": down}})
 
 
+def press(sock_path, names):
+    """Presses one key after the other. "pause" waits, so a menu can open."""
+    for name in names:
+        if name == "pause":
+            time.sleep(2 if os.access("/dev/kvm", os.R_OK | os.W_OK) else 20)
+        else:
+            talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": name}]}})
+            time.sleep(0.2)
+
+
 def requests(log):
     """What the test inside the image asks us to do from outside."""
-    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+)\s*$", log, re.M)
+    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+|keys [a-z_ ]+?)\s*$", log, re.M)
 
 
 def fulfil(log, answered, sock_path, out, firmware):
@@ -105,6 +115,8 @@ def fulfil(log, answered, sock_path, out, firmware):
                 talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "shift"}]}})
                 time.sleep(1 if os.access("/dev/kvm", os.R_OK | os.W_OK) else 10)
                 screenshot(sock_path, out / f"{values[0]}-{firmware}.png")
+            elif what == "keys":
+                press(sock_path, values)
             else:
                 click(sock_path, *map(int, values))
         except (OSError, ValueError) as error:

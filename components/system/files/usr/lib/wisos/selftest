@@ -562,6 +562,53 @@ crashes_stay_small() {
     [[ -z "$missing" ]] || { echo "WISOS-INFO after crashes missing:$missing" >/dev/ttyS0; return 1; }
 }
 
+screen_size() { # Prints the size in use. With a number: sets it.
+    # shellcheck disable=SC2016  # python, not shell
+    as_user python3 -c '
+import json, subprocess, sys
+found = [o for o in json.loads(subprocess.check_output(["kscreen-doctor", "-j"]))["outputs"] if o["enabled"]]
+if sys.argv[1:]:
+    subprocess.run(["kscreen-doctor", *("output." + o["name"] + ".scale." + sys.argv[1] for o in found)], check=False)
+else:
+    print(format(found[0]["scale"], "g"))
+' "$@"
+}
+size_is() { [[ "$(screen_size)" == "$1" ]]; }
+
+keyboard_only() {
+    # Without a mouse: find "Screen size and privacy" in the Start menu, choose
+    # a larger size, keep it, and answer the question about privacy.
+    local step=start before good=1 settings=/home/wisos/.config/klipperrc
+    before="$(screen_size)"
+    rm -f "$settings"
+    while :; do
+        echo "WISOS-ASK keys meta_l pause s c r e e n spc s i z e pause ret" >/dev/ttyS0
+        soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || break
+        step=size; sleep $((3 * SLOW))
+        echo "WISOS-ASK keys a pause" >/dev/ttyS0
+        echo "WISOS-ASK picture keyboard-size" >/dev/ttyS0
+        echo "WISOS-ASK keys ret" >/dev/ttyS0
+        soon size_is 1.25 || break
+        soon pgrep -f 'kdialog --title Welcome to WisOs .*Keep this size' || break
+        step=keep; sleep $((3 * SLOW))
+        echo "WISOS-ASK picture keyboard-keep" >/dev/ttyS0
+        echo "WISOS-ASK keys ret" >/dev/ttyS0
+        soon pgrep -f 'kdialog --title Welcome to WisOs .*What may WisOs remember' || break
+        step=privacy; sleep $((3 * SLOW))
+        echo "WISOS-ASK picture keyboard-privacy" >/dev/ttyS0
+        echo "WISOS-ASK keys ret" >/dev/ttyS0
+        soon grep -qx 'KeepClipboardContents=false' "$settings" || break
+        size_is 1.25 || break
+        good=0
+        break
+    done
+    ((good == 0)) || echo "WISOS-INFO keyboard only: stopped at $step, size $(screen_size), open: $(pgrep -a kdialog | cut -c1-120 | tr '\n' ';')" >/dev/ttyS0
+    pkill -u wisos -f wisos-welcome
+    pkill -u wisos -x kdialog
+    screen_size "${before:-1}"
+    return $good
+}
+
 our_windows() {
     # Every window of ours opens on the real desktop, and gets its picture taken.
     # Pressing its buttons is tested elsewhere, or by hand.
@@ -805,6 +852,7 @@ fi
 echo "WISOS-ASK picture before-crashes" >/dev/ttyS0
 sleep 4
 check our-windows our_windows
+check keyboard-only keyboard_only
 check crashes crashes_stay_small
 echo "WISOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISOS-RESULT $result"

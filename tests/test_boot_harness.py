@@ -31,8 +31,8 @@ class Verdict(unittest.TestCase):
                          ["check missing: firewall"])
 
     def test_only_known_requests_are_followed(self):
-        log = "WISOS-ASK picture snap-layouts\r\nWISOS-ASK click 353 156\r\nWISOS-ASK picture ../x\r\nWISOS-ASK quit\r\n"
-        self.assertEqual(boot_test.requests(log), ["picture snap-layouts", "click 353 156"])
+        log = "WISOS-ASK picture snap-layouts\r\nWISOS-ASK click 353 156\r\nWISOS-ASK picture ../x\r\nWISOS-ASK quit\r\nWISOS-ASK keys meta_l pause a\r\nWISOS-ASK keys {}\r\n"
+        self.assertEqual(boot_test.requests(log), ["picture snap-layouts", "click 353 156", "keys meta_l pause a"])
 
     def test_an_arm64_iso_gets_an_arm64_pc(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(boot_test.shutil, "copy"):
