@@ -21,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import boot_test
 import install_test
+import portable_test
 
 PREPARE = r"""exec >/dev/ttyS0 2>&1
 mkdir -p /run/new && mount -o ro /dev/disk/by-label/WISOSNEW /run/new && cp -r --no-preserve=ownership --preserve=mode /run/new/. /
@@ -75,34 +76,42 @@ def unit(script):
             f"ExecStart=/bin/bash -c 'echo {encoded} | base64 -d >/run/next-check; bash /run/next-check'\n")
 
 
-def run(iso, firmware, out, broken, cut):
+def run(iso, firmware, out, broken, cut, on_ssd):
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    logs = {name: out / f"{name}-{firmware}.log" for name in ("live", "install", "prepare", "move", "back", "after")}
+    logs = {name: out / (f"{name}.log" if on_ssd else f"{name}-{firmware}.log") for name in ("live", "install", "prepare", "move", "back", "after")}
     for log in logs.values():
         log.write_text("")
     with tempfile.TemporaryDirectory(prefix="wisos-next-", dir=out) as tmp:
         work = Path(tmp)
-        disk, new = work / "target.img", work / "new.iso"
+        disk, new, host = work / "target.img", work / "new.iso", work / "host.img"
         with disk.open("wb") as file:
-            file.truncate(install_test.DISK_SIZE)
-        problem = install_test.install(iso, firmware, out, work, disk, logs)
-        if problem:
-            return [problem]
+            file.truncate(portable_test.SSD_SIZE if on_ssd else install_test.DISK_SIZE)
+        if on_ssd:
+            untouched = boot_test.make_host_disk(host)
+            if not portable_test.make(iso, out, work, disk, host, boot_test.tree.files()):
+                return ["the SSD was not made"]
+        else:
+            problem = install_test.install(iso, firmware, out, work, disk, logs)
+            if problem:
+                return [problem]
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, boot_test.tree.files()], check=True)
 
-        def start(name, pattern, minutes, *options, power_cut=False):
-            cmd = boot_test.command(None, firmware, work, disk, logs[name], 4096, options)
-            if "user,model=virtio-net-pci" in options:  # "-nic none" would switch this one off too
-                at = cmd.index("-nic")
-                del cmd[at:at + 2]
-            found = install_test.watch(cmd, logs[name], pattern, minutes * 60, work, out / f"{name}-{firmware}.png", firmware=firmware, cut=power_cut)
-            print(f"== {name}\n{logs[name].read_text(errors='replace')[-6000:]}")
+        def start(name, pattern, minutes, script=None, network=False, extra=()):
+            print(f"== {name}")
+            if on_ssd:  # behind the disk password, which is typed
+                text = portable_test.start(work, out, name, disk, host, script, pattern, extra, minutes=minutes, network=network)
+                return re.search(pattern, text, re.M)
+            cmd = boot_test.command(None, firmware, work, disk, logs[name], 4096, [*extra, *(install_test.start_unit(unit(script)) if script else [])])
+            if network:
+                cmd[cmd.index("-nic") + 1] = "user,model=virtio-net-pci"
+            found = install_test.watch(cmd, logs[name], pattern, minutes * 60, work, out / f"{name}-{firmware}.png", firmware=firmware)
+            print(logs[name].read_text(errors="replace")[-6000:])
             return found
 
         script = PREPARE.replace("BREAK", BROKEN if broken else CUT.get(cut, ":"))
-        ready = start("prepare", r"^WISOS-NEXT (ready|not-ready)", 40, "-nic", "user,model=virtio-net-pci",
-                      "-drive", f"file={new},format=raw,if=virtio,readonly=on", *install_test.start_unit(unit(script)))
+        ready = start("prepare", r"^WISOS-NEXT (ready|not-ready)", 40, script, network=True,
+                      extra=["-drive", f"file={new},format=raw,if=virtio,readonly=on"])
         if ready is None or ready.group(1) != "ready":
             return ["the next version was not downloaded"]
 
@@ -130,7 +139,9 @@ def run(iso, firmware, out, broken, cut):
 
         stays = broken or cut == "early"
         script = AFTER.replace("WANTED", "trixie" if stays else "forky").replace("KERNEL", "deb13" if stays else "deb14").replace("RESULT", "failed" if stays else "done")
-        start("after", r"^WISOS-NEXT done", 10, *install_test.start_unit(unit(script)))
+        start("after", r"^WISOS-NEXT done", 10, script)
+        if on_ssd and boot_test.digest(host) != untouched:
+            return ["the internal disk of the PC was changed"]
     checks = dict(re.findall(r"^WISOS-NEXT (\S+) (pass|fail)\s*$", logs["after"].read_text(errors="replace"), re.M))
     problems = [name for name, result in checks.items() if result == "fail"]
     if len(checks) != CHECKS:
@@ -145,8 +156,9 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
     parser.add_argument("--broken", action="store_true")
     parser.add_argument("--cut", choices=["early", "late"])
+    parser.add_argument("--ssd", action="store_true", help="on an encrypted portable SSD, whose kernels lie outside the system")
     args = parser.parse_args()
-    problems = run(args.iso, args.firmware, args.out, args.broken, args.cut)
+    problems = run(args.iso, args.firmware, args.out, args.broken, args.cut, args.ssd)
     print("FAIL: " + "; ".join(problems) if problems else "PASS")
     return 1 if problems else 0
 

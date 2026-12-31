@@ -126,11 +126,13 @@ def unlock(sock, log, out, name, stop, arm64):
             print(f"Typing failed: {error}")
 
 
-def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False, **ending):
-    """Uses the SSD on a PC that never saw it."""
+def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False, minutes=15, network=False, **ending):
+    """Uses the SSD on a PC that never saw it. Without a script the start belongs to WisOs alone."""
     log = out / f"{name}.log"
     log.write_text("")
-    cmd = boot_test.command(None, "uefi", work, host, log, 4096, [*ssd_options(ssd), *install_test.start_unit(unit(script))], arm64=arm64)
+    cmd = boot_test.command(None, "uefi", work, host, log, 4096, [*ssd_options(ssd), *(install_test.start_unit(unit(script)) if script else [])], arm64=arm64)
+    if network:
+        cmd[cmd.index("-nic") + 1] = "user,model=virtio-net-pci"
     if name == "secure" and arm64:
         shutil.copy(boot_test.AAVMF / "AAVMF_VARS.ms.fd", work / "vars.fd")
         cmd = [word.replace("AAVMF_CODE.fd", "AAVMF_CODE.ms.fd") for word in cmd]
@@ -144,7 +146,7 @@ def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False, **
     typing = threading.Thread(target=unlock, args=(work / "qmp", log, out, name, stop, arm64))
     typing.start()
     try:
-        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 900 * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi", **ending)
+        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 60 * minutes * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi", **ending)
     finally:
         stop.set()
         typing.join()
