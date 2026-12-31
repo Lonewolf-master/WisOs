@@ -47,11 +47,13 @@ What is finished, what is being tested and what comes next. Read this first when
 | Report for support | WOS-FR-056 | Built, tried on one real PC |
 | Guest session | WOS-FR-055 | Built, its test needs the full build |
 | Move in from Windows: files and bookmarks | WOS-FR-054 | Built, tested with a pretend Windows disk. Wi-Fi names are not copied |
-| Backup on another disk | WOS-FR-051 | KDE's Kup, with a Start menu entry. Restoring is not tested yet |
+| Backup on another disk | WOS-FR-051 | KDE's Kup, with a Start menu entry. A file was backed up and restored in the quick test. Not tried with a real second disk |
 | Repair system on the portable SSD | WOS-FR-049 | Check, go back and reading files passed on a pretend SSD. Starting it is not tested yet |
-| Crashes stay small; record of network traffic; reminder about security repairs | NFR-005, 009, 029 | Written, tests running |
+| Crashes stay small; record of network traffic; reminder about security repairs | NFR-005, 009, 029 | Crashed parts came back, and only debian.org and fwupd.org were contacted (quick tests). The reminder is not seen on a desktop |
 | WisOs on the Arduino UNO Q, shown on a TV over HDMI | WOS-FR-034 | An installer for the board passed on a plain Debian 13 for ARM64 (2.8 GB). Not tried on a real board. No separate TV edition: 035 is dropped |
 | Both kinds of processor on one SSD, and one stick for both | WOS-FR-046 | Adding a second system passed on a pretend SSD. Joining the two sticks is in test |
+| Move to the next main version of Debian, with going back | WOS-FR-057 | Written, not offered to anybody. Its first try against Debian's preview of 14 stopped because of the test itself; running again |
+| All our own windows open on the desktop | NFR-014 | 15 windows opened and looked at (quick test 52879845079). Own icons and names are in test. Their buttons are not clicked |
 | Data that updates cost each month | NFR-028 | Measured: 400 to 700 MB. In the updates guide |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |

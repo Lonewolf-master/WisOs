@@ -603,3 +603,16 @@ The helper looks at the user's switch on every use, so turning it off works at o
 **What could fail**
 - *A switch leaves half of the old style:* the boot test switches through all four and checks each one.
 - *Switching resets panel changes:* the app says so before it starts.
+
+## 40. The move to the next main version of Debian (WOS-FR-057)
+| Option | Good | Bad |
+|---|---|---|
+| Install it while the desktop runs | No waiting | Replaces the desktop while it is in use; Debian advises against it |
+| **Download first, install at a restart, before the desktop (chosen)** | Nothing in use is replaced; works without network; systemd has this built in | The PC cannot be used for up to an hour |
+| Install WisOs again from a new stick | Simple for us | The user loses programs and settings |
+
+- Before it starts, WisOs takes a picture of the system. If the move fails, it goes back by itself. Files in the home folder are not part of the picture and stay.
+- Sources of strangers are switched off during the move, because they may not have the new version.
+- It refuses on battery, on connections that cost money, with less than 12 GB free, and when WisOs cannot take pictures of itself.
+- **Nobody is offered it** until an update from us says so, after we tested it. Debian 14 is not out yet.
+- **Main risk:** Debian's preview changes daily, so our test is an early warning and not a proof.

@@ -6,6 +6,10 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 01:55 UTC (31 Dec) | Looked at the 15 pictures of our own windows | All readable. Found: one same icon for all, the window for removing programs had the wrong name, columns not in line. Corrected, second test running |
+| 01:50 UTC (31 Dec) | Move to the next main version of Debian (WOS-FR-057), tried against the preview of Debian 14 in a container | Everything was downloaded, then it stopped: Debian's container throws downloads away. An installed WisOs does not. Test corrected, running again |
+| 01:50 UTC (31 Dec) | One stick for both kinds of PC: three tries of joining the images | Failed three times on file names in our script: the output folder, a file that does not exist, and the plus sign in the kernel's name. Corrected, running again |
+| 01:45 UTC (31 Dec) | Self-test with our newest files on the newest ISO | Passed: a backup was restored, crashed parts came back, all windows opened |
 | 01:40 UTC (31 Dec) | Data for one month of updates, from Debian's archive (NFR-028) | 176 MB between two days 30 days apart; with every browser update in between about 400 to 700 MB |
 | 01:37 UTC (31 Dec) | WisOs on a plain Debian 13 for ARM64, as on the Arduino board | Passed at the first try: 2.8 GB, no errors. No screen and no real board |
 | 01:33 UTC (31 Dec) | Full build of the recovery key, guest and others | Failed in every start test for one reason: the data counter gave up without a network. Fixed. Guest, undo and all other checks passed, also when installed |
