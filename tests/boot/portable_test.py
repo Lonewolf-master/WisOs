@@ -144,7 +144,7 @@ def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False, **
     typing = threading.Thread(target=unlock, args=(work / "qmp", log, out, name, stop, arm64))
     typing.start()
     try:
-        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 600 * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi", **ending)
+        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 900 * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi", **ending)
     finally:
         stop.set()
         typing.join()

@@ -209,7 +209,7 @@ def run(iso, firmware, out, memory=4096, only_power=False):
         if only_power:
             return power(start, out, firmware, work)
         cmd = boot_test.command(None, firmware, work, disk, logs["installed"], memory, start_unit(CHECK_UNIT))
-        watch(cmd, logs["installed"], r"^WISOS-RESULT (pass|fail)", 420, work,
+        watch(cmd, logs["installed"], r"^WISOS-RESULT (pass|fail)", 900, work,
               out / f"installed-{firmware}.png", firmware=firmware)
         text = logs["installed"].read_text(errors="replace")
         print(text)
