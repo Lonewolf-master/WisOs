@@ -27,7 +27,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Installer page with the features this PC can run | WOS-FR-038 | The page's list is right and installing works (full build). Clicking through the page is not tested yet |
 | Encrypted portable SSD | WOS-FR-008, 011 | Step 1 passed on virtual PCs. New layout with room for ARM64 in test. Not tried on a real SSD |
 | Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not. Known fault: right after Android starts, an app sometimes needs a second click |
-| My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
+| My phone: Android screen on the PC over USB | WOS-FR-039 | Built with scrcpy from Debian, installed when first used. Not tried with a phone. iPhone: not possible yet |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |
 | Drive health and printing | WOS-FR-012, 032 | Built; needs real hardware to test |
 | Automatic security updates | WOS-FR-030, 033 | Built |
@@ -48,6 +48,9 @@ What is finished, what is being tested and what comes next. Read this first when
 | Guest session | WOS-FR-055 | Built, its test needs the full build |
 | Move in from Windows: files and bookmarks | WOS-FR-054 | Built, tested with a pretend Windows disk. Wi-Fi names are not copied |
 | Backup on another disk | WOS-FR-051 | KDE's Kup, with a Start menu entry. Restoring is not tested yet |
+| Repair system on the portable SSD | WOS-FR-049 | Check, go back and reading files passed on a pretend SSD. Starting it is not tested yet |
+| Crashes stay small; record of network traffic; reminder about security repairs | NFR-005, 009, 029 | Written, tests running |
+| TV edition on the Arduino UNO Q | WOS-FR-034, 035 | Planned, after the PC version |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |

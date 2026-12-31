@@ -27,6 +27,25 @@ Each design choice, the options and why. Newest first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
 
+## 38. The TV computer is an Arduino UNO Q (founder, 31 December 2026)
+The founder plugs an Arduino UNO Q into the TV as an external PC. It takes the place of the Raspberry Pi as the first board for WOS-FR-034 and 035.
+
+**Facts:** ARM64 processor (Qualcomm QRB2210), 2 GB memory with 16 GB storage or 4 GB with 32 GB. The picture comes out of its one USB-C socket, so it needs a USB-C hub with HDMI and power. Reviewers call its desktop slow and online video weak.
+
+| Option | For | Against |
+|---|---|---|
+| Our ARM64 stick image | One image for all | That image expects the start system of a PC. This board starts from its inner storage in Qualcomm's own way |
+| **Arduino's own Debian 13 system, with WisOs parts on top** | Start, picture and Wi-Fi come from the maker and keep being updated. Same Debian as WisOs | Bound to Arduino's kernel |
+| Our own system from the ground up | Full control | Much work, and we would repeat what Arduino already maintains |
+
+**Chosen:** the second. First install WisOs parts on a running board; make an image of our own later with Arduino's recipes (arduino/arduino-deb-images, BSD-3-Clause, active in December 2026).
+**Limits to expect:** no Windows programs, no Windows games, probably no Android on this board. KDE's TV screen (Plasma Bigscreen) is not in Debian 13, and full Plasma may be too heavy for it. Measure memory, start time and 1080p video on the real board before choosing the screen.
+**Order:** after the PC version, as the requirements say (Must-Later).
+
+## 39. Repairs from the SSD itself (31 December 2026)
+The recovery part of the portable SSD holds a complete copy of the stick, reached from the start menu. The other choice, a small rescue system of our own, would be a second system to build and keep safe. The copy costs about 3 of the 8 GB kept for it. It can lag behind: updates of the SSD do not change it.
+Going back also puts kernels aside whose drivers are gone, because the kernels lie in a part that "undo" does not reach.
+
 ## 37. New requirements 40 to 58 (founder approved all, 31 December 2026)
 WOS-FR-040 to 048 write down what was decided or built already. The system architect proposed the rest and the founder approved them:
 - 049 recovery on the SSD, 050 recovery key and password change, 051 backup on another disk, 052 low-data mode, 053 check the PC before installing, 054 move in from Windows, 055 guest session, 056 report for support, 057 move to the next Debian version, 058 owner's name on the password screen
