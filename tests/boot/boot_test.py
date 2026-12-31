@@ -117,7 +117,8 @@ def command_arm64(iso, work, disk, serial, memory, extra=()):
     shutil.copy(AAVMF / "AAVMF_VARS.fd", work / "vars.fd")
     cmd = ["qemu-system-aarch64", "-machine", "virt", "-smp", str(min(4, os.cpu_count())), "-m", str(memory),
            "-display", "none", "-device", "virtio-gpu-pci", "-nic", "none", "-no-reboot",
-           "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
+           # Enough sockets. Otherwise QEMU adds a USB hub, and the PC cannot find the stick behind it.
+           "-device", "qemu-xhci,p2=8,p3=8", "-device", "usb-tablet", "-device", "usb-kbd",
            # The self-test writes to the first serial port of a PC, which "virt" lacks.
            "-serial", f"file:{serial}.console", "-chardev", f"file,id=results,path={serial}", "-device", "pci-serial,chardev=results",
            "-qmp", f"unix:{work}/qmp,server,nowait",

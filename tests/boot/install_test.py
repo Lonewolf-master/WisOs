@@ -109,12 +109,16 @@ def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", 
     vm = subprocess.Popen(cmd)
     started = time.monotonic()
     found, answered = None, 0
+    console = Path(f"{asking or log}.console")  # only a virtual ARM64 PC has it
     try:
         while found is None and vm.poll() is None and time.monotonic() - started < timeout:
             time.sleep(2)
             text = log.read_text(errors="replace")
             answered = boot_test.fulfil((asking or log).read_text(errors="replace"), answered, work / "qmp", picture.parent, firmware)
             found = re.search(pattern, text, re.M)
+            if found is None and console.exists() and "UEFI Interactive Shell" in console.read_text(errors="replace"):
+                print("The PC found nothing to start.")
+                break
         print(f"Waited {time.monotonic() - started:.0f} s")
         if vm.poll() is None:
             time.sleep(settle)

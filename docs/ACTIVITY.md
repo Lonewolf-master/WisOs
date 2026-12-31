@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 02:05 UTC (31 Dec) | Move to Debian 14's preview, second try | Passed in a container: downloaded first, then installed without network, none of our packages lost |
+| 02:05 UTC (31 Dec) | Portable SSD made on ARM64 | Failed after hours, without starting: the pretend PC had too few USB sockets and did not find the stick. A fault of the test. Corrected; it now stops at once when nothing starts |
+| 02:00 UTC (31 Dec) | Languages checked | Letters for all scripts were there; three packages of rare weights removed (220 MB). The browser spoke only English: its languages added |
 | 01:55 UTC (31 Dec) | Looked at the 15 pictures of our own windows | All readable. Found: one same icon for all, the window for removing programs had the wrong name, columns not in line. Corrected, second test running |
 | 01:50 UTC (31 Dec) | Move to the next main version of Debian (WOS-FR-057), tried against the preview of Debian 14 in a container | Everything was downloaded, then it stopped: Debian's container throws downloads away. An installed WisOs does not. Test corrected, running again |
 | 01:50 UTC (31 Dec) | One stick for both kinds of PC: three tries of joining the images | Failed three times on file names in our script: the output folder, a file that does not exist, and the plus sign in the kernel's name. Corrected, running again |
