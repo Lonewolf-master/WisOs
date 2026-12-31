@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 05:21 UTC (31 Dec) | One SSD on two kinds of PC, step 2 (52886880178) | ARM64 was installed beside AMD64. Its start stopped: the disk password was asked on the serial port, the screen stayed black. Corrected for all installed ARM64 systems; needs a new ARM64 image |
 | 05:17 UTC (31 Dec) | Desktop icons, right-click menu, takeover by KDE | Icons and menu work with KDE's own part; whole shell 109 MB. Takeover failed: KDE's desktop was started and stopped after every crash until it gave up. Corrected, runs again |
 | 05:17 UTC (31 Dec) | Move to Debian 14's preview on a portable SSD, power cut right after the change (52899671960) | Passed. Normal move and early cut still running |
 | 05:01 UTC (31 Dec) | Our own shell as a service, sound and crash | Sound slider changes the real level. After a crash the shell was back within 3 s, windows stayed. When it cannot start at all, KDE's desktop did not take over: open |
