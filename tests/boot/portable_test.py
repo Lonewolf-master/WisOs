@@ -52,7 +52,38 @@ say menu-knows-only-itself sh -c "! grep -q 'os-prober' /boot/grub/grub.cfg || !
 SECOND = CHECK + r"""say file-kept grep -qx SECRET /home/wisos/letter.txt
 say setting-kept test "$(cat /etc/hostname)" = carried
 say secure-boot sh -c "od -An -tu1 -j4 /sys/firmware/efi/efivars/SecureBoot-* | grep -qw 1"
+# For the next start: something to repair, and the repair system instead of WisOs.
+touch /etc/wisos-broken
+echo 'set default=wisos-repair' >/boot/grub/custom.cfg
 echo WISOS-SECOND done
+sync; systemctl poweroff
+"""
+
+
+REPAIR = r"""echo "WISOS-INFO started"
+say() { if "${@:2}"; then echo "WISOS-PORTABLE $1 pass"; else echo "WISOS-PORTABLE $1 fail"; fi; }
+tool=/usr/lib/wisos/repair
+say repair-system test -e /run/live/medium/wisos-repair/filesystem.squashfs
+$tool list
+disk=$($tool list | python3 -c 'import json, sys; print([one["path"] for one in json.load(sys.stdin) if one["locked"]][0])')
+say repair-wrong-password sh -c "! echo wrong | $tool open $disk"
+say repair-open sh -c "printf '%s' 'THE-PASSWORD' | $tool open $disk"
+say repair-finds-no-faults test -z "$($tool check | tee /dev/stderr)"
+say repair-files grep -qx SECRET "$($tool files)/wisos/letter.txt"
+$tool points
+name=$($tool points | python3 -c 'import json, sys; print(json.load(sys.stdin)[0]["name"])')
+say repair-back $tool back "$name"
+$tool close
+say repair-closed test ! -e /dev/mapper/wisos-repair
+mkdir -p /run/kernels; mount /dev/disk/by-partlabel/WisOs-kernel-amd64 /run/kernels; rm /run/kernels/grub/custom.cfg; umount /run/kernels
+echo WISOS-REPAIRED done
+sync; systemctl poweroff
+"""
+AFTER = r"""say() { if "${@:2}"; then echo "WISOS-PORTABLE $1 pass"; else echo "WISOS-PORTABLE $1 fail"; fi; }
+say change-undone test ! -e /etc/wisos-broken
+say file-kept-after-repair grep -qx SECRET /home/wisos/letter.txt
+say desktop systemctl is-active display-manager.service
+echo WISOS-AFTER done
 sync; systemctl poweroff
 """
 
@@ -222,6 +253,11 @@ def run(iso, out, files=None, only_unplug=False):
         problems += portable_problems(text, "on another PC", 9)
         text = start(work, out, "secure", ssd, host, SECOND.replace("SECRET", secret), r"^WISOS-SECOND done", arm64=arm64)
         problems += portable_problems(text, "with Secure Boot", 12)
+        if not arm64:  # too slow there
+            text = start(work, out, "repair", ssd, host, REPAIR.replace("SECRET", secret).replace("THE-PASSWORD", PASSWORD), r"^WISOS-REPAIRED done")
+            problems += portable_problems(text, "in the repair system", 7)
+            text = start(work, out, "after-repair", ssd, host, AFTER.replace("SECRET", secret), r"^WISOS-AFTER done")
+            problems += portable_problems(text, "after the repair", 3)
         if boot_test.digest(host) != before:
             problems.append("using the SSD changed the internal disk")
         # GRUB lies outside the encrypted part. Finding it proves that this search works.

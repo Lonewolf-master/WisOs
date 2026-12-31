@@ -177,6 +177,10 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends lvm2 cryptsetup-bin btrfs-progs dosfstools
           sudo --preserve-env=GITHUB_ACTIONS components/portable/tests/layout.sh
+      - name: Repair a WisOs on a pretend SSD
+        run: |
+          sudo apt-get install -y --no-install-recommends busybox-static
+          sudo --preserve-env=GITHUB_ACTIONS components/repair/tests/repair.sh
       - name: Our start screen
         run: |
           mkdir shots

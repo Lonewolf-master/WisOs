@@ -107,6 +107,7 @@ class Portable(unittest.TestCase):
         self.assertNotIn("partition", show.split("sequence:")[1])
         self.assertNotIn("hwclock", text)
         self.assertIn("  - umount\n  - portable-done\n", work)
+        self.assertIn("  - portable-repair\n  - bootloader-config\n", work)
         self.assertLess(text.index(str(portable.MODULES)), text.index("/usr/lib/calamares"))
         self.assertRaises(portable.Problem, portable.settings, SETTINGS.replace("  - hwclock\n", ""))
 

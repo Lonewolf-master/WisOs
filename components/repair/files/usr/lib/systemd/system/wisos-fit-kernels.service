@@ -1,0 +1,12 @@
+[Unit]
+Description=Start the kernel whose drivers are on this SSD
+ConditionPathExists=/etc/wisos-portable
+RequiresMountsFor=/boot
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/wisos/fit-kernels --at-start
+
+[Install]
+WantedBy=multi-user.target

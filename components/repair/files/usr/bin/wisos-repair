@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Repair an installed WisOs, in windows. The work is done by /usr/lib/wisos/repair."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+TITLE = "Repair WisOs"
+HELPER = "/usr/lib/wisos/repair"
+
+
+def dialog(*question):
+    done = subprocess.run(["kdialog", "--title", TITLE, *question], stdout=subprocess.PIPE, text=True, check=False)
+    return done.stdout.rstrip("\n") if done.returncode == 0 else None
+
+
+def helper(*words, wait="", **options):
+    """The answer, or None after showing what went wrong."""
+    note = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox", wait]) if wait else None
+    try:
+        done = subprocess.run(["sudo", "-n", HELPER, *words], capture_output=True, text=True, check=False, **options)
+    finally:
+        if note:
+            note.terminate()
+    if done.returncode:
+        dialog("--error", (done.stderr.strip().splitlines() or ["It did not work."])[-1])
+        return None
+    return done.stdout.strip()
+
+
+def choose_disk():
+    disks = json.loads(helper("list") or "[]")
+    if not disks:
+        dialog("--sorry", "No disk with WisOs was found. Is the disk plugged in?")
+        return False
+    disk = disks[0]
+    if len(disks) > 1:
+        answer = dialog("--menu", "Which disk?", *(word for number, one in enumerate(disks) for word in (
+            str(number), f"{one['name']}, {one['size'] / 10**9:.0f} GB{', locked' if one['locked'] else ''}  {one['label']}")))
+        if answer is None:
+            return False
+        disk = disks[int(answer)]
+    word = ""
+    while disk["locked"]:
+        word = dialog("--password", "Type the password of the disk, or its recovery key in small letters without spaces.")
+        if word is None:
+            return False
+        if word:
+            break
+    return helper("open", disk["path"], input=word) is not None
+
+
+def check():
+    found = helper("check", wait="Looking at every file. This can take many minutes. Do not unplug the disk.")
+    if found is not None:
+        dialog("--msgbox", "No faults were found on the disk." if not found else f"Found:\n\n{found}\n\nNothing was changed. Copy your files to another disk now.")
+
+
+def back():
+    points = json.loads(helper("points") or "[]")
+    if not points:
+        dialog("--sorry", "There is no earlier state to go back to.")
+        return
+    answer = dialog("--menu", "Go back to the system as it was at:", *(word for number, one in enumerate(points) for word in (
+        str(number), f"{one['name'][:10]} {one['name'][11:16].replace('-', ':')}  {one['why']}")))
+    if answer is None:
+        return
+    name = points[int(answer)]["name"]
+    if dialog("--warningcontinuecancel", "Programs and settings of the system go back to that time. Your own files stay as they are now.\n\n"
+              "Do not unplug the disk until it is ready.") is None:
+        return
+    if helper("back", name, wait="Going back. Do not unplug the disk.") is not None:
+        dialog("--msgbox", "Done. Restart, and choose WisOs in the start menu, not Repair.")
+
+
+def files():
+    place = helper("files")
+    if place:
+        subprocess.Popen(["dolphin", "--new-window", place], start_new_session=True)
+        dialog("--msgbox", "Your files are open in the file manager, and can only be read. Plug in another disk and copy them there.\n\n"
+               "Press OK when the copying is finished.")
+
+
+def main():
+    if not Path("/run/live/medium").exists():
+        dialog("--msgbox", "A running WisOs cannot repair itself.\n\nPortable SSD: restart and choose \"Repair WisOs\" in the start menu.\n"
+               "WisOs on this PC: start from the WisOs stick and open this there.")
+        return 0
+    try:
+        if not choose_disk():
+            return 1
+        ways = {"check": check, "back": back, "files": files}
+        while True:
+            answer = dialog("--menu", "What do you want to do?", "files", "Copy my files to another disk (do this first)",
+                            "check", "Look for faults on the disk", "back", "Go back to before an update", "--cancel-label", "Close")
+            if answer not in ways:
+                return 0
+            ways[answer]()
+    finally:
+        subprocess.run(["sudo", "-n", HELPER, "close"], capture_output=True, check=False)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
