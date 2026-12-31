@@ -34,6 +34,10 @@ def run():
         os.makedirs(os.path.dirname(f"{root}/{name}"), exist_ok=True)
         with open(f"{root}/{name}", "w", encoding="utf-8") as file:
             file.write(text)
+    # An update of the starter writes its file anew, and then runs this too.
+    with open(f"{root}/etc/grub.d/04_wisos_choice", "w", encoding="utf-8") as file:
+        file.write("#!/bin/sh\nexec /usr/lib/wisos/starter-choice >&2\n")
+    os.chmod(f"{root}/etc/grub.d/04_wisos_choice", 0o755)
     with open(f"{root}/etc/crypttab", "w", encoding="utf-8") as file:
         # tries=0: a typing mistake never ends in a technical screen.
         file.write(f"wisos UUID={storage.value('wisosLocked')} none luks,discard,tries=0\n")

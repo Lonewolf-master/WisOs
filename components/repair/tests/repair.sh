@@ -39,7 +39,7 @@ entry="$work/root/etc/grub.d/42_wisos_repair"
 check "the repair system is in the start menu" grep -q "$(blkid -s UUID -o value "${ssd}p4")" "$entry"
 mkdir "$work/look"
 mount "${ssd}p4" "$work/look"
-check "its files are complete" cmp "$work/stick/live/filesystem.squashfs" "$work/look/wisos-repair/filesystem.squashfs"
+check "its files are complete" cmp "$work/stick/live/filesystem.squashfs" "$work/look/wisos-repair-amd64/filesystem.squashfs"
 umount "$work/look"
 
 # A system with two kernels in a part of their own, and a state from before.

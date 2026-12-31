@@ -63,7 +63,7 @@ sync; systemctl poweroff
 REPAIR = r"""echo "WISOS-INFO started"
 say() { if "${@:2}"; then echo "WISOS-PORTABLE $1 pass"; else echo "WISOS-PORTABLE $1 fail"; fi; }
 tool=/usr/lib/wisos/repair
-say repair-system test -e /run/live/medium/wisos-repair/filesystem.squashfs
+say repair-system test -e /run/live/medium/wisos-repair-amd64/filesystem.squashfs
 $tool list
 disk=$($tool list | python3 -c 'import json, sys; print([one["path"] for one in json.load(sys.stdin) if one["locked"]][0])')
 say repair-wrong-password sh -c "! echo wrong | $tool open $disk"

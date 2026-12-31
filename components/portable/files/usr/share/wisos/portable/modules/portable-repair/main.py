@@ -14,7 +14,9 @@ def run():
     portable = module_from_spec(spec_from_loader("portable", loader))
     loader.exec_module(portable)
     try:
-        portable.add_repair(libcalamares.globalstorage.value("rootMountPoint"))
+        root = libcalamares.globalstorage.value("rootMountPoint")
+        portable.share_files(root)
+        portable.add_repair(root)
     except (portable.Problem, OSError) as problem:
         return "The repair system could not be added", str(problem)
     return None

@@ -9,7 +9,7 @@ import libcalamares
 
 
 def pretty_name():
-    return "Erase and encrypt the external SSD"
+    return "Prepare the external SSD"
 
 
 def run():
@@ -17,7 +17,7 @@ def run():
     portable = module_from_spec(spec_from_loader("portable", loader))
     loader.exec_module(portable)
     try:
-        parts, locked = portable.erase()
+        parts, locked = portable.add() if portable.adding() else portable.erase()
     except portable.Problem as problem:
         return "The SSD could not be prepared", str(problem)
     storage = libcalamares.globalstorage

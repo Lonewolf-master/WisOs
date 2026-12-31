@@ -1,0 +1,31 @@
+#!/bin/bash
+# A portable SSD can hold a WisOs for each kind of processor. The signed starters
+# of both read one and the same file, so that file only chooses between two others.
+# Runs as root after the starter was installed or updated.
+set -euo pipefail
+folder="${1:-/boot/efi/EFI/debian}"
+arch="${2:-$(dpkg --print-architecture)}"
+mark="# WisOs chooses by processor"
+[[ -e "$folder/grub.cfg" ]] || exit 0
+if [[ "$(head -n 1 "$folder/grub.cfg")" != "$mark" ]]; then
+    cp "$folder/grub.cfg" "$folder/grub-$arch.new"
+    mv "$folder/grub-$arch.new" "$folder/grub-$arch.cfg"
+fi
+cat >"$folder/grub.new" <<END
+$mark
+if [ "\$grub_cpu" = "arm64" ]; then
+    set kind=arm64
+else
+    set kind=amd64
+fi
+if [ -e "\$prefix/grub-\$kind.cfg" ]; then
+    configfile "\$prefix/grub-\$kind.cfg"
+else
+    echo "This SSD has no WisOs for this kind of PC yet."
+    echo "Start the WisOs stick here and choose: On a portable SSD, then Add."
+    sleep 30
+fi
+END
+sync "$folder"/grub*
+mv "$folder/grub.new" "$folder/grub.cfg"
+sync "$folder/grub.cfg"

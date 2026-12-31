@@ -31,7 +31,7 @@ NAME = "wisos"  # of the opened encrypted part, and of the group of volumes in i
 PROCESSORS = {"x86_64": ("amd64", "x86_64-efi", "x64", 2), "aarch64": ("arm64", "arm64-efi", "aa64", 3)}
 ARCH, GRUB, ENDING, KERNELS = PROCESSORS[platform.machine()]
 SYSTEM = f"/dev/mapper/{NAME}-{ARCH}"
-REPAIR = "wisos-repair"  # folder of the repair system on its own part
+REPAIR = f"wisos-repair-{ARCH}"  # folder of the repair system on its own part
 SMALLEST = 125 * 10**9  # sold as 128 GB
 GPT_LUKS = "CA7D7CCB-63ED-4C53-861C-1742536059CC"  # Windows ignores it instead of offering to format it
 # Room for a second system, for ARM64 computers, and for a recovery system is kept
@@ -105,6 +105,8 @@ def external(devices):
             "path": disk["path"], "plugged": plugged(disk["name"]), "size": disk["size"],
             "name": " ".join(f"{disk.get('vendor') or ''} {disk.get('model') or ''}".split()) or "External disk",
             "holds": [part["label"] or part["fstype"] for part in parts if part.get("fstype")],
+            # A WisOs is on it, so one for the other kind of processor can be added.
+            "wisos": {"WISOS-START", "WisOs"} <= {part["label"] for part in parts if part.get("fstype")},
             "mounts": mounts, "why_not": why})
     return found
 
@@ -132,14 +134,18 @@ def check_password(word):
         raise Problem("Use only plain letters, numbers and common signs, so that every keyboard can type it.")
 
 
-def prepare(path, number, word):
-    check_password(word)
+def prepare(path, number, word, add=False):
+    if not add:
+        check_password(word)
     if not Path("/sys/firmware/efi").is_dir():
         raise Problem("Start the WisOs stick in UEFI mode first. Older BIOS mode cannot make a portable SSD.")
     disk = chosen(path, number)
+    if add and (not disk["wisos"] or subprocess.run(["cryptsetup", "open", "--test-passphrase", "--key-file", "-", part(path, 5)],
+                                                    input=word, text=True, capture_output=True, check=False).returncode):
+        raise Problem("This is not the password of the SSD.")
     forget()
     PLACE.mkdir(mode=0o700)
-    (PLACE / "plan.json").write_text(json.dumps({k: disk[k] for k in ("path", "plugged", "size", "name")}))
+    (PLACE / "plan.json").write_text(json.dumps({k: disk[k] for k in ("path", "plugged", "size", "name")} | {"add": add}))
     key = os.open(PLACE / "key", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(key, "w") as file:
         file.write(word)
@@ -178,7 +184,11 @@ def erase():
     run("lvcreate", "--yes", "--wipesignatures", "y", "--extents", "100%FREE", "--name", ARCH, NAME)
     run("mkfs.btrfs", "-qf", "-L", "WisOs", SYSTEM)
     run("udevadm", "settle")
+    return entries(start, kernel, locked)
 
+
+def entries(start, kernel, locked):
+    """The parts as the installer wants them, and the number of the encrypted one."""
     def entry(device, place, system):
         return {"device": device, "mountPoint": place, "fs": system, "fsName": system, "claimed": True,
                 "uuid": run("blkid", "-p", "-s", "UUID", "-o", "value", device),
@@ -189,10 +199,98 @@ def erase():
     return parts, run("cryptsetup", "luksUUID", locked)
 
 
+def adding():
+    return json.loads((PLACE / "plan.json").read_text()).get("add", False)
+
+
+def room(total, free):
+    """How much of the encrypted part a second system gets. The user's files stay
+    in the first one, so it needs room for programs only."""
+    size = (40 if total < 250 * 10**9 else 80) * 2**30
+    if free < size + 10 * 2**30:
+        raise Problem(f"The SSD needs {size // 2**30 + 10} GB of free space for a second system. It has {free // 2**30} GB.")
+    return size
+
+
+def add():
+    """Adds a system for this kind of processor beside the one that is there.
+    Nothing is erased. Returns the same as erase()."""
+    plan = json.loads((PLACE / "plan.json").read_text())
+    disk = chosen(plan["path"], plan["plugged"], plan["size"])
+    for place in disk["mounts"]:
+        run("umount", place)
+    start, kernel, repair, locked = (part(disk["path"], n) for n in (1, KERNELS, 4, 5))
+    key = PLACE / "key"
+    run("cryptsetup", "open", "--key-file", key, locked, NAME)
+    key.unlink()
+    run("vgchange", "--activate", "y", NAME)
+    run("udevadm", "settle")
+    volumes = run("lvs", "--noheadings", "-o", "lv_name", NAME).split()
+    if ARCH in volumes:
+        raise Problem("This SSD already holds a WisOs for this kind of PC. Nothing was changed.")
+    first, top = f"/dev/mapper/{NAME}-{volumes[0]}", PLACE / "first"
+    top.mkdir()
+    run("mount", first, top)
+    try:
+        size = room(int(run("blockdev", "--getsize64", first)), shutil.disk_usage(top).free)
+        # First the files move together, with a margin, then the volume shrinks.
+        run("btrfs", "filesystem", "resize", f"-{size + 2**30}", top)
+        # Newer versions of LVM want to look at the files themselves, but cannot with Btrfs.
+        own_check = ["--fs", "ignore"] if "--fs" in run("lvreduce", "--longhelp") else []
+        run("lvreduce", "--yes", *own_check, "--size", f"-{size}b", first)
+        run("btrfs", "filesystem", "resize", "max", top)
+    finally:
+        run("umount", top)
+    run("lvcreate", "--yes", "--wipesignatures", "y", "--extents", "100%FREE", "--name", ARCH, NAME)
+    run("mkfs.btrfs", "-qf", "-L", "WisOs", SYSTEM)
+    run("mkfs.ext4", "-qF", "-L", "wisos-kernel", kernel)
+    (PLACE / "repair").write_text(repair)
+    (PLACE / "other").write_text(first)
+    run("udevadm", "settle")
+    return entries(start, kernel, locked)
+
+
+def share_files(root):
+    """Documents, Pictures and so on of the first system are also those of this one.
+    Program settings stay apart: two versions of one program could damage them."""
+    if not (PLACE / "other").exists():
+        return
+    root, first, look = Path(root), (PLACE / "other").read_text(), PLACE / "look"
+    look.mkdir()
+    run("mount", "-o", "ro,subvol=@home", first, look)
+    try:
+        old, new = (next((home for home in sorted(place.iterdir()) if home.is_dir() and home.stat().st_uid == 1000), None)
+                    for place in (look, root / "home"))
+        if not old or not new:
+            raise Problem("The files of the first system were not found.")
+        names = old / ".config/user-dirs.dirs"
+        text = names.read_text() if names.is_file() else ""
+        folders = re.findall(r'^XDG_\w+_DIR="\$HOME/([^"/]+)"$', text, re.M)
+        folders = [name for name in dict.fromkeys(folders) if (old / name).is_dir()]
+        owner = new.stat()
+        if text:
+            (new / ".config").mkdir(exist_ok=True)
+            (new / ".config/user-dirs.dirs").write_text(text)
+            for file in (new / ".config", new / ".config/user-dirs.dirs"):
+                os.chown(file, owner.st_uid, owner.st_gid)
+        for name in folders:
+            (new / name).mkdir(exist_ok=True)
+            os.chown(new / name, owner.st_uid, owner.st_gid)
+        # "nofail": without the first system, this one still starts.
+        lines = [f"{first} /home/.first btrfs subvol=@home,nofail,commit=5 0 0"]
+        lines += [" ".join((f"/home/.first/{old.name}/{name}".replace(" ", "\\040"), f"/home/{new.name}/{name}".replace(" ", "\\040"),
+                            "none bind,nofail,x-systemd.requires-mounts-for=/home/.first 0 0")) for name in folders]
+        (root / "home/.first").mkdir(exist_ok=True)
+        with (root / "etc/fstab").open("a") as file:
+            file.write("# The files of the other WisOs on this SSD.\n" + "\n".join(lines) + "\n")
+    finally:
+        run("umount", look)
+
+
 def add_repair(root, medium=Path("/run/live/medium")):
     """Copies the system of the stick onto the SSD, for repairs without the stick,
     and adds it to the start menu of the SSD."""
-    source = next((one for one in (medium / "live", medium / REPAIR) if (one / "filesystem.squashfs").is_file()), None)
+    source = next((one for one in (medium / "live", medium / f"live-{ARCH}", medium / REPAIR) if (one / "filesystem.squashfs").is_file()), None)
     if source is None:
         raise Problem("The files of the stick were not found.")
     newest = [sorted(source.glob(f"{kind}*"))[-1:] for kind in ("vmlinuz", "initrd")]
@@ -204,7 +302,7 @@ def add_repair(root, medium=Path("/run/live/medium")):
     run("mount", device, place)
     try:
         # A name of its own: with the stick plugged in too, each starts its own files.
-        (place / REPAIR).mkdir()
+        (place / REPAIR).mkdir(exist_ok=True)
         for file in (source / "filesystem.squashfs", kernel, start):
             shutil.copyfile(file, place / REPAIR / file.name)
         run("sync", "-f", place)
@@ -303,6 +401,8 @@ def main(words):
             print(speed(path))
         case ["prepare", path, number]:
             prepare(path, number, sys.stdin.read().rstrip("\n"))
+        case ["prepare", path, number, "add"]:
+            prepare(path, number, sys.stdin.read().rstrip("\n"), add=True)
         case ["install", *command]:
             install(command or ["calamares"])
         case ["forget"]:

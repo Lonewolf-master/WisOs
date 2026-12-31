@@ -111,7 +111,10 @@ def open_disk(path, word):
         if group:
             must("vgchange", "--activate", "y", group)
             run("udevadm", "settle", "--timeout", "10")
-        device = next((one["path"] for one in tree(blocks(f"/dev/mapper/{OPENED}")) if one["fstype"] == "btrfs"), None)
+        inside = [one["path"] for one in tree(blocks(f"/dev/mapper/{OPENED}")) if one["fstype"] == "btrfs"]
+        # Two systems can be there. This one can only prepare its own kind for starting.
+        own = "arm64" if os.uname().machine == "aarch64" else "amd64"
+        device = min(inside, key=lambda path: not path.endswith(f"-{own}"), default=None)
     PLACE.mkdir(mode=0o755, exist_ok=True)
     if device:
         (PLACE / "device").write_text(device)
