@@ -8,6 +8,8 @@ import org.kde.taskmanager as TaskManager
 PanelWindow {
     id: bar
 
+    signal markClicked
+
     readonly property var sound: Pipewire.defaultAudioSink?.audio ?? null
     readonly property var battery: UPower.displayDevice
 
@@ -47,6 +49,15 @@ PanelWindow {
             color: Theme.accent
             font.pixelSize: 13
             font.bold: true
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("All programs")
+            Accessible.onPressAction: bar.markClicked()
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -8
+                onClicked: bar.markClicked()
+            }
         }
 
         Text {

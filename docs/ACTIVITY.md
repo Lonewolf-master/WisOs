@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 04:05 UTC (31 Dec) | Memory of our own shell, several ways of drawing | 279 to 353 MB with an imitated graphics card, 111 MB without; KDE's own desktop 358 MB. The shell now chooses by itself |
 | 03:50 UTC (31 Dec) | Power cut during the move, second try | The cut came after everything was finished, so it proved nothing. The test now cuts at two exact moments: while installing, and right after the change of places |
 | 03:40 UTC (31 Dec) | Move to Debian 14's preview, installed in a copy (52889970167) | Passed: UEFI, BIOS (failed before), and broken on purpose. Power cut still running |
 | 03:35 UTC (31 Dec) | Our own Menu Bar and Island on KDE | Work: song shown, opened by a click, Pause stopped the player. All three parts take 282 MB, limit 120: too much, being examined |

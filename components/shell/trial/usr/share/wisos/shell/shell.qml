@@ -17,6 +17,7 @@ ShellRoot {
         MenuBar {
             required property var modelData
             screen: modelData
+            onMarkClicked: apps.visible = !apps.visible
         }
     }
 
@@ -27,5 +28,10 @@ ShellRoot {
             required property var modelData
             screen: modelData
         }
+    }
+
+    // One for all screens; it opens on the screen in use.
+    AppsMenu {
+        id: apps
     }
 }

@@ -27,7 +27,7 @@ for ((i = 0; i < 90; i++)); do pgrep -u wisos -x plasmashell && break; sleep 1; 
 sleep 12
 say libraries sh -c "! ldd /usr/bin/quickshell | grep 'not found'"
 as_user kbuildsycoca6 >/dev/null 2>&1
-as_user systemd-run --user --unit=wisos-shell --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP quickshell -p /usr/share/wisos/shell
+as_user systemd-run --user --unit=wisos-shell --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-shell
 sleep 6
 say running as_user systemctl --user is-active wisos-shell.service
 echo "WISOS-ASK picture dock-alone"; sleep 5
@@ -79,6 +79,13 @@ echo "WISOS-ASK picture island-open"; sleep 4
 echo "WISOS-ASK click 500 132"; sleep 4
 say island-pauses grep -qx Paused /tmp/player-state
 echo "WISOS-ASK picture island-paused"; sleep 4
+echo "WISOS-ASK click 27 20"; sleep 4
+echo "WISOS-ASK picture apps-all"; sleep 4
+echo "WISOS-ASK keys k c a l c"; sleep 4
+echo "WISOS-ASK picture apps-search"; sleep 4
+echo "WISOS-ASK keys ret"; sleep 6
+say apps-opens pgrep -u wisos -x kcalc
+echo "WISOS-ASK picture apps-opened"; sleep 4
 say still-running as_user systemctl --user is-active wisos-shell.service
 pid=$(as_user systemctl --user show -p MainPID --value wisos-shell.service)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
@@ -101,13 +108,11 @@ way() { # name, settings
 way usual
 way one-thread --setenv=QSG_RENDER_LOOP=basic
 way no-graphics-card --setenv=QT_QUICK_BACKEND=software
-way few-pools --setenv=MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0 --setenv=_RJEM_MALLOC_CONF=narenas:2
-way both --setenv=QSG_RENDER_LOOP=basic --setenv=MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0
 say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 6
+CHECKS = 7
 
 
 def main():

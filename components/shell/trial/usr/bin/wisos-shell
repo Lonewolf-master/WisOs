@@ -1,0 +1,6 @@
+#!/bin/bash
+# Starts the WisOs shell. Without a graphics card the processor would have to
+# imitate one, which takes more than twice the memory. Qt can draw without it.
+set -euo pipefail
+if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
+exec quickshell -p /usr/share/wisos/shell "$@"
