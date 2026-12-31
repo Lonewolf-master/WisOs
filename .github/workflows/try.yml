@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/next-start", "refs/heads/try/two-systems", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/shell", "refs/heads/try/next-start", "refs/heads/try/two-systems", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -480,6 +480,24 @@ jobs:
           name: next-start-${{ strategy.job-index }}
           path: boot-results/
           retention-days: 14
+
+  shell-build:
+    name: Build Quickshell (${{ matrix.runner }})
+    if: github.ref == 'refs/heads/try/shell'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: mkdir debs && docker run --rm -v "$PWD:/wisos:ro" -v "$PWD/debs:/debs" debian:trixie /wisos/components/shell/quickshell.sh /debs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quickshell-${{ runner.arch }}
+          path: debs/
+          retention-days: 30
 
   data-cost:
     name: Data for one month of updates
