@@ -48,7 +48,7 @@ mcopy -s -n -i arm64-boot/grub/efi.img '::/EFI/boot/*aa64.efi' starters/EFI/boot
 ls -R starters
 find starters -name grub.cfg -exec cat {} +
 rm disc/boot/grub/efi.img
-size=$(($(du -sk starters | cut -f1) + 1024))
+size=$((($(du -sk starters | cut -f1) + 1025) / 2 * 2))  # whole blocks of the disc
 mkfs.vfat -C disc/boot/grub/efi.img "$size" >/dev/null
 mcopy -s -m -i disc/boot/grub/efi.img starters/* ::/
 
@@ -56,6 +56,9 @@ mcopy -s -m -i disc/boot/grub/efi.img starters/* ::/
 
 # The same way of writing the disc as the AMD64 image, as xorriso reports it.
 xorriso -indev "$amd64" -report_el_torito as_mkisofs 2>/dev/null | grep -vE '^(-o|-V|--modification-date)' | tee options
+# The part with the starters has grown. With the old size UEFI would read half of it.
+sed -i '/efi\.img/,$ s/^-boot-load-size .*/-boot-load-size '$((size * 2))'/' options
+grep -c "^-boot-load-size $((size * 2))\$" options
 eval "set -- $(tr '\n' ' ' <options)"
 xorriso -as mkisofs -R -r -J -joliet-long -l -iso-level 3 -V WISOS "$@" -o "$out" disc 2>&1 | tail -4
 ls -l "$out"
