@@ -4,6 +4,7 @@
 #   both.sh AMD64.iso ARM64.iso OUT.iso        (needs xorriso and mtools)
 set -euo pipefail
 amd64="$(realpath "$1")" arm64="$(realpath "$2")" out="$(realpath -m "$3")"
+mkdir -p "$(dirname "$out")"
 work="$(mktemp -d "${WORK:-$(dirname "$out")}/both.XXXXXX")"
 trap 'chmod -R u+w "$work" && rm -rf "$work"' EXIT
 take() { xorriso -osirrox on -indev "$1" -extract "$2" "$3" 2>/dev/null; chmod -R u+w "$3"; }

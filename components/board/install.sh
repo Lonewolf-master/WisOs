@@ -48,7 +48,7 @@ systemctl --global mask drkonqi-sentry-postman.service drkonqi-sentry-postman.ti
 
 # Icons of what cannot work here stay out of the Start menu.
 mkdir -p /usr/local/share/applications
-grep -lE '^Exec=(wisos-android|setup-windows-apps|/usr/lib/wisos/windows-app|wisos-install|wisos-repair)' /usr/share/applications/*.desktop | while read -r entry; do
+grep -lE '^Exec=(wisos-install|wisos-repair)' /usr/share/applications/*.desktop | while read -r entry; do
     printf '[Desktop Entry]\nType=Application\nName=Not on this board\nHidden=true\n' >"/usr/local/share/applications/${entry##*/}"
 done
 
