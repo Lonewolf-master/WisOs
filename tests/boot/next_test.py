@@ -4,12 +4,12 @@
 Installs the ISO, lets WisOs download the next version, and restarts. It must
 install before the desktop, without network, and come back as the new version.
 With --broken the installation fails half-way: then the old version must still
-be there, untouched. With --cut the power goes out in the middle: the same must happen
-at the next start. A letter in the home folder must survive all of it.
+be there, untouched. With --cut early the power goes out while the copy is being
+installed: the same must happen. With --cut late it goes out right after the two
+systems changed places: the next start must finish the work. A letter in the home folder must survive all of it.
 """
 import argparse
 import base64
-import random
 import re
 import subprocess
 import sys
@@ -31,14 +31,23 @@ for ((i = 0; i < 30; i++)); do getent hosts deb.debian.org && break; sleep 2; do
 /usr/lib/wisos/next-version check
 if /usr/lib/wisos/next-version prepare; then
     grep PRETTY_NAME /etc/os-release; ls -l /system-update
-    BREAK
+BREAK
     sync; echo "WISOS-NEXT ready"
 else
     echo "WISOS-NEXT not-ready"
 fi
 """
 # apt stops after its first step: the system is then half old, half new.
-BREAK = """echo 'DPkg::Post-Invoke {"exit 1";};' >/etc/apt/apt.conf.d/99broken"""
+BROKEN = """echo 'DPkg::Post-Invoke {"exit 1";};' >/etc/apt/apt.conf.d/99broken"""
+# The virtual PC stops at once, without saving anything. Cuts itself, because a
+# cut from outside at a fixed time once came after everything was finished.
+CUT = {
+    "early": """echo 'DPkg::Post-Invoke {"echo b >/proc/sysrq-trigger; sleep 60";};' >/etc/apt/apt.conf.d/99cut""",
+    # Only the last step calls this program. The first time it cuts the power.
+    "late": r"""dpkg-divert --local --rename --divert /usr/sbin/dpkg-reconfigure.real --add /usr/sbin/dpkg-reconfigure
+printf '#!/bin/sh\nif [ ! -e /home/.cut ]; then touch /home/.cut; sync; echo b >/proc/sysrq-trigger; sleep 60; fi\nexec /usr/sbin/dpkg-reconfigure.real "$@"\n' >/usr/sbin/dpkg-reconfigure
+chmod 755 /usr/sbin/dpkg-reconfigure""",
+}
 AFTER = r"""exec >/dev/ttyS0 2>&1
 say() { if "${@:2}"; then echo "WISOS-NEXT $1 pass"; else echo "WISOS-NEXT $1 fail"; fi; }
 sleep 25
@@ -91,7 +100,7 @@ def run(iso, firmware, out, broken, cut):
             print(f"== {name}\n{logs[name].read_text(errors='replace')[-6000:]}")
             return found
 
-        script = PREPARE.replace("BREAK", BREAK if broken else ":")
+        script = PREPARE.replace("BREAK", BROKEN if broken else CUT.get(cut, ":"))
         ready = start("prepare", r"^WISOS-NEXT (ready|not-ready)", 40, "-nic", "user,model=virtio-net-pci",
                       "-drive", f"file={new},format=raw,if=virtio,readonly=on", *install_test.start_unit(unit(script)))
         if ready is None or ready.group(1) != "ready":
@@ -108,14 +117,19 @@ def run(iso, firmware, out, broken, cut):
         for eye in eyes:
             eye.start()
         began = time.monotonic()
-        start("move", r"^never$", random.uniform(4, 8) if cut else 75, power_cut=cut)
+        start("move", r"^never$", 75)
         print(f"The move ran {(time.monotonic() - began) / 60:.1f} minutes")
         if cut:
+            # This start puts things in order and restarts. Otherwise the cut proved nothing.
+            began = time.monotonic()
             start("back", r"^never$", 20)
+            if time.monotonic() - began > 19 * 60:
+                return ["the power was not cut in the middle, or the next start did not deal with it"]
         for eye in eyes:
             eye.cancel()
 
-        script = AFTER.replace("WANTED", "trixie" if broken or cut else "forky").replace("KERNEL", "deb13" if broken or cut else "deb14").replace("RESULT", "failed" if broken or cut else "done")
+        stays = broken or cut == "early"
+        script = AFTER.replace("WANTED", "trixie" if stays else "forky").replace("KERNEL", "deb13" if stays else "deb14").replace("RESULT", "failed" if stays else "done")
         start("after", r"^WISOS-NEXT done", 10, *install_test.start_unit(unit(script)))
     checks = dict(re.findall(r"^WISOS-NEXT (\S+) (pass|fail)\s*$", logs["after"].read_text(errors="replace"), re.M))
     problems = [name for name, result in checks.items() if result == "fail"]
@@ -130,7 +144,7 @@ def main():
     parser.add_argument("--firmware", choices=["bios", "uefi"], default="uefi")
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
     parser.add_argument("--broken", action="store_true")
-    parser.add_argument("--cut", action="store_true")
+    parser.add_argument("--cut", choices=["early", "late"])
     args = parser.parse_args()
     problems = run(args.iso, args.firmware, args.out, args.broken, args.cut)
     print("FAIL: " + "; ".join(problems) if problems else "PASS")

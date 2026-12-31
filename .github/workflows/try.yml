@@ -459,7 +459,8 @@ jobs:
           - {firmware: uefi, how: ""}
           - {firmware: bios, how: ""}
           - {firmware: uefi, how: " --broken"}
-          - {firmware: uefi, how: " --cut"}
+          - {firmware: uefi, how: " --cut early"}
+          - {firmware: uefi, how: " --cut late"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc

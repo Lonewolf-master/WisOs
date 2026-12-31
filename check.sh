@@ -54,7 +54,11 @@ for test in tests/test_*.py components/*/tests/test_*.py packaging/tests/test_*.
     fi
 done
 
+# A program without this mark works in the image, but not in the quick tests.
+plain="$(find components/*/files/usr/bin components/*/files/usr/lib/wisos -maxdepth 1 -type f ! -perm -u+x)"
+
 status=0
+if [[ -n "$plain" ]]; then echo "FAIL  not marked as a program: $plain"; status=1; fi
 for name in "${!jobs[@]}"; do
     if wait "${jobs[$name]}"; then
         echo "ok    $name ($(grep -hE '^(Ran|OK)' "$logs/$name" | tr '\n' ' '))"
