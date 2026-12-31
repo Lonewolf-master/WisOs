@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 04:38 UTC (31 Dec) | Our own shell alone, without KDE's desktop and panel | Works: wallpaper, bar, dock, Notification Center. 98 MB, KDE's desktop 356 MB. Sound slider still wrong: Quickshell showed a level that the sound system never got; now sent another way |
 | 04:19 UTC (31 Dec) | Our own Control Center on KDE | Saving power really switched on. The slider showed 50 %, but the system still said 100 %: being examined. 81 MB |
 | 04:13 UTC (31 Dec) | Full build (52894025800) and merge to `main` (pull request 17) | All nine jobs passed, pictures looked at. Merged at 04:13 UTC. Our own shell is not in the image |
 | 04:03 UTC (31 Dec) | Our own Apps Menu on KDE | Passed: opened, found the calculator by typing, opened it. All four shell parts 80 MB without a graphics card, limit 120 |

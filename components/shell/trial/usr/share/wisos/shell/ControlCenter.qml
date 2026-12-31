@@ -84,7 +84,7 @@ PanelWindow {
                 name: qsTr("Mute")
                 there: Sound.there
                 on: Sound.muted
-                onUsed: Sound.audio.muted = !Sound.muted
+                onUsed: Sound.toggleMute()
             }
         }
 

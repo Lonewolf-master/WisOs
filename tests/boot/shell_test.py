@@ -27,9 +27,9 @@ for ((i = 0; i < 90; i++)); do pgrep -u wisos -x plasmashell && break; sleep 1; 
 sleep 12
 say libraries sh -c "! ldd /usr/bin/quickshell | grep 'not found'"
 as_user kbuildsycoca6 >/dev/null 2>&1
-as_user systemd-run --user --unit=wisos-shell --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-shell
+as_user systemd-run --user --unit=beside --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-shell
 sleep 6
-say running as_user systemctl --user is-active wisos-shell.service
+say running as_user systemctl --user is-active beside.service
 echo "WISOS-ASK picture dock-alone"; sleep 5
 as_user systemd-run --user --collect kate; as_user systemd-run --user --collect konsole
 sleep 10
@@ -86,22 +86,19 @@ echo "WISOS-ASK picture apps-search"; sleep 4
 echo "WISOS-ASK keys ret"; sleep 6
 say apps-opens pgrep -u wisos -x kcalc
 echo "WISOS-ASK picture apps-opened"; sleep 4
-# A pretend loudspeaker: the virtual PC has none.
-as_user pactl load-module module-null-sink sink_name=wisostest; as_user pactl set-default-sink wisostest; sleep 2
 powerprofilesctl set balanced
 echo "WISOS-ASK click 937 20"; sleep 4
 echo "WISOS-ASK picture control"; sleep 4
 echo "WISOS-ASK click 797 199"; sleep 3
 say saves-power test "$(powerprofilesctl get)" = power-saver
 echo "WISOS-ASK click 859 293"; sleep 3
-as_user pactl get-sink-volume wisostest
-say sound-half as_user sh -c 'pactl get-sink-volume wisostest | grep -qE " (49|50|51)%"'
+say sound-half as_user sh -c 'pactl get-sink-volume @DEFAULT_SINK@ | grep -qE " (49|50|51)%"'
 echo "WISOS-ASK picture control-changed"; sleep 4
 # What do others see? The slider once showed 50 % while the system said 100 %.
 as_user wpctl status | sed -n '/Audio/,/Video/p' | head -n 25; as_user wpctl get-volume @DEFAULT_AUDIO_SINK@; as_user pactl get-default-sink; as_user pactl list sinks | grep -E 'Name|Volume'
 echo "WISOS-ASK keys esc"; sleep 2
-say still-running as_user systemctl --user is-active wisos-shell.service
-pid=$(as_user systemctl --user show -p MainPID --value wisos-shell.service)
+say still-running as_user systemctl --user is-active beside.service
+pid=$(as_user systemctl --user show -p MainPID --value beside.service)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 memory=$(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup)
 echo "WISOS-INFO shell: $memory MB, $(( (after - before) * 100 / 20 / $(getconf CLK_TCK) )) % of one core at rest (no graphics card here)"
@@ -112,7 +109,7 @@ echo "WISOS-INFO bare shell: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$(as_u
 pss() { awk '/^Pss:/ {print int($2 / 1024)}' /proc/$1/smaps_rollup; }
 echo "WISOS-INFO KDE's own desktop: $(pss $(pgrep -u wisos -x plasmashell | head -n 1)) MB"
 # The same shell with other ways of drawing. Each is measured alone.
-as_user systemctl --user stop wisos-shell bare
+as_user systemctl --user stop beside bare
 way() { # name, settings
     as_user systemd-run --user --unit="way-$1" --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP "${@:2}" quickshell -p /usr/share/wisos/shell
     sleep 8
@@ -124,7 +121,9 @@ way one-thread --setenv=QSG_RENDER_LOOP=basic
 way no-graphics-card --setenv=QT_QUICK_BACKEND=software
 # Without KDE's desktop: our own wallpaper, and the messages come to us.
 as_user systemctl --user stop plasma-plasmashell; pkill -u wisos -x plasmashell; sleep 2
-as_user systemd-run --user --unit=alone --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-shell --alone; sleep 7
+as_user systemctl --user daemon-reload; as_user systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+as_user systemctl --user stop wisos-shell; as_user systemctl --user reset-failed wisos-shell
+as_user systemctl --user start wisos-shell.service; sleep 7
 call() { as_user quickshell ipc -p /usr/share/wisos/shell call notices "$@"; }
 as_user notify-send --app-name=Letters "A new letter" "From the test. <b>Not bold</b>, only text."; sleep 2
 echo "WISOS-ASK picture notice-popup"; sleep 4
@@ -136,13 +135,22 @@ echo "WISOS-ASK picture notice-center"; sleep 4
 say notices-two test "$(call count)" = 2
 call clear; sleep 1
 say notices-cleared test "$(call count)" = 0
-echo "WISOS-INFO alone: $(pss $(as_user systemctl --user show -p MainPID --value alone)) MB"
-journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=alone.service | grep -E 'WARN|ERROR' | tail -n 15
+echo "WISOS-INFO alone: $(pss $(as_user systemctl --user show -p MainPID --value wisos-shell)) MB"
+journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | grep -E 'WARN|ERROR' | tail -n 15
+# After a crash it comes back by itself, and no window is lost.
+before=$(pgrep -u wisos -x kcalc); pkill -KILL -u wisos -x quickshell; sleep 3
+say comes-back as_user quickshell ipc -p /usr/share/wisos/shell call notices count
+say window-kept test "$before" = "$(pgrep -u wisos -x kcalc)"
+sleep 3; echo "WISOS-ASK picture after-crash"; sleep 4
+# If it cannot start at all, KDE's desktop takes over.
+mv /usr/share/wisos/shell/shell.qml /tmp/; pkill -KILL -u wisos -x quickshell; sleep 20
+say kde-takes-over pgrep -u wisos -x plasmashell
+echo "WISOS-ASK picture kde-again"; sleep 4
 say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 12
+CHECKS = 15
 
 
 def main():
@@ -167,7 +175,7 @@ def main():
         shutil.copytree(TRIAL, args.folder, dirs_exist_ok=True)
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
-            "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-smbios", quiet, *install_test.start_unit(unit)])
+            "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
         install_test.watch(cmd, log, r"^WISOS-SHELL done", 420, work, out / "end.png", firmware="uefi")
     text = log.read_text(errors="replace")
     print(text)
