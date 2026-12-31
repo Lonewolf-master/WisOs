@@ -16,6 +16,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Boot-tested |
 | Look-alike icons and window buttons | WOS-FR-003, 036 | Boot-tested |
 | Island: music and copy progress in a small pill, top centre | WOS-FR-003, 036 | Boot-tested; clicking it open and real music are not |
+| Our own shell (founder's component list): Quickshell on KWin, Dock first | WOS-FR-003, 036 | Trial being built. Not in WisOs. Specification: `docs/architecture/shell/DOCK.md` |
 | Full likeness, step 1: Start menus and Launchpad-style app grid | WOS-FR-003, 036 | Later, once everything works |
 | Full likeness, step 2: fonts, spacing, icon positions, right-click menus | WOS-FR-003, 036 | Later |
 | Full likeness, step 3: quick settings and notifications panel | WOS-FR-003, 036 | Later |
@@ -27,33 +28,53 @@ What is finished, what is being tested and what comes next. Read this first when
 | Installer page with the features this PC can run | WOS-FR-038 | The page's list is right and installing works (full build). Clicking through the page is not tested yet |
 | Encrypted portable SSD | WOS-FR-008, 011 | Step 1 passed on virtual PCs. New layout with room for ARM64 in test. Not tried on a real SSD |
 | Android apps, an optional download | WOS-FR-017 to 020 | Boot-tested; the first-login question, download window and password step are not. Known fault: right after Android starts, an app sometimes needs a second click |
-| My phone: Android screen on the PC over USB | WOS-FR-039 | Later. scrcpy needs a part from outside Debian, so it needs a review first |
+| My phone: Android screen on the PC over USB | WOS-FR-039 | Built with scrcpy from Debian, installed when first used. Not tried with a phone. iPhone: not possible yet |
 | About this PC: features, free space, encryption | WOS-FR-012, 038 | Built |
 | Drive health and printing | WOS-FR-012, 032 | Built; needs real hardware to test |
 | Automatic security updates | WOS-FR-030, 033 | Built |
 | Undo an update with Timeshift | WOS-FR-030 | Works: the full build changed the system, went back and restarted. Using Timeshift's own window is not tested |
 | Standard system tools and settings pages | WOS-FR-032 | All present in the full build. Scanners, VPN and other devices need real hardware to test |
 | Survives power loss | NFR-005 | Passed on an installed WisOs in a virtual PC, three cuts. Real SSDs, a cut during a system update, and crashing programs are not tested |
-| Portable SSD unplugged by accident: message, PC turns off, about 6 seconds of work lost | WOS-FR-011, NFR-005 | Passed in the quick test on a virtual PC. Real SSDs and loose cables are not tested |
+| Portable SSD unplugged by accident: message, PC turns off, about 6 seconds of work lost | WOS-FR-047, NFR-005 | Passed in the quick test on a virtual PC. Real SSDs and loose cables are not tested |
+| Remove programs in a window | WOS-FR-026, 040 | Built, small tests pass. The window opens on the desktop; removing in it is not tested there |
+| Say whether an Android app can use the internet, before installing | WOS-FR-020 | Built, small tests pass |
+| Guides: privacy, updates with the browser, parts, speed goals | NFR-002, 009, 012, 018, 022; WOS-FR-022 | Written. The speed goals are not measured on real PCs, the network traffic is not recorded |
+| No crash reports sent in the background | NFR-012 | Written; in the next full build |
+| Go on after plugging the SSD in again | WOS-FR-047 | Experiment. Passed with a pretend disk (52872911637), not with a desktop or a real SSD |
+| Recovery key, new disk password | WOS-FR-050 | Built. Passed on small real encrypted disks; not at the start screen or on an installed WisOs |
+| Owner's name on the password screen | WOS-FR-058 | Built, not seen yet |
+| Low-data mode and data use | WOS-FR-052 | Built, small tests pass. Discover's own downloads are not checked |
+| Check this PC before installing | WOS-FR-053 | Built, tried on one real PC |
+| Report for support | WOS-FR-056 | Built, tried on one real PC |
+| Guest session | WOS-FR-055 | Built, its test needs the full build |
+| Move in from Windows: files and bookmarks | WOS-FR-054 | Built, tested with a pretend Windows disk. Wi-Fi names are not copied |
+| Backup on another disk | WOS-FR-051 | KDE's Kup, with a Start menu entry. A file was backed up and restored in the quick test. Not tried with a real second disk |
+| Repair system on the portable SSD | WOS-FR-049 | Check, go back and reading files passed on a pretend SSD. Starting it is not tested yet |
+| Crashes stay small; record of network traffic; reminder about security repairs | NFR-005, 009, 029 | Crashed parts came back, and only debian.org and fwupd.org were contacted (quick tests). The reminder is not seen on a desktop |
+| WisOs on the Arduino UNO Q, shown on a TV over HDMI | WOS-FR-034 | An installer for the board passed on a plain Debian 13 for ARM64 (2.8 GB). Not tried on a real board. No separate TV edition: 035 is dropped |
+| Both kinds of processor on one SSD, and one stick for both | WOS-FR-046 | Adding a second system passed on a pretend SSD. Joining the two sticks is in test |
+| Move to the next main version of Debian, with going back | WOS-FR-057 | Passed against Debian's preview of 14 in a container: all our packages stayed. The start before the desktop, going back after a fault and after a power cut are in test. Not offered to anybody |
+| All our own windows open on the desktop | NFR-014 | 15 windows opened and looked at (quick test 52879845079). All show one same icon, which is still open. Used with the keyboard only: the first-start questions; other buttons are not pressed |
+| Data that updates cost each month | NFR-028 | Measured: 400 to 700 MB. In the updates guide |
 | Compressed memory for 8 GB PCs | NFR-003 | Built |
 | Fonts for Windows documents, screen reader | WOS-FR-014, NFR-014 | Built |
 | Windows setup window: opens Microsoft's page, notices the download and installs by itself | WOS-FR-027 | In the Start menu. Clicked through with a stand-in helper; not yet with a real Windows on a real desktop |
 | Windows programs through WinPodX, with a small Windows and the Microsoft Store | WOS-FR-027 | Passed with a real Windows (test version). Not tested: Microsoft 365, sound, a user's own Windows 11 Pro |
-| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | To be added to the SRS | Tested with a real Windows; in the next image |
+| Windows programs use the user's own Documents, Pictures, Music, Videos and Downloads | WOS-FR-043 | Tested with a real Windows; in the next image |
 | Android sees all visible folders of the user | WOS-FR-015 | Passed with a real Android on three machines; not in a full build yet |
-| "Get programs": a window for `wis` | To be added to the SRS | Built, and searches tried against the real stores; the window itself is not tested on a desktop |
+| "Get programs": a window for `wis` | WOS-FR-040 | Built, and searches tried against the real stores; the window opens on the desktop; installing in it is not tested there |
 | Microphone in Windows programs | WOS-FR-027 | Passed with a real Windows and a pretend microphone. Not tested with a real one |
-| Offer the WisOs version when a Windows program cannot work | To be added to the SRS | Built, tested without a desktop; not boot-tested |
-| `wis`: one command to install, open, update and remove any program | Founder, 30 December 2026; to be added to the SRS | Passed with real servers: a program from Arch, one from the app store and a WisOs package. Not yet in an ISO |
-| DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | FR-D01 to D37, to be added to the SRS | Core built and passed with four real Linux versions. No window for it yet, and not yet in an ISO |
-| Proton: Windows games and simple programs without Windows | FR-P01 to P33, to be added to the SRS | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Steam, games and the choice between Proton and WinPodX are not built |
-| Steam with `wis install steam` | FR-P01 to P33 | Passed up to its sign-in window. Signing in and games need the founder |
-| Earlier versions of files in the home folder: right-click, bring one back | To be added to the SRS | Passed on a real Btrfs disk. Not boot-tested; the right-click menu is not tested on a desktop |
+| Offer the WisOs version when a Windows program cannot work | WOS-FR-045 | Built, tested without a desktop; not boot-tested |
+| `wis`: one command to install, open, update and remove any program | WOS-FR-040 | Passed with real servers: a program from Arch, one from the app store and a WisOs package. Not yet in an ISO |
+| DistroBridge: programs from Debian, Ubuntu, Fedora and Arch in the Start menu | WOS-FR-041 | Core built and passed with four real Linux versions. In the ISO. "Get programs" is its window |
+| Proton: Windows games and simple programs without Windows | WOS-FR-042 | Opening and Start menu entries passed, online and offline. Double-click is built; its questions on the screen are not yet tested on a real desktop. Choosing between Proton, real Windows and a WisOs version is built, with small tests. Games need a real graphics card |
+| Steam with `wis install steam` | WOS-FR-042 | Passed up to its sign-in window. Signing in and games need the founder |
+| Earlier versions of files in the home folder: right-click, bring one back | WOS-FR-044 | Passed on a real Btrfs disk. Not boot-tested; the right-click menu is not tested on a desktop |
 | Works without internet; user accounts, lock screen | WOS-FR-006, 013, NFR-001 | Tested; in the next image |
 | Wistoria, our browser: name, logo, start page | WOS-FR-021 to 024 | Built on Debian's Chromium, being tested. **No agent in it yet** |
 | Signed images | NFR-021, 022 | Written; the first signature comes with the next publish |
 | Guides: recovery, support list, licences | NFR-006, 015, 020 | Written, and in the image from the next build |
-| New WisOs versions for an installed WisOs | WOS-FR-030 | **Missing.** Only Debian's updates arrive now |
+| New WisOs versions for an installed WisOs | WOS-FR-030 | Signed updates are built (see above). They need a public address and the real key, at the official launch |
 | Folder shared with Android | WOS-FR-015 | Works: passed the full build |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |
 

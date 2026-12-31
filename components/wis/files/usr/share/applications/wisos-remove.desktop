@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Remove programs
+Comment=See the programs you added, and remove one
+Exec=wis window remove
+Icon=edit-delete
+Categories=System;
+Keywords=uninstall;remove;delete;app;software;wis;

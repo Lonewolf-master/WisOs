@@ -2,6 +2,52 @@
 
 Each design choice, the options and why. Newest first.
 
+## 43. A new main version is installed in a copy (31 December 2026)
+**Need:** the move to the next Debian must survive a power cut at any moment. A test showed that ours did not.
+
+| Option | For | Against |
+|---|---|---|
+| Change the running system, go back if it fails (before) | Simple | After a power cut the half-changed system must repair itself. It could not |
+| Repair from the starter's menu or the stick | Independent of the broken system | The user must do it, at the worst moment |
+| **Install in a Btrfs copy, then both change places in one step** | There is always one whole system | More steps; the starter is renewed after the change, still with the old kernel |
+
+**What could fail**
+- *The power goes out while the starter is renewed:* the old kernel and its drivers are still there and start the new system, which finishes the work.
+- *A program keeps data in its own Btrfs part inside the system:* the move refuses to begin and names it.
+- *Not enough space:* a copy costs only what changes; 12 GB must be free as before.
+
+## 42. Several desktops on one WisOs, after layer 1 (founder, 31 December 2026)
+Mandatory, and final. It replaces the last paragraph of decision 41: Hyprland is no longer only a possible extra.
+- **Classic WisOs** stays KDE Plasma and always works.
+- **A second session, Hyprland with Quickshell**, is installed beside it and chosen when signing in.
+- **A Windows-inspired and a macOS-inspired design** follow, each from a repository the founder supplies. Each is judged alone: KDE if it can reproduce the design completely, without substitutes; otherwise Hyprland with Quickshell.
+- **Order:** finish and report layer 1, then the second session, then study of both repositories and a written feasibility check, and only then building.
+
+**Founder's answers, later that night:** Quickshell on top of KDE counts as a KDE solution, if it reproduces the design completely, with its animations. The macOS-inspired design comes first, from the open-source project WacOs. Copy what its licence allows, otherwise build the same thing ourselves. The founder will also send a list of more parts for layer 1; layer 1 is not complete before those are done.
+
+**Risks to solve first:** Hyprland may have to be built and kept up to date by us, if Debian 13 does not have it. Every session adds tests, for both kinds of processor. The rule against Microsoft's and Apple's logos, icons, fonts and wallpapers still applies, and a repository without a licence cannot be copied.
+
+## 41. KDE stays the foundation (founder, 31 December 2026)
+| Option | Good | Bad |
+|---|---|---|
+| **KDE Plasma (chosen)** | Settings, sound, Bluetooth, printers, screens and screen reader included; familiar to Windows users | Its panels limit how far our own design can go |
+| Hyprland with Quickshell | Freest design and animations | Those everyday parts must be collected or built; styles, snap layouts, island and many tests start again |
+
+In the design step, after layer 1, we try Quickshell on top of KDE for our own panel, menus and island. One panel first, because some of its features are made for Hyprland. Hyprland may come later as an extra for advanced users.
+
+## 40. The move to the next main version of Debian (31 December 2026, WOS-FR-057)
+| Option | Good | Bad |
+|---|---|---|
+| Install it while the desktop runs | No waiting | Replaces the desktop while it is in use; Debian advises against it |
+| **Download first, install at a restart, before the desktop (chosen)** | Nothing in use is replaced; works without network; systemd has this built in | The PC cannot be used for up to an hour |
+| Install WisOs again from a new stick | Simple for us | The user loses programs and settings |
+
+- Before it starts, WisOs takes a picture of the system. If the move fails, it goes back by itself. Files in the home folder are not part of the picture and stay.
+- Sources of strangers are switched off during the move, because they may not have the new version.
+- It refuses on battery, on connections that cost money, with less than 12 GB free, and when WisOs cannot take pictures of itself.
+- **Nobody is offered it** until an update from us says so, after we tested it. Debian 14 is not out yet.
+- **Main risk:** Debian's preview changes daily, so our test is an early warning and not a proof.
+
 ## 29. The WisOs browser is Wistoria (30 December 2026)
 **Goal:** the browser is our own: a fork of Chromium, changed into an agentic WisOs browser with its own name and logo. The image holds Debian's unchanged Chromium today, as a stand-in.
 
@@ -26,6 +72,33 @@ Each design choice, the options and why. Newest first.
 - *Agentic* is the goal. No agent is in it yet: a web page could give an agent orders, so the permission service comes first.
 - If the browser is stopped by force within ten seconds of its very first start, the next start shows DuckDuckGo's page once.
 - A company or trademark check for the name has not been done.
+
+## 38. WisOs on an Arduino UNO Q, with a TV as its screen (founder, 31 December 2026)
+**There is no TV edition.** The founder connects an Arduino UNO Q to the TV with HDMI. The TV seems smart, but it is only the screen: WisOs runs on the Arduino. The board takes the place of the Raspberry Pi in WOS-FR-034. The separate TV screen of WOS-FR-035 is dropped.
+
+**Facts:** ARM64 processor (Qualcomm QRB2210), 2 GB memory with 16 GB storage or 4 GB with 32 GB. The picture comes out of its one USB-C socket, so it needs a USB-C hub with HDMI and power. Reviewers call its desktop slow and online video weak.
+
+| Option | For | Against |
+|---|---|---|
+| Our ARM64 stick image | One image for all | That image expects the start system of a PC. This board starts from its inner storage in Qualcomm's own way |
+| **Arduino's own Debian 13 system, with WisOs parts on top** | Start, picture and Wi-Fi come from the maker and keep being updated. Same Debian as WisOs | Bound to Arduino's kernel |
+| Our own system from the ground up | Full control | Much work, and we would repeat what Arduino already maintains |
+
+**Chosen:** the second. First install WisOs parts on a running board; make an image of our own later with Arduino's recipes (arduino/arduino-deb-images, BSD-3-Clause, active in December 2026).
+**Limits to expect:** no Windows programs, no Windows games, probably no Android on this board. The full WisOs desktop may be too heavy for it. Measure memory, start time and 1080p video on the real board first. If needed, switch off effects and background parts there. Letters must be large enough to read from a sofa.
+**Order:** after the PC version, as the requirements say (Must-Later).
+
+## 39. Repairs from the SSD itself (31 December 2026)
+The recovery part of the portable SSD holds a complete copy of the stick, reached from the start menu. The other choice, a small rescue system of our own, would be a second system to build and keep safe. The copy costs about 3 of the 8 GB kept for it. It can lag behind: updates of the SSD do not change it.
+Going back also puts kernels aside whose drivers are gone, because the kernels lie in a part that "undo" does not reach.
+
+## 37. New requirements 40 to 58 (founder approved all, 31 December 2026)
+WOS-FR-040 to 048 write down what was decided or built already. The system architect proposed the rest and the founder approved them:
+- 049 recovery on the SSD, 050 recovery key and password change, 051 backup on another disk, 052 low-data mode, 053 check the PC before installing, 054 move in from Windows, 055 guest session, 056 report for support, 057 move to the next Debian version, 058 owner's name on the password screen
+- NFR-028 data cost, NFR-029 declared support period
+
+**Why these:** each prevents lost files, or answers the pitch: expensive data, shared PCs, people coming from Windows.
+**Risk:** more promises than one builder can keep. Order: what protects files first (049 to 051), then data cost (052).
 
 ## 36. When the portable SSD is unplugged by accident (founder's question, 31 December 2026)
 **Options:** run WisOs fully from memory; warn and turn off; freeze and continue when the SSD is back.

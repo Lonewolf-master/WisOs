@@ -17,16 +17,23 @@ before="$(starts)" clock="$(cat /etc/adjtime 2>&1)"
 disks="$($tool list)"
 echo "$disks"
 read -r path number < <(python3 -c 'import json, sys
-found = json.load(sys.stdin)
-assert len(found) == 1 and not found[0]["why_not"], found
+every = json.load(sys.stdin)
+# On ARM64 the stick itself is a USB disk too. It must be refused.
+found = [one for one in every if not one["why_not"]]
+assert len(found) == 1 and all("/run/live/medium" in one["mounts"] for one in every if one["why_not"]), every
 print(found[0]["path"], found[0]["plugged"])' <<<"$disks") || fail "the list of disks"
 [[ "$(lsblk -dno SERIAL "$path")" == WISOSSSD ]] || fail "wrong disk: $path"
+if [[ "${2:-}" == add ]]; then
+    echo "not the password" | $tool prepare "$path" "$number" add && fail "a wrong password was accepted"
+    echo "$1" | $tool prepare "$path" "$number" add || fail "prepare"
+else
 echo "speed: $($tool speed "$path") MB/s"
 echo "a good long password" | $tool prepare /dev/vda "" && fail "the internal disk was accepted"
 echo "a good long password" | $tool prepare "$path" 999999 && fail "another disk was accepted"
 echo "short" | $tool prepare "$path" "$number" && fail "a short password was accepted"
 $tool install true && fail "installed without a choice"
 echo "$1" | $tool prepare "$path" "$number" || fail "prepare"
+fi
 
 mkdir -p /run/wisos-modules
 cp -r "$here/account" "$here/done" /run/wisos-modules/

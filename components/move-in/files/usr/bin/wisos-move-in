@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Copies files and bookmarks from a Windows disk. The Windows disk is only read:
+it is opened read-only, and nothing on it is changed or removed."""
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+TITLE = "Move in from Windows"
+FOLDERS = {"Desktop": "DESKTOP", "Documents": "DOCUMENTS", "Downloads": "DOWNLOAD", "Music": "MUSIC", "Pictures": "PICTURES", "Videos": "VIDEOS"}
+BROWSERS = {"Chrome": "AppData/Local/Google/Chrome/User Data", "Edge": "AppData/Local/Microsoft/Edge/User Data",
+            "Brave": "AppData/Local/BraveSoftware/Brave-Browser/User Data"}
+NOBODY = {"public", "default", "default user", "all users", "defaultapppool", "defaultuser0"}
+NAME = "From Windows"
+
+
+class Problem(Exception):
+    """Something the user can read and act on."""
+
+
+def dialog(*question):
+    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "wisos-move-in", "--icon", "folder-download", *question], stdout=subprocess.PIPE, text=True, check=False)
+    return done.stdout.rstrip("\n") if done.returncode == 0 else None
+
+
+def disks():
+    """Windows disks: [(path, label, where it is mounted or None, locked)]."""
+    found = []
+
+    def walk(items):
+        for one in items:
+            if one.get("fstype") in ("ntfs", "BitLocker"):
+                places = [place for place in one.get("mountpoints") or [] if place]
+                found.append((one["path"], one.get("label") or f"{int(one['size']) / 10**9:.0f} GB", places[0] if places else None,
+                              one["fstype"] == "BitLocker" and not one.get("children")))
+            walk(one.get("children", []))
+    text = subprocess.run(["lsblk", "--json", "--bytes", "-o", "PATH,FSTYPE,LABEL,SIZE,MOUNTPOINTS"], capture_output=True, text=True, check=False).stdout
+    walk(json.loads(text or '{"blockdevices": []}')["blockdevices"])
+    return found
+
+
+def people(place):
+    """The home folders on this Windows disk that hold something of a person."""
+    users = Path(place) / "Users"
+    if not users.is_dir():
+        return []
+    return sorted(one for one in users.iterdir() if one.is_dir() and not one.is_symlink() and one.name.lower() not in NOBODY
+                  and any((one / folder).is_dir() for folder in FOLDERS))
+
+
+def files_in(folder):
+    """The files below a folder. Links are left out: in Windows they lead in circles."""
+    for root, folders, names in os.walk(folder):
+        folders[:] = [name for name in folders if not Path(root, name).is_symlink()]
+        for name in names:
+            file = Path(root, name)
+            if not file.is_symlink() and name.lower() not in ("desktop.ini", "thumbs.db"):
+                yield file
+
+
+def own(kind):
+    place = subprocess.run(["xdg-user-dir", kind], capture_output=True, text=True, check=False).stdout.strip()
+    return Path(place or Path.home())
+
+
+def copy(plan, tell=lambda done, total: None):
+    """Copies [(from, to)]. Never replaces a file. Returns what could not be read."""
+    failed, total, done = [], sum(size for _, _, size in plan), 0
+    for source, target, size in plan:
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            number, free = 1, target
+            # The same size and time means copied before, so a second try goes on.
+            when = source.stat().st_mtime
+            while free.exists() and (free.stat().st_size != size or abs(free.stat().st_mtime - when) > 2):
+                number += 1
+                free = target.with_name(f"{target.stem} ({number}){target.suffix}")
+            if not free.exists():
+                part = free.with_name(f".{free.name[:200]}.part")
+                try:
+                    shutil.copyfile(source, part)
+                    shutil.copystat(source, part)
+                    part.replace(free)
+                finally:
+                    part.unlink(missing_ok=True)
+        except OSError as error:
+            failed.append(f"{source}: {error.strerror}")
+        done += size
+        tell(done, total)
+    return failed
+
+
+def bookmarks(person):
+    """The bookmarks of Windows browsers: {browser: their file as data}."""
+    found = {}
+    for browser, place in BROWSERS.items():
+        for file in sorted((person / place).glob("*/Bookmarks"), key=lambda one: one.parent.name != "Default"):
+            try:
+                found.setdefault(browser, json.loads(file.read_text(encoding="utf-8"))["roots"])
+            except (OSError, ValueError, KeyError):
+                continue
+    return found
+
+
+def page(roots):
+    """Bookmarks as a page that every browser can bring in."""
+    lines = ["<!DOCTYPE NETSCAPE-Bookmark-file-1>", '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">', "<TITLE>Bookmarks</TITLE>", "<DL><p>"]
+
+    def add(item):
+        title = html.escape(item.get("name", ""))
+        if item.get("type") == "url":
+            if item.get("url", "").lower().startswith(("http://", "https://")):
+                lines.append(f'<DT><A HREF="{html.escape(item["url"])}">{title}</A>')
+        elif item.get("children"):
+            lines.append(f"<DT><H3>{title}</H3><DL><p>")
+            for child in item["children"]:
+                add(child)
+            lines.append("</DL><p>")
+    for root in roots.values():
+        if isinstance(root, dict):
+            add(root)
+    return "\n".join([*lines, "</DL><p>", ""])
+
+
+def make_plan(person, chosen):
+    return [(file, own(FOLDERS[folder]) / NAME / file.relative_to(person / folder), file.stat().st_size)
+            for folder in chosen for file in files_in(person / folder)]
+
+
+def open_disk(path):
+    """Read-only. A disk that is open already may be writable, but we only read."""
+    done = subprocess.run(["udisksctl", "mount", "--block-device", path, "--options", "ro"], capture_output=True, text=True, check=False)
+    if done.returncode or " at " not in done.stdout:
+        raise Problem(f"The disk could not be opened. {done.stderr.strip()}")
+    return done.stdout.strip().split(" at ", 1)[1].rstrip(".")
+
+
+def choose_person():
+    rows, opened = [], []
+    for path, label, place, locked in disks():
+        if locked:
+            dialog("--msgbox", f"The disk {label} is locked with BitLocker. Open it once in the file manager with its recovery key, then start this again. "
+                   "You find the key in your Microsoft account.")
+            continue
+        try:
+            if not place:
+                place = open_disk(path)
+                opened.append(path)
+            rows += people(place)
+        except Problem as problem:
+            print(problem, file=sys.stderr)
+    if not rows:
+        folder = dialog("--yesno", "No Windows disk with files of a person was found.\n\nDo you have a backup on another disk? "
+                        "Then choose the folder that holds Documents, Pictures and so on.", "--yes-label", "Choose a folder", "--no-label", "Close")
+        chosen = dialog("--getexistingdirectory", "/media") if folder is not None else None
+        return (Path(chosen) if chosen else None), opened
+    answer = dialog("--menu", "Whose files do you want to copy?", *(word for number, one in enumerate(rows) for word in (str(number), one.name)))
+    return (rows[int(answer)] if answer else None), opened
+
+
+def move(person):
+    there = [folder for folder in FOLDERS if (person / folder).is_dir()]
+    if not there:
+        raise Problem("This folder holds no Documents, Pictures or similar.")
+    answer = dialog("--separate-output", "--checklist", "What do you want to copy? Your Windows files stay where they are.",
+                    *(word for folder in there for word in (folder, folder, "on")))
+    if answer is None:
+        return
+    plan = make_plan(person, [folder for folder in there if folder in answer.split()])
+    total, free = sum(size for _, _, size in plan), shutil.disk_usage(Path.home()).free
+    if total + 2 * 10**9 > free:
+        raise Problem(f"There is not enough space: {total / 10**9:.1f} GB to copy, {free / 10**9:.1f} GB free. Choose fewer folders.")
+    marks = bookmarks(person)
+    if dialog("--yesno", f"Copy {len(plan)} files ({total / 10**9:.1f} GB)" + (f" and the bookmarks of {', '.join(marks)}" if marks else "") +
+              f"?\n\nThey go into a folder called \"{NAME}\" in your Documents, Pictures and so on.", "--yes-label", "Copy", "--no-label", "Cancel") is None:
+        return
+    # Said in the terminal too: a large copy can take hours.
+    bar = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", "wisos-move-in", "--icon", "folder-download", "--msgbox", "Copying. You can go on working. You will be told when it is ready."])
+    last = [0.0]
+
+    def tell(done, total):
+        if time.monotonic() - last[0] > 5:
+            last[0] = time.monotonic()
+            print(f"{100 * done // max(total, 1)} %", flush=True)
+    failed = copy(plan, tell)
+    for browser, roots in marks.items():
+        place = own("DOCUMENTS") / NAME / f"Bookmarks from {browser}.html"
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.write_text(page(roots), encoding="utf-8")
+    bar.terminate()
+    text = f"{len(plan) - len(failed)} of {len(plan)} files are here, in the folders called \"{NAME}\"."
+    if marks:
+        text += "\n\nBookmarks: open the browser, then Bookmarks > Import, and choose the file in Documents > From Windows. Passwords are not copied."
+    if failed:
+        note = own("DOCUMENTS") / NAME / "Not copied.txt"
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text("\n".join(failed) + "\n", encoding="utf-8")
+        text += f"\n\n{len(failed)} files could not be read. Their names are in \"Not copied.txt\" there. Files kept only in OneDrive must be downloaded in Windows first."
+    dialog("--msgbox", text)
+
+
+def main():
+    opened = []
+    try:
+        person, opened = choose_person()
+        if person:
+            move(person)
+    finally:
+        for path in opened:
+            subprocess.run(["udisksctl", "unmount", "--block-device", path], capture_output=True, check=False)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Problem as problem:
+        dialog("--sorry", str(problem))
+        sys.exit(1)

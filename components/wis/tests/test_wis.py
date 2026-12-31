@@ -155,6 +155,24 @@ class Wis(unittest.TestCase):
             self.window("vlc", "0")
         self.assertEqual(self.ran[0][:2] + self.ran[0][-4:], ["pkexec", "env", "apt-get", "install", "-y", "vlc"])
 
+    def test_removing_in_the_window(self):
+        rows = [("Paint", "Windows", ["/x/windows-app", "remove", "wisos-windows-paint-1-paint"]), ("Shotwell", "the app store", ["flatpak", "x"])]
+        for answers, removed in ((["0", ""], True), (["0", None], False), ([None], False)):
+            answers = iter(answers)
+            asked = []
+
+            def dialog(*words, answers=answers, asked=asked):
+                asked.append(words)
+                return next(answers, None)
+
+            with mock.patch.object(self.wis, "added", return_value=rows), mock.patch.object(self.wis, "dialog", dialog), \
+                    mock.patch.object(self.wis, "Busy"), mock.patch.object(self.wis, "run", return_value=0) as run:
+                self.assertEqual(self.wis.remove_window(), 0)
+            self.assertEqual(run.called, removed)
+            if removed:
+                self.assertEqual(run.call_args.args, tuple(rows[0][2]))
+                self.assertIn("saved games", asked[1][1])  # says what is lost
+
     def test_cancel_installs_nothing(self):
         self.places(wisos=("vlc", "Player"))
         with mock.patch.object(self.wis, "store", side_effect=self.wis.Unsure):

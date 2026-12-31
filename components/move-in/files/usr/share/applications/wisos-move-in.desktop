@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Move in from Windows
+Comment=Copy your files and bookmarks from a Windows disk
+Exec=wisos-move-in
+Icon=folder-download
+Categories=System;
+Keywords=windows;import;copy;migrate;bookmarks;files;

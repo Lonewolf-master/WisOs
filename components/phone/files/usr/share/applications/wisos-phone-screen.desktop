@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Phone screen
+Comment=See and control your Android phone on this PC
+Exec=wisos-phone-screen
+Icon=smartphone
+Categories=Utility;
+Keywords=phone;android;mirror;screen;cast;scrcpy;

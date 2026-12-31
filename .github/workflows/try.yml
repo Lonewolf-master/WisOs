@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/layout", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/shell", "refs/heads/try/next-start", "refs/heads/try/two-systems", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -125,6 +125,18 @@ jobs:
           path: boot-results/
           retention-days: 14
 
+  # An experiment: pause while the SSD is unplugged, then go on.
+  reconnect:
+    name: Pause and go on after unplugging
+    if: github.ref == 'refs/heads/try/reconnect'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update -qq && sudo apt-get install -qqy --no-install-recommends btrfs-progs cryptsetup-bin dmsetup
+      - run: modinfo -n scsi_debug dm_multipath dm_service_time
+      - run: sudo GITHUB_ACTIONS=true tests/reconnect/probe.sh
+
   # The power goes while an installed WisOs is writing.
   power:
     name: Power cuts on an installed WisOs
@@ -152,7 +164,69 @@ jobs:
           path: boot-results/
           retention-days: 14
 
+  traffic:
+    name: What WisOs contacts by itself
+    if: github.ref == 'refs/heads/try/traffic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the newest ISO of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.workflow_run.head_branch == "main" and .expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Allow this user to use hardware virtualization
+        run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/traffic_test.py out/wisos-amd64.iso
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: traffic-results
+          path: boot-results/
+          retention-days: 14
+
+  desktop:
+    name: Self-test with our newest files
+    if: github.ref == 'refs/heads/try/desktop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Allow this user to use hardware virtualization
+        run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/boot_test.py out/wisos-amd64.iso --firmware uefi --refresh --timeout 900
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desktop-results
+          path: boot-results/
+          retention-days: 14
+
   # The parts of a portable SSD, the start screen and the browser: a few minutes.
+  repair:
+    name: Repair a WisOs on a pretend SSD
+    if: github.ref == 'refs/heads/try/repair' || github.ref == 'refs/heads/try/layout'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lvm2 cryptsetup-bin btrfs-progs dosfstools busybox-static
+      - run: sudo --preserve-env=GITHUB_ACTIONS components/repair/tests/repair.sh
+
   layout:
     name: SSD parts and start screen
     if: github.ref == 'refs/heads/try/layout'
@@ -241,6 +315,290 @@ jobs:
         if: always()
         with:
           name: arm64-portable
+          path: boot-results/
+          retention-days: 14
+
+  # WisOs on a small ARM64 board with its maker's Debian, such as the Arduino UNO Q.
+  board:
+    name: WisOs on a plain Debian for ARM64
+    if: github.ref == 'refs/heads/try/board'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: components/board/tests/arm64.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wisos-board
+          path: out/wisos-board/
+          retention-days: 30
+          if-no-files-found: error
+
+  next-debian:
+    name: Move to the next Debian
+    if: github.ref == 'refs/heads/try/next-debian'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - run: components/updates/tests/next_debian.sh
+
+  # One SSD that an AMD64 and an ARM64 PC use in turn.
+  two-make:
+    name: Two systems, 1. SSD made on AMD64
+    if: github.ref == 'refs/heads/try/two-systems'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xorriso zstd qemu-system-x86 ovmf
+      - run: if [ -e /dev/kvm ]; then sudo chmod 0666 /dev/kvm; fi
+      - run: python3 tests/boot/both_test.py make out/wisos-amd64.iso ssd.img
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: two-systems-make
+          path: boot-results/
+          retention-days: 14
+      - run: tar --zstd -cSf ssd.tar.zst ssd.img && ls -l ssd.tar.zst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ssd-one
+          path: ssd.tar.zst
+          retention-days: 2
+          compression-level: 0
+
+  two-add:
+    name: Two systems, 2. ARM64 added
+    needs: two-make
+    if: github.ref == 'refs/heads/try/two-systems'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso-arm64&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso-arm64 -D out
+          cd out && sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ssd-one
+      - run: tar --zstd -xSf ssd.tar.zst && rm ssd.tar.zst && ls -ls ssd.img
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xorriso zstd qemu-system-arm qemu-system-gui qemu-efi-aarch64
+      - run: if [ -e /dev/kvm ]; then sudo chmod 0666 /dev/kvm; fi
+      - run: python3 tests/boot/both_test.py add out/wisos-arm64.iso ssd.img
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: two-systems-add
+          path: boot-results/
+          retention-days: 14
+      - run: tar --zstd -cSf ssd.tar.zst ssd.img && ls -l ssd.tar.zst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ssd-two
+          path: ssd.tar.zst
+          retention-days: 2
+          compression-level: 0
+
+  two-back:
+    name: Two systems, 3. back on AMD64
+    needs: two-add
+    if: github.ref == 'refs/heads/try/two-systems'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ssd-two
+      - run: tar --zstd -xSf ssd.tar.zst && rm ssd.tar.zst && ls -ls ssd.img
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xorriso zstd qemu-system-x86 ovmf
+      - run: if [ -e /dev/kvm ]; then sudo chmod 0666 /dev/kvm; fi
+      - run: python3 tests/boot/both_test.py back out/wisos-amd64.iso ssd.img
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: two-systems-back
+          path: boot-results/
+          retention-days: 14
+
+  next-start:
+    name: Installed WisOs moves to the next Debian (${{ matrix.firmware }}${{ matrix.how }})
+    if: github.ref == 'refs/heads/try/next-start'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {firmware: uefi, how: ""}
+          - {firmware: bios, how: ""}
+          - {firmware: uefi, how: " --broken"}
+          - {firmware: uefi, how: " --cut"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/next_test.py out/wisos-amd64.iso --firmware ${{ matrix.firmware }}${{ matrix.how }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: next-start-${{ strategy.job-index }}
+          path: boot-results/
+          retention-days: 14
+
+  shell-build:
+    name: Build Quickshell (${{ matrix.runner }})
+    if: github.ref == 'refs/heads/try/shell'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: mkdir debs && docker run --rm -v "$PWD:/wisos:ro" -v "$PWD/debs:/debs" debian:trixie /wisos/components/shell/quickshell.sh /debs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quickshell-${{ runner.arch }}
+          path: debs/
+          retention-days: 30
+
+  shell-trial:
+    name: Our Dock on the desktop
+    needs: shell-build
+    if: github.ref == 'refs/heads/try/shell'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the newest ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=wisos-iso&per_page=50" \
+            --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+          gh run download "$run" -n wisos-iso -D out
+          cd out && sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: quickshell-X64
+          path: debs
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+      - name: Unpack Quickshell and what the ISO does not have
+        run: |
+          mkdir shell
+          docker run --rm -v "$PWD:/w" debian:trixie sh -ec '
+            apt-get update -qq && cd /tmp && apt-get download libjemalloc2
+            for one in libjemalloc2*.deb /w/debs/*.deb; do dpkg-deb -x "$one" /w/shell; done'
+          sudo chown -R "$(id -u)" shell
+          mkdir -p shell/usr && if [ -e shell/lib ]; then cp -a shell/lib/. shell/usr/lib/ && rm -r shell/lib; fi
+      - run: sudo chmod 0666 /dev/kvm
+      - run: python3 tests/boot/shell_test.py out/wisos-amd64.iso shell
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shell-results
+          path: boot-results/
+          retention-days: 14
+
+  data-cost:
+    name: Data for one month of updates
+    if: github.ref == 'refs/heads/try/data-cost'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: for days in 30 90; do tests/data_cost.sh $days; done
+
+  # One image that starts on both kinds of PC, joined from the two finished ones.
+  both:
+    name: Join both images
+    if: github.ref == 'refs/heads/try/both'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc; sudo apt-get update && sudo apt-get install -y --no-install-recommends xorriso mtools dosfstools
+      - name: Get the newest images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for name in wisos-iso wisos-iso-arm64; do
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=50" \
+              --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')"
+            gh run download "$run" -n $name -D $name
+          done
+      - run: image/both.sh wisos-iso/wisos-amd64.iso wisos-iso-arm64/wisos-arm64.iso out/wisos-both.iso
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wisos-both
+          path: out/wisos-both.iso
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+  both-start:
+    name: Start the joint image on ${{ matrix.pc }}
+    needs: both
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {pc: AMD64 with UEFI, runner: ubuntu-24.04, firmware: uefi, file: wisos-both.iso, more: "", packages: qemu-system-x86 ovmf}
+          - {pc: AMD64 with BIOS, runner: ubuntu-24.04, firmware: bios, file: wisos-both.iso, more: "", packages: qemu-system-x86 ovmf}
+          - {pc: ARM64, runner: ubuntu-24.04-arm, firmware: uefi, file: wisos-both-arm64.iso, more: --timeout 7800, packages: qemu-system-arm qemu-system-gui qemu-efi-aarch64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wisos-both
+          path: out
+      - run: if [ ${{ matrix.file }} != wisos-both.iso ]; then mv out/wisos-both.iso out/${{ matrix.file }}; fi
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xorriso ${{ matrix.packages }}
+      - run: if [ -e /dev/kvm ]; then sudo chmod 0666 /dev/kvm; fi
+      - run: python3 tests/boot/boot_test.py out/${{ matrix.file }} --firmware ${{ matrix.firmware }} --refresh ${{ matrix.more }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: both-${{ matrix.pc }}
           path: boot-results/
           retention-days: 14
 

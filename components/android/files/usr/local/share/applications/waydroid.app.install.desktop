@@ -3,5 +3,6 @@ Type=Application
 Name=Install Android app
 NoDisplay=true
 MimeType=application/vnd.android.package-archive;
+TryExec=waydroid
 Exec=wisos-android install %f
 Icon=waydroid

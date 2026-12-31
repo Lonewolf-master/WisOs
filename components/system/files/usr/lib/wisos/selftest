@@ -409,6 +409,7 @@ system_tools() {
     for tool in systemsettings plasma-systemmonitor partitionmanager kinfocenter ksystemlog filelight kup-daemon skanlite kcalc fwupdmgr fprintd-enroll; do
         command -v "$tool" >/dev/null || missing+=" $tool"
     done
+    [[ -n "$(find /usr/lib/*-linux-gnu/qt6/plugins -name "kcm_kup*" -print -quit)" ]] || missing+=" backup-page"
     [[ -z "$missing" ]] || { echo "WISOS-INFO tools missing:$missing" >/dev/ttyS0; return 1; }
 }
 
@@ -438,12 +439,212 @@ install_question() {
     # The icon opens a question on the stick, and an explanation on an installed WisOs.
     local good=0
     as_user systemd-run --user --collect --unit=wisos-question --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-install || return 1
-    soon window_of kdialog || good=1
+    soon window_of "kdialog|calamares-install" || good=1
     sleep $((2 * SLOW))
     echo "WISOS-ASK picture install-question" >/dev/ttyS0
     sleep $((4 * SLOW))
     as_user systemctl --user stop wisos-question.service
     return $good
+}
+
+guest_forgets() {
+    # Two guests, one after the other. The stick has none: it forgets everything.
+    if [[ -d /run/live/medium ]]; then ! /usr/lib/wisos/guest on; return; fi
+    local home=/run/wisos-guest number step=on good=1
+    while :; do
+        /usr/lib/wisos/guest on || break
+        number="$(id -u wisos-guest)"
+        step=groups; [[ "$(id -nG wisos-guest)" == wisos-guest ]] || break
+        step=start; systemctl start "user@$number.service" || break
+        step=memory; [[ "$(findmnt -no FSTYPE $home)" == tmpfs ]] || break
+        step="write"; runuser -u wisos-guest -- sh -c "echo secret >$home/letter; echo secret >/tmp/guest-letter; ! ls /home/wisos" || break
+        step=stop; systemctl stop "user@$number.service" || break
+        [[ ! -e $home/letter && ! -e /tmp/guest-letter ]] || break
+        step=again; systemctl start "user@$number.service" || break
+        [[ -d $home && ! -e $home/letter ]] || break
+        good=0
+        break
+    done
+    /usr/lib/wisos/guest off || { good=1; step=off; }
+    if id wisos-guest; then good=1; step=off; fi
+    ((good == 0)) || echo "WISOS-INFO guest: failed at $step" >/dev/ttyS0
+    return $good
+}
+
+help_tools() {
+    # The PC check, the report, and nothing that sends crash reports by itself.
+    as_user wisos-check --text | grep -q '^Graphics: ' || return 1
+    as_user wisos-report --text | grep -q '^== What it can run' || return 1
+    ! as_user wisos-report --text | grep -q '/home/wisos' || return 1
+    systemctl is-active vnstat.service || return 1
+    [[ "$(readlink /etc/systemd/user/drkonqi-sentry-postman.service)" == /dev/null ]]
+}
+
+backup_restores() {
+    # KDE's backup makes a plain copy and one with versions, both by itself, and
+    # both bring the file back after it was lost.
+    local home=/home/wisos place=/var/tmp/wisos-backup number kind good=1
+    install -d -o wisos -g wisos "$place" "$place/plain" "$place/versions" "$home/Backup test"
+    echo "dear diary" >"$home/Backup test/my letter.txt"
+    {
+        printf '[Kup settings]\nBackups enabled=true\nNumber of backups=2\n'
+        number=0
+        for kind in versions plain; do
+            number=$((number + 1))
+            printf '\n[Plan/%s]\nDescription=%s\nPaths included=%s\nBackup type=%s\nSchedule type=1\nAsk first=false\nDestination type=0\nFilesystem destination path=file://%s\n' \
+                "$number" "$kind" "$home/Backup test" "$((number - 1))" "$place/$kind"
+        done
+    } | as_user tee "$home/.config/kuprc" >/dev/null
+    as_user env HOME="$home" sh -c 'kup-daemon >/tmp/kup.log 2>&1 &'
+    for _ in {1..45}; do
+        if [[ -e "$place/plain/Backup test/my letter.txt" ]] && as_user env HOME="$home" bup -d "$place/versions" ls kup/latest >/dev/null 2>&1; then good=0; break; fi
+        sleep 2
+    done
+    pkill -u wisos -x kup-daemon
+    as_user rm -r "$home/Backup test"
+    if ((good == 0)); then
+        as_user cp -r "$place/plain/Backup test" "$home/" && grep -qx "dear diary" "$home/Backup test/my letter.txt" || good=1
+        as_user env HOME="$home" bup -d "$place/versions" restore -C "$place/back" "/kup/latest$home/Backup test" &&
+            grep -rqx "dear diary" "$place/back" || good=1
+    fi
+    ((good == 0)) || { echo "WISOS-INFO backup: $(find "$place" -maxdepth 3 | head -20 | tr '\n' ' ') $(tail -c 500 /tmp/kup.log | tr '\n' ' ')" >/dev/ttyS0; }
+    rm -rf "$place" "$home/Backup test" "$home/.config/kuprc"
+    return $good
+}
+
+crashes_stay_small() {
+    # One part after the other is killed. It must come back, and the user's open
+    # window must survive, even when the part that draws all windows is gone.
+    local part unit old new missing="" kate good second
+    echo "not saved yet" >/tmp/crash.txt
+    chown wisos /tmp/crash.txt
+    as_user systemd-run --user --collect --unit=wisos-crash --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP \
+        --setenv=QT_WAYLAND_RECONNECT=1 kate --block /tmp/crash.txt || return 1
+    soon window_of kate || return 1
+    kate="$(as_user systemctl --user show -p MainPID --value wisos-crash.service)"
+    for part in pipewire plasma-plasmashell NetworkManager kwin_wayland; do
+        case $part in
+            NetworkManager) unit=(systemctl show -p MainPID --value NetworkManager.service) ;;
+            kwin_wayland) unit=(pgrep -o -u wisos -x kwin_wayland) ;;
+            *) unit=(as_user systemctl --user show -p MainPID --value "$part.service") ;;
+        esac
+        old="$("${unit[@]}")"
+        if [[ -z "$old" || "$old" == 0 ]]; then missing+=" $part-not-running"; continue; fi
+        kill -KILL "$old"
+        new=""
+        for _ in {1..20}; do
+            sleep 1
+            new="$("${unit[@]}")"
+            [[ -z "$new" || "$new" == 0 || "$new" == "$old" ]] || break
+            new=""
+        done
+        [[ -n "$new" ]] || missing+=" $part"
+    done
+    soon window_of kate || missing+=" window"
+    kill -0 "$kate" || missing+=" open-program"
+    # The panel may restart once more, because it lost the part that draws it.
+    # It must be there and stay: five good seconds in a row, within 30.
+    good=0
+    for ((second = 1; second <= 30 * SLOW && good < 5; second++)); do
+        sleep 1
+        if as_user systemctl --user is-active plasma-plasmashell.service; then good=$((good + 1)); else good=0; fi
+    done
+    if ((good == 5)); then
+        echo "WISOS-INFO panel steady $((second - 6)) s after the crashes" >/dev/ttyS0
+    else
+        missing+=" panel-after-all"
+        {
+            echo "WISOS-INFO panel: $(as_user systemctl --user show -p ActiveState,SubState,Result,NRestarts,ExecMainStatus plasma-plasmashell.service | tr '\n' ' ')"
+            journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service + USER_UNIT=plasma-plasmashell.service | tail -n 15
+        } >/dev/ttyS0
+    fi
+    as_user systemctl --user stop wisos-crash.service
+    [[ -z "$missing" ]] || { echo "WISOS-INFO after crashes missing:$missing" >/dev/ttyS0; return 1; }
+}
+
+screen_size() { # Prints the size in use. With a number: sets it.
+    # shellcheck disable=SC2016  # python, not shell
+    as_user python3 -c '
+import json, subprocess, sys
+found = [o for o in json.loads(subprocess.check_output(["kscreen-doctor", "-j"]))["outputs"] if o["enabled"]]
+if sys.argv[1:]:
+    subprocess.run(["kscreen-doctor", *("output." + o["name"] + ".scale." + sys.argv[1] for o in found)], check=False)
+else:
+    print(format(found[0]["scale"], "g"))
+' "$@"
+}
+size_is() { [[ "$(screen_size)" == "$1" ]]; }
+
+keyboard_only() {
+    # Without a mouse: find "Screen size and privacy" in the Start menu, choose
+    # a larger size, keep it, and answer the question about privacy.
+    local step=start before good=1 settings=/home/wisos/.config/klipperrc
+    before="$(screen_size)"
+    rm -f "$settings"
+    while :; do
+        echo "WISOS-ASK keys meta_l pause s c r e e n spc s i z e pause ret" >/dev/ttyS0
+        soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || break
+        step=size; sleep $((3 * SLOW))
+        echo "WISOS-ASK keys a pause" >/dev/ttyS0
+        echo "WISOS-ASK picture keyboard-size" >/dev/ttyS0
+        echo "WISOS-ASK keys ret" >/dev/ttyS0
+        soon size_is 1.25 || break
+        soon pgrep -f 'kdialog --title Welcome to WisOs .*Keep this size' || break
+        step=keep; sleep $((3 * SLOW))
+        echo "WISOS-ASK picture keyboard-keep" >/dev/ttyS0
+        echo "WISOS-ASK keys ret" >/dev/ttyS0
+        soon pgrep -f 'kdialog --title Welcome to WisOs .*What may WisOs remember' || break
+        step=privacy; sleep $((3 * SLOW))
+        echo "WISOS-ASK picture keyboard-privacy" >/dev/ttyS0
+        echo "WISOS-ASK keys ret" >/dev/ttyS0
+        soon grep -qx 'KeepClipboardContents=false' "$settings" || break
+        size_is 1.25 || break
+        good=0
+        break
+    done
+    ((good == 0)) || echo "WISOS-INFO keyboard only: stopped at $step, size $(screen_size), open: $(pgrep -a kdialog | cut -c1-120 | tr '\n' ';')" >/dev/ttyS0
+    pkill -u wisos -f wisos-welcome
+    pkill -u wisos -x kdialog
+    screen_size "${before:-1}"
+    return $good
+}
+
+our_windows() {
+    # Every window of ours opens on the real desktop, and gets its picture taken.
+    # Pressing its buttons is tested elsewhere, or by hand.
+    local name command missing=""
+    while read -r name command; do
+        # shellcheck disable=SC2086  # a program and its words
+        as_user systemd-run --user --collect --unit=wisos-look --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || missing+=" $name"
+        if soon window_of "kdialog|systemsettings|wisos|waydroid|polkit"; then
+            sleep $((2 * SLOW))
+        else
+            missing+=" $name"
+            echo "WISOS-INFO $name: $(journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-look.service | tail -n 4 | tr '\n' ' ')" >/dev/ttyS0
+        fi
+        echo "WISOS-ASK picture window-$name" >/dev/ttyS0
+        sleep $((3 * SLOW))
+        as_user systemctl --user stop wisos-look.service
+        pkill -u wisos -x kdialog
+        sleep 1
+    done <<'END'
+password wisos-disk-password
+data wisos-data
+guest wisos-guest
+move-in wisos-move-in
+check wisos-check
+report wisos-report
+repair wisos-repair
+phone wisos-phone-screen
+get wis window
+remove wis window remove
+android wisos-android
+about wisos-pc
+style wisos-style
+welcome wisos-welcome
+backup systemsettings kcm_kup
+END
+    [[ -z "$missing" ]] || { echo "WISOS-INFO windows missing:$missing" >/dev/ttyS0; return 1; }
 }
 
 installer_features() {
@@ -458,6 +659,15 @@ installer_features() {
     else
         [[ -e /var/lib/wisos/choices/android-no ]]
     fi
+}
+
+all_letters() {
+    # Web pages in these languages show letters, not empty boxes.
+    local language missing=""
+    for language in ar am hi bn th zh-cn ja ko ru el he yo ha; do
+        [[ -n "$(fc-list ":lang=$language" family)" ]] || missing+=" $language"
+    done
+    [[ -z "$missing" ]] || { echo "WISOS-INFO no letters for:$missing" >/dev/ttyS0; return 1; }
 }
 
 document_fonts() {
@@ -501,7 +711,7 @@ soon() { # Tries a check for up to 25 seconds.
     done
 }
 
-window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qi "$1"; }
+window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qiE "$1"; }
 
 works_offline() {
     # The virtual PC has no network at all. Everyday programs must open the
@@ -615,12 +825,16 @@ check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
 check document-fonts document_fonts
+check all-letters all_letters
 check programs-from-elsewhere programs_from_elsewhere
 check screen-reader test -x /usr/bin/orca
 check printing systemctl is-active cups.socket
 check compressed-memory grep -q '^/dev/zram0' /proc/swaps
 check security-updates security_updates_only
 check installer-features installer_features
+check guest guest_forgets
+check help-tools help_tools
+check backup backup_restores
 check install-question install_question
 check first-start first_start_choices
 check settings-pages settings_pages
@@ -635,5 +849,10 @@ check snap-layouts snap_layouts_work
 if asked_for android; then
     check android android_works
 fi
+echo "WISOS-ASK picture before-crashes" >/dev/ttyS0
+sleep 4
+check our-windows our_windows
+check keyboard-only keyboard_only
+check crashes crashes_stay_small
 echo "WISOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISOS-RESULT $result"

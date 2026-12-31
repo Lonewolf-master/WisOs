@@ -102,7 +102,7 @@ def show(result):
     print(f"This PC: {f['cores']} CPU threads, {f['ram']:g} GiB RAM, "
           f"disk {f['disk_name'] or 'none'} {f['disk']:g} GiB, VM support {'yes' if f['kvm'] else 'no'}\n")
     for r in result["features"]:
-        mark = {"fits": "[yes]", "blocked": "[no] ", "locked": "[lock]"}[r["verdict"]]
+        mark = {"fits": "[yes]", "blocked": "[no]", "locked": "[lock]"}[r["verdict"]]
         text = "; ".join(r["reasons"])
         if not text:
             parts = ["needs " + r["needs"]] if r["needs"] else []
@@ -113,7 +113,7 @@ def show(result):
             elif r["state"] == "ready":  # not offered by the installer
                 parts.append("set it up from the Start menu")
             text = "; ".join(parts) or "included"
-        print(f"{mark:6} {r['name']:18} {text}")
+        print(f"{mark.strip()} {r['name']}: {text}")  # no columns: letters in a window differ in width
     for note in result["notes"]:
         print(f"\nNote: {note}")
     if not result["supported"]:

@@ -1,0 +1,11 @@
+[Unit]
+Description=Delete the old system after a move to a new main version
+ConditionPathExists=/var/lib/wisos/next-version/old
+ConditionPathExists=!/system-update
+After=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/wisos/next-version tidy
+Nice=19
+IOSchedulingClass=idle

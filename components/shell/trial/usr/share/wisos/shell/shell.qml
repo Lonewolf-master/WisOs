@@ -1,0 +1,31 @@
+// WisOs shell, first trial: the Dock. Runs in Quickshell on top of KWin.
+import Quickshell
+
+ShellRoot {
+    Variants {
+        model: Quickshell.screens
+
+        Dock {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        MenuBar {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Island {
+            required property var modelData
+            screen: modelData
+        }
+    }
+}

@@ -3,10 +3,10 @@
 # installer for that place. Nothing is changed here.
 set -uo pipefail
 if [[ ! -d "${WISOS_LIVE:-/run/live/medium}" ]]; then
-    kdialog --title "Install WisOs" --sorry "Start this PC from the WisOs stick first. WisOs is installed from there."
+    kdialog --title "Install WisOs" --desktopfile calamares-install-debian --icon wisos-start --sorry "Start this PC from the WisOs stick first. WisOs is installed from there."
     exit 1
 fi
-place="$(kdialog --title "Install WisOs" --menu "Where should WisOs live?
+place="$(kdialog --title "Install WisOs" --desktopfile calamares-install-debian --icon wisos-start --menu "Where should WisOs live?
 
 This PC: you choose the disk in the next steps.
 Portable SSD: locked with a password. This PC stays as it is." \

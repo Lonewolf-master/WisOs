@@ -10,13 +10,17 @@ Run `wisos-hwcheck` or open **About this PC** to see what *your* PC can run.
 | Part | State | Notes |
 |---|---|---|
 | Processor: 64-bit Intel or AMD | Tested | In a virtual PC only |
-| Other processors (ARM, Raspberry Pi) | No | Planned |
+| 64-bit ARM processors | No | A test image starts in a virtual PC. Not published |
+| Raspberry Pi, Apple M-series | No | Raspberry Pi is planned |
 | 8 GB of memory | Partly | The least for WisOs. Tests use 4 GB, and 12 GB with Android |
 | Older start-up (BIOS) and newer (UEFI) | Tested | |
 | Secure Boot | Partly | The signed starter is included |
 | Graphics cards | Partly | The test machines have none, so games and speed are unproved |
 | Wi-Fi, Bluetooth, sound, camera, printers, fingerprint readers | Partly | Debian's drivers. Needs real PCs |
 | Installing beside another system | Partly | Back up first |
+| Portable SSD: made, encrypted, used on other PCs | Tested | In virtual PCs only. Needs UEFI and at least 128 GB |
+| Portable SSD of any brand, USB or Thunderbolt | Partly | Built for all of them. No real one tried yet |
+| Power failure, or the portable SSD unplugged by accident | Tested | In virtual PCs only. Saved files survive, the last seconds of work can be lost |
 
 ## Programs
 | From | State | Notes |

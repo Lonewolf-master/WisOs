@@ -4,6 +4,7 @@
     wis install NAME    finds the program and installs it
     wis install FILE    .exe, .msi, .apk, .deb or .flatpakref
     wis window          the same in a window
+    wis window remove   see the programs you added, and remove one
 
 wis runs with the user's own rights. It never becomes root itself: when WisOs
 must be changed it calls sudo, which asks for the password.
@@ -30,7 +31,7 @@ DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
 BRIDGES = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "distrobridge"
 WINDOWS_APP = "/usr/lib/wisos/windows-app"
 ALTERNATIVES = Path("/usr/share/wisos/windows/alternatives.json")
-TITLE = "Get programs"
+TITLE, ENTRY, ICON = "Get programs", "wisos-get", "system-software-install"
 ROOT = ["sudo"]  # the window asks for the password on the screen instead
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9+._-]*")
 # In this order: what fits WisOs best comes first.
@@ -153,6 +154,14 @@ def agree(question, sure):
     return input(f"{question} [Y/n] ").strip().lower() in ("", "y", "yes")
 
 
+def metered():
+    """Does the user pay for the data of this connection?"""
+    try:
+        return subprocess.run(["/usr/lib/wisos/metered"], check=False, capture_output=True).returncode == 0
+    except FileNotFoundError:
+        return False
+
+
 def bridges():
     """The Linux versions on this PC and their programs."""
     found = {}
@@ -230,7 +239,7 @@ def fetch(place, ident):
 
 def dialog(*words):
     """The answer of the user, or None after Cancel."""
-    done = subprocess.run(["kdialog", "--title", TITLE, *words], check=False, capture_output=True, text=True)
+    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", ENTRY, "--icon", ICON, *words], check=False, capture_output=True, text=True)
     return done.stdout.strip() if done.returncode == 0 else None
 
 
@@ -238,7 +247,7 @@ class Busy:
     """A message that stays as long as something takes."""
 
     def __init__(self, text):
-        self.message = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.message = subprocess.Popen(["kdialog", "--title", TITLE, "--desktopfile", ENTRY, "--icon", ICON, "--msgbox", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def __enter__(self):
         return self
@@ -296,6 +305,8 @@ def window():
         if (place, ident) in places_of(ident):
             dialog("--msgbox", f"{title} is installed already. Find it in the Start menu.")
             continue
+        if metered() and dialog("--warningcontinuecancel", f"This connection is marked as metered, so data may cost money. Install {title} now?") is None:
+            continue
         extra = f"\n{TITLES[place]} is not on this PC yet. It is added once, about 100 to 300 MB." if place in ("ubuntu", "fedora", "arch") and place not in bridges() else ""
         with Busy(f"Installing {title} from {TITLES[place]}. This can take a while.{extra}\n\nYou may close this message; you will be told when it is ready."):
             code = fetch(place, ident)
@@ -304,6 +315,42 @@ def window():
         else:
             dialog("--msgbox", f"{title} is installed. Find it in the Start menu.")
         return code
+
+
+def added():
+    """The programs the user added: (title, where from, how to remove it).
+    What belongs to WisOs itself is left out."""
+    rows = []
+    for line in output("flatpak", "list", "--app", "--columns=application,name").splitlines():
+        ident, title = (line.split("\t") + [""])[:2]
+        rows.append((clean(title) or ident, TITLES["flathub"], ["flatpak", "uninstall", "-y", ident]))
+    for linux, settings in bridges().items():
+        rows += [(name, TITLES.get(linux, linux), ["distrobridge", "uninstall", linux, name]) for name in settings.get("packages", [])]
+    for file, title in programs().items():
+        if file.name.startswith("wisos-windows-"):
+            rows.append((title, "Windows", [WINDOWS_APP, "remove", file.stem]))
+    return sorted(rows, key=lambda row: row[0].lower())
+
+
+def remove_window():
+    global TITLE, ENTRY, ICON
+    TITLE, ENTRY, ICON = "Remove programs", "wisos-remove", "edit-delete"
+    while True:
+        rows = added()
+        if not rows:
+            dialog("--msgbox", "You have not added any programs yet. Android apps are removed in Android itself.")
+            return 0
+        chosen = dialog("--menu", "The programs you added. Which one do you want to remove?",
+                        *(word for number, (title, place, _) in enumerate(rows) for word in (str(number), f"{title}  ({place})")))
+        if chosen is None or not chosen.isdigit() or int(chosen) >= len(rows):
+            return 0
+        title, place, words = rows[int(chosen)]
+        lost = "\nIts settings, and anything kept inside the program itself such as saved games, are removed too." if place == "Windows" else ""
+        if dialog("--warningcontinuecancel", f"Remove {title}? Files in your own folders stay.{lost}") is None:
+            continue
+        with Busy(f"Removing {title} ..."):
+            code = run(*words)
+        dialog(*(("--error", f"{title} was not removed.") if code else ("--msgbox", f"{title} is removed.")))
 
 
 def places_of(name):
@@ -461,7 +508,8 @@ def arguments(words):
     one = does.add_parser("update", help="update WisOs and all programs")
     one.add_argument("--only", choices=(*SOURCES, "debian"), help="update this place only")
     one.add_argument("--dry-run", action="store_true", help="only show what would be done")
-    does.add_parser("window", help="find and install programs in a window")
+    one = does.add_parser("window", help="find, install and remove programs in a window")
+    one.add_argument("what", nargs="?", choices=("remove",), help="see the programs you added, and remove one")
     does.add_parser("doctor", help="check that everything works")
     return parser.parse_args(words)
 
@@ -476,6 +524,8 @@ def main(words):
         return run(*given)
     match given.does:
         case "install":
+            if metered() and not agree("This connection is marked as metered, so data may cost money. Go on?", given.yes):
+                return 0
             return max(install(name, given.place, given.yes) for name in given.name)
         case "remove":
             return max(remove(name, given.place, given.yes) for name in given.name)
@@ -486,9 +536,11 @@ def main(words):
         case "list":
             listing()
         case "update":
+            if not given.dry_run and metered():
+                print("This connection is marked as metered. Stop with Ctrl+C if the data is too expensive.")
             return update(given.only, given.dry_run)
         case "window":
-            return window()
+            return remove_window() if given.what else window()
         case "doctor":
             return doctor()
     return 0

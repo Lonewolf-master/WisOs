@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Trial of our own shell: shows the Dock on a finished ISO's desktop.
+
+  shell_test.py ISO FOLDER      FOLDER holds Quickshell's files, unpacked
+
+Takes pictures, clicks an icon, and measures memory and processor time.
+"""
+import argparse
+import base64
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import boot_test
+import install_test
+
+TRIAL = Path(__file__).parents[2] / "components/shell/trial"
+SCRIPT = r"""exec >/dev/ttyS0 2>&1
+say() { if "${@:2}"; then echo "WISOS-SHELL $1 pass"; else echo "WISOS-SHELL $1 fail"; fi; }
+as_user() { runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/$(id -u wisos) WAYLAND_DISPLAY=wayland-0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u wisos)/bus XDG_CURRENT_DESKTOP=KDE "$@"; }
+mkdir -p /run/new && mount -o ro /dev/disk/by-label/WISOSNEW /run/new && cp -r --no-preserve=ownership --preserve=mode /run/new/. / && ldconfig
+for ((i = 0; i < 90; i++)); do pgrep -u wisos -x plasmashell && break; sleep 1; done
+sleep 12
+say libraries sh -c "! ldd /usr/bin/quickshell | grep 'not found'"
+as_user kbuildsycoca6 >/dev/null 2>&1
+as_user systemd-run --user --unit=wisos-shell --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP quickshell -p /usr/share/wisos/shell
+sleep 6
+say running as_user systemctl --user is-active wisos-shell.service
+echo "WISOS-ASK picture dock-alone"; sleep 5
+as_user systemd-run --user --collect kate; as_user systemd-run --user --collect konsole
+sleep 10
+echo "WISOS-ASK picture dock-windows"; sleep 5
+# Thousandths of the screen: the first icon, the file manager.
+echo "WISOS-ASK click 409 890"; sleep 8
+say click pgrep -u wisos -x dolphin
+echo "WISOS-ASK picture dock-pointed"; sleep 6
+cat >/run/player.py <<'END'
+# A pretend music player: what the island shows must come from a program.
+import dbus, dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+DBusGMainLoop(set_as_default=True)
+BASE, PLAYER, PROPS = "org.mpris.MediaPlayer2", "org.mpris.MediaPlayer2.Player", "org.freedesktop.DBus.Properties"
+name = dbus.service.BusName(BASE + ".wisostest", dbus.SessionBus())
+class Player(dbus.service.Object):
+    state = "Playing"
+    def all(self, face):
+        if face == BASE:
+            return {"Identity": "Test", "CanQuit": False, "CanRaise": False, "HasTrackList": False}
+        track = dbus.Dictionary({"mpris:trackid": dbus.ObjectPath("/one"), "xesam:title": "A song for the test", "xesam:artist": dbus.Array(["WisOs"], signature="s"), "mpris:length": dbus.Int64(180000000)}, signature="sv")
+        return {"PlaybackStatus": self.state, "Metadata": track, "Rate": 1.0, "MinimumRate": 1.0, "MaximumRate": 1.0, "Volume": 1.0, "Position": dbus.Int64(0), "CanControl": True, "CanPlay": True, "CanPause": True, "CanGoNext": True, "CanGoPrevious": False, "CanSeek": False}
+    @dbus.service.method(PROPS, in_signature="ss", out_signature="v")
+    def Get(self, face, key): return self.all(face)[key]
+    @dbus.service.method(PROPS, in_signature="s", out_signature="a{sv}")
+    def GetAll(self, face): return self.all(face)
+    @dbus.service.signal(PROPS, signature="sa{sv}as")
+    def PropertiesChanged(self, face, new, old): pass
+    def turn(self, state):
+        self.state = state
+        open("/tmp/player-state", "w").write(state)
+        self.PropertiesChanged(PLAYER, {"PlaybackStatus": state}, dbus.Array([], signature="s"))
+    @dbus.service.method(PLAYER)
+    def Pause(self): self.turn("Paused")
+    @dbus.service.method(PLAYER)
+    def Play(self): self.turn("Playing")
+    @dbus.service.method(PLAYER)
+    def PlayPause(self): self.turn("Paused" if self.state == "Playing" else "Playing")
+Player(name, "/org/mpris/MediaPlayer2")
+GLib.MainLoop().run()
+END
+as_user systemd-run --user --collect python3 /run/player.py; sleep 4
+echo "WISOS-ASK picture island-playing"; sleep 4
+echo "WISOS-ASK click 500 20"; sleep 4
+echo "WISOS-ASK picture island-open"; sleep 4
+echo "WISOS-ASK click 500 132"; sleep 4
+say island-pauses grep -qx Paused /tmp/player-state
+echo "WISOS-ASK picture island-paused"; sleep 4
+say still-running as_user systemctl --user is-active wisos-shell.service
+pid=$(as_user systemctl --user show -p MainPID --value wisos-shell.service)
+before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
+memory=$(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup)
+echo "WISOS-INFO shell: $memory MB, $(( (after - before) * 100 / 20 / $(getconf CLK_TCK) )) % of one core at rest (no graphics card here)"
+awk '/^(Pss_|Private)/ {printf "%s %d MB; ", $1, $2 / 1024} END {print ""}' /proc/$pid/smaps_rollup
+mkdir -p /run/bare; echo 'import Quickshell; ShellRoot {}' >/run/bare/shell.qml
+as_user systemd-run --user --unit=bare --setenv=WAYLAND_DISPLAY quickshell -p /run/bare; sleep 4
+echo "WISOS-INFO bare shell: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$(as_user systemctl --user show -p MainPID --value bare.service)/smaps_rollup) MB"
+pss() { awk '/^Pss:/ {print int($2 / 1024)}' /proc/$1/smaps_rollup; }
+echo "WISOS-INFO KDE's own desktop: $(pss $(pgrep -u wisos -x plasmashell | head -n 1)) MB"
+# The same shell with other ways of drawing. Each is measured alone.
+as_user systemctl --user stop wisos-shell bare
+way() { # name, settings
+    as_user systemd-run --user --unit="way-$1" --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP "${@:2}" quickshell -p /usr/share/wisos/shell
+    sleep 8
+    echo "WISOS-INFO way $1: $(pss $(as_user systemctl --user show -p MainPID --value way-$1)) MB"
+    as_user systemctl --user stop way-$1; sleep 1
+}
+way usual
+way one-thread --setenv=QSG_RENDER_LOOP=basic
+way no-graphics-card --setenv=QT_QUICK_BACKEND=software
+way few-pools --setenv=MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0 --setenv=_RJEM_MALLOC_CONF=narenas:2
+way both --setenv=QSG_RENDER_LOOP=basic --setenv=MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0
+say memory test "$memory" -lt 120
+journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
+echo "WISOS-SHELL done"
+"""
+CHECKS = 6
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("iso", type=Path)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--out", type=Path, default=Path("boot-results"))
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    log = out / "shell.log"
+    log.write_text("")
+    encoded = base64.b64encode(SCRIPT.encode()).decode()
+    unit = ("[Unit]\nDescription=WisOs shell trial\nAfter=display-manager.service\n[Service]\n"
+            f"ExecStart=/bin/bash -c 'echo {encoded} | base64 -d >/run/shell-check; bash /run/shell-check'\n")
+    # The self-test would open its own windows in the pictures.
+    quiet = "type=11,value=io.systemd.credential:systemd.unit-dropin.wisos-selftest.service=[Unit]\nConditionPathExists=/never\n"
+    with tempfile.TemporaryDirectory(prefix="wisos-shell-", dir=out) as tmp:
+        work = Path(tmp)
+        disk, new = work / "host.img", work / "new.iso"
+        boot_test.make_host_disk(disk)
+        shutil.copytree(TRIAL, args.folder, dirs_exist_ok=True)
+        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
+        cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
+            "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-smbios", quiet, *install_test.start_unit(unit)])
+        install_test.watch(cmd, log, r"^WISOS-SHELL done", 420, work, out / "end.png", firmware="uefi")
+    text = log.read_text(errors="replace")
+    print(text)
+    checks = dict(re.findall(r"^WISOS-SHELL (\S+) (pass|fail)\s*$", text, re.M))
+    problems = [name for name, result in checks.items() if result == "fail"]
+    if len(checks) != CHECKS:
+        problems.append(f"{len(checks)} of {CHECKS} checks reported")
+    print("FAIL: " + "; ".join(problems) if problems else "PASS")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

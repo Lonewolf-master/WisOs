@@ -19,6 +19,7 @@ gwenview
 kde-spectacle
 chromium
 chromium-sandbox
+chromium-l10n
 # Opens the user's wallet of saved passwords at sign-in, without a question
 libpam-kwallet5
 kdialog

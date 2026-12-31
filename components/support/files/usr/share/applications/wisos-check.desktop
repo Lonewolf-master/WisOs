@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Check this PC
+Comment=See whether Wi-Fi, sound and other parts work with WisOs
+Exec=wisos-check
+Icon=computer
+Categories=System;
+Keywords=hardware;wifi;sound;camera;test;compatible;

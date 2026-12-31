@@ -24,7 +24,7 @@ fi
 
 choice="${1:-}"
 if [[ -z "$choice" ]]; then
-    choice="$(kdialog --title "Desktop style" --menu \
+    choice="$(kdialog --title "Desktop style" --desktopfile wisos-style --icon preferences-desktop-theme-global --menu \
         "Choose a style. Changes you made to the panels will be reset." \
         classic "Classic: taskbar with Start on the left" \
         centred "Centred: taskbar with Start in the middle" \

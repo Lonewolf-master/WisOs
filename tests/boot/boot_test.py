@@ -23,8 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import tree
 
 REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
-            "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question",
-            "document-fonts", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
+            "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question", "guest", "help-tools", "backup", "crashes", "our-windows", "keyboard-only",
+            "document-fonts", "all-letters", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
             "settings-pages", "system-tools", "works-offline", "accounts", "browser"}
 OVMF = Path("/usr/share/OVMF")
 AAVMF = Path("/usr/share/AAVMF")  # the same for ARM64
@@ -89,9 +89,19 @@ def click(sock_path, x, y):
         send({"type": "btn", "data": {"button": "left", "down": down}})
 
 
+def press(sock_path, names):
+    """Presses one key after the other. "pause" waits, so a menu can open."""
+    for name in names:
+        if name == "pause":
+            time.sleep(2 if os.access("/dev/kvm", os.R_OK | os.W_OK) else 20)
+        else:
+            talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": name}]}})
+            time.sleep(0.2)
+
+
 def requests(log):
     """What the test inside the image asks us to do from outside."""
-    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+)\s*$", log, re.M)
+    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+|keys [a-z_ ]+?)\s*$", log, re.M)
 
 
 def fulfil(log, answered, sock_path, out, firmware):
@@ -105,6 +115,8 @@ def fulfil(log, answered, sock_path, out, firmware):
                 talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "shift"}]}})
                 time.sleep(1 if os.access("/dev/kvm", os.R_OK | os.W_OK) else 10)
                 screenshot(sock_path, out / f"{values[0]}-{firmware}.png")
+            elif what == "keys":
+                press(sock_path, values)
             else:
                 click(sock_path, *map(int, values))
         except (OSError, ValueError) as error:
@@ -117,7 +129,8 @@ def command_arm64(iso, work, disk, serial, memory, extra=()):
     shutil.copy(AAVMF / "AAVMF_VARS.fd", work / "vars.fd")
     cmd = ["qemu-system-aarch64", "-machine", "virt", "-smp", str(min(4, os.cpu_count())), "-m", str(memory),
            "-display", "none", "-device", "virtio-gpu-pci", "-nic", "none", "-no-reboot",
-           "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
+           # Enough sockets. Otherwise QEMU adds a USB hub, and the PC cannot find the stick behind it.
+           "-device", "qemu-xhci,p2=8,p3=8", "-device", "usb-tablet", "-device", "usb-kbd",
            # The self-test writes to the first serial port of a PC, which "virt" lacks.
            "-serial", f"file:{serial}.console", "-chardev", f"file,id=results,path={serial}", "-device", "pci-serial,chardev=results",
            "-qmp", f"unix:{work}/qmp,server,nowait",
@@ -173,7 +186,7 @@ def refresh(work):
             f"type=11,value=io.systemd.credential.binary:systemd.unit-dropin.wisos-selftest.service={encoded}")
 
 
-def run(iso, firmware="bios", timeout=420, out=Path("boot-results"), memory=4096,
+def run(iso, firmware="bios", timeout=900, out=Path("boot-results"), memory=4096,
         required=REQUIRED, settle=8, extra=()):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -223,7 +236,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=Path)
     parser.add_argument("--firmware", choices=["bios", "uefi"], default="bios")
-    parser.add_argument("--timeout", type=int, default=420)
+    parser.add_argument("--timeout", type=int, default=900)
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
     parser.add_argument("--android", type=Path, metavar="FOLDER",
                         help="also set up Android from the zip files in FOLDER, and install an app in it")

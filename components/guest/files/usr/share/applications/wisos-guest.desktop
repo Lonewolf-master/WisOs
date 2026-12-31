@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Guests
+Comment=Let others use this PC without seeing your files
+Exec=wisos-guest
+Icon=system-users
+Categories=System;Security;
+Keywords=guest;share;school;visitor;user;

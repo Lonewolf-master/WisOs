@@ -1,0 +1,55 @@
+#!/bin/bash
+# The guest: an account without a password whose files live in memory only.
+# Runs as root.
+#   guest on | off     add or remove the account
+#   guest fresh        before a guest's session: an empty home folder
+#   guest clean        after it: end all programs, forget everything
+set -euo pipefail
+name=wisos-guest
+home=/run/wisos-guest
+
+forget() {
+    # Leftover programs could keep the old files or go on under the next guest.
+    pkill -KILL -u $name || true
+    for _ in 1 2 3 4 5; do pgrep -u $name >/dev/null || break; sleep 0.2; done
+    if mountpoint -q $home; then umount $home || umount --lazy $home; fi
+    find /tmp /var/tmp /dev/shm -xdev -depth -user $name -delete 2>/dev/null || true
+}
+
+case "${1:-}" in
+    on)
+        [[ ! -d /run/live/medium ]] || { echo "Not on the WisOs stick: there, everything is forgotten anyway." >&2; exit 1; }
+        if ! id $name >/dev/null 2>&1; then
+            useradd --home-dir $home --no-create-home --shell /bin/bash --comment Guest $name
+        fi
+        # No group that may change the system, whatever the defaults are.
+        usermod --groups "" $name
+        passwd --delete $name >/dev/null
+        drop="/etc/systemd/system/user@$(id -u $name).service.d"
+        mkdir -p "$drop"
+        printf '[Service]\nExecStartPre=+/usr/lib/wisos/guest fresh\nExecStopPost=+/usr/lib/wisos/guest clean\n' >"$drop/wisos.conf"
+        systemctl daemon-reload
+        ;;
+    off)
+        if id $name >/dev/null 2>&1; then
+            number="$(id -u $name)"
+            loginctl terminate-user $name 2>/dev/null || true
+            forget
+            userdel $name
+            rm -rf "/etc/systemd/system/user@$number.service.d"
+            systemctl daemon-reload
+        fi
+        ;;
+    fresh)
+        forget
+        mkdir -p $home
+        mount -t tmpfs -o "size=40%,mode=0700,nosuid,nodev,uid=$(id -u $name),gid=$(id -g $name)" $name $home
+        cp -rT /etc/skel $home
+        # The questions of the first start are for the owner of the PC.
+        mkdir -p $home/.config/wisos
+        touch $home/.config/wisos/{welcome-done,android-asked,recovery-asked}
+        chown -R "$name:" $home
+        ;;
+    clean) forget ;;
+    *) sed -n '2,6s/^# \?//p' "$0" >&2; exit 2 ;;
+esac

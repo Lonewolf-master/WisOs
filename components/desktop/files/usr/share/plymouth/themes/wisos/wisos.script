@@ -37,6 +37,13 @@ fun write(sprite, text, y) {
     place(sprite, Image.Text(text, 0.93, 0.97, 0.97, 1, "Sans 14"), y);
 }
 
+# Text for a finder of a lost SSD. Filled in by /etc/initramfs-tools/hooks/wisos-owner.
+finder = "";
+if (String(finder).CharAt(0)) {
+    owner.sprite = Sprite();
+    write(owner.sprite, "If found: " + finder, Window.GetY() + Window.GetHeight() - 70);
+}
+
 # While starting, the logo breathes slowly. It stands still while a person types.
 fun refresh() {
     global.beat++;

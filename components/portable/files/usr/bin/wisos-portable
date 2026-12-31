@@ -14,7 +14,7 @@ SLOW = 100  # MB per second; a USB stick or an old USB port
 
 def dialog(*question):
     """The answer, or None when the user closed the window or said no."""
-    done = subprocess.run(["kdialog", "--title", TITLE, *question], stdout=subprocess.PIPE, text=True, check=False)
+    done = subprocess.run(["kdialog", "--title", TITLE, "--desktopfile", "calamares-install-debian", "--icon", "wisos-start", *question], stdout=subprocess.PIPE, text=True, check=False)
     return done.stdout.rstrip("\n") if done.returncode == 0 else None
 
 
@@ -75,6 +75,20 @@ def main():
             "--warningcontinuecancel", f"This disk reads only {int(measured.stdout)} MB per second. WisOs will feel slow. "
             "Try another USB port, best a blue one or USB-C, or a faster SSD.") is None:
         return 1
+    adding = False
+    if disk["wisos"]:
+        way = dialog("--menu", "There is a WisOs on this SSD already.",
+                     "add", "Add WisOs for this kind of PC. Everything on the SSD stays",
+                     "erase", "Erase the SSD and start anew")
+        if way is None:
+            return 1
+        adding = way == "add"
+    if adding:
+        secret = dialog("--password", "Type the password of the SSD. It stays the same for both.\n\n"
+                        "Make a copy of important files first: a power failure while making room could damage them.")
+        if secret is None:
+            return 1
+        return make(disk, secret, "add")
     word = dialog("--inputbox", f"Everything on this disk will be erased:\n\n{describe(disk)}\n\nType ERASE to go on.")
     if word is None or word.strip() != "ERASE":
         dialog("--msgbox", "Nothing was changed.")
@@ -82,7 +96,12 @@ def main():
     secret = password()
     if secret is None:
         return 1
-    ready = helper("prepare", disk["path"], disk["plugged"], input=secret)
+    return make(disk, secret)
+
+
+def make(disk, secret, *add):
+    """Opens the installer for the chosen SSD."""
+    ready = helper("prepare", disk["path"], disk["plugged"], *add, input=secret)
     if ready.returncode:
         dialog("--error", ready.stderr)
         return 1

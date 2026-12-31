@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""At sign-in: says when security repairs have not come for a month, and when the
+support of this WisOs is about to end, at most once a week. After a move to the
+next main version it says once how that went."""
+import json
+import subprocess
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+DAY = 86400
+
+
+def reminders(root, today):
+    """What to say: [(kind, title, text)]."""
+    support = {name: date.fromisoformat(day) for name, day in json.loads((root / "usr/share/wisos/support.json").read_text()).items()}
+    found = []
+    if today >= support["end"]:
+        found.append(("end", "This WisOs is no longer repaired", "Security repairs have ended. Move to a newer WisOs now, and back up your files first."))
+    elif (support["end"] - today).days <= 180:
+        found.append(("end", "Support of this WisOs ends soon", f"Security repairs end on {support['end']:%-d %B %Y}. Plan to move to a newer WisOs."))
+    elif today >= support["full"]:
+        found.append(("full", "A newer WisOs is recommended", f"Only the most important parts are still repaired, until {support['end']:%-d %B %Y}."))
+    # Debian signs its list of security repairs anew every few days, and the file here
+    # carries that date. It grows old when the PC is offline or saves data.
+    try:
+        last = date.fromtimestamp(max(file.stat().st_mtime for file in (root / "var/lib/apt/lists").glob("*-security_InRelease")))
+    except (OSError, ValueError):
+        try:
+            last = date.fromtimestamp((root / "etc/machine-id").stat().st_mtime)  # since the installation
+        except OSError:
+            last = today
+    if (today - last).days >= 30:
+        found.append(("late", "Security repairs are waiting", f"WisOs last heard of them {(today - last).days} days ago. Connect to the internet, and turn low-data mode off for a while."))
+    return found
+
+
+def moved(root):
+    """What /usr/lib/wisos/next-version left behind."""
+    try:
+        when, result, *_ = (root / "home/.wisos-next-version").read_text().splitlines()
+    except (OSError, ValueError):
+        return []
+    kind = "moved-" + "".join(sign for sign in when if sign.isdigit())
+    if result == "done":
+        return [(kind, "The new WisOs is installed", "Your files and programs are where they were. Programs from other sources than WisOs may need to be added again.")]
+    return [(kind, "The new WisOs was not installed", "Something went wrong, so WisOs stayed with the version before. Your files are safe. Start menu > Report for support helps us find out why.")]
+
+
+def main():
+    if Path("/run/live/medium").exists():
+        return 0
+    said = Path.home() / ".local/state/wisos"
+    said.mkdir(parents=True, exist_ok=True)
+    for kind, title, text in moved(Path("/")) + reminders(Path("/"), date.today()):
+        mark = said / f"reminder-{kind}"
+        if mark.exists() and (kind.startswith("moved") or time.time() - mark.stat().st_mtime < 7 * DAY):
+            continue
+        if subprocess.run(["notify-send", "--app-name=WisOs", "--icon=system-software-update", "--urgency=critical", title, text], check=False).returncode == 0:
+            mark.touch()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

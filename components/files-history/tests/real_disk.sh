@@ -40,5 +40,14 @@ check "the user cannot delete a picture" not as sh -c "rm -rf /home/.snapshots/$
 check "the user cannot delete it as a Btrfs part" not as sh -c "btrfs subvolume delete /home/.snapshots/$number/snapshot >/dev/null 2>&1"
 check "one user cannot read the other's file" not as sh -c "cat /home/.snapshots/$number/snapshot/bob/diary.txt 2>/dev/null"
 check "old pictures are cleaned up without a fault" snapper --no-dbus -c home cleanup timeline
+# WisOs goes back to a time before Snapper was set up; /home does not go back.
+rm /etc/snapper/configs/home
+sed -i 's/^SNAPPER_CONFIGS=.*/SNAPPER_CONFIGS=""/' /etc/default/snapper
+/usr/lib/wisos/earlier-versions prepare
+check "after going back, the earlier versions are still there" grep -qx first "/home/.snapshots/$number/snapshot/ada/letter.txt"
+rm -f /run/wisos-earlier-versions
+/usr/lib/wisos/earlier-versions now
+check "after going back, new pictures are made" test "$(find /home/.snapshots -maxdepth 1 -name '[0-9]*' | wc -l)" -gt 1
+check "nothing is left lying about" test ! -e /home/.snapshots-kept
 if [[ -n "$failed" ]]; then echo "NOT PASSED"; exit 1; fi
 echo PASSED

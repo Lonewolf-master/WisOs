@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Repair WisOs
+Comment=When an installed WisOs does not start: copy files, look for faults, go back
+Exec=wisos-repair
+Icon=tools-wizard
+Categories=System;
+Keywords=repair;recovery;rescue;broken;fix;start;undo;

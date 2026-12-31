@@ -16,3 +16,8 @@ orca
 systemd-zram-generator
 # Security fixes install by themselves
 unattended-upgrades
+# Letters of all languages, for web pages and files
+fonts-noto-core
+fonts-noto-ui-core
+fonts-noto-cjk
+fonts-noto-mono

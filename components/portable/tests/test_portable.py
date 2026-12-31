@@ -1,4 +1,5 @@
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -107,6 +108,7 @@ class Portable(unittest.TestCase):
         self.assertNotIn("partition", show.split("sequence:")[1])
         self.assertNotIn("hwclock", text)
         self.assertIn("  - umount\n  - portable-done\n", work)
+        self.assertIn("  - portable-repair\n  - bootloader-config\n", work)
         self.assertLess(text.index(str(portable.MODULES)), text.index("/usr/lib/calamares"))
         self.assertRaises(portable.Problem, portable.settings, SETTINGS.replace("  - hwclock\n", ""))
 
@@ -156,6 +158,34 @@ class Portable(unittest.TestCase):
             self.assertTrue(unplugged.still_there(disk / "diskseq", b"9\n"))
             self.assertFalse(unplugged.still_there(disk / "diskseq", b"8\n"))  # another disk with the same name
             self.assertFalse(unplugged.still_there(system / "sdc/diskseq", b"9\n"))
+
+    def test_a_wisos_ssd_is_recognized(self):
+        parts = [disk(type="part", label=label, fstype=kind) for label, kind in (("WISOS-START", "vfat"), ("WisOs", "crypto_LUKS"))]
+        self.assertTrue(portable.external([disk(children=parts)])[0]["wisos"])
+        self.assertFalse(portable.external([disk(children=parts[:1])])[0]["wisos"])
+
+    def test_room_for_the_second_system(self):
+        gib = 2**30
+        self.assertEqual(portable.room(114 * gib, 90 * gib), 40 * gib)
+        self.assertEqual(portable.room(900 * gib, 500 * gib), 80 * gib)
+        self.assertRaises(portable.Problem, portable.room, 114 * gib, 45 * gib)
+
+    def test_both_processors_find_their_own_starter_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "grub.cfg"
+
+            def update(arch, text):  # an update of the starter writes the file anew
+                if text:
+                    file.write_text(text)
+                subprocess.run([FILES / "usr/lib/wisos/starter-choice", folder, arch], check=True)
+            update("amd64", "for amd64")
+            update("arm64", "for arm64")
+            update("amd64", "for amd64, newer")
+            update("amd64", None)
+            self.assertEqual((Path(folder) / "grub-amd64.cfg").read_text(), "for amd64, newer")
+            self.assertEqual((Path(folder) / "grub-arm64.cfg").read_text(), "for arm64")
+            self.assertIn('"$grub_cpu" = "arm64"', file.read_text())
+            self.assertEqual(len(list(Path(folder).iterdir())), 3)
 
     def test_the_search_for_readable_files_finds_them(self):
         with tempfile.TemporaryDirectory() as folder:

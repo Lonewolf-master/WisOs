@@ -10,4 +10,9 @@ for power in AC Battery LowBattery; do
     printf '[%s][SuspendAndShutdown]\nAutoSuspendAction=0\n' "$power"
 done >"$to/powerdevilrc"
 # Debian gives this user the password "live", which nobody is told.
-if [ $# -eq 0 ]; then passwd --delete wisos; fi
+if [ $# -eq 0 ]; then
+    passwd --delete wisos
+    # On a stick for both kinds of PC, and in the repair system, the files lie elsewhere.
+    here="$(sed -n 's/.*live-media-path=\([^ ]*\).*/\1/p' /proc/cmdline)"
+    if [ -n "$here" ]; then sed -i "s#/run/live/medium/live/#/run/live/medium$here/#" /etc/calamares/modules/unpackfs.conf; fi
+fi

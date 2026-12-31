@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Repairs an installed WisOs from the outside: from the stick, or from the repair
+system on the SSD itself. Runs as root.
+
+  repair list            disks with a WisOs on them, as JSON
+  repair open DISK       open one; the disk password comes on standard input
+  repair check           look for faults; changes nothing
+  repair points          the states the system can go back to, as JSON
+  repair back NAME       go back to one of them; personal files stay as they are
+  repair files           make the personal files readable and print where they are
+  repair close           close everything again
+"""
+import ctypes
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+PLACE = Path("/run/wisos-repair")
+OPENED = "wisos-repair"  # the name of the disk after its password was given
+POINTS = "timeshift-btrfs/snapshots"
+
+
+class Problem(Exception):
+    """Something the user must know. The text is shown as it is."""
+
+
+def run(*command, **options):
+    return subprocess.run([str(c) for c in command], capture_output=True, text=True, check=False, **options)
+
+
+def must(*command, **options):
+    done = run(*command, **options)
+    if done.returncode:
+        raise Problem(f"{command[0]}: {(done.stderr or done.stdout).strip() or done.returncode}")
+    return done.stdout.strip()
+
+
+def tree(items):
+    for one in items:
+        yield one
+        yield from tree(one.get("children", []))
+
+
+def blocks(*device):
+    return json.loads(must("lsblk", "--json", "--bytes", "-o", "PATH,TYPE,FSTYPE,LABEL,SIZE,MODEL,MOUNTPOINTS", *device))["blockdevices"]
+
+
+def disks():
+    """Encrypted parts, and open ones with a WisOs. A part in use is left out."""
+    found = []
+    for disk in blocks():
+        for part in tree([disk]):
+            locked = part["fstype"] == "crypto_LUKS"
+            used = any(place for one in tree([part]) for place in one.get("mountpoints") or [] if place and not place.startswith(str(PLACE)))
+            if used or part["type"] not in ("part", "disk") or not (locked or part["fstype"] == "btrfs"):
+                continue
+            found.append({"path": part["path"], "locked": locked, "size": part["size"], "name": " ".join((disk["model"] or "Disk").split()),
+                          "label": part["label"] or ""})
+    return found
+
+
+def system():
+    """The Btrfs part with the system in it, after "open"."""
+    try:
+        return (PLACE / "device").read_text()
+    except OSError:
+        raise Problem("Open a disk first.") from None
+
+
+def mount(device, place, *options):
+    place.mkdir(parents=True, exist_ok=True)
+    if run("mountpoint", "-q", place).returncode:
+        must("mount", "-t", "btrfs", "-o", ",".join(options), device, place)
+    return place
+
+
+def release():
+    """Unmounts what we mounted, the deepest first."""
+    places = [line.split()[1] for line in Path("/proc/mounts").read_text().splitlines() if line.split()[1].startswith(f"{PLACE}/")]
+    for place in sorted(places, reverse=True):
+        must("umount", place)
+
+
+def close():
+    release()
+    if Path(f"/dev/mapper/{OPENED}").exists():
+        for one in tree(blocks(f"/dev/mapper/{OPENED}")):
+            if one["type"] == "lvm":
+                must("lvchange", "--activate", "n", one["path"])
+        must("cryptsetup", "close", OPENED)
+    shutil.rmtree(PLACE, ignore_errors=True)
+
+
+def open_disk(path, word):
+    close()
+    disk = next((one for one in disks() if one["path"] == path), None)
+    if disk is None:
+        raise Problem("This disk is not there any more.")
+    device = path
+    if disk["locked"]:
+        if run("cryptsetup", "open", "--key-file", "-", path, OPENED, input=word).returncode:
+            raise Problem("This is not the password of the disk.")
+        # The system lies in a volume inside, on a portable SSD.
+        run("udevadm", "settle", "--timeout", "10")
+        group = run("pvs", "--noheadings", "-o", "vg_name", f"/dev/mapper/{OPENED}").stdout.strip()
+        if group:
+            must("vgchange", "--activate", "y", group)
+            run("udevadm", "settle", "--timeout", "10")
+        inside = [one["path"] for one in tree(blocks(f"/dev/mapper/{OPENED}")) if one["fstype"] == "btrfs"]
+        # Two systems can be there. This one can only prepare its own kind for starting.
+        own = "arm64" if os.uname().machine == "aarch64" else "amd64"
+        device = min(inside, key=lambda path: not path.endswith(f"-{own}"), default=None)
+    PLACE.mkdir(mode=0o755, exist_ok=True)
+    if device:
+        (PLACE / "device").write_text(device)
+        top = mount(device, PLACE / "top", "subvolid=5", "ro")
+        if (top / "@/usr").is_dir():
+            return
+    close()
+    raise Problem("There is no WisOs on this disk that can be repaired here.")
+
+
+def check():
+    """What is wrong, in plain words. An empty list means nothing was found."""
+    device, found = system(), []
+    release()
+    if run("btrfs", "check", "--readonly", device).returncode:
+        found.append("The order of the disk is damaged. Copy your files to another disk first, before anything else.")
+    top = mount(device, PLACE / "top", "subvolid=5", "ro")
+    if run("btrfs", "scrub", "start", "-B", "-r", top).returncode:
+        found.append("Some files on the disk are damaged.")
+    space = shutil.disk_usage(top)
+    if space.free < 2 * 10**9:
+        found.append("The disk is almost full. WisOs may not start for that reason.")
+    return found
+
+
+def points():
+    top = mount(system(), PLACE / "top", "subvolid=5", "ro")
+    found = []
+    for folder in sorted((top / POINTS).glob("*"), reverse=True):
+        if not (folder / "@/usr").is_dir():
+            continue
+        try:
+            why = json.loads((folder / "info.json").read_text()).get("comments", "")
+        except (OSError, ValueError):
+            why = ""
+        found.append({"name": folder.name, "why": why})
+    return found
+
+
+def boot_parts(root):
+    """The parts for starting that this system wants mounted: [(device, place)]."""
+    found = []
+    for line in (root / "etc/fstab").read_text().splitlines():
+        words = line.split()
+        if len(words) > 2 and words[1] in ("/boot", "/boot/efi") and words[0].startswith("UUID="):
+            found.append((f"/dev/disk/by-uuid/{words[0][5:]}", words[1]))
+    return sorted(found, key=lambda one: one[1])
+
+
+def exchange(one, other):
+    """Two names change places in one step, so there is always a system called "@"."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    here, both = -100, 2  # AT_FDCWD, RENAME_EXCHANGE
+    if libc.renameat2(here, str(one).encode(), here, str(other).encode(), both):
+        raise Problem(f"The system could not be changed: {os.strerror(ctypes.get_errno())}. It is as it was.")
+
+
+def back(name):
+    if name not in {one["name"] for one in points()}:
+        raise Problem("This state is not there any more.")
+    release()
+    top = mount(system(), PLACE / "change", "subvolid=5", "rw")
+    aside = top / time.strftime("@before-repair-%Y%m%d-%H%M%S")
+    # First make the new one completely, then change places: a power failure
+    # at any moment leaves a system that starts.
+    fresh = top / "@new"
+    if fresh.exists():
+        must("btrfs", "subvolume", "delete", fresh)
+    must("btrfs", "subvolume", "snapshot", top / POINTS / name / "@", fresh)
+    exchange(fresh, top / "@")
+    fresh.rename(aside)
+    must("sync", "-f", top)
+    root = mount(system(), PLACE / "root", "subvol=@", "rw")
+    parts = boot_parts(root)
+    if any(place == "/boot" for _, place in parts):
+        for device, place in parts:
+            must("mount", device, f"{root}{place}")
+        for folder in ("dev", "proc", "sys"):
+            must("mount", "--bind", f"/{folder}", root / folder)
+        must("/usr/lib/wisos/fit-kernels", root)
+    release()
+
+
+def files():
+    place = mount(system(), PLACE / "files", "subvol=@home", "ro")
+    return str(place)
+
+
+def main(words):
+    match words:
+        case ["list"]:
+            print(json.dumps(disks()))
+        case ["open", path]:
+            open_disk(path, sys.stdin.read().rstrip("\n"))
+        case ["check"]:
+            print("\n".join(check()))
+        case ["points"]:
+            print(json.dumps(points()))
+        case ["back", name] if re.fullmatch(r"[0-9_-]+", name):
+            back(name)
+        case ["files"]:
+            print(files())
+        case ["close"]:
+            close()
+        case _:
+            print(__doc__, file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        sys.exit(1)

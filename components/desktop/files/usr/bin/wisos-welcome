@@ -23,7 +23,7 @@ def run(*command, **options):
 
 def ask(*question):
     """The answer, or None when the user closed the window."""
-    result = run("kdialog", "--title", TITLE, *question)
+    result = run("kdialog", "--title", TITLE, "--desktopfile", "wisos-welcome", "--icon", "wisos-start", *question)
     return result.stdout.strip() if result.returncode == 0 else None
 
 
@@ -59,7 +59,7 @@ def choose_size(before):
     set_scale(dict.fromkeys(before, size))
     # On some screens the result can be unusable, so no answer means "go back".
     try:
-        keep = run("kdialog", "--title", TITLE, "--yesno",
+        keep = run("kdialog", "--title", TITLE, "--desktopfile", "wisos-welcome", "--icon", "wisos-start", "--yesno",
                    f"Keep this size? Without an answer it changes back after {KEEP_SECONDS} seconds.",
                    timeout=KEEP_SECONDS).returncode == 0
     except subprocess.TimeoutExpired:
@@ -74,7 +74,7 @@ def write(file, group, key, value):
 
 def choose_privacy():
     answer = ask("--separate-output", "--checklist",
-                 "What may WisOs remember? It stays on this PC and is never sent anywhere.",
+                 "What may WisOs remember? Blue means yes. Click a line to change it.\nIt stays on this PC and is never sent anywhere.",
                  "recent", "Files and apps I used recently, to find them faster", "on",
                  "copied", "Text I copied, also after I log out", "off")
     if answer is None:
@@ -101,6 +101,7 @@ def main():
             choose_size(before)
             choose_privacy()
         # One question after the other, never two windows at once.
+        subprocess.run(["wisos-disk-password", "offer"], check=False)
         subprocess.run(["wisos-android", "offer"], check=False)
         return
     choose_size(screens())

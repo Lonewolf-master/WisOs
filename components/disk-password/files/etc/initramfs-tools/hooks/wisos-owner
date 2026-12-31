@@ -1,0 +1,14 @@
+#!/bin/sh
+# Puts the owner's name on the password screen, inside the part that starts first.
+# The start screen on the disk stays as it is, so updates of it still fit.
+PREREQ="plymouth"
+case "$1" in prereqs) echo "$PREREQ"; exit 0 ;; esac
+screen="$DESTDIR/usr/share/plymouth/themes/wisos/wisos.script"
+if [ ! -s /etc/wisos/owner ] || [ ! -f "$screen" ]; then exit 0; fi
+text="$(head -n 1 /etc/wisos/owner)"
+# Signs with a meaning for sed or for the start screen are never written there by us.
+case "$text" in *[\"\\\|\&]*) exit 0 ;; esac
+# A copy first: the file in here can be a link to the real one.
+cp "$screen" "$screen.new"
+sed -i "s|^finder = \"\";|finder = \"$text\";|" "$screen.new"
+mv -f "$screen.new" "$screen"

@@ -19,4 +19,4 @@ report() {
     echo "Drive health: see Settings, under SMART Status"
 }
 
-if [[ -t 1 ]]; then report; else kdialog --title "About this PC" --msgbox "$(report)"; fi
+if [[ -t 1 ]]; then report; else kdialog --title "About this PC" --desktopfile wisos-pc --icon computer --msgbox "$(report)"; fi

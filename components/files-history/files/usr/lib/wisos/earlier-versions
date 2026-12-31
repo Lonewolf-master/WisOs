@@ -15,7 +15,18 @@ command -v snapper >/dev/null || exit 0
 case "${1:-}" in
     prepare)
         if [[ ! -e /etc/snapper/configs/home ]]; then
+            # WisOs may have gone back to a time before this was set up. The pictures
+            # of the files are still there then, and Snapper would stop at them.
+            kept=""
+            if [[ -d /home/.snapshots ]]; then
+                kept=/home/.snapshots-kept
+                mv -T /home/.snapshots "$kept"
+            fi
             snapper create-config /home
+            if [[ -n "$kept" ]]; then
+                btrfs -q subvolume delete /home/.snapshots
+                mv -T "$kept" /home/.snapshots
+            fi
         fi
         # Hours, days and weeks to keep. Older ones also go when less than a
         # fifth of the disk is free.

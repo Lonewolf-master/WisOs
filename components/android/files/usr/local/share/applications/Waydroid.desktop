@@ -2,6 +2,7 @@
 Type=Application
 Name=Android apps
 Comment=Open Android, or turn it on the first time
+TryExec=waydroid
 Exec=wisos-android
 Icon=waydroid
 Categories=Utility;

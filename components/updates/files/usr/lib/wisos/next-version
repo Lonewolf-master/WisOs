@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""Moves an installed WisOs to the next version of Debian. Runs as root.
+
+  next-version check     can it move now? Prints why not, one reason in each line
+  next-version prepare   takes a picture of the system and downloads everything
+  next-version apply     installs it; started by itself at the next start, before
+                         the desktop
+  next-version tidy      deletes the old system after the new one has started
+
+The new version is installed in a copy of the system. Only when the copy is
+complete do the two change places, in one step. So after a failure or a power
+cut at any moment there is always one whole system, and nothing to repair.
+
+Nothing is offered until a WisOs update brings /usr/share/wisos/next.json, for
+example {"codename": "forky", "name": "WisOs 2"}. That happens after we tested it.
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
+
+NEXT = Path("/usr/share/wisos/next.json")
+PLACE = Path("/var/lib/wisos/next-version")
+SOURCES = Path("/etc/apt")
+MARK = Path("/system-update")  # systemd looks for it at every start
+FREE = 12 * 10**9
+QUIET = {**os.environ, "DEBIAN_FRONTEND": "noninteractive", "NEEDRESTART_MODE": "l", "LC_ALL": "C.UTF-8",
+         "SYSTEMD_TMPFILES_FORCE_SUBVOL": "0"}
+KEEP = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
+
+
+class Problem(Exception):
+    """Something the user must know. The text is shown as it is."""
+
+
+def cause(out, err):
+    """The lines that say what went wrong, without apt's many warnings."""
+    lines = [line for line in err.splitlines() if not line.startswith("W: ")]
+    lines = [line for line in out.splitlines() if re.search(r"error|cannot|failed", line, re.I)][-8:] + lines
+    return "\n".join(lines)[-1200:].strip() or "no reason given"
+
+
+def run(*command, **options):
+    done = subprocess.run([str(c) for c in command], capture_output=True, text=True, check=False, env=QUIET, **options)
+    if done.returncode:
+        raise Problem(f"{command[0]} failed: {cause(done.stdout, done.stderr)}")
+    return done.stdout.strip()
+
+
+def codename(root=Path("/")):
+    # The file is a link; in a copy it must not lead out of it.
+    return re.search(r"^VERSION_CODENAME=(\w+)", (root / "usr/lib/os-release").read_text(), re.M).group(1)
+
+
+def target():
+    try:
+        return json.loads(NEXT.read_text())["codename"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def on_battery(system=Path("/sys/class/power_supply")):
+    chargers = [one / "online" for one in system.glob("*") if (one / "type").read_text().strip() in ("Mains", "USB")]
+    batteries = [one for one in system.glob("*") if (one / "type").read_text().strip() == "Battery" and not
+                 ((one / "scope").exists() and (one / "scope").read_text().strip() == "Device")]
+    return bool(batteries) and not any(file.exists() and file.read_text().strip() == "1" for file in chargers)
+
+
+def reasons():
+    """Why it cannot move now, in plain words."""
+    if not target() or target() == codename():
+        return ["There is no newer main version yet."]
+    found = []
+    if Path("/run/live/medium").exists():
+        found.append("WisOs runs from the stick. Only an installed WisOs can move.")
+    if run("findmnt", "-no", "FSROOT", "/") != "/@":
+        return [*found, "This WisOs cannot take pictures of itself, so it could not go back."]
+    if shutil.disk_usage("/").free < FREE:
+        found.append(f"It needs {FREE // 10**9} GB of free space. There are {shutil.disk_usage('/').free // 10**9} GB.")
+    if hidden_parts():
+        found.append("Some program keeps its data in a separate part of the system, which cannot be copied: " + ", ".join(hidden_parts()))
+    if on_battery():
+        found.append("Plug in the charger first.")
+    if subprocess.run(["/usr/lib/wisos/metered"], check=False).returncode == 0:
+        found.append("This connection costs money. About 2 GB must be downloaded.")
+    if run("dpkg", "--audit"):
+        found.append("An earlier installation of a program was interrupted. Open Discover and update first.")
+    return found
+
+
+def hidden_parts():
+    """Btrfs parts inside the system that hold something. A copy would leave them out."""
+    below = [line.split(" path ", 1)[1].removeprefix("@/") for line in run("btrfs", "subvolume", "list", "-o", "/").splitlines()]
+    return [f"/{one}" for one in below if (Path("/") / one).is_dir() and any((Path("/") / one).iterdir())]
+
+
+def switch(folder, old, new):
+    """Lets the lists of sources name the new version. Only Debian's own and ours:
+    a stranger's source may not have the new version, so it is switched off."""
+    changed = 0
+    for file in sorted([folder / "sources.list", *folder.glob("sources.list.d/*.list"), *folder.glob("sources.list.d/*.sources")]):
+        if not file.is_file():
+            continue
+        text = file.read_text()
+        if re.search(r"https?://[\w.-]*debian\.org/|debian-security", text):
+            file.write_text(re.sub(rf"\b{old}\b", new, text))
+            changed += 1
+        elif file.name != "wisos.sources":
+            file.rename(file.with_name(file.name + ".off"))
+    if not changed:
+        raise Problem("Debian's list of sources was not found.")
+    for file in folder.glob("preferences.d/*"):
+        file.write_text(re.sub(rf"\b{old}(-backports)?\b", rf"{new}\1", file.read_text()))
+
+
+def take_picture():
+    """The name of a new picture of the system, or nothing."""
+    run("/usr/lib/wisos/snapshot", "before the next main version")
+    tool, found = newest_picture()
+    tool.close()
+    return found[0]["name"] if found and "next main version" in found[0]["why"] else ""
+
+
+def newest_picture():
+    tool = load("repair")
+    tool.PLACE.mkdir(mode=0o755, exist_ok=True)
+    (tool.PLACE / "device").write_text(run("findmnt", "-nvo", "SOURCE", "/"))
+    return tool, tool.points()
+
+
+def load(name):
+    loader = SourceFileLoader(name, f"/usr/lib/wisos/{name}")
+    module = module_from_spec(spec_from_loader(name, loader))
+    loader.exec_module(module)
+    return module
+
+
+def prepare(ask=True):
+    why = reasons() if ask else []
+    if why:
+        raise Problem("\n".join(why))
+    old, new = codename(), target()
+    run("apt-get", "update", "-q")
+    run("apt-get", "-qy", *KEEP, "full-upgrade")  # the newest of the old version first
+    picture = ""
+    if ask:
+        picture = take_picture()
+        if not picture:
+            raise Problem("The picture of the system is missing. Nothing was changed.")
+    shutil.rmtree(PLACE, ignore_errors=True)
+    PLACE.mkdir(parents=True)
+    # Downloaded with a copy of the settings: until the restart nothing changes.
+    copy = PLACE / "apt"
+    shutil.copytree(SOURCES, copy, symlinks=True)
+    switch(copy, old, new)
+    there = ["-o", f"Dir::Etc={copy}", "-o", f"Dir::State::Lists={PLACE}/lists"]
+    (PLACE / "lists/partial").mkdir(parents=True)
+    run("apt-get", *there, "update", "-q")
+    run("apt-get", *there, "-qy", "--download-only", "full-upgrade")
+    (PLACE / "ready.json").write_text(json.dumps({"from": old, "to": new, "picture": picture}))
+    MARK.unlink(missing_ok=True)
+    MARK.symlink_to(PLACE)  # systemd then starts nothing but the update
+
+
+COPY, OLD = "@next", "@before-move"
+# While the copy is made ready, nothing may touch what starts the PC.
+STARTERS = ("/usr/sbin/update-grub", "/usr/sbin/grub-mkconfig", "/usr/sbin/grub-install")
+
+
+def top_folder(tool):
+    """The whole Btrfs disk, where the systems lie side by side."""
+    return tool.mount(tool.system(), tool.PLACE / "change", "subvolid=5", "rw")
+
+
+def open_system(tool, name):
+    """Makes one of the systems ready to run programs in it."""
+    root = tool.mount(tool.system(), tool.PLACE / "root", f"subvol={name}", "rw")
+    for device, place in tool.boot_parts(root):
+        run("mount", device, f"{root}{place}")
+    run("mount", "-t", "tmpfs", "-o", "mode=755", "tmpfs", root / "run")
+    (root / "run/udev").mkdir()
+    for folder in ("dev", "dev/pts", "proc", "sys", "sys/firmware/efi/efivars", "run/udev"):
+        if Path("/", folder).is_dir():
+            run("mount", "--bind", "--make-private", f"/{folder}", root / folder)
+    return root
+
+
+def leave(tool, root):
+    """Some programs stay behind in the copy, such as key helpers. They would keep it busy."""
+    for one in Path("/proc").glob("[0-9]*"):
+        try:
+            if os.readlink(one / "root") == str(root):
+                os.kill(int(one.name), signal.SIGKILL)
+        except OSError:
+            continue  # it has ended by itself
+    time.sleep(1)
+    tool.release()
+
+
+def inside(root, *command):
+    """Runs a program in that system. Without one, in this system."""
+    return run(*(["chroot", root] if root != Path("/") else []), *command)
+
+
+def quiet_starters(root, on):
+    for file in STARTERS:
+        real = f"{file}.wisos"
+        if on:
+            inside(root, "dpkg-divert", "--local", "--rename", "--divert", real, "--add", file)
+            (root / file[1:]).write_text("#!/bin/sh\nexit 0\n")
+            (root / file[1:]).chmod(0o755)
+        else:
+            (root / file[1:]).unlink(missing_ok=True)
+            inside(root, "dpkg-divert", "--local", "--rename", "--remove", file)
+
+
+def install(root, plan):
+    """Turns the system in this folder into the new version. No network is needed."""
+    place = root / PLACE.relative_to("/")
+    switch(root / "etc/apt", plan["from"], plan["to"])
+    shutil.rmtree(root / "var/lib/apt/lists")
+    shutil.move(place / "lists", root / "var/lib/apt/lists")
+    # Two steps, as Debian's own instructions say.
+    for step in ("upgrade", "full-upgrade"):
+        inside(root, "apt-get", "-qy", "--no-download", *KEEP, step)
+    inside(root, "dpkg", "--configure", "-a")
+    if codename(root) != plan["to"] or inside(root, "dpkg", "--audit"):
+        raise Problem("The new version is not complete.")
+
+
+def clean_up(tool):
+    """Throws an unfinished copy away. The system itself was never touched."""
+    leave(tool, tool.PLACE / "root")
+    top = top_folder(tool)
+    if (top / COPY).exists():
+        run("btrfs", "subvolume", "delete", top / COPY)
+    tool.release()
+    # On a portable SSD the new kernels lie outside the copy.
+    if run("findmnt", "-no", "TARGET", "-T", "/boot") == "/boot":
+        run("/usr/lib/wisos/fit-kernels")
+
+
+def install_in_copy(tool, plan):
+    clean_up(tool)
+    top = top_folder(tool)
+    run("btrfs", "subvolume", "snapshot", top / "@", top / COPY)
+    root = open_system(tool, COPY)
+    # No service may start in the copy.
+    policy = root / "usr/sbin/policy-rc.d"
+    kept = policy.read_bytes() if policy.exists() else None
+    policy.write_text("#!/bin/sh\nexit 101\n")
+    policy.chmod(0o755)
+    quiet_starters(root, True)
+    install(root, plan)
+    quiet_starters(root, False)
+    if kept is None:
+        policy.unlink()
+    else:
+        policy.write_bytes(kept)
+    # If the power goes out right after the change, the new system goes on from here.
+    place = root / PLACE.relative_to("/")
+    (place / "ready.json").unlink(missing_ok=True)
+    (place / "started.json").write_text(json.dumps({**plan, "changed": True}))
+    (place / "again").unlink(missing_ok=True)
+    leave(tool, root)
+    run("sync")
+    top = top_folder(tool)
+    if (top / OLD).exists():
+        run("btrfs", "subvolume", "delete", top / OLD)
+    tool.exchange(top / COPY, top / "@")
+    (top / COPY).rename(top / OLD)
+    run("sync", "-f", top)
+    tool.release()
+
+
+def renew_starter(tool):
+    """Lets the new system start its own kernel. Until then the old kernel starts it."""
+    root = open_system(tool, "@")
+    for name in ("grub-pc", "grub-efi-amd64", "grub-efi-arm64"):
+        there = subprocess.run(["chroot", root, "dpkg-query", "-W", "-f", "${db:Status-Abbrev}", name], capture_output=True, text=True, check=False)
+        if there.stdout.startswith("ii"):
+            run("chroot", root, "dpkg-reconfigure", "-f", "noninteractive", name)
+    run("chroot", root, "update-grub")
+    # The last thing: from here on nothing is left to do at the next start.
+    for name in ("started.json", "again"):
+        (root / PLACE.relative_to("/") / name).unlink(missing_ok=True)
+    (root / "system-update").unlink(missing_ok=True)
+    (root / PLACE.relative_to("/") / "old").touch()
+    run("sync")
+    leave(tool, root)
+
+
+def finish(result, restart):
+    """Notes how it went, for the user. /home is not part of the system, so the note is there in both."""
+    MARK.unlink(missing_ok=True)
+    for name in ("started.json", "ready.json"):
+        (PLACE / name).unlink(missing_ok=True)
+    Path("/home/.wisos-next-version").write_text(f"{time.strftime('%Y-%m-%d %H:%M')}\n{result}\n")
+    os.sync()
+    if restart:
+        subprocess.run(["systemctl", "--no-block", "reboot"], check=False)
+    return 0 if result.startswith("done") else 1
+
+
+def apply(restart=True):
+    ready, started = PLACE / "ready.json", PLACE / "started.json"
+    if not started.exists() and not json.loads(ready.read_text())["picture"]:  # a test without Btrfs
+        try:
+            install(Path("/"), json.loads(ready.read_text()))
+        except (Problem, OSError) as problem:
+            return finish(f"failed\n{problem}", restart)
+        return finish("done", restart)
+
+    changed, plan = False, None
+    if started.exists():
+        changed = json.loads(started.read_text()).get("changed", False)
+    else:
+        plan = json.loads(ready.read_text())
+        # Both are gone while the picture is taken. Otherwise a system that went
+        # back to it would start this again.
+        MARK.unlink(missing_ok=True)
+        ready.unlink()
+        try:  # a newer one: days may have passed since the download
+            plan["picture"] = take_picture() or plan["picture"]
+        except Problem as problem:
+            return finish(f"failed\n{problem}", restart)
+        started.write_text(json.dumps(plan))
+        MARK.symlink_to(PLACE)  # after a power failure the next start comes here again
+        os.sync()
+    tool, _ = newest_picture()
+    try:
+        if not plan and not changed:  # the power went out: this is still the whole old system
+            clean_up(tool)
+            return finish("failed\nIt was interrupted, for example by a power failure. Nothing was changed.", restart)
+        if not changed:
+            install_in_copy(tool, plan)
+            changed = True
+    except (Problem, OSError, tool.Problem) as problem:
+        result = f"failed\n{problem}"
+        try:
+            clean_up(tool)
+        except (Problem, OSError, tool.Problem) as second:
+            result += f"\nThe unfinished copy could not be deleted: {second}"
+        return finish(result, restart)
+    try:
+        renew_starter(tool)
+        result = "done"
+    except (Problem, OSError, tool.Problem) as problem:
+        result = f"done\nThe new kernel is not used yet: {problem}"
+    return finish(result, restart)
+
+
+def tidy():
+    """The new system runs, so the old one can go. The picture of it stays."""
+    tool, _ = newest_picture()
+    tool.release()
+    top = top_folder(tool)
+    if (top / OLD).exists():
+        run("btrfs", "subvolume", "delete", top / OLD)
+    tool.close()
+    (PLACE / "old").unlink(missing_ok=True)
+
+
+def main(words):
+    match words:
+        case ["check"]:
+            found = reasons()
+            print("\n".join(found))
+            return 1 if found else 0
+        case ["prepare"]:
+            prepare()
+        case ["apply"]:
+            return apply()
+        case ["tidy"]:
+            tidy()
+        case _:
+            print(__doc__, file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        sys.exit(1)

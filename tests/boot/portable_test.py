@@ -52,7 +52,38 @@ say menu-knows-only-itself sh -c "! grep -q 'os-prober' /boot/grub/grub.cfg || !
 SECOND = CHECK + r"""say file-kept grep -qx SECRET /home/wisos/letter.txt
 say setting-kept test "$(cat /etc/hostname)" = carried
 say secure-boot sh -c "od -An -tu1 -j4 /sys/firmware/efi/efivars/SecureBoot-* | grep -qw 1"
+# For the next start: something to repair, and the repair system instead of WisOs.
+touch /etc/wisos-broken
+echo 'set default=wisos-repair' >/boot/grub/custom.cfg
 echo WISOS-SECOND done
+sync; systemctl poweroff
+"""
+
+
+REPAIR = r"""echo "WISOS-INFO started"
+say() { if "${@:2}"; then echo "WISOS-PORTABLE $1 pass"; else echo "WISOS-PORTABLE $1 fail"; fi; }
+tool=/usr/lib/wisos/repair
+say repair-system test -e /run/live/medium/wisos-repair-amd64/filesystem.squashfs
+$tool list
+disk=$($tool list | python3 -c 'import json, sys; print([one["path"] for one in json.load(sys.stdin) if one["locked"]][0])')
+say repair-wrong-password sh -c "! echo wrong | $tool open $disk"
+say repair-open sh -c "printf '%s' 'THE-PASSWORD' | $tool open $disk"
+say repair-finds-no-faults test -z "$($tool check | tee /dev/stderr)"
+say repair-files grep -qx SECRET "$($tool files)/wisos/letter.txt"
+$tool points
+name=$($tool points | python3 -c 'import json, sys; print(json.load(sys.stdin)[0]["name"])')
+say repair-back $tool back "$name"
+$tool close
+say repair-closed test ! -e /dev/mapper/wisos-repair
+mkdir -p /run/kernels; mount /dev/disk/by-partlabel/WisOs-kernel-amd64 /run/kernels; rm /run/kernels/grub/custom.cfg; umount /run/kernels
+echo WISOS-REPAIRED done
+sync; systemctl poweroff
+"""
+AFTER = r"""say() { if "${@:2}"; then echo "WISOS-PORTABLE $1 pass"; else echo "WISOS-PORTABLE $1 fail"; fi; }
+say change-undone test ! -e /etc/wisos-broken
+say file-kept-after-repair grep -qx SECRET /home/wisos/letter.txt
+say desktop systemctl is-active display-manager.service
+echo WISOS-AFTER done
 sync; systemctl poweroff
 """
 
@@ -113,7 +144,7 @@ def start(work, out, name, ssd, host, script, pattern, extra=(), arm64=False, **
     typing = threading.Thread(target=unlock, args=(work / "qmp", log, out, name, stop, arm64))
     typing.start()
     try:
-        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 600 * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi", **ending)
+        install_test.watch(cmd, log, rf"{pattern}|{NOTHING_STARTED}", 900 * (8 if arm64 else 1), work, out / f"{name}.png", firmware="uefi", **ending)
     finally:
         stop.set()
         typing.join()
@@ -184,6 +215,29 @@ def contains(path, words):
     return found
 
 
+def make(iso, out, work, ssd, host, files=None, add=()):
+    """Installs WisOs on the SSD, from the ISO, as a user would. add=("add",)
+    puts a second system beside the one that is there. True when it worked."""
+    arm64 = boot_test.is_arm64(iso)
+    payload, guest = work / "test.iso", work / "guest"
+    shutil.copytree(install_test.GUEST, guest)
+    if files:
+        shutil.copytree(files, guest / "files", symlinks=True)
+    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSTEST", "-o", str(payload), str(guest)], check=True)
+    logs = {name: out / f"make-{name}.log" for name in ("live", "install")}
+    for log in logs.values():
+        log.write_text("")
+    unit = MAKE_UNIT.replace(f"'{PASSWORD}'", " ".join([f"'{PASSWORD}'", *add]))
+    cmd = boot_test.command(Path(iso).resolve(), "uefi", work, host, logs["live"], 4096, [
+        *(["-chardev", f"file,id=making,path={logs['install']}", "-device", "pci-serial,chardev=making"] if arm64
+          else ["-serial", f"file:{logs['install']}"]), "-drive", f"file={payload},media=cdrom,readonly=on",
+        *ssd_options(ssd, start=False), *install_test.start_unit(unit)])
+    done = install_test.watch(cmd, logs["install"], rf"^WISOS-INSTALL (pass|fail)|{NOTHING_STARTED}", 1500 * (8 if arm64 else 1), work, out / "make.png",
+                              firmware="uefi", asking=logs["live"])
+    print(logs["install"].read_text(errors="replace"))
+    return done is not None and done.group(1) == "pass"
+
+
 def run(iso, out, files=None, only_unplug=False):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -194,24 +248,10 @@ def run(iso, out, files=None, only_unplug=False):
         with ssd.open("wb") as file:
             file.truncate(SSD_SIZE)
         before = boot_test.make_host_disk(host)
-        payload, guest = work / "test.iso", work / "guest"
-        shutil.copytree(install_test.GUEST, guest)
-        if files:
-            shutil.copytree(files, guest / "files", symlinks=True)
-        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSTEST", "-o", str(payload), str(guest)], check=True)
-        logs = {name: out / f"make-{name}.log" for name in ("live", "install")}
-        for log in logs.values():
-            log.write_text("")
-        cmd = boot_test.command(Path(iso).resolve(), "uefi", work, host, logs["live"], 4096, [
-            *(["-chardev", f"file,id=making,path={logs['install']}", "-device", "pci-serial,chardev=making"] if arm64
-              else ["-serial", f"file:{logs['install']}"]), "-drive", f"file={payload},media=cdrom,readonly=on",
-            *ssd_options(ssd, start=False), *install_test.start_unit(MAKE_UNIT)])
-        done = install_test.watch(cmd, logs["install"], rf"^WISOS-INSTALL (pass|fail)|{NOTHING_STARTED}", 1500 * (8 if arm64 else 1), work, out / "make.png",
-                                  firmware="uefi", asking=logs["live"])
-        print(logs["install"].read_text(errors="replace"))
+        made = make(iso, out, work, ssd, host, files)
         if boot_test.digest(host) != before:
             problems.append("making the SSD changed the internal disk")
-        if done is None or done.group(1) != "pass":
+        if not made:
             return problems + ["the SSD was not made"]
         if only_unplug:
             return problems + unplug(work, out, ssd, host)
@@ -222,6 +262,11 @@ def run(iso, out, files=None, only_unplug=False):
         problems += portable_problems(text, "on another PC", 9)
         text = start(work, out, "secure", ssd, host, SECOND.replace("SECRET", secret), r"^WISOS-SECOND done", arm64=arm64)
         problems += portable_problems(text, "with Secure Boot", 12)
+        if not arm64:  # too slow there
+            text = start(work, out, "repair", ssd, host, REPAIR.replace("SECRET", secret).replace("THE-PASSWORD", PASSWORD), r"^WISOS-REPAIRED done")
+            problems += portable_problems(text, "in the repair system", 7)
+            text = start(work, out, "after-repair", ssd, host, AFTER.replace("SECRET", secret), r"^WISOS-AFTER done")
+            problems += portable_problems(text, "after the repair", 3)
         if boot_test.digest(host) != before:
             problems.append("using the SSD changed the internal disk")
         # GRUB lies outside the encrypted part. Finding it proves that this search works.

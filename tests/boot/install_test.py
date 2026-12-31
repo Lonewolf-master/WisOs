@@ -109,12 +109,16 @@ def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", 
     vm = subprocess.Popen(cmd)
     started = time.monotonic()
     found, answered = None, 0
+    console = Path(f"{asking or log}.console")  # only a virtual ARM64 PC has it
     try:
         while found is None and vm.poll() is None and time.monotonic() - started < timeout:
             time.sleep(2)
             text = log.read_text(errors="replace")
             answered = boot_test.fulfil((asking or log).read_text(errors="replace"), answered, work / "qmp", picture.parent, firmware)
             found = re.search(pattern, text, re.M)
+            if found is None and console.exists() and "UEFI Interactive Shell" in console.read_text(errors="replace"):
+                print("The PC found nothing to start.")
+                break
         print(f"Waited {time.monotonic() - started:.0f} s")
         if vm.poll() is None:
             time.sleep(settle)
@@ -180,6 +184,22 @@ def power(start, out, firmware, work):
     return found
 
 
+def install(iso, firmware, out, work, disk, logs, memory=4096):
+    """Installs the ISO on the disk. Returns what went wrong, or nothing."""
+    payload = work / "test.iso"
+    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSTEST",
+                    "-o", str(payload), str(GUEST)], check=True)
+    extra = ["-serial", f"file:{logs['install']}", "-drive", f"file={payload},media=cdrom,readonly=on",
+             *start_unit(INSTALL_UNIT)]
+    cmd = boot_test.command(Path(iso).resolve(), firmware, work, disk, logs["live"], memory, extra)
+    done = watch(cmd, logs["install"], r"^WISOS-INSTALL (pass|fail)", 1200, work,
+                 out / f"install-{firmware}.png", firmware=firmware, asking=logs["live"])
+    print(logs["install"].read_text(errors="replace"))
+    if done is None:
+        return "the installer never finished"
+    return "" if done.group(1) == "pass" else "the installer failed"
+
+
 def run(iso, firmware, out, memory=4096, only_power=False):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -191,17 +211,9 @@ def run(iso, firmware, out, memory=4096, only_power=False):
         disk = work / "target.img"
         with disk.open("wb") as f:
             f.truncate(DISK_SIZE)
-        payload = work / "test.iso"
-        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSTEST",
-                        "-o", str(payload), str(GUEST)], check=True)
-        extra = ["-serial", f"file:{logs['install']}", "-drive", f"file={payload},media=cdrom,readonly=on",
-                 *start_unit(INSTALL_UNIT)]
-        cmd = boot_test.command(Path(iso).resolve(), firmware, work, disk, logs["live"], memory, extra)
-        done = watch(cmd, logs["install"], r"^WISOS-INSTALL (pass|fail)", 1200, work,
-                     out / f"install-{firmware}.png", firmware=firmware, asking=logs["live"])
-        print(logs["install"].read_text(errors="replace"))
-        if done is None or done.group(1) != "pass":
-            return ["the installer failed" if done else "the installer never finished"]
+        problem = install(iso, firmware, out, work, disk, logs, memory)
+        if problem:
+            return [problem]
 
         def start(log, options):
             return boot_test.command(None, firmware, work, disk, log, memory, options)
@@ -209,7 +221,7 @@ def run(iso, firmware, out, memory=4096, only_power=False):
         if only_power:
             return power(start, out, firmware, work)
         cmd = boot_test.command(None, firmware, work, disk, logs["installed"], memory, start_unit(CHECK_UNIT))
-        watch(cmd, logs["installed"], r"^WISOS-RESULT (pass|fail)", 420, work,
+        watch(cmd, logs["installed"], r"^WISOS-RESULT (pass|fail)", 900, work,
               out / f"installed-{firmware}.png", firmware=firmware)
         text = logs["installed"].read_text(errors="replace")
         print(text)

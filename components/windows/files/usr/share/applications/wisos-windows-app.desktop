@@ -2,6 +2,7 @@
 Type=Application
 Name=Windows program
 Comment=Opens .exe and .msi files
+TryExec=podman
 Exec=/usr/lib/wisos/windows-app click %f
 Icon=application-x-ms-dos-executable
 # Only for opening files; there is nothing to start without one.

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Report for support
+Comment=Make a report about a fault, read it, and decide who gets it
+Exec=wisos-report
+Icon=help-about
+Categories=System;
+Keywords=help;fault;bug;problem;support;log;

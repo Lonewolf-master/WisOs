@@ -6,6 +6,42 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 03:40 UTC (31 Dec) | Move to Debian 14's preview, installed in a copy (52889970167) | Passed: UEFI, BIOS (failed before), and broken on purpose. Power cut still running |
+| 03:35 UTC (31 Dec) | Our own Menu Bar and Island on KDE | Work: song shown, opened by a click, Pause stopped the player. All three parts take 282 MB, limit 120: too much, being examined |
+| 03:15 UTC (31 Dec) | Our own Dock with a real mouse click | Opened the file manager, icon grew, name shown. 154 MB, limit 120, of which 90 MB are Quickshell alone |
+| 03:10 UTC (31 Dec) | Power cut in the middle of the move to Debian 14 | **Failed.** The half-new system could not bring the old one back. Rewritten: the new version is installed in a copy, then both change places in one step. To be tested |
+| 03:05 UTC (31 Dec) | Move to Debian 14's preview on an installed WisOs with UEFI | Passed: new version, desktop, files, all packages whole |
+| 03:00 UTC (31 Dec) | Full build of everything (52883150456) | Start and install tests passed under BIOS and UEFI. Android and Portable SSD stopped at "our windows": the test did not know Android's own window and the question for the sign-in password. Test corrected |
+| 02:50 UTC (31 Dec) | First trial of our own Dock on KDE | Quickshell builds for both kinds of processor. The Dock shows open programs. 151 MB of memory, limit 120. The mouse is not tested yet: the test clicked the wrong place |
+| 02:32 UTC (31 Dec) | Founder's list of all desktop components received and compared with WisOs | `docs/architecture/COMPONENT-MAP.md`. Most functions exist through KDE; the shell in our own design is mostly missing |
+| 02:30 UTC (31 Dec) | One stick for both kinds of PC, with the corrected size | Starts on an AMD64 PC with UEFI, all checks passed. BIOS and ARM64 still running |
+| 02:30 UTC (31 Dec) | One SSD on two kinds of PC | AMD64 made it and started from it. On ARM64 the test stopped, because it did not expect to see the stick as a disk; WisOs had refused the stick correctly. Test corrected |
+| 02:28 UTC (31 Dec) | Move to Debian 14's preview on an installed WisOs | Broken on purpose (UEFI): went back by itself, passed. Old kind of PC (BIOS): the starter's package did not know its disk, so it failed and went back by itself. Corrected, to be run again. Good move and power cut still running |
+| 02:28 UTC (31 Dec) | Earlier versions of files after going back | Stopped working when the picture was older than their setup. Corrected, passed on a real Btrfs disk |
+| 02:15 UTC (31 Dec) | One stick for both kinds of PC: first starts | Old kind of start (BIOS): works, all but the crash check. New kind (UEFI): did not start, because the part with both starters was given its old, smaller size. Corrected, running again |
+| 02:10 UTC (31 Dec) | Power failure during the move to the next Debian, thought through | Found: the PC would have stayed half old and half new. It now goes back at the next start. In test on a virtual PC |
+| 02:05 UTC (31 Dec) | Crash test | Failed twice and passed twice: the panel is sometimes missing at the end. The check now waits and writes down why; cause still open |
+| 02:05 UTC (31 Dec) | Move to Debian 14's preview, second try | Passed in a container: downloaded first, then installed without network, none of our packages lost |
+| 02:05 UTC (31 Dec) | Portable SSD made on ARM64 | Failed after hours, without starting: the pretend PC had too few USB sockets and did not find the stick. A fault of the test. Corrected; it now stops at once when nothing starts |
+| 02:00 UTC (31 Dec) | Languages checked | Letters for all scripts were there; three packages of rare weights removed (220 MB). The browser spoke only English: its languages added |
+| 01:55 UTC (31 Dec) | Looked at the 15 pictures of our own windows | All readable. Found: one same icon for all, the window for removing programs had the wrong name, columns not in line. Corrected, second test running |
+| 01:50 UTC (31 Dec) | Move to the next main version of Debian (WOS-FR-057), tried against the preview of Debian 14 in a container | Everything was downloaded, then it stopped: Debian's container throws downloads away. An installed WisOs does not. Test corrected, running again |
+| 01:50 UTC (31 Dec) | One stick for both kinds of PC: three tries of joining the images | Failed three times on file names in our script: the output folder, a file that does not exist, and the plus sign in the kernel's name. Corrected, running again |
+| 01:45 UTC (31 Dec) | Self-test with our newest files on the newest ISO | Passed: a backup was restored, crashed parts came back, all windows opened |
+| 01:40 UTC (31 Dec) | Data for one month of updates, from Debian's archive (NFR-028) | 176 MB between two days 30 days apart; with every browser update in between about 400 to 700 MB |
+| 01:37 UTC (31 Dec) | WisOs on a plain Debian 13 for ARM64, as on the Arduino board | Passed at the first try: 2.8 GB, no errors. No screen and no real board |
+| 01:33 UTC (31 Dec) | Full build of the recovery key, guest and others | Failed in every start test for one reason: the data counter gave up without a network. Fixed. Guest, undo and all other checks passed, also when installed |
+| 01:33 UTC (31 Dec) | Second system on a portable SSD, on a pretend SSD | Passed: files unharmed, shared folders open, adding twice refused. Not started on a real ARM64 PC |
+| 01:33 UTC (31 Dec) | Installer for the Arduino UNO Q, on Arduino's own Debian 13 | Written, first test started. No real board tried |
+| 01:28 UTC (31 Dec) | Network traffic recorded for the first time. First run spoiled by the self-test, which opened the browser; second run clean | Passed: only debian.org and fwupd.org in five minutes |
+| 01:28 UTC (31 Dec) | Adding a second system to a portable SSD, and one stick for both kinds of PC (WOS-FR-046) | Written, quick tests started |
+| 01:16 UTC (31 Dec) | Repair system written. Its test on a pretend SSD: first run stopped, because an earlier test had left its disk open; second run on a clean machine | Passed: wrong password refused, no faults, went back, newest letter kept, kernel without drivers put aside |
+| 01:16 UTC (31 Dec) | Founder: WisOs runs on an Arduino UNO Q and the TV is only its screen; no TV edition | Decision 38: WisOs parts on Arduino's own Debian 13, after the PC version |
+| 01:03 UTC (31 Dec) | Founder: implement all proposed requirements. Built WOS-FR-050, 052 to 056, 058 and an entry for 051, with small tests | Full build started. Open: 046, 049, 057, restoring a backup |
+| 00:49 UTC (31 Dec) | Requirements 1.2: 19 functional (WOS-FR-040 to 058) and 2 quality requirements added | 9 record what was decided or built, the rest are proposals for the founder |
+| 00:49 UTC (31 Dec) | Quick items without long tests: window to remove programs, internet note for Android apps, contrast test, four guides | Found while checking the image: KDE has a background service for sending crash reports. Blocked |
+| 00:49 UTC (31 Dec) | Full build passed (52866546970), pictures looked at, merged as PR 16 (47195a8) | Power cut six times and SSD pulled out three times: no saved file damaged |
+| 00:49 UTC (31 Dec) | Experiment with a pretend disk (52872911637): unplugged five times while writing, work paused and went on, 423 files undamaged | A part of Linux (udev) hangs while the disk is gone, so a helper in memory is needed. Desktop and real SSD still open |
 | 23:59 UTC (31 Dec) | Improved unplug warning passed (52864270758): SSD pulled out three times, clear message, the PC turned itself off, all 643 saved files undamaged. Work lost in a program that writes but never waits for the disk: 6 seconds | Goes into the full build. Measured once, in a virtual PC |
 | 23:48 UTC (31 Dec) | Full build passed (52854236302), pictures looked at, merged as PR 15 (29016d2): one install icon, no password on the stick | The image of `main` passed too and is on Docker Hub as `0.1.0-dev-29016d2` (52859598669) |
 | 23:48 UTC (31 Dec) | Encrypted SSD pulled out of a running virtual PC (52859803002): saved files survived, but **the desktop looked normal while nothing was saved any more** | Built a warning that lives in memory and turns the PC off. It passed (52862279921); a cleaner message and saving every few seconds are in test |
