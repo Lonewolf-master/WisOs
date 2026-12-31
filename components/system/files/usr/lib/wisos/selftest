@@ -599,6 +599,15 @@ installer_features() {
     fi
 }
 
+all_letters() {
+    # Web pages in these languages show letters, not empty boxes.
+    local language missing=""
+    for language in ar am hi bn th zh-cn ja ko ru el he yo ha; do
+        [[ -n "$(fc-list ":lang=$language" family)" ]] || missing+=" $language"
+    done
+    [[ -z "$missing" ]] || { echo "WISOS-INFO no letters for:$missing" >/dev/ttyS0; return 1; }
+}
+
 document_fonts() {
     # Same letter widths, so documents from Windows keep their layout.
     fc-match Calibri | grep -qi carlito && fc-match Cambria | grep -qi caladea && fc-match Arial | grep -qi liberation
@@ -754,6 +763,7 @@ check installer test -x /usr/bin/calamares
 check disk-encryption-tool test -x /usr/sbin/cryptsetup
 check hardware-check hwcheck_runs
 check document-fonts document_fonts
+check all-letters all_letters
 check programs-from-elsewhere programs_from_elsewhere
 check screen-reader test -x /usr/bin/orca
 check printing systemctl is-active cups.socket

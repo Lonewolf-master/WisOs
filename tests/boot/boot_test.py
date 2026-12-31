@@ -24,7 +24,7 @@ import tree
 
 REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
             "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question", "guest", "help-tools", "backup", "crashes", "our-windows",
-            "document-fonts", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
+            "document-fonts", "all-letters", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
             "settings-pages", "system-tools", "works-offline", "accounts", "browser"}
 OVMF = Path("/usr/share/OVMF")
 AAVMF = Path("/usr/share/AAVMF")  # the same for ARM64
