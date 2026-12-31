@@ -4,15 +4,18 @@
 Installs the ISO, lets WisOs download the next version, and restarts. It must
 install before the desktop, without network, and come back as the new version.
 With --broken the installation fails half-way: then the old version must come
-back by itself. A letter in the home folder must survive both.
+back by itself. With --cut the power goes out in the middle: the same must happen
+at the next start. A letter in the home folder must survive all of it.
 """
 import argparse
 import base64
+import random
 import re
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -59,10 +62,10 @@ def unit(script):
             f"ExecStart=/bin/bash -c 'echo {encoded} | base64 -d >/run/next-check; bash /run/next-check'\n")
 
 
-def run(iso, firmware, out, broken):
+def run(iso, firmware, out, broken, cut):
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    logs = {name: out / f"{name}-{firmware}.log" for name in ("live", "install", "prepare", "move", "after")}
+    logs = {name: out / f"{name}-{firmware}.log" for name in ("live", "install", "prepare", "move", "back", "after")}
     for log in logs.values():
         log.write_text("")
     with tempfile.TemporaryDirectory(prefix="wisos-next-", dir=out) as tmp:
@@ -75,12 +78,12 @@ def run(iso, firmware, out, broken):
             return [problem]
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, boot_test.tree.files()], check=True)
 
-        def start(name, pattern, minutes, *options):
+        def start(name, pattern, minutes, *options, power_cut=False):
             cmd = boot_test.command(None, firmware, work, disk, logs[name], 4096, options)
             if "user,model=virtio-net-pci" in options:  # "-nic none" would switch this one off too
                 at = cmd.index("-nic")
                 del cmd[at:at + 2]
-            found = install_test.watch(cmd, logs[name], pattern, minutes * 60, work, out / f"{name}-{firmware}.png", firmware=firmware)
+            found = install_test.watch(cmd, logs[name], pattern, minutes * 60, work, out / f"{name}-{firmware}.png", firmware=firmware, cut=power_cut)
             print(f"== {name}\n{logs[name].read_text(errors='replace')[-6000:]}")
             return found
 
@@ -100,11 +103,15 @@ def run(iso, firmware, out, broken):
         eyes = [threading.Timer(60 * minute, look, (minute,)) for minute in (1, 4)]
         for eye in eyes:
             eye.start()
-        start("move", r"^never$", 75)
+        began = time.monotonic()
+        start("move", r"^never$", random.uniform(4, 8) if cut else 75, power_cut=cut)
+        print(f"The move ran {(time.monotonic() - began) / 60:.1f} minutes")
+        if cut:
+            start("back", r"^never$", 20)
         for eye in eyes:
             eye.cancel()
 
-        script = AFTER.replace("WANTED", "trixie" if broken else "forky").replace("RESULT", "failed" if broken else "done")
+        script = AFTER.replace("WANTED", "trixie" if broken or cut else "forky").replace("RESULT", "failed" if broken or cut else "done")
         start("after", r"^WISOS-NEXT done", 10, *install_test.start_unit(unit(script)))
     checks = dict(re.findall(r"^WISOS-NEXT (\S+) (pass|fail)\s*$", logs["after"].read_text(errors="replace"), re.M))
     problems = [name for name, result in checks.items() if result == "fail"]
@@ -119,8 +126,9 @@ def main():
     parser.add_argument("--firmware", choices=["bios", "uefi"], default="uefi")
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
     parser.add_argument("--broken", action="store_true")
+    parser.add_argument("--cut", action="store_true")
     args = parser.parse_args()
-    problems = run(args.iso, args.firmware, args.out, args.broken)
+    problems = run(args.iso, args.firmware, args.out, args.broken, args.cut)
     print("FAIL: " + "; ".join(problems) if problems else "PASS")
     return 1 if problems else 0
 

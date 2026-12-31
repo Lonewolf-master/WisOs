@@ -23,6 +23,7 @@ from pathlib import Path
 NEXT = Path("/usr/share/wisos/next.json")
 PLACE = Path("/var/lib/wisos/next-version")
 SOURCES = Path("/etc/apt")
+MARK = Path("/system-update")  # systemd looks for it at every start
 FREE = 12 * 10**9
 QUIET = {**os.environ, "DEBIAN_FRONTEND": "noninteractive", "NEEDRESTART_MODE": "l", "LC_ALL": "C.UTF-8"}
 KEEP = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
@@ -141,18 +142,47 @@ def prepare(ask=True):
     run("apt-get", *there, "update", "-q")
     run("apt-get", *there, "-qy", "--download-only", "full-upgrade")
     (PLACE / "ready.json").write_text(json.dumps({"from": old, "to": new, "picture": picture}))
-    Path("/system-update").unlink(missing_ok=True)
-    Path("/system-update").symlink_to(PLACE)  # systemd then starts nothing but the update
+    MARK.unlink(missing_ok=True)
+    MARK.symlink_to(PLACE)  # systemd then starts nothing but the update
+
+
+def go_back(picture):
+    tool, _ = newest_picture()
+    tool.back(picture)
+    tool.close()
+
+
+def finish(result, restart):
+    """Notes how it went, for the user. /home is not part of the picture, so the note survives going back."""
+    MARK.unlink(missing_ok=True)
+    (PLACE / "started.json").unlink(missing_ok=True)
+    Path("/home/.wisos-next-version").write_text(f"{time.strftime('%Y-%m-%d %H:%M')}\n{result}\n")
+    os.sync()
+    if restart:
+        subprocess.run(["systemctl", "--no-block", "reboot"], check=False)
+    return 0 if result == "done" else 1
 
 
 def apply(restart=True):
-    plan = json.loads((PLACE / "ready.json").read_text())
-    # First of all, so that a fault can never lead to the same start again and again.
-    Path("/system-update").unlink(missing_ok=True)
-    (PLACE / "ready.json").rename(PLACE / "started.json")
+    ready, started = PLACE / "ready.json", PLACE / "started.json"
+    if started.exists():  # the power went out half-way: the system is half old, half new
+        result = "failed\nIt was interrupted, for example by a power failure."
+        try:
+            go_back(json.loads(started.read_text())["picture"])
+        except (Problem, OSError, ValueError, KeyError) as problem:
+            result += f"\nGoing back failed too: {problem}"
+        return finish(result, restart)
+    plan = json.loads(ready.read_text())
+    # Both are gone while the picture is taken. Otherwise a system that went
+    # back would start this again, for ever.
+    MARK.unlink(missing_ok=True)
+    ready.unlink()
     try:
         if plan["picture"]:  # a newer one: days may have passed since the download
             plan["picture"] = take_picture() or plan["picture"]
+            started.write_text(json.dumps(plan))
+            MARK.symlink_to(PLACE)  # after a power failure the next start comes here again
+            os.sync()
         switch(SOURCES, plan["from"], plan["to"])
         shutil.rmtree("/var/lib/apt/lists")
         shutil.move(PLACE / "lists", "/var/lib/apt/lists")
@@ -166,14 +196,11 @@ def apply(restart=True):
     except (Problem, OSError) as problem:
         result = f"failed\n{problem}"
         if plan["picture"]:
-            tool, _ = newest_picture()
-            tool.back(plan["picture"])
-            tool.close()
-    # /home is not part of the picture, so the note survives going back.
-    Path("/home/.wisos-next-version").write_text(f"{time.strftime('%Y-%m-%d %H:%M')}\n{result}\n")
-    if restart:
-        subprocess.run(["systemctl", "--no-block", "reboot"], check=False)
-    return 0 if result == "done" else 1
+            try:
+                go_back(plan["picture"])
+            except (Problem, OSError) as second:
+                result += f"\nGoing back failed too: {second}"
+    return finish(result, restart)
 
 
 def main(words):
