@@ -15,8 +15,8 @@ for part in live boot .disk; do take "$arm64" "/$part" "$work/arm64-$part"; done
 cd "$work"
 
 mv arm64-live disc/live-arm64
-# Each starter looks for a file with its own number to find the stick.
-cp -rn arm64-.disk/id/. disc/.disk/id/
+find arm64-.disk disc/.disk -type f -exec head -v -n 2 {} +
+cp -r --update=none arm64-.disk/. disc/.disk/
 mv arm64-boot/grub/arm64-efi disc/boot/grub/
 
 # Both starters read boot/grub/grub.cfg, which now only chooses.
@@ -41,6 +41,7 @@ mkdir -p starters
 mcopy -s -n -i disc/boot/grub/efi.img '::/*' starters/
 mcopy -s -n -i arm64-boot/grub/efi.img '::/EFI/boot/*aa64.efi' starters/EFI/boot/
 ls -R starters
+find starters -name grub.cfg -exec cat {} +
 rm disc/boot/grub/efi.img
 size=$(($(du -sk starters | cut -f1) + 1024))
 mkfs.vfat -C disc/boot/grub/efi.img "$size" >/dev/null
