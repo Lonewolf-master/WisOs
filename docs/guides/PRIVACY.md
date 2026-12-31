@@ -9,7 +9,7 @@ This list comes from the settings and the programs in the image. *We have not ye
 | Looking for updates, once a day | Debian's servers | Your internet address, and which packages are fetched | Discover > Settings |
 | Setting the clock | Debian's time servers | Your internet address | Settings > Date & Time |
 | Looking for updates of the PC's own firmware | fwupd.org | Your internet address | `sudo systemctl disable --now fwupd-refresh.timer` |
-| Lists of dangerous websites and parts of the browser, while the browser is used | Google, because the browser is built on Chromium | Your internet address and the browser's version | Browser > Settings > Privacy and security |
+| Lists of dangerous websites, updates of small browser parts, and a check whether you are signed in at Google. Only while the browser is open | Google (googleapis.com, gvt1.com, accounts.google.com), because the browser is built on Chromium | Your internet address and the browser's version | Browser > Settings > Privacy and security |
 | Your PC's name, so printers and shared folders are found | The local network only | People on the same Wi-Fi | `sudo systemctl disable --now avahi-daemon.socket avahi-daemon` |
 
 To make updates wait on an expensive connection: Start menu > **Data use** > turn on low-data mode. It also shows how much data the PC used.

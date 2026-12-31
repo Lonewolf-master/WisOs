@@ -33,7 +33,7 @@ sleep SECONDS
 for unit in apt-daily fwupd-refresh systemd-timesyncd; do
     echo "WISOS-INFO $unit $(systemctl show -p Result,ExecMainStatus --value $unit.service | tr '\\n' ' ')" >/dev/ttyS0
 done
-echo "WISOS-RESULT pass" >/dev/ttyS0
+echo "WISOS-RECORDED" >/dev/ttyS0
 """
 
 
@@ -100,7 +100,7 @@ def contacts(data):
                 continue
             names.add(name)
             named.update(found)
-        if target.is_global and not target.is_multicast:
+        if target.is_global and not target.is_multicast and not getattr(target, "is_site_local", False):
             addresses.setdefault(str(target), set()).add(port_to)
     return names, {address: ports for address, ports in addresses.items() if address not in named}
 
@@ -133,6 +133,8 @@ def main():
         command = boot_test.command(args.iso.resolve(), "uefi", work, disk, serial, 4096, (
             "-netdev", "user,id=net", "-device", "virtio-net-pci,netdev=net", "-object", f"filter-dump,id=dump,netdev=net,file={record}",
             "-smbios", f"type=11,value=io.systemd.credential.binary:systemd.extra-unit.wisos-traffic.service={drop}",
+            # The self-test opens the browser and more, which nobody does "by itself".
+            "-smbios", "type=11,value=io.systemd.credential:systemd.unit-dropin.wisos-selftest.service=[Unit]\nConditionPathExists=/never\n",
             "-smbios", "type=11,value=io.systemd.credential:systemd.unit-dropin.graphical.target=[Unit]\nWants=wisos-traffic.service\n"))
         # "-nic none" would also switch off the card that is recorded.
         at = command.index("-nic")
@@ -140,7 +142,7 @@ def main():
         vm = subprocess.Popen(command)
         end = time.monotonic() + args.minutes * 60 + 420
         try:
-            while "WISOS-RESULT" not in serial.read_text(errors="replace"):
+            while "WISOS-RECORDED" not in serial.read_text(errors="replace"):
                 if vm.poll() is not None or time.monotonic() > end:
                     print(serial.read_text(errors="replace")[-3000:])
                     print("FAIL: the recording did not finish")

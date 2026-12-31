@@ -35,7 +35,7 @@ class Traffic(unittest.TestCase):
         names, unnamed = tool.contacts(record(
             frame("10.0.2.3", 17, 4000, 53, dns("security.debian.org")), frame("10.0.2.15", 17, 53, 4000, dns("security.debian.org", "151.101.2.132")),
             frame("151.101.2.132", 6, 5000, 80), frame("10.0.2.3", 17, 4000, 53, dns("count.example.com")), frame("8.8.4.4", 6, 5000, 443),
-            frame("224.0.0.251", 17, 5353, 5353)))
+            frame("224.0.0.251", 17, 5353, 5353), frame("192.168.1.9", 6, 5000, 80)))
         self.assertEqual(names, {"security.debian.org", "count.example.com"})
         self.assertEqual(unnamed, {"8.8.4.4": {443}})
         self.assertEqual(len(tool.judge(names, unnamed)), 2)
