@@ -31,8 +31,13 @@ else
     source /boot/grub/amd64/grub.cfg
 fi
 END
-grep -hE '^ *(linux|initrd|source|configfile)' arm64-boot/grub/*.cfg | sort -u
-grep -ohE '/live-arm64/[A-Za-z0-9._-]+' disc/boot/grub/arm64/grub.cfg | sort -u | while read -r file; do
+# Only the menu differs. The files it reads must be the same on both sides.
+for file in arm64-boot/grub/*.cfg; do
+    name="$(basename "$file")"
+    [[ "$name" == grub.cfg ]] || diff "$file" "disc/boot/grub/$name" || { echo "$name differs between the two images." >&2; exit 1; }
+done
+grep -hE '^\s*(linux|initrd|source|configfile)' arm64-boot/grub/*.cfg | sort -u
+grep -ohE '/live-arm64/[A-Za-z0-9._+~-]+' disc/boot/grub/arm64/grub.cfg | sort -u | while read -r file; do
     [[ -e "disc$file" ]] || { echo "The menu names $file, which is not there." >&2; exit 1; }
 done
 

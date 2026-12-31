@@ -7,6 +7,7 @@ cd "$(dirname "$0")/../../.."
 docker run --rm -v "$PWD:/src:ro" debian:trixie bash -euo pipefail -c '
     export DEBIAN_FRONTEND=noninteractive
     rm -f /etc/apt/sources.list.d/*
+    rm -f /etc/apt/apt.conf.d/docker-clean  # only containers throw downloaded packages away
     printf "deb http://deb.debian.org/debian trixie main non-free-firmware\ndeb http://security.debian.org/debian-security trixie-security main non-free-firmware\ndeb http://deb.debian.org/debian trixie-backports main\n" >/etc/apt/sources.list
     cp /src/platform/common/archives/backports.pref.chroot /etc/apt/preferences.d/backports
     apt-get update -q >/dev/null
