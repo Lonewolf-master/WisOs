@@ -22,6 +22,17 @@ GridView {
         previews: false
     }
 
+    // Only with this does KDE's part look inside the files for their own icons.
+    Folder.ItemViewAdapter {
+        id: view
+
+        adapterView: icons
+        adapterModel: files
+        adapterIconSize: 52
+        adapterVisibleArea: Qt.rect(icons.contentX, icons.contentY, icons.width, icons.height)
+        Component.onCompleted: files.viewAdapter = view
+    }
+
     // The free place of the desktop.
     MouseArea {
         anchors.fill: parent

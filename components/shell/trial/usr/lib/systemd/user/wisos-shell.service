@@ -12,4 +12,6 @@ OnFailure=plasma-plasmashell.service
 ExecStart=/usr/bin/wisos-shell --alone
 Restart=always
 RestartSec=500ms
+# Without this, KDE's desktop is called after every single crash and gives up.
+RestartMode=direct
 Slice=session.slice
