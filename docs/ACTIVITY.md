@@ -6,29 +6,29 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
-| 04:55 UTC (31 Dec) | Our own Apps Menu on KDE | Passed: opened, found the calculator by typing, opened it. All four shell parts 80 MB without a graphics card, limit 120 |
-| 04:35 UTC (31 Dec) | Move to Debian 14's preview (52894670334), power cut at two exact moments | All five passed: UEFI, BIOS, broken on purpose, cut while installing (old system whole), cut right after the change (new system finished). Not tested: a portable SSD, ARM64, a real PC |
-| 04:05 UTC (31 Dec) | Memory of our own shell, several ways of drawing | 279 to 353 MB with an imitated graphics card, 111 MB without; KDE's own desktop 358 MB. The shell now chooses by itself |
-| 03:50 UTC (31 Dec) | Power cut during the move, second try | The cut came after everything was finished, so it proved nothing. The test now cuts at two exact moments: while installing, and right after the change of places |
-| 03:40 UTC (31 Dec) | Move to Debian 14's preview, installed in a copy (52889970167) | Passed: UEFI, BIOS (failed before), and broken on purpose. Power cut still running |
-| 03:35 UTC (31 Dec) | Our own Menu Bar and Island on KDE | Work: song shown, opened by a click, Pause stopped the player. All three parts take 282 MB, limit 120: too much, being examined |
-| 03:15 UTC (31 Dec) | Our own Dock with a real mouse click | Opened the file manager, icon grew, name shown. 154 MB, limit 120, of which 90 MB are Quickshell alone |
-| 03:10 UTC (31 Dec) | Power cut in the middle of the move to Debian 14 | **Failed.** The half-new system could not bring the old one back. Rewritten: the new version is installed in a copy, then both change places in one step. To be tested |
-| 03:05 UTC (31 Dec) | Move to Debian 14's preview on an installed WisOs with UEFI | Passed: new version, desktop, files, all packages whole |
-| 03:00 UTC (31 Dec) | Full build of everything (52883150456) | Start and install tests passed under BIOS and UEFI. Android and Portable SSD stopped at "our windows": the test did not know Android's own window and the question for the sign-in password. Test corrected |
+| 04:03 UTC (31 Dec) | Our own Apps Menu on KDE | Passed: opened, found the calculator by typing, opened it. All four shell parts 80 MB without a graphics card, limit 120 |
+| 03:54 UTC (31 Dec) | Move to Debian 14's preview (52894670334), power cut at two exact moments | All five passed: UEFI, BIOS, broken on purpose, cut while installing (old system whole), cut right after the change (new system finished). Not tested: a portable SSD, ARM64, a real PC |
+| 03:45 UTC (31 Dec) | Memory of our own shell, several ways of drawing | 279 to 353 MB with an imitated graphics card, 111 MB without; KDE's own desktop 358 MB. The shell now chooses by itself |
+| 03:33 UTC (31 Dec) | Power cut during the move, second try | The cut came after everything was finished, so it proved nothing. The test now cuts at two exact moments: while installing, and right after the change of places |
+| 03:27 UTC (31 Dec) | Move to Debian 14's preview, installed in a copy (52889970167) | Passed: UEFI, BIOS (failed before), and broken on purpose. Power cut still running |
+| 03:27 UTC (31 Dec) | Our own Menu Bar and Island on KDE | Work: song shown, opened by a click, Pause stopped the player. All three parts take 282 MB, limit 120: too much, being examined |
+| 03:10 UTC (31 Dec) | Our own Dock with a real mouse click | Opened the file manager, icon grew, name shown. 154 MB, limit 120, of which 90 MB are Quickshell alone |
+| 02:55 UTC (31 Dec) | Power cut in the middle of the move to Debian 14 | **Failed.** The half-new system could not bring the old one back. Rewritten: the new version is installed in a copy, then both change places in one step. To be tested |
+| 02:55 UTC (31 Dec) | Move to Debian 14's preview on an installed WisOs with UEFI | Passed: new version, desktop, files, all packages whole |
+| 02:55 UTC (31 Dec) | Full build of everything (52883150456) | Start and install tests passed under BIOS and UEFI. Android and Portable SSD stopped at "our windows": the test did not know Android's own window and the question for the sign-in password. Test corrected |
 | 02:50 UTC (31 Dec) | First trial of our own Dock on KDE | Quickshell builds for both kinds of processor. The Dock shows open programs. 151 MB of memory, limit 120. The mouse is not tested yet: the test clicked the wrong place |
-| 02:32 UTC (31 Dec) | Founder's list of all desktop components received and compared with WisOs | `docs/architecture/COMPONENT-MAP.md`. Most functions exist through KDE; the shell in our own design is mostly missing |
+| 02:31 UTC (31 Dec) | Founder's list of all desktop components received and compared with WisOs | `docs/architecture/COMPONENT-MAP.md`. Most functions exist through KDE; the shell in our own design is mostly missing |
 | 02:30 UTC (31 Dec) | One stick for both kinds of PC, with the corrected size | Starts on an AMD64 PC with UEFI, all checks passed. BIOS and ARM64 still running |
 | 02:30 UTC (31 Dec) | One SSD on two kinds of PC | AMD64 made it and started from it. On ARM64 the test stopped, because it did not expect to see the stick as a disk; WisOs had refused the stick correctly. Test corrected |
 | 02:28 UTC (31 Dec) | Move to Debian 14's preview on an installed WisOs | Broken on purpose (UEFI): went back by itself, passed. Old kind of PC (BIOS): the starter's package did not know its disk, so it failed and went back by itself. Corrected, to be run again. Good move and power cut still running |
 | 02:28 UTC (31 Dec) | Earlier versions of files after going back | Stopped working when the picture was older than their setup. Corrected, passed on a real Btrfs disk |
-| 02:15 UTC (31 Dec) | One stick for both kinds of PC: first starts | Old kind of start (BIOS): works, all but the crash check. New kind (UEFI): did not start, because the part with both starters was given its old, smaller size. Corrected, running again |
+| 02:14 UTC (31 Dec) | One stick for both kinds of PC: first starts | Old kind of start (BIOS): works, all but the crash check. New kind (UEFI): did not start, because the part with both starters was given its old, smaller size. Corrected, running again |
 | 02:10 UTC (31 Dec) | Power failure during the move to the next Debian, thought through | Found: the PC would have stayed half old and half new. It now goes back at the next start. In test on a virtual PC |
 | 02:05 UTC (31 Dec) | Crash test | Failed twice and passed twice: the panel is sometimes missing at the end. The check now waits and writes down why; cause still open |
-| 02:05 UTC (31 Dec) | Move to Debian 14's preview, second try | Passed in a container: downloaded first, then installed without network, none of our packages lost |
-| 02:05 UTC (31 Dec) | Portable SSD made on ARM64 | Failed after hours, without starting: the pretend PC had too few USB sockets and did not find the stick. A fault of the test. Corrected; it now stops at once when nothing starts |
-| 02:00 UTC (31 Dec) | Languages checked | Letters for all scripts were there; three packages of rare weights removed (220 MB). The browser spoke only English: its languages added |
-| 01:55 UTC (31 Dec) | Looked at the 15 pictures of our own windows | All readable. Found: one same icon for all, the window for removing programs had the wrong name, columns not in line. Corrected, second test running |
+| 01:59 UTC (31 Dec) | Move to Debian 14's preview, second try | Passed in a container: downloaded first, then installed without network, none of our packages lost |
+| 01:59 UTC (31 Dec) | Portable SSD made on ARM64 | Failed after hours, without starting: the pretend PC had too few USB sockets and did not find the stick. A fault of the test. Corrected; it now stops at once when nothing starts |
+| 01:59 UTC (31 Dec) | Languages checked | Letters for all scripts were there; three packages of rare weights removed (220 MB). The browser spoke only English: its languages added |
+| 01:52 UTC (31 Dec) | Looked at the 15 pictures of our own windows | All readable. Found: one same icon for all, the window for removing programs had the wrong name, columns not in line. Corrected, second test running |
 | 01:50 UTC (31 Dec) | Move to the next main version of Debian (WOS-FR-057), tried against the preview of Debian 14 in a container | Everything was downloaded, then it stopped: Debian's container throws downloads away. An installed WisOs does not. Test corrected, running again |
 | 01:50 UTC (31 Dec) | One stick for both kinds of PC: three tries of joining the images | Failed three times on file names in our script: the output folder, a file that does not exist, and the plus sign in the kernel's name. Corrected, running again |
 | 01:45 UTC (31 Dec) | Self-test with our newest files on the newest ISO | Passed: a backup was restored, crashed parts came back, all windows opened |
