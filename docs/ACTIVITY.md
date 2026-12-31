@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 02:15 UTC (31 Dec) | One stick for both kinds of PC: first starts | Old kind of start (BIOS): works, all but the crash check. New kind (UEFI): did not start, because the part with both starters was given its old, smaller size. Corrected, running again |
+| 02:10 UTC (31 Dec) | Power failure during the move to the next Debian, thought through | Found: the PC would have stayed half old and half new. It now goes back at the next start. In test on a virtual PC |
+| 02:05 UTC (31 Dec) | Crash test | Failed twice and passed twice: the panel is sometimes missing at the end. The check now waits and writes down why; cause still open |
 | 02:05 UTC (31 Dec) | Move to Debian 14's preview, second try | Passed in a container: downloaded first, then installed without network, none of our packages lost |
 | 02:05 UTC (31 Dec) | Portable SSD made on ARM64 | Failed after hours, without starting: the pretend PC had too few USB sockets and did not find the stick. A fault of the test. Corrected; it now stops at once when nothing starts |
 | 02:00 UTC (31 Dec) | Languages checked | Letters for all scripts were there; three packages of rare weights removed (220 MB). The browser spoke only English: its languages added |
