@@ -1,0 +1,19 @@
+#!/bin/bash
+# Asks before WisOs moves to its next main version.
+set -u
+title="The next WisOs"
+if why="$(pkexec /usr/lib/wisos/next-version check)"; then :; else
+    kdialog --title "$title" --msgbox "${why:-It was not allowed.}"
+    exit 0
+fi
+kdialog --title "$title" --yesno "A new main version of WisOs is ready.\n\n1. Back up your files first: Start menu > Back up my files.\n2. About 2 GB are downloaded. You can go on working.\n3. Restart when you have an hour. Do not switch the PC off during it.\n\nIf it fails, WisOs goes back to today's version by itself. Your files stay in both cases." \
+    --yes-label "Download it" --no-label "Not now" || exit 0
+kdialog --title "$title" --msgbox "Downloading. This window can stay open; you will be told when it is ready." &
+note=$!
+if why="$(pkexec /usr/lib/wisos/next-version prepare 2>&1)"; then
+    kill $note 2>/dev/null
+    kdialog --title "$title" --msgbox "Ready. At the next restart the new version is installed. That can take an hour."
+else
+    kill $note 2>/dev/null
+    kdialog --title "$title" --error "Nothing was changed.\n\n${why##*$'\n'}"
+fi

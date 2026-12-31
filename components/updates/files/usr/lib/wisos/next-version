@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Moves an installed WisOs to the next version of Debian. Runs as root.
+
+  next-version check     can it move now? Prints why not, one reason in each line
+  next-version prepare   takes a picture of the system and downloads everything
+  next-version apply     installs it; started by itself at the next start, before
+                         the desktop. If it fails, the system goes back by itself.
+
+Nothing is offered until a WisOs update brings /usr/share/wisos/next.json, for
+example {"codename": "forky", "name": "WisOs 2"}. That happens after we tested it.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
+
+NEXT = Path("/usr/share/wisos/next.json")
+PLACE = Path("/var/lib/wisos/next-version")
+SOURCES = Path("/etc/apt")
+FREE = 12 * 10**9
+QUIET = {**os.environ, "DEBIAN_FRONTEND": "noninteractive", "NEEDRESTART_MODE": "l", "LC_ALL": "C.UTF-8"}
+KEEP = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
+
+
+class Problem(Exception):
+    """Something the user must know. The text is shown as it is."""
+
+
+def run(*command, **options):
+    done = subprocess.run([str(c) for c in command], capture_output=True, text=True, check=False, env=QUIET, **options)
+    if done.returncode:
+        raise Problem(f"{command[0]} failed: {(done.stderr or done.stdout).strip()[-600:]}")
+    return done.stdout.strip()
+
+
+def codename():
+    return re.search(r"^VERSION_CODENAME=(\w+)", Path("/etc/os-release").read_text(), re.M).group(1)
+
+
+def target():
+    try:
+        return json.loads(NEXT.read_text())["codename"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def on_battery(system=Path("/sys/class/power_supply")):
+    chargers = [one / "online" for one in system.glob("*") if (one / "type").read_text().strip() in ("Mains", "USB")]
+    batteries = [one for one in system.glob("*") if (one / "type").read_text().strip() == "Battery" and not
+                 ((one / "scope").exists() and (one / "scope").read_text().strip() == "Device")]
+    return bool(batteries) and not any(file.exists() and file.read_text().strip() == "1" for file in chargers)
+
+
+def reasons():
+    """Why it cannot move now, in plain words."""
+    if not target() or target() == codename():
+        return ["There is no newer main version yet."]
+    found = []
+    if Path("/run/live/medium").exists():
+        found.append("WisOs runs from the stick. Only an installed WisOs can move.")
+    if run("findmnt", "-no", "FSROOT", "/") != "/@":
+        found.append("This WisOs cannot take pictures of itself, so it could not go back.")
+    if shutil.disk_usage("/").free < FREE:
+        found.append(f"It needs {FREE // 10**9} GB of free space. There are {shutil.disk_usage('/').free // 10**9} GB.")
+    if on_battery():
+        found.append("Plug in the charger first.")
+    if subprocess.run(["/usr/lib/wisos/metered"], check=False).returncode == 0:
+        found.append("This connection costs money. About 2 GB must be downloaded.")
+    if run("dpkg", "--audit"):
+        found.append("An earlier installation of a program was interrupted. Open Discover and update first.")
+    return found
+
+
+def switch(folder, old, new):
+    """Lets the lists of sources name the new version. Only Debian's own and ours:
+    a stranger's source may not have the new version, so it is switched off."""
+    changed = 0
+    for file in sorted([folder / "sources.list", *folder.glob("sources.list.d/*.list"), *folder.glob("sources.list.d/*.sources")]):
+        if not file.is_file():
+            continue
+        text = file.read_text()
+        if re.search(r"https?://[\w.-]*debian\.org/|debian-security", text):
+            file.write_text(re.sub(rf"\b{old}\b", new, text))
+            changed += 1
+        elif file.name != "wisos.sources":
+            file.rename(file.with_name(file.name + ".off"))
+    if not changed:
+        raise Problem("Debian's list of sources was not found.")
+    for file in folder.glob("preferences.d/*"):
+        file.write_text(re.sub(rf"\b{old}(-backports)?\b", rf"{new}\1", file.read_text()))
+
+
+def newest_picture():
+    tool = load("repair")
+    tool.PLACE.mkdir(mode=0o755, exist_ok=True)
+    (tool.PLACE / "device").write_text(run("findmnt", "-nvo", "SOURCE", "/"))
+    return tool, tool.points()
+
+
+def load(name):
+    loader = SourceFileLoader(name, f"/usr/lib/wisos/{name}")
+    module = module_from_spec(spec_from_loader(name, loader))
+    loader.exec_module(module)
+    return module
+
+
+def prepare(ask=True):
+    why = reasons() if ask else []
+    if why:
+        raise Problem("\n".join(why))
+    old, new = codename(), target()
+    run("apt-get", "update", "-q")
+    run("apt-get", "-qy", *KEEP, "full-upgrade")  # the newest of the old version first
+    picture = ""
+    if ask:
+        run("/usr/lib/wisos/snapshot", "before the next main version")
+        tool, found = newest_picture()
+        picture = found[0]["name"] if found and "next main version" in found[0]["why"] else ""
+        tool.close()
+        if not picture:
+            raise Problem("The picture of the system is missing. Nothing was changed.")
+    shutil.rmtree(PLACE, ignore_errors=True)
+    PLACE.mkdir(parents=True)
+    # Downloaded with a copy of the settings: until the restart nothing changes.
+    copy = PLACE / "apt"
+    shutil.copytree(SOURCES, copy, symlinks=True)
+    switch(copy, old, new)
+    there = ["-o", f"Dir::Etc={copy}", "-o", f"Dir::State::Lists={PLACE}/lists"]
+    (PLACE / "lists/partial").mkdir(parents=True)
+    run("apt-get", *there, "update", "-q")
+    run("apt-get", *there, "-qy", "--download-only", "full-upgrade")
+    (PLACE / "ready.json").write_text(json.dumps({"from": old, "to": new, "picture": picture}))
+    Path("/system-update").unlink(missing_ok=True)
+    Path("/system-update").symlink_to(PLACE)  # systemd then starts nothing but the update
+
+
+def apply(restart=True):
+    plan = json.loads((PLACE / "ready.json").read_text())
+    # First of all, so that a fault can never lead to the same start again and again.
+    Path("/system-update").unlink(missing_ok=True)
+    (PLACE / "ready.json").rename(PLACE / "started.json")
+    try:
+        switch(SOURCES, plan["from"], plan["to"])
+        shutil.rmtree("/var/lib/apt/lists")
+        shutil.move(PLACE / "lists", "/var/lib/apt/lists")
+        # Two steps, as Debian's own instructions say. The network is not needed.
+        for step in ("upgrade", "full-upgrade"):
+            run("apt-get", "-qy", "--no-download", *KEEP, step)
+        run("dpkg", "--configure", "-a")
+        if codename() != plan["to"] or run("dpkg", "--audit"):
+            raise Problem("The new version is not complete.")
+        result = "done"
+    except (Problem, OSError) as problem:
+        result = f"failed\n{problem}"
+        if plan["picture"]:
+            tool, _ = newest_picture()
+            tool.back(plan["picture"])
+            tool.close()
+    # /home is not part of the picture, so the note survives going back.
+    Path("/home/.wisos-next-version").write_text(f"{time.strftime('%Y-%m-%d %H:%M')}\n{result}\n")
+    if restart:
+        subprocess.run(["systemctl", "--no-block", "reboot"], check=False)
+    return 0 if result == "done" else 1
+
+
+def main(words):
+    match words:
+        case ["check"]:
+            found = reasons()
+            print("\n".join(found))
+            return 1 if found else 0
+        case ["prepare"]:
+            prepare()
+        case ["apply"]:
+            return apply()
+        case _:
+            print(__doc__, file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        sys.exit(1)

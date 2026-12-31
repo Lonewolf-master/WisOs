@@ -1,0 +1,15 @@
+[Unit]
+Description=Move WisOs to its next main version. Do not switch off
+DefaultDependencies=no
+ConditionPathExists=/var/lib/wisos/next-version/ready.json
+Requires=sysinit.target
+After=sysinit.target system-update-pre.target
+Before=system-update.target shutdown.target
+Conflicts=shutdown.target
+FailureAction=reboot
+
+[Service]
+Type=oneshot
+ExecStartPre=-/usr/bin/plymouth change-mode --system-upgrade
+ExecStart=/usr/lib/wisos/next-version apply
+TimeoutStartSec=4h
