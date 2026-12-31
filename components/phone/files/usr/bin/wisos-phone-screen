@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Shows and controls the screen of an Android phone on a cable, with scrcpy."""
+import shutil
+import subprocess
+import sys
+
+TITLE = "Phone screen"
+HOW = ("On the phone:\n"
+       "1. Open Settings > About phone, and tap \"Build number\" seven times.\n"
+       "2. Open Settings > System > Developer options, and turn on \"USB debugging\".\n"
+       "3. Connect the phone with a cable that also carries data.\n"
+       "4. The phone asks whether to allow this PC. Tap Allow.\n\n"
+       "The names differ a little between phones. An iPhone does not work with this.")
+
+
+def dialog(*question):
+    return subprocess.run(["kdialog", "--title", TITLE, *question], check=False).returncode == 0
+
+
+def phones(text):
+    """What "adb devices" says: [(number of the phone, its state)]."""
+    rows = [line.split() for line in text.splitlines()[1:] if line.strip() and not line.startswith("*")]
+    return [(row[0], row[1]) for row in rows if len(row) > 1]
+
+
+def advice(found):
+    """What the user must do first, or None when a phone is ready."""
+    states = {state for _, state in found}
+    if "device" in states:
+        return None
+    if "unauthorized" in states:
+        return "The phone is connected. Unlock it and tap Allow in its question about this PC."
+    if states:
+        return "The phone is connected but does not answer. Take the cable out, put it in again and unlock the phone."
+    return f"No phone was found.\n\n{HOW}"
+
+
+def install():
+    costs = subprocess.run(["/usr/lib/wisos/metered"], check=False).returncode == 0
+    if not dialog("--yesno", "To show your phone's screen, a small program must be installed once. This needs the internet." +
+                  (" Your connection is marked as costing money." if costs else ""), "--yes-label", "Install", "--no-label", "Not now"):
+        return False
+    note = subprocess.Popen(["kdialog", "--title", TITLE, "--msgbox", "Installing. This window closes by itself."])
+    try:
+        done = subprocess.run(["pkexec", "/usr/lib/wisos/phone-setup"], capture_output=True, text=True, check=False)
+    finally:
+        note.terminate()
+    if done.returncode or not shutil.which("scrcpy"):
+        dialog("--error", "It could not be installed. Are you connected to the internet?")
+        return False
+    return True
+
+
+def main():
+    if not (shutil.which("scrcpy") and shutil.which("adb")) and not install():
+        return 1
+    try:
+        while True:
+            found = phones(subprocess.run(["adb", "devices"], capture_output=True, text=True, check=False).stdout)
+            wanted = advice(found)
+            if wanted is None:
+                break
+            if not dialog("--yesno", wanted, "--yes-label", "Try again", "--no-label", "Close"):
+                return 0
+        phone = next(number for number, state in found if state == "device")
+        done = subprocess.run(["scrcpy", "--serial", phone, "--window-title", TITLE], check=False)
+        if done.returncode == 1:
+            dialog("--error", "The phone's screen could not be shown. Update the phone, or try another cable.")
+        dialog("--msgbox", "When you no longer need this, turn \"USB debugging\" off on the phone. It is safer.")
+        return done.returncode
+    finally:
+        # While this runs, every program of the user could control the phone.
+        subprocess.run(["adb", "kill-server"], capture_output=True, check=False)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

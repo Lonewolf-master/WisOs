@@ -480,6 +480,38 @@ help_tools() {
     [[ "$(readlink /etc/systemd/user/drkonqi-sentry-postman.service)" == /dev/null ]]
 }
 
+backup_restores() {
+    # KDE's backup makes a plain copy and one with versions, both by itself, and
+    # both bring the file back after it was lost.
+    local home=/home/wisos place=/var/tmp/wisos-backup number kind good=1
+    install -d -o wisos -g wisos "$place" "$place/plain" "$place/versions" "$home/Backup test"
+    echo "dear diary" >"$home/Backup test/my letter.txt"
+    {
+        printf '[Kup settings]\nBackups enabled=true\nNumber of backups=2\n'
+        number=0
+        for kind in versions plain; do
+            number=$((number + 1))
+            printf '\n[Plan/%s]\nDescription=%s\nPaths included=%s\nBackup type=%s\nSchedule type=1\nAsk first=false\nDestination type=0\nFilesystem destination path=file://%s\n' \
+                "$number" "$kind" "$home/Backup test" "$((number - 1))" "$place/$kind"
+        done
+    } | as_user tee "$home/.config/kuprc" >/dev/null
+    as_user env HOME="$home" sh -c 'kup-daemon >/tmp/kup.log 2>&1 &'
+    for _ in {1..45}; do
+        if [[ -e "$place/plain/Backup test/my letter.txt" ]] && as_user env HOME="$home" bup -d "$place/versions" ls kup/latest >/dev/null 2>&1; then good=0; break; fi
+        sleep 2
+    done
+    pkill -u wisos -x kup-daemon
+    as_user rm -r "$home/Backup test"
+    if ((good == 0)); then
+        as_user cp -r "$place/plain/Backup test" "$home/" && grep -qx "dear diary" "$home/Backup test/my letter.txt" || good=1
+        as_user env HOME="$home" bup -d "$place/versions" restore -C "$place/back" "/kup/latest$home/Backup test" &&
+            grep -rqx "dear diary" "$place/back" || good=1
+    fi
+    ((good == 0)) || { echo "WISOS-INFO backup: $(find "$place" -maxdepth 3 | head -20 | tr '\n' ' ') $(tail -c 500 /tmp/kup.log | tr '\n' ' ')" >/dev/ttyS0; }
+    rm -rf "$place" "$home/Backup test" "$home/.config/kuprc"
+    return $good
+}
+
 installer_features() {
     # Live: the page was written by the hardware check. Installed: the answer
     # was saved (the install test answers yes under UEFI and no under BIOS).
@@ -657,6 +689,7 @@ check security-updates security_updates_only
 check installer-features installer_features
 check guest guest_forgets
 check help-tools help_tools
+check backup backup_restores
 check install-question install_question
 check first-start first_start_choices
 check settings-pages settings_pages

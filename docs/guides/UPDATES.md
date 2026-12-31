@@ -25,4 +25,6 @@ Wistoria is Debian's Chromium with our name, logo and start page. We do not chan
 Check your version: open `chrome://version` in the browser. Newest at Debian: https://security-tracker.debian.org/tracker/source-package/chromium
 
 ## How long
+WisOs tells you at sign-in when half a year of support is left, and when no security repairs came for a month.
+
 WisOs is built on Debian 13. Debian supports it fully until August 2028 and in a smaller form until June 2030. Moving an installed WisOs to Debian 14 is planned, not built.

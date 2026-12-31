@@ -4,3 +4,5 @@ pciutils
 usbutils
 sound-theme-freedesktop
 pipewire-bin
+# Messages of our own programs, such as the reminder about security repairs.
+libnotify-bin

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Installs the programs that show an Android phone's screen. Runs as root.
+# They come from Debian: scrcpy lies in "contrib", which WisOs does not use otherwise.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
+source=/etc/apt/sources.list.d/wisos-phone.sources
+if [[ ! -e "$source" ]]; then
+    cat >"$source" <<'END'
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie-backports
+Components: contrib
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+END
+fi
+apt-get update -q
+apt-get install -qy --no-install-recommends scrcpy adb android-sdk-platform-tools-common

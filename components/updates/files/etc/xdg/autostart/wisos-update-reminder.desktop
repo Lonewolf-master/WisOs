@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Reminder about security repairs
+Exec=/usr/lib/wisos/update-reminder
+NoDisplay=true
+X-KDE-autostart-phase=2
