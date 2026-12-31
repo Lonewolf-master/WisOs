@@ -2,6 +2,15 @@
 
 Each design choice, the options and why. Newest first.
 
+## 42. Several desktops on one WisOs, after layer 1 (founder, 31 December 2026)
+Mandatory, and final. It replaces the last paragraph of decision 41: Hyprland is no longer only a possible extra.
+- **Classic WisOs** stays KDE Plasma and always works.
+- **A second session, Hyprland with Quickshell**, is installed beside it and chosen when signing in.
+- **A Windows-inspired and a macOS-inspired design** follow, each from a repository the founder supplies. Each is judged alone: KDE if it can reproduce the design completely, without substitutes; otherwise Hyprland with Quickshell.
+- **Order:** finish and report layer 1, then the second session, then study of both repositories and a written feasibility check, and only then building.
+
+**Risks to solve first:** Hyprland may have to be built and kept up to date by us, if Debian 13 does not have it. Every session adds tests, for both kinds of processor. The rule against Microsoft's and Apple's logos, icons, fonts and wallpapers still applies, and a repository without a licence cannot be copied.
+
 ## 41. KDE stays the foundation (founder, 31 December 2026)
 | Option | Good | Bad |
 |---|---|---|
