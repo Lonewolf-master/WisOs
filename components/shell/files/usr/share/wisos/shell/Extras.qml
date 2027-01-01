@@ -16,7 +16,8 @@ Column {
             night: qsTr("Night light"),
             arrange: qsTr("Arrange the controls"),
             desks: qsTr("Desktops and windows"),
-            corners: qsTr("Hot corners")
+            corners: qsTr("Hot corners"),
+            side: qsTr("Tab at the side")
         })
 
     signal done
@@ -61,7 +62,8 @@ Column {
                 arrange,
                 desks,
                 corners,
-                stack
+                stack,
+                side
             })[extras.name] ?? null
     }
 
@@ -83,6 +85,37 @@ Column {
         id: corners
 
         Corners {}
+    }
+
+    Component {
+        id: side
+
+        Column {
+            spacing: 2
+
+            Switch {
+                name: qsTr("Show it")
+                sign: ""
+                on: Desk.side
+                detail: qsTr("At the right edge of the screen; windows go over it")
+                onUsed: Desk.set("side", !Desk.side)
+            }
+
+            Repeater {
+                model: Gauges.all
+
+                Switch {
+                    required property var modelData
+
+                    name: modelData.name
+                    sign: Qt.resolvedUrl(`signs/side-${modelData.id}.svg`)
+                    there: modelData.there
+                    on: Desk.sideShows.includes(modelData.id)
+                    detail: modelData.there ? "" : qsTr("Not on this PC")
+                    onUsed: Gauges.toggle(modelData.id)
+                }
+            }
+        }
     }
 
     Component {

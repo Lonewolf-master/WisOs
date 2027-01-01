@@ -367,6 +367,8 @@ before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print
 part=$(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) ))
 echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core"
 say widgets-quiet test "$part" -lt 20
+desk side true; sleep 7; echo "WISOS-INFO at the side: $(desk gauges)"; say side-shows sh -c "echo '$(desk gauges)' | grep -q 'memory [1-9]'"; echo "WISOS-ASK picture side-tab"; sleep 4
+desk gauge memory; sleep 2; say side-chosen sh -c "! echo '$(desk gauges)' | grep -q memory"; desk gauge memory; line rise side; sleep 3; echo "WISOS-ASK picture side-choices"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; desk side false; sleep 2
 # The music widget is no picture only: its button reaches the player.
 as_user sed -i 's/^\[/[{"id":9,"name":"Music folder","look":"Surface","colour":"Own","right":24,"top":560},/' /home/wisos/.config/wisos-widgets.json; sleep 4; echo "WISOS-ASK picture widget-music"; sleep 4
 was="$(cat /tmp/player-state)"; echo "WISOS-ASK click 1086 696"; sleep 4; now="$(cat /tmp/player-state)"; echo "WISOS-INFO song: $was, then $now"; say widget-plays test -n "$now" -a "$was" != "$now"
@@ -551,7 +553,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 145
+CHECKS = 147
 
 
 def main():

@@ -90,6 +90,16 @@ Scope {
         }
     }
 
+    Variants {
+        model: Desk.side ? Quickshell.screens.slice(0, 1) : []
+
+        SideTab {
+            required property var modelData
+
+            screen: modelData
+        }
+    }
+
     function add(one): void {
         lines = [...lines, one];
     }
@@ -134,6 +144,18 @@ Scope {
 
         function stage(on: bool): void {
             Desk.set("stage", on);
+        }
+
+        function side(on: bool): void {
+            Desk.set("side", on);
+        }
+
+        function gauges(): string {
+            return Gauges.shown.map(one => `${one.id} ${one.text}`).join(", ");
+        }
+
+        function gauge(id: string): void {
+            Gauges.toggle(id);
         }
 
         function tidy(on: bool): void {

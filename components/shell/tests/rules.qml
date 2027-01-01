@@ -5,11 +5,18 @@ import Quickshell
 import "sums.js" as Rules
 
 ShellRoot {
+    SideTab {}
+
     // Pages that a window only makes when somebody goes there.
     Item {
         HoursPage {
             width: 400
             choosing: true
+        }
+
+        Extras {
+            width: 400
+            name: "side"
         }
 
         TonguePage {

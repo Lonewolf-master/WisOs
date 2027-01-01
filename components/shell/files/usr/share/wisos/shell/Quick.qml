@@ -10,7 +10,7 @@ Singleton {
 
     readonly property string tool: "/usr/lib/wisos/shell-quick"
     // The panels that Extras.qml draws.
-    readonly property var panels: ["bluetooth", "screens", "ease", "share", "speakers", "vpn", "night", "arrange", "desks", "corners", "stack"]
+    readonly property var panels: ["bluetooth", "screens", "ease", "share", "speakers", "vpn", "night", "arrange", "desks", "corners", "stack", "side"]
     readonly property var names: ({
             wifi: qsTr("Wi-Fi"),
             bluetooth: qsTr("Bluetooth"),

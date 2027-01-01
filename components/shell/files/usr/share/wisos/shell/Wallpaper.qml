@@ -33,6 +33,8 @@ PanelWindow {
 
     WidgetDesk {
         anchors.fill: parent
+        // The tab at the side keeps its place.
+        anchors.rightMargin: Desk.side ? 66 : 0
         anchors.bottomMargin: Theme.line + 20
     }
 }

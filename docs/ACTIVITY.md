@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 18:25 UTC (1 Jan) | Tab at the side with values of the PC | Six to choose from: battery, processor, memory, disk, sound, brightness. Starts off. Stands below windows, so it covers no scroll bar; measures only while it is there |
 | 18:20 UTC (1 Jan) | Widget: music player in the shape of a folder, with buttons that work | 33 widgets, 2,541 designs. For any player that tells the desktop its song. Time moves every five seconds to save power. Covers only from this PC. Also: the installer's page for features pointed to a picture that was gone |
 | 18:15 UTC (1 Jan) | Long desktop test of 045872a: 133 of 138 passed | Program menus show in the bar now. Waterline 140 MB, Horizon 124 MB. Failed: menu-filled (opening a menu made the bar think the window in front had changed; fixed), follows-the-day and message-shown-again (mistakes of the test), link-own-address and link-given-address (the test found no cable connection) |
 | 18:05 UTC (1 Jan) | Settings, Appearance: a second, thick kind of folder | Drawn by us for both designs and all ten folder colours, or yellow for all. Stays when the user switches the design |

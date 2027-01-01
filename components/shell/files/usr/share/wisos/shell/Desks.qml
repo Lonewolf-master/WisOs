@@ -113,6 +113,16 @@ Column {
         onUsed: Desk.set("tidy", !Desk.tidy)
     }
 
+    Switch {
+        name: qsTr("Tab at the side")
+        sign: "view-statistics"
+        on: Desk.side
+        more: true
+        detail: qsTr("Battery, memory and more at a glance")
+        onUsed: Desk.set("side", !Desk.side)
+        onOpened: desks.panel("side")
+    }
+
     TextKey {
         text: qsTr("Add a folder to the Dock…")
         onUsed: Desk.chooseFolder()

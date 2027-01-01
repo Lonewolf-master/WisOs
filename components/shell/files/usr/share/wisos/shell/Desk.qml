@@ -16,6 +16,9 @@ Singleton {
     property bool bar: Theme.horizon
     property bool stage: false
     property bool tidy: false
+    // The tab at the right edge, and what it shows.
+    property bool side: false
+    property var sideShows: ["battery", "processor", "memory", "disk"]
     property var folders: [String(StandardPaths.writableLocation(StandardPaths.DownloadLocation))]
     // The folder whose files are shown now.
     property string folder: ""
@@ -46,6 +49,8 @@ Singleton {
             [Theme.horizon ? "barHorizon" : "barWaterline"]: bar,
             stage,
             tidy,
+            side,
+            sideShows,
             folders
         });
         saved.setText(JSON.stringify(kept) + "\n");
@@ -127,6 +132,9 @@ Singleton {
         bar = all[Theme.horizon ? "barHorizon" : "barWaterline"] ?? Theme.horizon;
         stage = all.stage === true;
         tidy = all.tidy === true;
+        side = all.side === true;
+        if (Array.isArray(all.sideShows))
+            sideShows = all.sideShows.filter(one => typeof one === "string");
         if (Array.isArray(all.folders))
             folders = all.folders.filter(one => typeof one === "string" && one.startsWith("file:///"));
         ready = true;
