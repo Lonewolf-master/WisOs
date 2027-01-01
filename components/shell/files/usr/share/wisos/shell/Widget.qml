@@ -23,8 +23,8 @@ Item {
         font: Theme.letters
     })
 
-    width: about?.wide ? 340 : 160
-    height: 160
+    width: about?.size[0] ?? 160
+    height: about?.size[1] ?? 160
     Accessible.role: Accessible.Graphic
     Accessible.name: name
 

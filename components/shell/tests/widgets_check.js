@@ -17,5 +17,5 @@ for (const { name } of names()) for (const look of looks) for (const colour of O
         if (process.argv[3] && look === "Surface" && colour === "Own" && values === full) fs.writeFileSync(`${process.argv[3]}/${name}.svg`, out);
     }
 }
-for (const one of names()) for (const [what, x, y, wide, high, text] of one.keys) if (x < 0 || y < 0 || x + wide > (one.wide ? 340 : 160) || y + high > 160 || !what || !text) { console.log("BAD key", one.name, what); process.exit(1); }
+for (const one of names()) for (const [what, x, y, wide, high, text] of one.keys) if (x < 0 || y < 0 || x + wide > one.size[0] || y + high > one.size[1] || !what || !text) { console.log("BAD key", one.name, what); process.exit(1); }
 console.log(names().length, "widgets,", count, "designs");

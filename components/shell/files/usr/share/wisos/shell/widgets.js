@@ -29,8 +29,16 @@ const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const cut=(t,n)=>esc(t.length>n?t.slice(0,n-1)+'…':t),last=l=>l.length?l[l.length-1]:0
 const none=(t,x=80)=>T(x,86,16,t,`${mid} ${Q}`)
 const clock=s=>Math.floor(s/60)+':'+d2(Math.floor(s%60))
+// Our own cut letters, 40 high: how wide each is, and its strokes.
+const LETTERS={A:[34,'M2 40L17 2L32 40M14 31h6'],B:[32,'M3 0V40M11 1H20a9 9 0 0 1 0 18H11M21 20a9.500 9.500 0 0 1 0 19H11'],C:[32,'M30 5A19 19 0 1 0 30 35'],D:[34,'M3 0V40M11 1H13a19 19 0 0 1 0 38H11'],E:[29,'M3 1H28M3 20H21M3 39H28'],F:[28,'M3 1H28M3 20H21M3 28V40'],G:[34,'M31 5A19 19 0 1 0 32 33V22H22'],H:[34,'M3 0V40M31 0V40M11 20H23'],I:[6,'M3 0V40'],J:[26,'M23 0V27a10 10 0 0 1-20 4'],K:[30,'M3 0V40M28 0L11 20L28 40'],L:[27,'M3 0V31M3 39H26'],M:[38,'M3 40V2L19 24L35 2V40'],N:[34,'M3 40V9M3 1L31 39V0'],O:[38,'M14 2A19 19 0 0 0 14 38M24 2A19 19 0 0 1 24 38'],P:[32,'M3 12V40M3 1H19a11 11 0 0 1 0 22H11'],Q:[38,'M14 2A19 19 0 0 0 14 38M24 2A19 19 0 0 1 24 38M25 28L36 40'],R:[31,'M3 12V40M3 1H19a10.500 10.500 0 0 1 0 21H12L28 40'],S:[32,'M29 1H13a9.500 9.500 0 0 0 0 19M19 20a9.500 9.500 0 0 1 0 19H3'],T:[32,'M1 1H31M16 9V40'],U:[34,'M3 0V25a14 14 0 0 0 28 0V0'],V:[34,'M2 0L17 38L32 0'],W:[46,'M2 0L13 38L23 10L33 38L44 0'],X:[32,'M3 0L29 40M29 0L19 15M13 25L3 40'],Y:[32,'M2 0L16 20L30 0M16 28V40'],Z:[32,'M3 1H29L3 39H29']}
+// Days with other letters than these are written in the letters of the desktop.
+const sign=(x,y,wide,text)=>{const l=[...text.toUpperCase()],gap=17
+ if(!l.every(c=>LETTERS[c]))return T(x,y+46,58,cut(text.toUpperCase(),18),`${mid} letter-spacing="8"`)
+ const all=l.reduce((a,c)=>a+LETTERS[c][0]+gap,-gap),k=Math.min(1.45,wide/all);let at=0
+ const d=l.map(c=>{const one=`<g transform="translate(${at} 0)">${L(LETTERS[c][1])}</g>`;at+=LETTERS[c][0]+gap;return one}).join('')
+ return[['stroke="var(--wh)" stroke-opacity=".22" stroke-linejoin="round"',8],[I,4.2]].map(([s,w])=>`<g transform="translate(${(x-all*k/2).toFixed(1)} ${y}) scale(${k.toFixed(3)})" ${F} ${s} stroke-width="${w}">${d}</g>`).join('')}
 // [category, name, wide?, draw(now, values), what it needs: s each second, b battery, p processor and so on, m music,
-//  t how far the song is, more: "bare" has a shape of its own, "keys" are places to click, "cover" is where the picture goes]
+//  t how far the song is, more: "bare" has a shape of its own, "keys" are places to click, "cover" is where the picture goes, "size" when it is neither small nor wide]
 const list=[
 ['Clocks','Digits',0,t=>T(80,98,58,hm(t),`${mid} ${bold} letter-spacing="-3"`)],
 ['Clocks','Stacked',0,t=>T(80,78,74,d2(t.getHours()),`${mid} ${bold}`)+T(80,142,74,d2(t.getMinutes()),`${mid} ${bold} ${A}`)],
@@ -41,6 +49,7 @@ const list=[
 ['Clocks','Orbits',0,t=>[[62,t.getMinutes()/60,7],[42,(t.getHours()%12)/12,10]].map(([r,p,s])=>C(80,80,r,`${F} ${D} stroke-width="2"`)+C(80+Math.sin(p*6.283)*r,80-Math.cos(p*6.283)*r,s,A)).join('')+C(80,80,9,'fill="var(--wi)"')],
 ['Clocks','Dots',0,t=>{const b=[...d2(t.getHours())+d2(t.getMinutes())].map(Number);return b.map((n,i)=>[8,4,2,1].map((k,j)=>C(31+i*33,31+j*33,11,n&k?A:'fill="var(--wd)"')).join('')).join('')}],
 ['Clocks','Time and date',1,t=>T(18,98,74,hm(t),`${bold} letter-spacing="-4"`)+T(18,134,18,nm(t,{weekday:'long',day:'numeric',month:'long'}),Q)],
+['Calendar','Large date',1,t=>sign(320,16,600,nm(t,{weekday:'long'}))+T(320,116,19,esc(nm(t,{day:'numeric',month:'long',year:'numeric'}).toUpperCase()),`${mid} letter-spacing="4"`)+T(320,148,18,'– '+hm(t)+' –',`${mid} letter-spacing="2"`),'',{size:[640,170]}],
 ['Calendar','Big day',0,t=>T(80,38,18,nm(t,{weekday:'long'}),`${mid} ${A} ${bold}`)+T(80,118,88,t.getDate(),`${mid} ${bold}`)+T(80,145,15,nm(t,{month:'long'}),`${mid} ${Q}`)],
 ['Calendar','Month',0,t=>{const l=(new Date(t.getFullYear(),t.getMonth(),1).getDay()+6)%7,n=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return T(16,27,14,nm(t,{month:'long'}),`${bold} ${A}`)+Array.from({length:n},(_,i)=>{const k=i+l,x=22+k%7*19.5,y=49+Math.floor(k/7)*20;return(i+1===t.getDate()?C(x,y-4,9.5,A):'')+T(x,y,11.5,i+1,mid+(i+1===t.getDate()?' fill="var(--wb)" font-weight="700"':''))}).join('')}],
 ['Calendar','This week',1,t=>{const a=(t.getDay()+6)%7;return T(18,32,15,nm(t,{month:'long',year:'numeric'}),Q)+[...'MTWTFSS'].map((c,i)=>{const x=34+i*45.5,d=new Date(t);d.setDate(t.getDate()+i-a);return(i===a?`<rect x="${x-19}" y="48" width="38" height="88" rx="14" ${A}/>`:'')+T(x,76,15,c,mid+(i===a?' fill="var(--wb)"':' '+Q))+T(x,116,24,d.getDate(),`${mid} ${bold}`+(i===a?' fill="var(--wb)"':''))}).join('')}],
@@ -90,11 +99,11 @@ function paint(look,colour,own){
 }
 // One finished drawing. Names are kept, not numbers: a new widget in the list must not change the user's.
 const find=name=>list.find(one=>one[1]===name)
-const width=one=>one[2]?340:160
+const size=one=>one[5]?.size||[one[2]?340:160,160]
 function svg(name,look,colour,now,values,own){
  const one=find(name);if(!one)return''
- W_=width(one);const p=paint(look,colour,own)
- const back=look==='Clear'||one[5]?.bare?'':`<rect x="1.5" y="1.5" width="${W_-3}" height="157" rx="23" fill="${p.b}"${look==='Frame'?` stroke="${p.a}" stroke-width="3"`:''}/>`
- return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W_} 160" font-family="${esc(own.font)}" fill="${p.i}">${back}${one[3](now,values)}</svg>`.replace(/var\(--w([biqdae])\)/g,(_,k)=>k==='e'?(look==='Frame'?p.a:p.d):p[k])
+ const[w,h]=size(one);W_=w;const p=paint(look,colour,own)
+ const back=look==='Clear'||one[5]?.bare?'':`<rect x="1.5" y="1.5" width="${W_-3}" height="${h-3}" rx="23" fill="${p.b}"${look==='Frame'?` stroke="${p.a}" stroke-width="3"`:''}/>`
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W_} ${h}" font-family="${esc(own.font)}" fill="${p.i}">${back}${one[3](now,values)}</svg>`.replace(/var\(--w([biqdaeh])\)/g,(_,k)=>k==='h'?p.b:k==='e'?(look==='Frame'?p.a:p.d):p[k])
 }
-const names=()=>list.map(one=>({name:one[1],group:one[0],wide:!!one[2],needs:one[4]||'',keys:one[5]?.keys||[],cover:one[5]?.cover||null}))
+const names=()=>list.map(one=>({name:one[1],group:one[0],wide:!!one[2],size:size(one),needs:one[4]||'',keys:one[5]?.keys||[],cover:one[5]?.cover||null}))

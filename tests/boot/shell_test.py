@@ -360,6 +360,7 @@ journalctl -b --no-pager -o cat | grep -iE "LockScreen|lockscreen|org.wisos.lock
 say lock-is-ours sh -c "! journalctl -b --no-pager -o cat | grep -qiE 'load lockscreen QML|lockscreen QML outdated'"
 locked false || { loginctl unlock-sessions; sleep 3; }
 # Widgets: the gallery, and four on the desktop. With real values, and quiet.
+echo "WISOS-ASK picture large-date"; sleep 4
 line rise widgets; sleep 5; echo "WISOS-ASK picture widgets"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 as_user sh -c "cat >/home/wisos/.config/wisos-widgets.json" <<'END'
 [{"id":1,"name":"Hands","look":"Surface","colour":"Own","right":24,"top":40},{"id":2,"name":"Month","look":"Paper","colour":"Coral","right":204,"top":40},{"id":3,"name":"Memory","look":"Colour","colour":"Violet","right":24,"top":220},{"id":4,"name":"Moon","look":"Night","colour":"Own","right":204,"top":220},{"id":5,"name":"Processor","look":"Clear","colour":"Sun","right":24,"top":400}]

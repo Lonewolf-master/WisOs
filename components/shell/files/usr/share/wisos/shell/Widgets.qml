@@ -13,9 +13,23 @@ Singleton {
     readonly property var looks: Drawings.looks
     readonly property var colours: Object.keys(Drawings.colours)
     readonly property var groups: ["All", ...new Set(names.map(one => one.group))]
+    // Who never chose a widget sees the day, large, in the upper middle.
+    readonly property var first: [
+        {
+            id: 1,
+            name: "Large date",
+            look: "Clear",
+            colour: "Own",
+            middle: true,
+            right: 320,
+            top: 150
+        }
+    ]
     readonly property var mine: {
+        if (!saved.text().trim())
+            return first;
         try {
-            const found = JSON.parse(saved.text() || "[]");
+            const found = JSON.parse(saved.text());
             return found.filter(one => Drawings.find(one.name)).slice(0, 40);
         } catch (error) {
             return [];
@@ -34,6 +48,7 @@ Singleton {
                 name,
                 look,
                 colour,
+                middle: name === "Large date",
                 // From the right edge, so they stay there on another screen.
                 right: 24 + (place % 2) * 180,
                 top: 70 + (Math.floor(place / 2) % 4) * 180
@@ -44,7 +59,8 @@ Singleton {
     function move(id: real, right: int, top: int): void {
         keep(mine.map(one => one.id === id ? Object.assign({}, one, {
                 right,
-                top
+                top,
+                middle: false
             }) : one));
     }
 

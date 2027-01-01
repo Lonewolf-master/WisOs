@@ -133,7 +133,7 @@ Item {
                         id: picture
 
                         transformOrigin: Item.TopLeft
-                        scale: 0.75
+                        scale: Math.min(0.75, gallery.width / width)
                         live: false
                         name: one.modelData.name
                         look: gallery.look
