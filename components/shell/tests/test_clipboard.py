@@ -88,6 +88,12 @@ class Clipboard(unittest.TestCase):
         self.copy("x" * 200_001)
         self.assertEqual((len(self.texts()), self.texts()[0]), (30, "32"))
 
+    def test_a_long_text_stays_whole(self):
+        long = "ü 1234567" * 20_000
+        self.copy(long)
+        self.assertEqual(self.ask("use", "0").returncode, 0)
+        self.assertTrue(self.texts() == [long] and self.board() == long)
+
     def test_an_old_one_is_used_again(self):
         for text in ("first", "second"):
             self.copy(text)

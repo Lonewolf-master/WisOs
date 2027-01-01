@@ -211,8 +211,11 @@ static bool remembered(QStringList *texts) {
 static bool tell() {
     QFile in;
     QByteArray all;
-    if (in.open(stdin, QIODevice::ReadOnly))
-        all = in.read(qint64(LONGEST) * 4);
+    if (in.open(stdin, QIODevice::ReadOnly)) {
+        // A long text comes in several pieces.
+        for (QByteArray piece; all.size() < LONGEST * 4 && !(piece = in.read(LONGEST * 4 - all.size())).isEmpty();)
+            all += piece;
+    }
     QString state = qEnvironmentVariable("CLIPBOARD_STATE", QStringLiteral("data")), text = QString::fromUtf8(all).remove(QChar(0));
     if (state == QLatin1String("data") && run(QStringLiteral("wl-paste"), {QStringLiteral("--list-types")}).contains("x-kde-passwordManagerHint")) {
         state = QStringLiteral("secret");
