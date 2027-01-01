@@ -352,9 +352,9 @@ echo "wisos:blue1water" | chpasswd
 locked() { as_user busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | grep -q "$1"; }
 as_user busctl --user --expect-reply=no call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock; sleep 8
 say locks locked true; echo "WISOS-ASK picture locked"; sleep 4
-# The song can be stopped and started again; the PC stays locked.
-was="$(cat /tmp/player-state)"; echo "WISOS-ASK click 758 632"; sleep 4; now="$(cat /tmp/player-state)"; echo "WISOS-INFO song while locked: $was, then $now"
-say lock-song test -n "$now" -a "$was" != "$now"; echo "WISOS-ASK click 758 632"; sleep 4
+# Clicks count in thousandths of the screen. The song can be stopped and started again; the PC stays locked.
+was="$(cat /tmp/player-state)"; echo "WISOS-ASK click 592 790"; sleep 4; now="$(cat /tmp/player-state)"; echo "WISOS-INFO song while locked: $was, then $now"
+say lock-song test -n "$now" -a "$was" != "$now"; echo "WISOS-ASK click 592 790"; sleep 4
 say lock-parts sh -c "! journalctl -b --no-pager -o cat | grep -E 'SongCard|PowerSign|KeyboardKey|WaterDate'"
 echo "WISOS-ASK keys w r o n g"; sleep 2; echo "WISOS-ASK keys ret"; sleep 3; echo "WISOS-ASK picture locked-wrong"; sleep 5
 say lock-holds locked true
@@ -388,8 +388,8 @@ as_user sh -c 'echo "[{\\"id\\":1,\\"name\\":\\"AI page\\",\\"look\\":\\"Surface
 as_user cp /tmp/widgets-before /home/wisos/.config/wisos-widgets.json; sleep 3
 # The music widget is no picture only: its button reaches the player.
 as_user sed -i 's/^\[/[{"id":9,"name":"Music folder","look":"Surface","colour":"Own","right":24,"top":560},/' /home/wisos/.config/wisos-widgets.json; sleep 4; echo "WISOS-ASK picture widget-music"; sleep 4
-was="$(cat /tmp/player-state)"; echo "WISOS-ASK click 1086 696"; sleep 4; now="$(cat /tmp/player-state)"; echo "WISOS-INFO song: $was, then $now"; say widget-plays test -n "$now" -a "$was" != "$now"
-echo "WISOS-ASK click 1086 696"; sleep 4
+was="$(cat /tmp/player-state)"; echo "WISOS-ASK click 848 870"; sleep 4; now="$(cat /tmp/player-state)"; echo "WISOS-INFO song: $was, then $now"; say widget-plays test -n "$now" -a "$was" != "$now"
+echo "WISOS-ASK click 848 870"; sleep 4
 windows back; sleep 3; echo "WISOS-INFO windows: before $shown, back $(windows shown)"; say desk-back test "$(windows shown)" = "$shown"
 say desktop-no-crash test "$(mine)" = "$upright"; crashes
 # The Terminal and the icons of this design.
@@ -483,6 +483,8 @@ id="$(nmcli -g connection.uuid connection show Cable)"; echo "WISOS-INFO links: 
 links fixed "$id" 10.0.2.77/24 10.0.2.2 10.0.2.3; say link-own-address sh -c "ip -4 address show cable0 | grep -q 10.0.2.77/24"; settings page network; sleep 4; echo "WISOS-ASK picture settings-network-links"; sleep 4
 # Nobody gives out addresses at the other end, so only the question for one can be seen.
 links given "$id" & sleep 6; say link-given-address sh -c "test $(nmcli -g ipv4.method connection show Cable) = auto && ! ip -4 address | grep -q 10.0.2.77"
+# Away again: its message would lie over the Island.
+nmcli connection delete Cable; ip link del cable0; sleep 2
 settings choose dark auto; sleep 6; hour=$((10#$(date +%H%M))); echo "WISOS-INFO by the time of day: $hour, $(grep -m1 ColorScheme= /home/wisos/.config/kdeglobals)"
 if [ "$hour" -ge 616 ] && [ "$hour" -lt 1815 ]; then want=BreezeLight; else want=BreezeDark; fi; say follows-the-day grep -q "ColorScheme=$want" /home/wisos/.config/kdeglobals; settings choose dark light; sleep 3
 settings choose folders thick; sleep 4; say folders-thick sh -c "grep -qx 'Theme=WisOs-Waterline-Thick' /home/wisos/.config/kdeglobals"; as_user systemd-run --user --collect --unit=thick wisos-files /home/wisos; sleep 7; echo "WISOS-ASK picture folders-thick"; sleep 4; as_user systemctl --user stop thick.service

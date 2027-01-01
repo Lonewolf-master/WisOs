@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 20:21 UTC (1 Jan) | Long desktop test 5dfd7bf: 145 of 148 passed | Music widget, side tab, music in Quick Look and the cable checks seen on a desktop. Waterline 136 MB, Horizon 105 MB. The 3 failures were in the test: clicks in pixels instead of thousandths, and a message of the pretend cable over the Island. Corrected |
+| 20:21 UTC (1 Jan) | Three designs of the large date: quick test passed | |
 | 19:33 UTC (1 Jan) | Founder: the number with the line for the lock screen, the others for the desktop; music and other widgets on the lock screen | Lock and sign-in screen show the number date. Lock screen: song with its buttons, and the battery, each loaded on its own so that a fault cannot keep the PC shut. Waterline starts with Tide date, Horizon with Large date |
 | 19:29 UTC (1 Jan) | Founder: the large date can look better. Redrawn in three designs | Finer letters, a word half under water, and a big number. A soft shadow keeps them readable on any picture; looked at on both wallpapers with the real fonts |
 | 19:29 UTC (1 Jan) | Calendar, news and first large date: quick test passed | Every window opens in both designs |
