@@ -15,6 +15,9 @@ chmod -R u=rwX,go=rX "$root"
 chmod 0755 "$root"/usr/bin/* "$root"/usr/lib/wisos/*
 dpkg-deb --root-owner-group --build "$root" /tmp/wisos-names.deb >/dev/null
 apt-get install -y -q --no-install-recommends /tmp/wisos-names.deb sddm dolphin libpam-kwallet5 grub-common kde-config-sddm >/dev/null
+# As live-build does it: a copy instead of the link.
+rm /etc/os-release
+sed 's/"WisOs"/"Debian GNU\/Linux"/' /usr/lib/os-release >/etc/os-release
 part="$(sed -n '/pam_kwallet5.so$/,/^done$/p' "$here/hooks/normal/0500-wisos.hook.chroot")"
 grep -q program-names <<<"$part"
 sh -exc "$part"

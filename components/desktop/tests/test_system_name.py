@@ -58,6 +58,15 @@ class SystemName(unittest.TestCase):
         self.assertEqual(self.release.read_text(), 'PRETTY_NAME="WisOs"\nNAME="WisOs"\nVERSION_ID="13"\nVERSION_CODENAME=trixie\nID=debian\n')
         self.assertEqual((self.root / "etc/issue").read_text(), "WisOs \\n \\l\n\n")
 
+    def test_a_copy_of_the_image_builder_becomes_a_link_again(self):
+        """live-build copies the file to /etc: two full builds stopped because that one kept Debian's name."""
+        link = self.root / "etc/os-release"
+        link.write_text(RELEASE + 'IMAGE_ID="live"\n')
+        for _ in range(2):
+            self.name()
+            self.assertEqual(os.readlink(link), "../usr/lib/os-release")
+            self.assertIn('PRETTY_NAME="WisOs"', link.read_text())
+
     def test_an_update_brings_the_old_name_back(self):
         self.name()
         self.release.write_text(RELEASE.replace("13", "14"))

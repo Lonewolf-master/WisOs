@@ -16,6 +16,11 @@ if [ -f "$release" ] && ! grep -qx 'PRETTY_NAME="WisOs"' "$release"; then
     mv "$release.new" "$release"
 fi
 
+# Debian has a link here. The program that builds the image puts a copy in its place,
+# which would keep the old name, also through updates.
+link="$root/etc/os-release"
+if [ -f "$release" ] && [ -f "$link" ] && [ ! -L "$link" ]; then ln -sfn ../usr/lib/os-release "$link"; fi
+
 name() { # FILE TEXT: only while it still has Debian's text.
     if [ -f "$root$1" ] && grep -q Debian "$root$1"; then printf '%s\n' "$2" >"$root$1"; fi
 }

@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 22:03 UTC (1 Jan) | Why the image stopped: live-build puts a copy of Debian's name file in /etc, so ours was not seen there | `system-name` makes it a link again; both tests imitate live-build. Full build with the Island and the release numbers started |
 | 21:54 UTC (1 Jan) | Release numbers (founder's wish): `RELEASES.md`, `image/release.py`, `image/docker/release.sh` | Tested with a pretend Docker Hub. The first real use is the next merge |
 | 21:54 UTC (1 Jan) | Long desktop test 16aac47: 155 of 155 passed; pictures looked at | Calendar, lock screen, news and music widget right. Waterline 144 MB, Horizon 139 MB |
 | 21:49 UTC (1 Jan) | Window test 3090251: the Island's ten shapes, the choice of them and the speaking bars open in both designs | Passed. Not yet seen on a desktop |
