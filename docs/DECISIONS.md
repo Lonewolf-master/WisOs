@@ -2,6 +2,18 @@
 
 Each design choice, the options and why. Newest first.
 
+## 51. Compiled code wherever it can do the whole job (founder, 1 January 2027)
+**Question:** decision 50 moved only the parts that run all the time to Rust. The founder: when C, C++ or Rust can do the job 100%, prefer it over Python, because a fast system is better.
+
+**Measured on the developer's PC:** Python needs 72 ms before it does anything; a compiled helper needs 2 ms. Our helpers took 85 to 270 ms for each call, and a user waits for them at every click. So decision 50 was too narrow.
+
+| Option | For | Against |
+|---|---|---|
+| Rewrite all 34 Python files at once | Quickly "done" | 6,857 lines that work and are tested become untested together, also those that change disks |
+| **New parts compiled; old ones moved in order of how often a user waits for them** | The gain comes first where it is felt, each move is tested by the same tests | Two languages for a while |
+
+**Decision:** the second. No new helper is written in Python when Rust or C++ can do it. Order: first what the desktop calls at a click (sums, choices, quick controls, desktop, files, alarms, notes, clipboard, menus), then programs such as the terminal window, last the rare tools (repair, portable SSD, next Debian), where safety counts more than 70 ms. Rust for helpers; C++ where the engine is Qt or KDE. What can be read by the window itself needs no helper at all: the Island reads the alarms from their file. The unit tests stay and run against the new program, so its behaviour must be the same. This replaces "short scripts stay Python" in decision 50.
+
 ## 50. Rust where speed or safety needs it (founder, 1 January 2027)
 **Question:** the founder asks for Rust wherever necessary, for speed and memory safety. Which parts?
 

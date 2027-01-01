@@ -17,10 +17,10 @@ PanelWindow {
     readonly property var player: Mpris.players.values.find(one => one.isPlaying) ?? Mpris.players.values[0] ?? null
     readonly property var battery: UPower.displayDevice
     // News first, then work, then music.
-    readonly property string news: Activities.brief || (Activities.all.length > 1 ? qsTr("%1 activities").arg(Activities.all.length) : Activities.all[0]?.title) || player?.trackTitle || ""
+    readonly property string news: Activities.news || player?.trackTitle || ""
     // A new message rises by itself when nothing else is up.
     readonly property var message: open === "" ? Notices.fresh[0] ?? null : null
-    readonly property alias titles: programs.titles
+    readonly property string titles: open === "happens" ? happens.titles : programs.titles
     readonly property alias choices: task.choices
     // What stands in the panel of the controls.
     readonly property var side: ({
@@ -68,6 +68,8 @@ PanelWindow {
         open = open === what ? "" : what;
         if (open === "programs")
             programs.begin();
+        if (open === "happens")
+            happens.begin();
         if (open === "controls")
             Light.refresh();
         if (open === "clipboard") {
@@ -250,8 +252,11 @@ PanelWindow {
                     id: happens
 
                     width: parent.width
+                    up: line.open === "happens"
                     player: line.player
                     today: clock.date
+                    onDone: line.open = ""
+                    onLeads: what => line.show(what)
                 }
             }
 

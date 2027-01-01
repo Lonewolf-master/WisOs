@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 14:05 UTC (1 Jan) | The Island does more, in both designs | Search (the same as in the programs panel), timers by typing "timer 10 tea", position in the song, seven quick actions. Small checks passed; not yet seen on a desktop |
+| 14:05 UTC (1 Jan) | Founder: compiled code instead of Python where it can do the job | Decision 51. Python start measured: 72 ms against 2 ms |
 | 14:00 UTC (1 Jan) | Loading test on GitHub: both designs open again | It had found a word Qt does not know in Settings and two names Qt keeps for itself (menu bar, clock). Only the container's missing network, sound and menu are allowed as complaints |
 | 14:00 UTC (1 Jan) | Wis Pictures written | Engine: Pillow (python3-pil, MIT-CMU licence, Debian's package unchanged). Changes are saved as a copy; the place is removed, checked for JPG, WebP and PNG. A new check finds calls to shared functions that do not exist; it came from a wallpaper button that did nothing |
 | 13:48 UTC (1 Jan) | First part in Rust: the engine of Wis Monitor | Decision 50. Three times less processor and seven times less memory than in Python, measured on the developer's PC. Compiled while the image is built, in a package of its own for each processor |

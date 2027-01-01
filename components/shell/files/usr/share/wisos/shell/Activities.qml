@@ -29,6 +29,8 @@ Singleton {
     ]
     // Shows for some seconds, then goes by itself.
     property string brief: ""
+    // What the closed Island says: news, then work, then the timer that ends first.
+    readonly property string news: brief || (all.length > 1 ? qsTr("%1 activities").arg(all.length) : all[0]?.title) || Alarms.soon
 
     function show(name: string, title: string, detail: string, percent: int): void {
         const words = text => text.replace(/\s+/g, " ").trim().slice(0, 80);

@@ -81,6 +81,12 @@ Singleton {
             act: () => Light.toggleNight()
         },
         {
+            name: qsTr("Alarms and timers"),
+            words: "alarm timer stopwatch clock wake",
+            sign: "chronometer",
+            act: () => Actions.start("wisos-clock")
+        },
+        {
             name: qsTr("Empty the bin…"),
             words: "trash bin empty recycle",
             sign: "user-trash",
@@ -115,6 +121,16 @@ Singleton {
         const asked = text.toLowerCase().trim();
         if (asked.length < 3)
             return [];
+        // "timer 10 tea"
+        const timer = /^timer\s+(\d{1,4})\s*(?:min\w*\b)?\s*(.*)$/.exec(asked);
+        if (timer && Number(timer[1]) > 0)
+            return [
+                {
+                    name: timer[2] ? qsTr("Start a timer: %1 minutes, %2").arg(timer[1]).arg(timer[2]) : qsTr("Start a timer: %1 minutes").arg(timer[1]),
+                    sign: "chronometer",
+                    act: () => Alarms.order("timer", String(Number(timer[1]) * 60), timer[2])
+                }
+            ];
         const begins = (all, word) => all.toLowerCase().split(/[^\p{L}]+/u).some(one => one.startsWith(word));
         return deeds.filter(one => asked.split(/\s+/).every(word => begins(one.name + " " + one.words, word))).slice(0, 2);
     }

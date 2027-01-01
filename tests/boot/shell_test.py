@@ -131,6 +131,10 @@ echo "WISOS-ASK picture wave"; sleep 4
 echo "WISOS-ASK click 500 965"; sleep 3
 say opens-now test "$(line state)" = happens
 echo "WISOS-ASK picture now"; sleep 4
+# The Island finds and does: a sum, then a timer that it shows itself.
+echo "WISOS-ASK keys equal 1 2 minus 5"; sleep 7; echo "WISOS-ASK picture island-search"; sleep 4; say island-search sh -c "echo '$(line titles | head -n 1)' | grep -qw 7"
+echo "WISOS-ASK keys backspace backspace backspace backspace backspace t i m e r spc 9 ret"; sleep 5; say island-timer grep -q '"all": 540' /home/wisos/.config/wisos-alarms.json; echo "WISOS-ASK picture island-timer"; sleep 4
+line rise happens; sleep 3; echo "WISOS-ASK picture island-open"; sleep 4; rm -f /home/wisos/.config/wisos-alarms.json; as_user systemctl --user stop 'wisos-timer-*.timer'
 echo "WISOS-ASK keys esc"; sleep 2; as_user wisos-activity photos --end
 # The sign-in and the loading screen, each in a window over everything.
 as_user timeout 14 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/wisos >/run/greeter.log 2>&1 &
@@ -382,7 +386,7 @@ say horizon-terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/
 as_user systemctl --user stop terminal-test.service; sleep 1
 echo "WISOS-ASK click 500 36"; sleep 3
 say horizon-island test "$(horizon line state)" = happens
-echo "WISOS-ASK picture horizon-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; horizon line rise still; sleep 9; say horizon-still test "$(horizon line state)" = still
+echo "WISOS-ASK picture horizon-island"; sleep 4; echo "WISOS-ASK keys equal 1 2 minus 5"; sleep 7; echo "WISOS-ASK picture horizon-search"; sleep 4; say horizon-search sh -c "echo '$(horizon line titles | head -n 1)' | grep -qw 7"; echo "WISOS-ASK keys esc"; sleep 2; say horizon-island-closes test -z "$(horizon line state)"; horizon line rise still; sleep 9; say horizon-still test "$(horizon line state)" = still
 echo "WISOS-ASK picture horizon-still"; sleep 4; echo "WISOS-INFO still: $(horizon line state), windows to be seen: $(horizon windows shown)"; say horizon-stays-still test "$(horizon line state):$(horizon windows shown)" = still:0; as_user journalctl --user --no-pager -o cat -n 400 | grep -E "horizon|Shore|Stillness|Isle|Scenery" | grep -iE "warn|error" | sort -u | head; echo "WISOS-ASK keys a"; sleep 3
 say horizon-wakes test -z "$(horizon line state)"
 echo "WISOS-ASK picture horizon-awake"; sleep 4
@@ -410,7 +414,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 93
+CHECKS = 97
 
 
 def main():

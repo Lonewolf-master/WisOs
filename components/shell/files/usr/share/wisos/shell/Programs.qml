@@ -7,7 +7,9 @@ import Quickshell
 Item {
     id: programs
 
-    readonly property var all: [...DesktopEntries.applications.values].filter(one => !one.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
+    // In the Island: only the line to type in, and below it what is found.
+    property bool brief: false
+    readonly property var all: brief ? [] : [...DesktopEntries.applications.values].filter(one => !one.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
     readonly property var results: engine.item
     property bool up: false
     property int columns: 4
@@ -25,7 +27,8 @@ Item {
         field.text = "";
         grid.currentIndex = 0;
         field.forceActiveFocus();
-        Lately.refresh();
+        if (!brief)
+            Lately.refresh();
     }
 
     // Things that can be done by typing them stand above the results.
@@ -71,7 +74,7 @@ Item {
             done();
     }
 
-    implicitHeight: 452
+    implicitHeight: !brief ? 452 : searching ? 400 : box.height
 
     // KDE's search is only made when somebody searches, and goes again soon after.
     Timer {
@@ -159,6 +162,8 @@ Item {
         id: strip
 
         readonly property var some: {
+            if (programs.brief)
+                return [];
             const files = Lately.files.slice(0, Math.floor(programs.columns / 2));
             return [...Lately.programs.slice(0, programs.columns - files.length), ...files];
         }
@@ -241,7 +246,7 @@ Item {
     GridView {
         id: grid
 
-        visible: !programs.searching
+        visible: !programs.searching && !programs.brief
         anchors.top: strip.bottom
         anchors.topMargin: strip.visible ? 4 : 14
         anchors.bottom: parent.bottom

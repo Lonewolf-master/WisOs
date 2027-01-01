@@ -16,9 +16,55 @@ Singleton {
     property var zones: []
     property string trouble: ""
     property var waiting: []
+    // Moves only while a timer runs.
+    property real now: Date.now()
+    readonly property var first: timers.reduce((a, b) => !a || b.end < a.end ? b : a, null)
+    readonly property string soon: first ? `${length(first.end - now / 1000)} ${first.name}`.trim() : ""
+
+    function length(seconds: real): string {
+        const two = number => String(number).padStart(2, "0");
+        const all = Math.max(0, Math.ceil(seconds));
+        return (all >= 3600 ? `${Math.floor(all / 3600)}:` : "") + `${two(Math.floor(all / 60) % 60)}:${two(all % 60)}`;
+    }
 
     function refresh(): void {
-        listing.running = true;
+        file.reload();
+    }
+
+    function take(text: string): void {
+        now = Date.now();
+        try {
+            const found = JSON.parse(text);
+            all = found.alarms;
+            // One that ended while the PC was off.
+            timers = found.timers.filter(one => one.end * 1000 > now - 5000);
+        } catch (error) {
+            all = [];
+            timers = [];
+        }
+    }
+
+    Timer {
+        interval: 1000
+        running: alarms.timers.length > 0
+        repeat: true
+        onTriggered: {
+            alarms.now = Date.now();
+            if (alarms.first.end * 1000 < alarms.now - 5000)
+                alarms.refresh();
+        }
+    }
+
+    // Changed by the clock, by the Island, or by a timer that rings.
+    FileView {
+        id: file
+
+        path: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/wisos-alarms.json`
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: alarms.take(text())
     }
 
     function order(...words): void {
@@ -64,7 +110,7 @@ Singleton {
         } catch (error) {
             cities = [];
         }
-        refresh();
+        take(file.text());
         askCities();
     }
 
@@ -84,18 +130,6 @@ Singleton {
                 take(JSON.parse(text));
             } catch (error) {
                 // What is shown stays.
-            }
-        }
-    }
-
-    Process {
-        id: listing
-
-        command: [alarms.tool, "list"]
-        stdout: Answer {
-            take: found => {
-                alarms.all = found.alarms;
-                alarms.timers = found.timers;
             }
         }
     }

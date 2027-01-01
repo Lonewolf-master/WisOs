@@ -10,10 +10,11 @@ PanelWindow {
     id: isle
 
     required property var shore
+    readonly property alias titles: happens.titles
     readonly property var player: Mpris.players.values.find(one => one.isPlaying) ?? Mpris.players.values[0] ?? null
     readonly property bool open: shore.open === "happens"
     readonly property var message: shore.open === "" ? Notices.fresh[0] ?? null : null
-    readonly property string work: Activities.brief || (Activities.all.length > 1 ? qsTr("%1 activities").arg(Activities.all.length) : Activities.all[0]?.title) || ""
+    readonly property string work: Activities.news
     readonly property string music: player?.trackTitle ?? ""
     readonly property bool two: work !== "" && music !== "" && !open && !message
 
@@ -26,6 +27,10 @@ PanelWindow {
     WlrLayershell.namespace: "wisos-island"
     // Above the surface that closes things with a click beside them.
     WlrLayershell.layer: WlrLayer.Overlay
+    // Words typed while it is open are for its search.
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    onOpenChanged: if (open)
+        happens.begin()
     mask: Region {
         item: pill
 
@@ -95,6 +100,7 @@ PanelWindow {
         border.color: Theme.edge
         border.width: isle.open || isle.message ? 1 : 0
         clip: true
+        Keys.onEscapePressed: isle.shore.open = ""
         Accessible.role: Accessible.Button
         Accessible.name: [hour.text, isle.work, isle.music].filter(text => text).join(", ")
         Accessible.onPressAction: isle.shore.show("happens")
@@ -157,8 +163,11 @@ PanelWindow {
                 id: happens
 
                 width: 396
+                up: isle.open
                 player: isle.player
                 today: clock.date
+                onDone: isle.shore.open = ""
+                onLeads: what => isle.shore.show(what)
             }
         }
 

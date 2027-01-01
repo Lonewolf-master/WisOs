@@ -23,11 +23,6 @@ ShellRoot {
             return String(number).padStart(2, "0");
         }
 
-        function length(seconds: real): string {
-            const all = Math.max(0, Math.ceil(seconds));
-            return (all >= 3600 ? `${Math.floor(all / 3600)}:` : "") + `${two(Math.floor(all / 60) % 60)}:${two(all % 60)}`;
-        }
-
         function add(): void {
             const at = /^(\d{1,2})[:. ]?(\d{2})?$/.exec(time.text.trim());
             if (!at || Number(at[1]) > 23 || Number(at[2] ?? 0) > 59) {
@@ -54,11 +49,7 @@ ShellRoot {
             running: true
             repeat: true
             triggeredOnStart: true
-            onTriggered: {
-                window.now = new Date();
-                if (Alarms.timers.some(one => one.end * 1000 < window.now.getTime()))
-                    Alarms.refresh();
-            }
+            onTriggered: window.now = new Date()
         }
 
         Words {
@@ -293,7 +284,7 @@ ShellRoot {
                         Words {
                             x: 16
                             anchors.verticalCenter: parent.verticalCenter
-                            text: window.length(timer.remains)
+                            text: Alarms.length(timer.remains)
                             font.pixelSize: 28
                         }
 

@@ -9,7 +9,7 @@ PanelWindow {
 
     // What is open: "", "programs", "controls", "wallpaper", "clipboard", "widgets", "task" (a program's menu), "happens" (in the island) or "still".
     property string open: ""
-    readonly property alias titles: programs.titles
+    readonly property string titles: open === "happens" ? island.titles : programs.titles
     readonly property alias choices: task.choices
     // What stands in the panel of the controls.
     readonly property var side: ({
@@ -57,12 +57,14 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "wisos-dock"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: open && open !== "still" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: open && !["still", "happens"].includes(open) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     mask: Region {
         item: shore.open === "still" ? null : shore.open ? everything : dock
     }
 
     Isle {
+        id: island
+
         shore: shore
         screen: shore.screen
         visible: shore.open !== "still"
