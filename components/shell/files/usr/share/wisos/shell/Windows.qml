@@ -168,10 +168,10 @@ Singleton {
         return name && plain.toLowerCase() === app.replace(/\.desktop$/, "").split(".").pop().toLowerCase() ? name : plain;
     }
 
-    // What a program is called in the line, the Dock and the bar. Our own questions are drawn
-    // by KDE's small helper, whose name tells nobody anything: their title does.
+    // What a program is called in the line, the Dock and the bar. For a question
+    // that is its title; the name of the window that asks tells nobody anything.
     function called(name, title): string {
-        return (name === "KDialog" ? clean(title) || "WisOs" : name) || title || "";
+        return (["KDialog", "Question", "wisos-ask"].includes(name) ? clean(title) || "WisOs" : name) || title || "";
     }
 
     function clean(title: var): string {
@@ -345,7 +345,7 @@ Singleton {
         sortMode: TaskManager.TasksModel.SortManual
         launchInPlace: true
         separateLaunchers: false
-        launcherList: ["applications:org.kde.dolphin.desktop", "applications:chromium.desktop", "applications:org.kde.discover.desktop", "applications:systemsettings.desktop"]
+        launcherList: ["applications:wisos-files.desktop", "applications:chromium.desktop", "applications:org.kde.discover.desktop", "applications:wisos-settings.desktop"]
         onLauncherListChanged: if (windows.ready)
             saved.setText(JSON.stringify(launcherList) + "\n")
     }
