@@ -84,7 +84,7 @@ class Choices(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("--file powerdevilrc --group Battery --group SuspendAndShutdown --key AutoSuspendIdleTimeoutSec 1800", calls)
         self.assertIn("reparseConfiguration", calls)
-        self.assertIn("plasma-apply-colorscheme BreezeDark", self.run_tool("set", "dark", "dark")[1])
+        self.assertIn("plasma-apply-colorscheme WisOsWaterlineDark", self.run_tool("set", "dark", "dark")[1])
         self.assertIn("--size 48", self.run_tool("set", "pointer", "48")[1])
         self.assertIn("--key font Noto Sans,14,", self.run_tool("set", "letters", "14")[1])
 
@@ -102,7 +102,12 @@ class Choices(unittest.TestCase):
         self.assertNotIn("colorscheme", self.run_tool("set", "dark", "auto")[1])
         (self.home / "kdeglobals").write_text("[WisOs]\nLook=auto\n")
         self.assertEqual(self.now()["dark"], "auto")
-        self.assertIn("BreezeDark", self.run_tool("follow", "dark")[1])
+        calls = self.run_tool("follow", "dark")[1]
+        self.assertIn("plasma-apply-colorscheme WisOsWaterlineDark", calls)
+        self.assertIn("--key theme __aurorae__svg__WisOsWaterlineDark", calls)
+        for design, wanted in (("horizon", "WisOsHorizonDark"), ("dock", "BreezeDark")):
+            (self.home / "wisos-desktop").write_text(design + "\n")
+            self.assertIn(f"plasma-apply-colorscheme {wanted}\n", self.run_tool("follow", "dark")[1])
         self.assertNotIn("colorscheme", self.run_tool("follow", "light")[1])  # it is light already
         self.assertEqual(self.run_tool("follow", "red")[0].returncode, 2)
 

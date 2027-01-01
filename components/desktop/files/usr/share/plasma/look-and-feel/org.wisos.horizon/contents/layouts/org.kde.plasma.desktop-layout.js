@@ -19,10 +19,10 @@ start.writeConfig("icon", "wisos-start");
 var apps = bar.addWidget("org.kde.plasma.icontasks");
 apps.currentConfigGroup = ["General"];
 apps.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
+    "applications:wisos-files.desktop",
     "applications:chromium.desktop",
     "applications:org.kde.discover.desktop",
-    "applications:systemsettings.desktop"
+    "applications:wisos-settings.desktop"
 ]);
 
 bar.addWidget("org.kde.plasma.marginsseparator");

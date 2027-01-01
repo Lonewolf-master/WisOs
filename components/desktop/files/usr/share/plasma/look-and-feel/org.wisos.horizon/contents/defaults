@@ -2,7 +2,7 @@
 widgetStyle=Breeze
 
 [kdeglobals][General]
-ColorScheme=BreezeLight
+ColorScheme=WisOsHorizonLight
 AccentColor=11,107,203
 
 [kdeglobals][Icons]
@@ -18,8 +18,8 @@ Image=WisOs
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__WisOsHorizonLight
 
 [ksplashrc][KSplash]
 Theme=org.wisos.desktop
