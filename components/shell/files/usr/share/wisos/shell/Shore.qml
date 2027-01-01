@@ -19,7 +19,7 @@ PanelWindow {
             networks,
             power,
             focus: focusing
-        })[open] ?? null
+        })[open] ?? (Quick.panels.includes(open) ? extras : null)
     // The middle of the program whose menu is open.
     property real taskAt: 0
     readonly property var battery: UPower.displayDevice
@@ -155,9 +155,7 @@ PanelWindow {
                 onWallpaper: shore.open = "wallpaper"
                 onClipboard: shore.show("clipboard")
                 onWidgets: shore.open = "widgets"
-                onNetworks: shore.open = "networks"
-                onPower: shore.open = "power"
-                onCalm: shore.open = "focus"
+                onPanel: what => shore.open = what
             }
 
             Drawer {
@@ -205,6 +203,31 @@ PanelWindow {
                 y: 20
                 width: parent.width - 44
                 sourceComponent: Power {}
+            }
+
+            Drawer {
+                id: extras
+
+                // The last one stays while the panel closes.
+                property string what: ""
+
+                shown: Quick.panels.includes(shore.open)
+                x: 22
+                y: 20
+                width: parent.width - 44
+                sourceComponent: Extras {
+                    name: extras.what
+                    onDone: shore.open = ""
+                }
+
+                Connections {
+                    target: shore
+
+                    function onOpenChanged(): void {
+                        if (Quick.panels.includes(shore.open))
+                            extras.what = shore.open;
+                    }
+                }
             }
 
             Drawer {

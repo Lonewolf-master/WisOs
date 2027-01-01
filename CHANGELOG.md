@@ -20,6 +20,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Widgets in every design: 32, in 2,464 combinations of look and colour | WOS-FR-003, 036 | Built, drawing checked. Not yet seen on a desktop |
 | Right-click menu in the Dock of both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
 | Choosing a Wi-Fi network inside both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
+| Quick controls in both designs: airplane mode, second screen, sending files, ease of use, private network, choice of loudspeaker, warmth of the night light, Bluetooth devices, own order | WOS-FR-003 | Built, engine unit-tested (11). Not yet tested on a desktop. Needs a real PC: a second screen, a phone nearby, Bluetooth |
 | Battery and Focus panels in both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
 | Boot menu, starting animation, sign-in and loading screen in Waterline's look | WOS-FR-003 | Built. Not yet tested |
 | Own Settings with 20 sections, on KDE's and Linux's tools | WOS-FR-003 | First version built. Not yet tested |

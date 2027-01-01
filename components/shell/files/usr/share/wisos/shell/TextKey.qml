@@ -11,6 +11,7 @@ Rectangle {
     implicitWidth: words.implicitWidth + 24
     implicitHeight: 36
     radius: 10
+    opacity: enabled ? 1 : 0.5
     color: chosen ? Theme.accent : area.containsMouse ? Theme.dip : "transparent"
     Accessible.role: Accessible.Button
     Accessible.name: text
@@ -21,6 +22,7 @@ Rectangle {
         id: words
 
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, key.width - 16)
         color: key.chosen ? Theme.water : Theme.text
     }
 

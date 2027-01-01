@@ -30,7 +30,7 @@ PanelWindow {
             networks,
             power,
             focus: focusing
-        })[open] ?? null
+        })[open] ?? (Quick.panels.includes(open) ? extras : null)
     // Where the program begins whose menu is open.
     property real taskAt: 20
 
@@ -279,9 +279,7 @@ PanelWindow {
                 onWallpaper: line.open = "wallpaper"
                 onClipboard: line.show("clipboard")
                 onWidgets: line.open = "widgets"
-                onNetworks: line.open = "networks"
-                onPower: line.open = "power"
-                onCalm: line.open = "focus"
+                onPanel: what => line.open = what
             }
 
             Drawer {
@@ -329,6 +327,31 @@ PanelWindow {
                 y: 20
                 width: parent.width - 44
                 sourceComponent: Power {}
+            }
+
+            Drawer {
+                id: extras
+
+                // The last one stays while the panel closes.
+                property string what: ""
+
+                shown: Quick.panels.includes(line.open)
+                x: 22
+                y: 20
+                width: parent.width - 44
+                sourceComponent: Extras {
+                    name: extras.what
+                    onDone: line.open = ""
+                }
+
+                Connections {
+                    target: line
+
+                    function onOpenChanged(): void {
+                        if (Quick.panels.includes(line.open))
+                            extras.what = line.open;
+                    }
+                }
             }
 
             Drawer {

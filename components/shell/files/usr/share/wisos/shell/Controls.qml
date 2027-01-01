@@ -15,70 +15,137 @@ Column {
     signal wallpaper
     signal clipboard
     signal widgets
-    signal networks
-    signal power
-    signal calm
+    // A panel of its own: "networks", "power", "screens" and so on.
+    signal panel(string what)
 
-    spacing: 2
+    // What each control shows and does. Quick.shown says which, and in which order.
+    readonly property var all: ({
+            wifi: {
+                sign: "network-wireless",
+                there: wifi !== null && Networking.wifiHardwareEnabled,
+                on: Networking.wifiEnabled,
+                detail: !Networking.wifiEnabled ? qsTr("Off") : wifi?.networks.values.find(one => one.connected)?.name ?? qsTr("Not connected"),
+                use: () => Networking.wifiEnabled = !Networking.wifiEnabled,
+                open: "networks"
+            },
+            bluetooth: {
+                sign: "network-bluetooth",
+                there: bluetooth !== null,
+                on: bluetooth?.enabled ?? false,
+                detail: !bluetooth?.enabled ? qsTr("Off") : bluetooth.devices.values.find(one => one.connected)?.name ?? qsTr("On"),
+                use: () => bluetooth.enabled = !bluetooth.enabled,
+                open: "bluetooth"
+            },
+            airplane: {
+                sign: "network-flightmode-on",
+                there: Quick.airplaneThere,
+                on: Quick.airplane,
+                detail: Quick.airplane ? qsTr("All radios off") : qsTr("Off"),
+                use: () => Quick.toggleAirplane()
+            },
+            calm: {
+                sign: "notifications-disabled",
+                on: Notices.quiet,
+                detail: Notices.quiet ? qsTr("On") : qsTr("Off"),
+                use: () => Notices.quiet = !Notices.quiet,
+                open: "focus"
+            },
+            night: {
+                sign: "redshift-status-on",
+                there: Light.nightThere,
+                on: Light.night,
+                detail: !Light.night ? qsTr("Off") : Light.day ? qsTr("In the evening") : qsTr("On"),
+                use: () => Light.toggleNight(),
+                open: "night"
+            },
+            power: {
+                sign: "battery-profile-powersave",
+                on: PowerProfiles.profile === PowerProfile.PowerSaver,
+                detail: PowerProfiles.profile === PowerProfile.PowerSaver ? qsTr("On") : PowerProfiles.profile === PowerProfile.Performance ? qsTr("Fast") : qsTr("Balanced"),
+                use: () => PowerProfiles.profile = PowerProfiles.profile === PowerProfile.PowerSaver ? PowerProfile.Balanced : PowerProfile.PowerSaver,
+                open: "power"
+            },
+            screens: {
+                sign: "video-display",
+                on: Quick.arrangement !== "one",
+                detail: Quick.screens.length > 1 ? Quick.screens[1] : qsTr("None connected"),
+                open: "screens"
+            },
+            share: {
+                sign: "document-send",
+                detail: qsTr("To what is nearby"),
+                open: "share"
+            },
+            ease: {
+                sign: "preferences-desktop-accessibility",
+                on: Quick.reader || Quick.sticky,
+                detail: Quick.reader ? qsTr("Reads aloud") : Quick.sticky ? qsTr("Keys stay pressed") : qsTr("See and hear better"),
+                open: "ease"
+            },
+            vpn: {
+                sign: "network-vpn",
+                on: Quick.vpns.some(one => one.on),
+                detail: Quick.vpns.find(one => one.on)?.name ?? (Quick.vpns.length ? qsTr("Off") : qsTr("None set up")),
+                open: "vpn"
+            }
+        })
 
-    Switch {
-        name: qsTr("Wi-Fi")
-        sign: "network-wireless"
-        there: controls.wifi !== null && Networking.wifiHardwareEnabled
-        on: Networking.wifiEnabled
-        detail: controls.wifi?.networks.values.find(one => one.connected)?.name ?? qsTr("Not connected")
-        more: true
-        onUsed: Networking.wifiEnabled = !Networking.wifiEnabled
-        onOpened: controls.networks()
-    }
+    spacing: 8
+    onVisibleChanged: if (visible)
+        Quick.refresh()
 
-    Switch {
-        name: qsTr("Bluetooth")
-        sign: "network-bluetooth"
-        there: controls.bluetooth !== null
-        on: controls.bluetooth?.enabled ?? false
-        detail: controls.bluetooth?.devices.values.find(one => one.connected)?.name ?? ""
-        onUsed: controls.bluetooth.enabled = !controls.bluetooth.enabled
-    }
-
-    Switch {
-        name: qsTr("Save power")
-        sign: "battery-profile-powersave"
-        on: PowerProfiles.profile === PowerProfile.PowerSaver
-        more: true
-        onOpened: controls.power()
-        onUsed: PowerProfiles.profile = on ? PowerProfile.Balanced : PowerProfile.PowerSaver
-    }
-
-    Switch {
-        name: qsTr("Do not disturb")
-        sign: "notifications-disabled"
-        on: Notices.quiet
-        more: true
-        onOpened: controls.calm()
-        onUsed: Notices.quiet = !Notices.quiet
-    }
-
-    Switch {
-        name: qsTr("Night light")
-        sign: "redshift-status-on"
-        there: Light.nightThere
-        on: Light.night
-        detail: Light.day ? qsTr("In the evening") : ""
-        onUsed: Light.toggleNight()
-    }
-
-    Item {
-        width: 1
-        height: 8
-    }
-
-    LevelSlider {
+    Grid {
         width: parent.width
-        text: Sound.text
-        there: Sound.there
-        level: Sound.muted ? 0 : Sound.volume
-        onMoved: to => Sound.set(to)
+        columns: 2
+        spacing: 6
+
+        Repeater {
+            model: Quick.shown
+
+            Tile {
+                required property string modelData
+                readonly property var about: controls.all[modelData]
+
+                width: (controls.width - 6) / 2
+                name: Quick.names[modelData]
+                sign: about.sign
+                there: about.there ?? true
+                on: about.on ?? false
+                detail: about.detail
+                more: about.open !== undefined
+                switches: about.use !== undefined
+                onUsed: about.use()
+                onOpened: controls.panel(about.open)
+            }
+        }
+    }
+
+    Words {
+        visible: text
+        width: parent.width
+        wrapMode: Text.Wrap
+        text: Quick.trouble
+        color: Theme.sun
+        font.pixelSize: 12
+    }
+
+    Row {
+        width: parent.width
+        spacing: 6
+
+        LevelSlider {
+            width: parent.width - 48
+            text: Sound.text
+            there: Sound.there
+            level: Sound.muted ? 0 : Sound.volume
+            onMoved: to => Sound.set(to)
+        }
+
+        RoundKey {
+            name: qsTr("Choose the loudspeaker")
+            sign: "audio-speakers-symbolic"
+            onUsed: controls.panel("speakers")
+        }
     }
 
     LevelSlider {
@@ -87,11 +154,6 @@ Column {
         there: Light.there
         level: Light.level
         onMoved: to => Light.set(to)
-    }
-
-    Item {
-        width: 1
-        height: 8
     }
 
     Tray {
@@ -134,6 +196,11 @@ Column {
                 controls.done();
                 Actions.lock();
             }
+        }
+
+        TextKey {
+            text: qsTr("Arrange…")
+            onUsed: controls.panel("arrange")
         }
 
         TextKey {

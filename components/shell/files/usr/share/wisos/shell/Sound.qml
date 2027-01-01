@@ -28,6 +28,13 @@ Singleton {
             soon.start();
     }
 
+    // Loudspeakers and headphones, without the programs that play something.
+    readonly property var places: Pipewire.nodes.values.filter(one => one.isSink && !one.isStream && one.name !== "auto_null")
+
+    function choose(place: var): void {
+        Quickshell.execDetached(["wpctl", "set-default", String(place.id)]);
+    }
+
     function toggleMute(): void {
         Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
     }

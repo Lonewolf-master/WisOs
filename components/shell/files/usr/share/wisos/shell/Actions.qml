@@ -20,8 +20,12 @@ Singleton {
         Quickshell.execDetached(["/usr/lib/wisos/desktop-open", what]);
     }
 
+    function settingsPage(page: string): void {
+        Quickshell.execDetached(["kstart", "systemsettings", page]);
+    }
+
     function networkSettings(): void {
-        Quickshell.execDetached(["kstart", "systemsettings", "kcm_networkmanagement"]);
+        settingsPage("kcm_networkmanagement");
     }
 
     function bin(): void {

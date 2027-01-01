@@ -77,6 +77,8 @@ for ((i = 0; i < 60; i++)); do pgrep -u wisos -x quickshell && break; sleep 1; d
 sleep 12
 style() { as_user env QT_QPA_PLATFORM=offscreen XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg wisos-style "$1"; }
 line() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call line "$@"; }
+# As the desktop itself asks: from the user's own session, with the rights that has.
+quick() { as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-quick "$@"; }
 notices() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call notices "$@"; }
 say signs-in sh -c "pgrep -u wisos -x quickshell && ! pgrep -u wisos -x plasmashell"
 say splash-gone sh -c "! pgrep -u wisos -x ksplashqml"
@@ -197,10 +199,29 @@ if modprobe mac80211_hwsim radios=2; then
   echo "WISOS-ASK click 786 828"; sleep 3; echo "WISOS-ASK keys w a t e r l i n e 1"; sleep 3; echo "WISOS-ASK picture wifi-password"; sleep 4
   echo "WISOS-ASK keys ret"; sleep 12; nmcli -t -f DEVICE,STATE,CONNECTION device | cat
   say wifi-connects sh -c "nmcli -t -g GENERAL.STATE device show '$1' | grep -qE '^(7|8|9|10)0'"
+  quick airplane on; say airplane-on sh -c "nmcli radio wifi | grep -qx disabled"
+  line rise controls; sleep 4; echo "WISOS-ASK picture airplane"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+  quick airplane off; say airplane-off sh -c "nmcli radio wifi | grep -qx enabled"
   nmcli connection down pretend; nmcli connection delete WisOsTest
 fi
 echo "WISOS-ASK keys esc"; sleep 2
 line rise power; sleep 3; echo "WISOS-ASK picture power"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+# The panels behind the quick controls.
+nmcli connection add type wireguard ifname wgtest con-name "Work" autoconnect no wireguard.private-key "$(head -c 32 /dev/urandom | base64)" ipv4.method manual ipv4.addresses 10.8.0.2/32 ipv6.method disabled
+missing=0
+for what in bluetooth screens ease share speakers vpn night arrange; do
+  line rise $what; sleep 4; [ "$(line state)" = $what ] || missing=1
+  echo "WISOS-ASK picture quick-$what"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+done
+say quick-panels test $missing = 0
+quick state; echo
+quick vpn "$(nmcli -g connection.uuid connection show Work)" on; say private-network sh -c "nmcli -t -f NAME connection show --active | grep -qx Work"
+nmcli connection delete Work
+quick sticky on; say keys-stay test "$(as_user kreadconfig6 --file kaccessrc --group Keyboard --key StickyKeys)" = true
+quick sticky off
+quick warmth 3000; say warmth test "$(as_user kreadconfig6 --file kwinrc --group NightColor --key NightTemperature)" = 3000
+# This PC has one screen: it must refuse to switch that one off.
+quick screens other; say one-screen-stays test $? = 1
 # Quiet for 25 minutes: the island says so, and a message waits without showing.
 line rise focus; sleep 3; echo "WISOS-ASK picture focus"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 notices focus 25; sleep 2
@@ -314,7 +335,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 54
+CHECKS = 61
 
 
 def main():
