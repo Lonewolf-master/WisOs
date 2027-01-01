@@ -31,6 +31,10 @@ path = "src/notes.rs"
 name = "shell-desk"
 path = "src/desk.rs"
 
+[[bin]]
+name = "shell-quick"
+path = "src/quick.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 
