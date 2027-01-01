@@ -377,8 +377,9 @@ snap_layouts_work() {
     sleep 2
     echo "WISOS-ASK picture snap-layouts" >/dev/ttyS0
     sleep 4
-    # The left half in the first layout, on a screen of 1280 by 800 with the Island on top.
-    echo "WISOS-ASK click 345 208" >/dev/ttyS0
+    # The left half in the first layout, in thousandths of the screen. The layouts stand
+    # lower in Waterline (161 to 255) than in Centred (94 to 187): this is in both.
+    echo "WISOS-ASK click 345 174" >/dev/ttyS0
     sleep 5
     if journalctl -b --no-pager -o cat | grep -m3 'org.wisos.snap/.*\.qml' >/dev/ttyS0; then return 1; fi
     local result
