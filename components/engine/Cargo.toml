@@ -19,6 +19,10 @@ path = "src/choices.rs"
 name = "shell-media"
 path = "src/media.rs"
 
+[[bin]]
+name = "shell-text"
+path = "src/text.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 

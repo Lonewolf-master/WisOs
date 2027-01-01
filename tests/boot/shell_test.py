@@ -299,6 +299,9 @@ keys call org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPl
 # A file opened from elsewhere goes to the player that is open.
 start wisos-program player /home/wisos/Videos/Lake.mkv; sleep 6; program player state; say player-film sh -c "echo '$(program player state)' | grep -qE 'plays film [1-9][0-9]* heard Lake'"; say player-one test "$(pgrep -cu wisos -f shell/player.qml)" = 1; echo "WISOS-ASK picture player-film"; sleep 4
 as_user journalctl --user --no-pager -o cat -n 300 | grep -iE "player|multimedia|ffmpeg" | sort -u | head -15; pkill -u wisos -f shell/player.qml
+as_user sh -c 'printf "def hello():\n    return \"caf\303\251\302\240x\"\n" >/home/wisos/Documents/try.py'; start wisos-program text /home/wisos/Documents/try.py; sleep 8; program text state; say text-opens sh -c "echo '$(program text state)' | grep -q '^1 try.py saved calm 3 Python'"
+program text write "# more"; sleep 1; program text find hello; sleep 2; echo "WISOS-ASK picture text"; sleep 4; program text save; sleep 2; say text-saves sh -c "printf 'def hello():\n    return \"caf\303\251\302\240x\"\n# more' | cmp - /home/wisos/Documents/try.py"
+program text write " unsaved"; sleep 3; pkill -9 -u wisos -f shell/text.qml; sleep 1; start wisos-program text; sleep 7; program text state; say text-comes-back sh -c "echo '$(program text state)' | grep -q 'try.py changed'"; pkill -u wisos -f shell/text.qml
 start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock show timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
 start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
@@ -433,7 +436,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 102
+CHECKS = 105
 
 
 def main():

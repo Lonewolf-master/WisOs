@@ -1,1 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5deec"/></linearGradient></defs><path d="M12 5h28l12 12v42H12Z" fill="url(#g)"/><path d="M40 5v12h12Z" fill="#8494b0"/><path d="M19 25h22M19 33h17M19 41h12" fill="none" stroke="#8494b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 51 52 22l7 6-24 29-9 3Z" fill="#4a33c4"/><path d="m28 51 7 6-9 3Z" fill="#ffd9a8"/></svg>
+wisos-text.svg

@@ -195,6 +195,101 @@ class Media(unittest.TestCase):
         self.assertEqual(subprocess.run([self.tool, "beside", self.home / "gone"], check=False).returncode, 1)
 
 
+@unittest.skipUnless(shutil.which("cargo"), "needs Rust")
+class Texts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        subprocess.run([TOOLS.parents[4] / "engine/build.sh", folder.name], check=True)
+        cls.tool = Path(folder.name) / "usr/lib/wisos/shell-text"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.file = self.home / "a b.txt"
+
+    def run_tool(self, *words, text="", **more):
+        return subprocess.run([self.tool, *words], input=text.encode(), capture_output=True, check=False, env={**os.environ, "XDG_STATE_HOME": str(self.home / "state")}, **more)
+
+    def ask(self, *words, text=""):
+        done = self.run_tool(*words, text=text)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def test_nothing_changes_that_nobody_changed(self):
+        for what in ("x\u00a0y\r\n\r\nz".encode(), b"caf\xe9\n", "\ufeffmark\n".encode(), "wide \U0001f600\n".encode("utf-16"), b"mixed\r\nends\n", b"", b"no end"):
+            self.file.write_bytes(what)
+            one = self.ask("read", self.file)
+            self.ask("write", self.file, one["stamp"], one["coding"], one["ends"], text=one["text"])
+            self.assertEqual(self.file.read_bytes(), what)
+
+    def test_rights_labels_and_links_stay(self):
+        self.file.write_text("old")
+        self.file.chmod(0o750)
+        try:
+            os.setxattr(self.file, "user.xdg.tags", b"Red")
+            labels = True
+        except OSError:
+            labels = False
+        link = self.home / "link"
+        link.symlink_to(self.file)
+        other = self.home / "other name"
+        for again in range(2):
+            self.ask("write", link, self.ask("read", link)["stamp"], "utf-8", "lf", text=f"new {again}")
+            self.assertTrue(link.is_symlink())
+            self.assertEqual((self.file.read_text(), self.file.stat().st_mode & 0o777), (f"new {again}", 0o750))
+            if labels:
+                self.assertEqual(os.getxattr(self.file, "user.xdg.tags"), b"Red")
+            if not again:
+                # A file with two names is changed under both.
+                os.link(self.file, other)
+        self.assertEqual(other.read_text(), "new 1")
+
+    def test_what_somebody_else_wrote_is_not_lost(self):
+        self.file.write_text("one")
+        seen = self.ask("read", self.file)["stamp"]
+        self.file.write_text("theirs")
+        self.assertEqual(self.run_tool("write", self.file, seen, "utf-8", "lf", text="mine").returncode, 3)
+        self.assertEqual(self.file.read_text(), "theirs")
+        self.ask("write", self.file, "any", "utf-8", "lf", text="mine")
+        self.assertEqual(self.file.read_text(), "mine")
+
+    def test_a_full_disk_leaves_the_old_text(self):
+        def little():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (50, 50))
+        self.file.write_text("old")
+        for names in (1, 2):
+            self.assertEqual(self.run_tool("write", self.file, "any", "utf-8", "lf", text="x" * 500, preexec_fn=little).returncode, 4)
+            self.assertEqual(self.file.read_text(), "old")
+            if names == 1:
+                os.link(self.file, self.home / "second")
+        self.assertEqual({one.name for one in self.home.iterdir()}, {"a b.txt", "second"})
+
+    def test_what_is_no_text_and_what_is_not_mine(self):
+        self.file.write_bytes(b"\x7fELF\0\0")
+        self.assertEqual(self.run_tool("read", self.file).returncode, 5)
+        self.assertEqual(self.run_tool("read", "/dev/zero").returncode, 5)
+        self.assertEqual(self.run_tool("read", self.home / "gone").returncode, 4)
+        self.assertEqual(self.run_tool("keep", "../x", "", "0", "utf-8", "lf").returncode, 2)
+        if os.getuid():
+            self.file.write_text("locked")
+            self.file.chmod(0o444)
+            self.assertTrue(self.ask("read", self.file)["locked"])
+            self.assertEqual(self.run_tool("write", self.file, "any", "utf-8", "lf", text="x").returncode, 4)
+            self.assertEqual(self.file.read_text(), "locked")
+
+    def test_what_is_not_saved_comes_back(self):
+        self.ask("keep", "k1", "/some/file", "7", "utf-8", "crlf", text='first\nline "2"')
+        self.assertEqual(self.ask("kept"), [{"id": "k1", "path": "/some/file", "stamp": "7", "coding": "utf-8", "ends": "crlf", "text": 'first\nline "2"'}])
+        self.assertEqual((self.home / "state/wisos-text/k1").stat().st_mode & 0o777, 0o600)
+        self.ask("drop", "k1")
+        self.ask("drop", "k1")
+        self.assertEqual(self.ask("kept"), [])
+
+
 class Alarms(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

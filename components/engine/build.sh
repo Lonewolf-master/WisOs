@@ -7,4 +7,4 @@ target="$(mkdir -p "$1" && cd "$1" && pwd)"
 work="${CARGO_TARGET_DIR:-$(mktemp -d)}"
 if [[ -z "${CARGO_TARGET_DIR:-}" ]]; then trap 'rm -rf "$work"' EXIT; fi
 CARGO_TARGET_DIR="$work" cargo build --quiet --release --locked --offline --manifest-path "$here/Cargo.toml"
-install -D -m 0755 -t "$target/usr/lib/wisos" "$work"/release/shell-{tasks,choices,media}
+install -D -m 0755 -t "$target/usr/lib/wisos" "$work"/release/shell-{tasks,choices,media,text}

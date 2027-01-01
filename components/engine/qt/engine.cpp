@@ -1,12 +1,14 @@
 // The play keys and the Island for the Wis player: it tells the desktop what plays and
 // hears what somebody wants, in the way every player on this system does (MPRIS).
-//   import org.wisos.media
+//   import org.wisos.engine
 //   PlayKeys { playing: ...; title: ...; onAskNext: ... }
 #include <QDBusAbstractAdaptor>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusObjectPath>
 #include <QQmlExtensionPlugin>
+#include <QQuickTextDocument>
+#include <QTextDocument>
 #include <QTimer>
 #include <QUrl>
 #include <qqml.h>
@@ -184,12 +186,31 @@ PlayKeys::PlayKeys(QObject *parent) : QObject(parent) {
     heard = bus.registerObject(PLACE, this, QDBusConnection::ExportAdaptors) && bus.registerService(NAME);
 }
 
+// The text of a TextEdit as it really is. Its own "text" turns every no-break space
+// into a common one, so a file would change where nobody wrote.
+class WholeText : public QObject {
+    Q_OBJECT
+
+public:
+    using QObject::QObject;
+    Q_INVOKABLE QString of(QQuickTextDocument *document) const {
+        if (!document || !document->textDocument())
+            return {};
+        QString text = document->textDocument()->toRawText();
+        text.replace(QChar::ParagraphSeparator, QLatin1Char('\n'));
+        return text;
+    }
+};
+
 class Plugin : public QQmlExtensionPlugin {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QQmlExtensionInterface_iid)
 
 public:
-    void registerTypes(const char *uri) override { qmlRegisterType<PlayKeys>(uri, 1, 0, "PlayKeys"); }
+    void registerTypes(const char *uri) override {
+        qmlRegisterType<PlayKeys>(uri, 1, 0, "PlayKeys");
+        qmlRegisterType<WholeText>(uri, 1, 0, "WholeText");
+    }
 };
 
-#include "media.moc"
+#include "engine.moc"

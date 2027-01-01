@@ -4,6 +4,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import org.wisos.engine
 
 ShellRoot {
     FloatingWindow {
@@ -323,6 +324,10 @@ ShellRoot {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
+                    WholeText {
+                        id: whole
+                    }
+
                     TextEdit {
                         id: page
 
@@ -336,8 +341,11 @@ ShellRoot {
                         font.family: Theme.letters
                         font.pixelSize: 16
                         Accessible.name: qsTr("Text of the note")
-                        onTextChanged: if (Notebook.name && text !== Notebook.text)
-                            Notebook.write(text)
+                        onTextChanged: {
+                            const words = whole.of(textDocument);
+                            if (Notebook.name && words !== Notebook.text)
+                                Notebook.write(words);
+                        }
                         // The line that is written stays on the screen.
                         onCursorRectangleChanged: {
                             if (cursorRectangle.y < flick.contentY)

@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 14:19 UTC (1 Jan) | Wis Text written | Files in Rust: keeps coding, line ends, rights, labels and links; asks when somebody else changed the file; unsaved texts come back after a crash (7 tests). Colours from KDE's KSyntaxHighlighting, unchanged |
+| 14:19 UTC (1 Jan) | Found in Qt's source: a TextEdit gives no-break spaces back as common ones | It would have changed such files when saving, and Wis Notes did. A small C++ part reads the text as it is; both use it |
 | 14:13 UTC (1 Jan) | Wis Player written | Decision 52. Window in both designs, library in Rust, play keys in C++. Only the library is tested; the C++ part is not compiled yet, as this PC has no room for Qt's tools |
 | 14:13 UTC (1 Jan) | Found before it broke a build: `packages.sh` did not know the new part `engine` | The next image would have stopped there. Corrected, with a check that compares both files |
 | 14:06 UTC (1 Jan) | Helper of Settings moved from Python to Rust | 22 ms instead of 116 for each call on the developer's PC, and the same answer for all 23 choices of this PC. The same six tests pass |

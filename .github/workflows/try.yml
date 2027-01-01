@@ -488,7 +488,8 @@ jobs:
   # Minutes instead of an hour: does every window load at all?
   shell-loads:
     name: Every window of our shell loads
-    if: github.ref == 'refs/heads/try/shell'
+    # try/loads runs only this, while a test on the whole desktop goes on.
+    if: github.ref == 'refs/heads/try/shell' || github.ref == 'refs/heads/try/loads'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -517,7 +518,7 @@ jobs:
           mkdir shell
           docker run --rm -v "$PWD:/w" debian:trixie sh -ec '
             echo "deb http://deb.debian.org/debian trixie-backports main" >/etc/apt/sources.list.d/backports.list
-            apt-get update -qq && cd /tmp && apt-get download quickshell/trixie-backports libcpptrace1 libdwarf1 libunwind8 libjemalloc2 fonts-atkinson-hyperlegible wl-clipboard gir1.2-vte-2.91 libvte-2.91-0 libvte-2.91-common libfribidi0 gir1.2-gtk-3.0 qml6-module-qtmultimedia libqt6multimedia6 python3-pil libimagequant0 libraqm0 libwebpmux3 libwebpdemux2 qalc libqalculate23 libqalculate-data
+            apt-get update -qq && cd /tmp && apt-get download quickshell/trixie-backports libcpptrace1 libdwarf1 libunwind8 libjemalloc2 fonts-atkinson-hyperlegible wl-clipboard gir1.2-vte-2.91 libvte-2.91-0 libvte-2.91-common libfribidi0 gir1.2-gtk-3.0 qml6-module-org-kde-syntaxhighlighting libkf6syntaxhighlighting6 qml6-module-qtmultimedia libqt6multimedia6 python3-pil libimagequant0 libraqm0 libwebpmux3 libwebpdemux2 qalc libqalculate23 libqalculate-data
             for one in *.deb; do dpkg-deb -x "$one" /w/shell; done'
           sudo chown -R "$(id -u)" shell
           mkdir -p shell/usr && if [ -e shell/lib ]; then cp -a shell/lib/. shell/usr/lib/ && rm -r shell/lib; fi

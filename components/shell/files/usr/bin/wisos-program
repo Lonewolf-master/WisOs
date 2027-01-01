@@ -14,6 +14,13 @@ if [[ $name == player ]] && "${mine[@]}" org.mpris.MediaPlayer2 Raise 2>/dev/nul
     if [[ -n "${2:-}" ]]; then "${mine[@]}" org.mpris.MediaPlayer2.Player OpenUri s "$2"; fi
     exit
 fi
+# The same for texts: one window with a page for each.
+if [[ $name == text ]]; then
+    file="${2:-}"
+    if [[ -n $file && $file != file://* ]]; then file="$(realpath -- "$file")"; fi
+    if quickshell ipc -p "$config" call program open "$file" >/dev/null 2>&1; then exit; fi
+    set -- text "$file"
+fi
 # A file to open, for the programs that show one.
 export WISOS_FILE="${2:-}" WISOS_DESIGN="$design"
 exec quickshell -p "$config"

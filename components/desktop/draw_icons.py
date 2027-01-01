@@ -134,7 +134,7 @@ APPS = [
     ("player", "wisos-player"),
     ("pictures", "wisos-pictures gwenview org.kde.gwenview"),
     ("documents", "okular org.kde.okular"),
-    ("text", "kate org.kde.kate kwrite"),
+    ("text", "wisos-text kate org.kde.kate kwrite"),
     ("clock", "wisos-clock preferences-system-time"),
     ("notes", "wisos-notes"),
     ("calculator", "wisos-calculator accessories-calculator kcalc org.kde.kcalc"),
