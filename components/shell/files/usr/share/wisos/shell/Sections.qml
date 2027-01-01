@@ -15,7 +15,7 @@ Singleton {
     function find(words: string): var {
         const asked = words.toLowerCase().split(/\s+/).filter(one => one);
         return all.filter(page => {
-            const text = [page.name, page.words, ...page.rows.map(one => one.name), ...Choices.of(page.id).flatMap(one => [one.name, one.words])].join(" ").toLowerCase();
+            const text = [page.name, page.words, ...page.rows.map(one => one.name), ...Choices.of(page.id).map(one => one.name + " " + one.words)].join(" ").toLowerCase();
             return asked.every(one => text.includes(one));
         });
     }

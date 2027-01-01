@@ -58,9 +58,9 @@ class Designs(unittest.TestCase):
                 self.assertNotRegex(text, r"execDetached|\bProcess \{|FileView \{|TasksModel \{", one.name)
 
     def test_nothing_qt_cannot_read(self):
-        """Qt 6 stops at "??=" and crashes at "list[name]?.()"; either one keeps the desktop from starting."""
+        """Qt 6 does not know "flatMap" and its like, stops at "??=" and crashes at "list[name]?.()"; either one keeps the desktop from starting."""
         for one in [*SHELL.glob("*.qml"), *SHELL.glob("*.js")]:
-            self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(", one.name)
+            self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(|\.(flatMap|flat|replaceAll|matchAll|toSorted|toReversed|findLast)\(|structuredClone", one.name)
 
     @unittest.skipUnless(shutil.which("node"), "needs node to draw")
     def test_every_widget_draws_in_every_look_and_colour(self):
