@@ -63,6 +63,14 @@ path = "src/wall.rs"
 name = "shell-print"
 path = "src/print.rs"
 
+[[bin]]
+name = "shell-drives"
+path = "src/drives.rs"
+
+[[bin]]
+name = "shell-rights"
+path = "src/rights.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 

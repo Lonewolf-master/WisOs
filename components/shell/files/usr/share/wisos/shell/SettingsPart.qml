@@ -170,7 +170,10 @@ Loader {
 
         Column {
             spacing: 8
-            Component.onCompleted: Values.wanted++
+            Component.onCompleted: {
+                Values.wanted++;
+                Drives.refresh();
+            }
             Component.onDestruction: Values.wanted--
 
             Words {
@@ -193,6 +196,20 @@ Loader {
                     height: parent.height
                     radius: 5
                     color: full > 0.9 ? Theme.sun : Theme.accent
+                }
+            }
+
+            Repeater {
+                model: Drives.all
+
+                Words {
+                    required property var modelData
+
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                    color: modelData.state === "bad" ? Theme.sun : Theme.text
+                    text: `${modelData.name || qsTr("Drive")}: ${Drives.words(modelData)}`
                 }
             }
         }
@@ -227,7 +244,15 @@ Loader {
     Component {
         id: wall
 
-        WallPage {}
+        Column {
+            WallPage {
+                width: parent.width
+            }
+
+            RightsPage {
+                width: parent.width
+            }
+        }
     }
 
     Component {

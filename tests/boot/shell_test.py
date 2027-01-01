@@ -449,6 +449,8 @@ paper remove Pretend; say printer-removed sh -c "! lpstat -p Pretend"
 if command -v ippeveprinter; then ippeveprinter -d /run WisOsPaper >/dev/null 2>&1 & sleep 5; echo "WISOS-INFO nearby: $(paper nearby)"; kill $!; else echo "WISOS-INFO nearby: no tool for it here"; fi
 settings choose sticks on; sleep 4; say sticks-open sh -c "runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/1000 busctl --user call org.kde.kded6 /kded org.kde.kded6 loadedModules | grep -q device_automounter"; settings choose sticks off
 echo "WISOS-INFO lately: $(cut -c1-120 /home/wisos/.local/state/wisos-lately.json)"; settings choose remember off; sleep 4; say lately-forgets grep -qx '{}' /home/wisos/.local/state/wisos-lately.json; settings choose remember on
+echo "WISOS-INFO drives: $(as_user /usr/lib/wisos/shell-drives)"; say drives-known sh -c "runuser -u wisos -- /usr/lib/wisos/shell-drives | grep -q '^\['"; say rights-known sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-rights get | grep -q '^\['"
+settings page storage; sleep 3; echo "WISOS-ASK picture settings-storage"; sleep 4
 settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sleep 4
 # The desktop has noted who sent something, and does what Settings says from now on.
 letter() { as_user notify-send --app-name=Letters "$1"; sleep 2; }
@@ -522,7 +524,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 132
+CHECKS = 134
 
 
 def main():
