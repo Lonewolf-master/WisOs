@@ -2,6 +2,19 @@
 
 Each design choice, the options and why. Newest first.
 
+## 47. Files and Settings: our own window, KDE's engine (founder, 1 January 2027)
+**Question:** KDE's file manager (Dolphin) and Settings show KDE's name and look, and lack parts of the component list. Change them, or write our own?
+
+| Option | For | Against |
+|---|---|---|
+| Change Dolphin itself | Everything works from the start | Our changes must be merged again at every KDE update; hard to give two faces; KDE's name in many places |
+| **Our own window on KDE's engine (KIO)** | Our design in every style; updates of the engine just arrive; nothing tied to KDE's desktop | The window must be drawn, and Dolphin's small details are missing at first |
+| Write everything | No KDE at all | Copying and deleting are where people lose data; years of tested work thrown away |
+
+**Decision:** the second. The engine is not changed. What it lacks (folder colours, tags, Wis Share, Quick Look) is added beside it: as add-ons where KIO allows them, otherwise as shared functions that every design calls. Settings follows the same rule: our pages, KDE's and Linux's tools do the change.
+
+**Conditions:** Dolphin stays the file manager until ours has passed tests with a full disk, a stick pulled out while copying, no permission and equal names. Order: the image, then Settings, then Files. First step of Files: a small version that only browses and shows Quick Look, tried in Waterline, Horizon and Wayfire.
+
 ## 46. Every screen is WisOs (founder, 1 January 2027)
 **Rule:** nobody should see Debian, KDE or other Linux branding, from the boot menu to the last window. The main colours are those of Waterline. There is no logo yet; the W of Waterline stands for it, and a new logo replaces two pictures (`mark.png`, `word.png`).
 
