@@ -203,14 +203,14 @@ as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call activities t
 # The lock screen: a wrong password keeps it shut, the right one opens it.
 echo "wisos:blue1water" | chpasswd
 locked() { as_user busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | grep -q "$1"; }
-as_user busctl --user --no-block call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock; sleep 8
+as_user busctl --user --expect-reply=no call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock; sleep 8
 say locks locked true; echo "WISOS-ASK picture locked"; sleep 4
 echo "WISOS-ASK keys w r o n g"; sleep 2; echo "WISOS-ASK keys ret"; sleep 3; echo "WISOS-ASK picture locked-wrong"; sleep 5
 say lock-holds locked true
 echo "WISOS-ASK keys b l u e 1 w a t e r"; sleep 3; echo "WISOS-ASK keys ret"; sleep 6
 say lock-opens locked false
 journalctl -b --no-pager -o cat | grep -iE "LockScreen|lockscreen|org.wisos.lock" | sort -u | head
-say lock-is-ours sh -c "! journalctl -b --no-pager -o cat | grep -q 'falling back to'"
+say lock-is-ours sh -c "! journalctl -b --no-pager -o cat | grep -qiE 'load lockscreen QML|lockscreen QML outdated'"
 locked false || { loginctl unlock-sessions; sleep 3; }
 # Widgets: the gallery, and four on the desktop. With real values, and quiet.
 line rise widgets; sleep 5; echo "WISOS-ASK picture widgets"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
