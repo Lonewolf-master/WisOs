@@ -7,9 +7,12 @@ import Quickshell.Wayland
 PanelWindow {
     id: shore
 
-    // What is open: "", "programs", "controls", "wallpaper", "clipboard", "widgets", "happens" (in the island) or "still".
+    // What is open: "", "programs", "controls", "wallpaper", "clipboard", "widgets", "task" (a program's menu), "happens" (in the island) or "still".
     property string open: ""
     readonly property alias titles: programs.titles
+    readonly property alias choices: task.choices
+    // The middle of the program whose menu is open.
+    property real taskAt: 0
     readonly property var battery: UPower.displayDevice
 
     function show(what: string): void {
@@ -22,6 +25,15 @@ PanelWindow {
             everything.forceActiveFocus();
             Clipboard.refresh();
         }
+    }
+
+    function menu(index: int): void {
+        const key = keys.itemAt(index);
+        if (!key)
+            return;
+        taskAt = key.mapToItem(everything, key.width / 2, 0).x;
+        task.begin(index);
+        open = "task";
     }
 
     onOpenChanged: desk.still = open === "still"
@@ -155,6 +167,23 @@ PanelWindow {
             }
         }
 
+        Sheet {
+            up: shore.open === "task"
+            x: Math.max(16, Math.min(parent.width - width - 16, shore.taskAt - width / 2))
+            width: 300
+            height: task.implicitHeight + 24
+            floor: dock.y
+
+            TaskMenu {
+                id: task
+
+                x: 12
+                y: 12
+                width: parent.width - 24
+                onDone: shore.open = ""
+            }
+        }
+
         Rectangle {
             id: dock
 
@@ -195,6 +224,8 @@ PanelWindow {
                 }
 
                 Repeater {
+                    id: keys
+
                     model: Windows.all
 
                     DockKey {
@@ -211,6 +242,7 @@ PanelWindow {
                             Windows.use(index, active);
                         }
                         onAnother: Windows.another(index)
+                        onMenu: shore.menu(index)
                     }
                 }
 

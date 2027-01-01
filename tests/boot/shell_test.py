@@ -96,6 +96,12 @@ echo "WISOS-ASK keys ret"; sleep 8
 say opens-calculator pgrep -u wisos -x kcalc
 as_user systemd-run --user --collect kate; as_user systemd-run --user --collect dolphin; sleep 8
 echo "WISOS-ASK picture windows"; sleep 4
+# A right click on a program: its windows, its own actions and its place.
+echo "WISOS-ASK click 65 970 right"; sleep 3
+say dock-menu test "$(line state)" = task
+line choices; echo "WISOS-ASK picture dock-menu"; sleep 4
+say dock-actions sh -c "test $(line choices | wc -l) -ge 4"
+echo "WISOS-ASK keys esc"; sleep 2
 echo "WISOS-ASK click 969 970"; sleep 3
 say opens-controls test "$(line state)" = controls
 echo "WISOS-ASK picture controls"; sleep 4
@@ -178,6 +184,7 @@ echo "WISOS-ASK picture horizon"; sleep 4
 horizon line rise programs; sleep 3; say horizon-programs test "$(horizon line state)" = programs
 echo "WISOS-ASK picture horizon-programs"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 say horizon-escape test -z "$(horizon line state)"
+horizon line menu 0; sleep 3; say horizon-menu test "$(horizon line state)" = task; echo "WISOS-ASK picture horizon-menu"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 horizon line rise controls; sleep 2; echo "WISOS-ASK picture horizon-controls"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 as_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
 say horizon-activity sh -c "echo '$(horizon activities titles)' | grep -q Copying"
@@ -211,7 +218,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 33
+CHECKS = 36
 
 
 def main():
@@ -239,7 +246,7 @@ def main():
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
-        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1140, work, out / "end.png", firmware="uefi")
+        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1180, work, out / "end.png", firmware="uefi")
     text = log.read_text(errors="replace")
     print(text)
     checks = dict(re.findall(r"^WISOS-SHELL (\S+) (pass|fail)\s*$", text, re.M))

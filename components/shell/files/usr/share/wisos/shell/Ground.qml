@@ -70,6 +70,14 @@ Scope {
                 shell.lines[0]?.show(what);
         }
 
+        function menu(index: int): void {
+            shell.lines[0]?.menu(index);
+        }
+
+        function choices(): string {
+            return shell.openLine?.choices ?? "";
+        }
+
         function state(): string {
             return shell.openLine?.open ?? "";
         }

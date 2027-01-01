@@ -12,6 +12,7 @@ Item {
     property int badge: 0
     signal used
     signal another
+    signal menu
 
     width: 58
     height: 72
@@ -102,7 +103,9 @@ Item {
 
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        onClicked: mouse => mouse.button === Qt.MiddleButton ? key.another() : key.used()
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        onClicked: mouse => mouse.button === Qt.RightButton ? key.menu() : mouse.button === Qt.MiddleButton ? key.another() : key.used()
+        // For a finger, which has no right button.
+        onPressAndHold: key.menu()
     }
 }

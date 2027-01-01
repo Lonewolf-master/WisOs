@@ -11,7 +11,7 @@ import org.kde.kirigami as Kirigami
 PanelWindow {
     id: line
 
-    // What has risen: "", "programs", "happens", "controls", "wallpaper", "clipboard" or "widgets".
+    // What has risen: "", "programs", "happens", "controls", "wallpaper", "clipboard", "widgets" or "task" (a program's menu).
     property string open: ""
     readonly property real top: height - Theme.line
     readonly property var player: Mpris.players.values.find(one => one.isPlaying) ?? Mpris.players.values[0] ?? null
@@ -21,6 +21,9 @@ PanelWindow {
     // A new message rises by itself when nothing else is up.
     readonly property var message: open === "" ? Notices.fresh[0] ?? null : null
     readonly property alias titles: programs.titles
+    readonly property alias choices: task.choices
+    // Where the program begins whose menu is open.
+    property real taskAt: 20
 
     // The edge of the water: a level line, with a wave or a room at each swell.
     readonly property string outline: {
@@ -64,6 +67,15 @@ PanelWindow {
         }
     }
 
+    function menu(index: int): void {
+        const tab = tabList.itemAt(index);
+        if (!tab)
+            return;
+        taskAt = Math.max(20, Math.min(width - 320, tabs.x + tab.x));
+        task.begin(index);
+        open = "task";
+    }
+
     anchors.bottom: true
     anchors.left: true
     anchors.right: true
@@ -89,16 +101,16 @@ PanelWindow {
 
         x: tab ? tabs.x + tab.x + 8 : 80
         w: tab ? tab.width - 16 : 60
-        h: tab && line.open !== "programs" ? 8 : 0
+        h: tab && !["programs", "widgets", "task"].includes(line.open) ? 8 : 0
         foot: 16
     }
 
     Swell {
         id: left
 
-        x: 20
-        w: Math.min(560, line.width - 40)
-        h: line.open === "programs" ? programs.implicitHeight + 40 : line.open === "widgets" ? gallery.implicitHeight + 40 : 0
+        x: line.open === "task" ? line.taskAt : 20
+        w: line.open === "task" ? 300 : Math.min(560, line.width - 40)
+        h: line.open === "programs" ? programs.implicitHeight + 40 : line.open === "widgets" ? gallery.implicitHeight + 40 : line.open === "task" ? task.implicitHeight + 34 : 0
     }
 
     Swell {
@@ -160,12 +172,12 @@ PanelWindow {
 
         Room {
             swell: left
-            up: line.open === "programs" || line.open === "widgets"
+            up: ["programs", "widgets", "task"].includes(line.open)
 
             Programs {
                 id: programs
 
-                visible: line.open !== "widgets"
+                visible: line.open !== "widgets" && line.open !== "task"
                 up: line.open === "programs"
                 x: 24
                 y: 22
@@ -183,6 +195,16 @@ PanelWindow {
                 y: 22
                 width: parent.width - 48
                 height: implicitHeight
+                onDone: line.open = ""
+            }
+
+            TaskMenu {
+                id: task
+
+                visible: line.open === "task"
+                x: 12
+                y: 14
+                width: parent.width - 24
                 onDone: line.open = ""
             }
         }
@@ -406,9 +428,13 @@ PanelWindow {
                             id: press
 
                             anchors.fill: parent
-                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                            // For a finger, which has no right button.
+                            onPressAndHold: line.menu(tab.index)
                             onClicked: mouse => {
-                                if (mouse.button === Qt.MiddleButton)
+                                if (mouse.button === Qt.RightButton)
+                                    line.menu(tab.index);
+                                else if (mouse.button === Qt.MiddleButton)
                                     Windows.another(tab.index);
                                 else
                                     tab.use();
