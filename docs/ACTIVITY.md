@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 14:32 UTC (1 Jan) | Helper of Files in Rust | Places 136 to 32 ms, recent files 134 to 4, about a file 88 to 5. Same answers on this PC, except a more exact kind for disk images and rounding. Labels through the small package attr, kinds of files from the system's own list |
 | 14:28 UTC (1 Jan) | Helper of the quick controls in Rust | Airplane mode, private networks, screens, warmth, sending files: same rules, 13 tests against the real program with pretend system tools. |
 | 14:25 UTC (1 Jan) | Sums without a helper program; hot corners and desktops in Rust | The rules for sums are now in the shared interface code (20,000 random inputs: same as before). Rates of exchange are read only when a unit stands in the sum. Settings code is shared by the Rust helpers |
 | 14:19 UTC (1 Jan) | Wis Text written | Files in Rust: keeps coding, line ends, rights, labels and links; asks when somebody else changed the file; unsaved texts come back after a crash (7 tests). Colours from KDE's KSyntaxHighlighting, unchanged |

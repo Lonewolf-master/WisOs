@@ -9,6 +9,7 @@
 mod address;
 mod json;
 mod saving;
+mod settings;
 
 use json::quoted;
 use saving::{save, stamp};
@@ -47,9 +48,7 @@ fn home() -> PathBuf {
 
 fn folder() -> PathBuf {
     variable("WISOS_NOTES").unwrap_or_else(|| {
-        let asked = Command::new("xdg-user-dir").arg("DOCUMENTS").output().ok().and_then(|one| String::from_utf8(one.stdout).ok()).unwrap_or_default();
-        let documents = asked.trim_end_matches('\n');
-        if documents.is_empty() { home().join("Documents") } else { documents.into() }.join("Notes")
+        settings::folder("DOCUMENTS").join("Notes")
     })
 }
 

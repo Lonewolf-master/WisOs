@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::io::Read as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
@@ -79,4 +79,26 @@ pub fn write(how: &[&str], file: &str, group: &str, key: &str, value: &str) -> b
     }
     words.extend(["--key", key, value]);
     run(&words).0
+}
+
+/// Where the user keeps DOCUMENTS, MUSIC and so on. The home folder itself when there is none.
+pub fn folder(name: &str) -> PathBuf {
+    let home = PathBuf::from(variable("HOME", "/"));
+    let file = Path::new(&variable("XDG_CONFIG_HOME", &format!("{}/.config", home.display()))).join("user-dirs.dirs");
+    let all = fs::read_to_string(file).unwrap_or_default();
+    let wanted = format!("XDG_{name}_DIR=");
+    let Some(place) = all.lines().rev().find_map(|line| line.trim().strip_prefix(&wanted)) else {
+        return if name == "DESKTOP" { home.join("Desktop") } else { home };
+    };
+    // The file is made for a shell: a stroke stands before signs that mean something there.
+    let (mut bare, mut signs) = (String::new(), place.trim().trim_matches('"').chars());
+    while let Some(sign) = signs.next() {
+        bare.push(if sign == '\\' { signs.next().unwrap_or(sign) } else { sign });
+    }
+    match bare.strip_prefix("$HOME") {
+        Some(rest) if rest.trim_matches('/').is_empty() => home,
+        Some(rest) => home.join(rest.trim_start_matches('/')),
+        None if bare.starts_with('/') => bare.into(),
+        None => home,
+    }
 }

@@ -10,7 +10,7 @@ mod json;
 use json::quoted;
 use std::cmp::Ordering;
 use std::ffi::OsStr;
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::{env, ffi, fs};
@@ -25,26 +25,6 @@ const MOST: usize = 20_000;
 fn film(path: &Path) -> Option<bool> {
     let ending = path.extension()?.to_str()?.to_ascii_lowercase();
     if FILMS.contains(&ending.as_str()) { Some(true) } else { MUSIC.contains(&ending.as_str()).then_some(false) }
-}
-
-/// A path, also when it comes as file://.
-fn plain(text: &OsStr) -> PathBuf {
-    let Some(rest) = text.as_bytes().strip_prefix(b"file://") else { return text.into() };
-    let (mut out, mut at) = (Vec::new(), 0);
-    while let Some(byte) = rest.get(at) {
-        let code = rest.get(at + 1..at + 3).and_then(|two| std::str::from_utf8(two).ok()).and_then(|two| u8::from_str_radix(two, 16).ok());
-        match (byte, code) {
-            (b'%', Some(code)) => {
-                out.push(code);
-                at += 3;
-            }
-            _ => {
-                out.push(*byte);
-                at += 1;
-            }
-        }
-    }
-    ffi::OsString::from_vec(out).into()
 }
 
 /// Song 2 comes before song 10.
@@ -124,11 +104,11 @@ fn main() -> ExitCode {
     match words.split_first() {
         Some((what, folders)) if what == "list" && !folders.is_empty() => {
             for folder in folders {
-                look(&plain(folder), 8, &mut found);
+                look(&address::path(folder), 8, &mut found);
             }
         }
         Some((what, [file])) if what == "beside" => {
-            let Ok(path) = fs::canonicalize(plain(file)) else { return ExitCode::FAILURE };
+            let Ok(path) = fs::canonicalize(address::path(file)) else { return ExitCode::FAILURE };
             if let Some(folder) = path.parent() {
                 look(folder, 0, &mut found);
             }
@@ -157,9 +137,9 @@ mod tests {
     fn names_go_to_addresses_and_back() {
         let odd = Path::new("/a b/100% é#?.mp3");
         assert_eq!(address::of(odd), "file:///a%20b/100%25%20%C3%A9%23%3F.mp3");
-        assert_eq!(plain(OsStr::new(&address::of(odd))), odd);
-        assert_eq!(plain(OsStr::new("/x%20y")), Path::new("/x%20y"));
-        assert_eq!(plain(OsStr::new("file:///x%2")), Path::new("/x%2"));
+        assert_eq!(address::path(OsStr::new(&address::of(odd))), odd);
+        assert_eq!(address::path(OsStr::new("/x%20y")), Path::new("/x%20y"));
+        assert_eq!(address::path(OsStr::new("file:///x%2")), Path::new("/x%2"));
     }
 
     #[test]

@@ -35,6 +35,8 @@ milou
 qt6-image-formats-plugins
 # Hears when something is copied, for our own memory of copied texts
 wl-clipboard
+# Labels on files, for our Files.
+attr
 # Engines of Wis Terminal, Calculator, Pictures, Player and Text.
 qml6-module-org-kde-syntaxhighlighting
 qml6-module-qtmultimedia
