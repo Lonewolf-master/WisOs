@@ -44,6 +44,7 @@ else
 fi
 # Qt reads less of JavaScript than a browser. One such sign once kept the whole desktop
 # from starting, and only the long test on GitHub noticed.
+# shellcheck disable=SC2016 # The shell that runs it fills these in.
 read_all='status=0; for one in components/shell/files/usr/share/wisos/shell/*.{qml,js}; do "$0" --only-bytecode -o /tmp/wisos-read "$one" || { echo "in $one"; status=1; }; done; exit $status'
 if [[ -x /usr/lib/qt6/libexec/qmlcachegen ]]; then
     start qt-reads-it bash -c "$read_all" /usr/lib/qt6/libexec/qmlcachegen

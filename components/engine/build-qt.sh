@@ -6,6 +6,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 target="$(mkdir -p "$1" && cd "$1" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# shellcheck disable=SC2054 # The commas belong to the linker's words.
 safe=(-std=c++17 -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong -Wl,-z,relro,-z,now)
 read -ra headers <<<"$(pkg-config --cflags-only-I Qt6Quick Qt6DBus)"
 read -ra flags <<<"$(pkg-config --cflags --libs Qt6Quick Qt6DBus)"

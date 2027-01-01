@@ -1,8 +1,10 @@
 # shellcheck shell=bash
 # The command line of WisOs. First everything that belongs to the user; their own
 # command line stays, if they made one.
+# shellcheck source=/dev/null
 if [[ -r /etc/bash.bashrc ]]; then . /etc/bash.bashrc; fi
 wisos_usual="$PS1"
+# shellcheck source=/dev/null
 if [[ -r ~/.bashrc ]]; then . ~/.bashrc; fi
 case "$PS1" in
     "$wisos_usual" | *'\u@\h'*) wisos_line=1 ;;
