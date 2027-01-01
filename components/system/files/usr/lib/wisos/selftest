@@ -620,6 +620,13 @@ keyboard_only() {
         good=0
         break
     done
+    if ((good != 0)); then
+        # Twice the whole desktop froze here while Android was open.
+        echo "WISOS-ASK picture keyboard-stopped" >/dev/ttyS0
+        echo "WISOS-INFO desktop process: $(ps -C kwin_wayland,Xwayland,plasmashell,quickshell -o comm=,stat=,pcpu=,wchan= | tr '\n' ';')" >/dev/ttyS0
+        echo "WISOS-INFO desktop waits in: $(cat /proc/"$(pgrep -o -x kwin_wayland)"/task/*/stack 2>/dev/null | grep -v 'do_syscall\|entry_SYSCALL' | sort | uniq -c | sort -rn | head -n 8 | tr '\n' ';')" >/dev/ttyS0
+        echo "WISOS-INFO kernel: $(dmesg | tail -n 5 | tr '\n' ';')" >/dev/ttyS0
+    fi
     ((good == 0)) || echo "WISOS-INFO keyboard only: stopped at $step, size $(screen_size), open: $(pgrep -a kdialog | cut -c1-120 | tr '\n' ';'), the desktop says: $(journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 4 | tr '\n' ';')" >/dev/ttyS0
     pkill -u wisos -f wisos-welcome
     pkill -u wisos -x kdialog
