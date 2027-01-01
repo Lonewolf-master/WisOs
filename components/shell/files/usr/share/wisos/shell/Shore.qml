@@ -1,0 +1,267 @@
+import QtQuick
+import Quickshell
+import Quickshell.Services.UPower
+import Quickshell.Wayland
+
+// "Horizon": a Dock in the middle, with programs and controls above it, and an island at the top.
+PanelWindow {
+    id: shore
+
+    // What is open: "", "programs", "controls", "wallpaper", "happens" (in the island) or "still".
+    property string open: ""
+    readonly property alias titles: programs.titles
+    readonly property var battery: UPower.displayDevice
+
+    function show(what: string): void {
+        open = open === what ? "" : what;
+        if (open === "programs")
+            programs.begin();
+        if (open === "controls")
+            Light.refresh();
+    }
+
+    onOpenChanged: desk.still = open === "still"
+
+    anchors.bottom: true
+    anchors.left: true
+    anchors.right: true
+    implicitHeight: Math.min(740, (screen?.height ?? 800) - 70)
+    exclusiveZone: 84
+    color: "transparent"
+    WlrLayershell.namespace: "wisos-dock"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: open && open !== "still" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: Region {
+        item: shore.open === "still" ? null : shore.open ? everything : dock
+    }
+
+    Isle {
+        shore: shore
+        screen: shore.screen
+        visible: shore.open !== "still"
+    }
+
+    // Stillness: all work sinks away, and only the time stays. Nothing is closed.
+    QtObject {
+        id: desk
+
+        property bool still: false
+
+        onStillChanged: Actions.clearDesk(still)
+    }
+
+    LazyLoader {
+        active: shore.open === "still"
+
+        Stillness {
+            screen: shore.screen
+            onDone: shore.open = ""
+        }
+    }
+
+    Item {
+        id: everything
+
+        anchors.fill: parent
+        focus: true
+        Keys.onEscapePressed: shore.open = ""
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: shore.open !== ""
+            onClicked: shore.open = ""
+        }
+
+        Sheet {
+            up: shore.open === "programs"
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(860, parent.width - 32)
+            height: programs.height + 44
+            floor: dock.y
+
+            Programs {
+                id: programs
+
+                up: shore.open === "programs"
+                columns: 6
+                x: 26
+                y: 22
+                width: parent.width - 52
+                height: Math.min(566, dock.y - 70)
+                onDone: shore.open = ""
+            }
+        }
+
+        Sheet {
+            up: shore.open === "controls" || shore.open === "wallpaper"
+            x: Math.min(parent.width - width - 16, dock.x + dock.width - width)
+            width: 348
+            height: (shore.open === "wallpaper" ? pictures.implicitHeight : controls.implicitHeight) + 40
+            floor: dock.y
+
+            Controls {
+                id: controls
+
+                visible: shore.open !== "wallpaper"
+                x: 22
+                y: 20
+                width: parent.width - 44
+                window: shore
+                onDone: shore.open = ""
+                onWallpaper: shore.open = "wallpaper"
+            }
+
+            Pictures {
+                id: pictures
+
+                visible: shore.open === "wallpaper"
+                x: 22
+                y: 20
+                width: parent.width - 44
+                onDone: shore.open = ""
+            }
+        }
+
+        Rectangle {
+            id: dock
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: shore.open === "still" ? parent.height : parent.height - height - 12
+            width: row.width + 20
+            height: 72
+            radius: 24
+            color: Theme.water
+            border.color: Theme.edge
+            border.width: 1
+
+            Behavior on y {
+                NumberAnimation {
+                    duration: Theme.moves ? 500 : 0
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: shore.open = ""
+            }
+
+            Row {
+                id: row
+
+                x: 10
+                height: parent.height
+                spacing: 2
+
+                DockKey {
+                    name: qsTr("Programs")
+                    sign: "wisos-start"
+                    running: shore.open === "programs"
+                    active: running
+                    onUsed: shore.show("programs")
+                }
+
+                Repeater {
+                    model: Windows.all
+
+                    DockKey {
+                        required property int index
+                        required property var model
+
+                        name: model.AppName || model.display || ""
+                        sign: model.decoration
+                        running: model.IsLauncher !== true
+                        active: model.IsActive === true
+                        badge: model.ChildCount > 1 ? model.ChildCount : 0
+                        onUsed: {
+                            shore.open = "";
+                            Windows.use(index, active);
+                        }
+                        onAnother: Windows.another(index)
+                    }
+                }
+
+                DockGap {}
+
+                DockKey {
+                    name: qsTr("All windows")
+                    sign: "view-grid"
+                    onUsed: {
+                        shore.open = "";
+                        Actions.allWindows();
+                    }
+                }
+
+                DockKey {
+                    name: qsTr("Stillness")
+                    sign: "weather-clear-night"
+                    onUsed: shore.show("still")
+                }
+
+                DockKey {
+                    name: qsTr("Bin")
+                    sign: "user-trash"
+                    onUsed: {
+                        shore.open = "";
+                        Actions.bin();
+                    }
+                }
+
+                DockGap {}
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: signs.width + 28
+                    height: 48
+                    radius: 16
+                    color: point.hovered || shore.open === "controls" ? Theme.dip : "transparent"
+                    Accessible.role: Accessible.Button
+                    Accessible.name: [qsTr("Controls"), Sound.text, charge.visible ? charge.text : ""].filter(text => text).join(", ")
+                    Accessible.onPressAction: shore.show("controls")
+
+                    HoverHandler {
+                        id: point
+                    }
+
+                    Row {
+                        id: signs
+
+                        anchors.centerIn: parent
+                        spacing: 12
+
+                        Sign {
+                            visible: Notices.quiet
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: "notifications-disabled"
+                        }
+
+                        Sign {
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: Sound.muted || !Sound.there ? "audio-volume-muted" : "audio-volume-high"
+                        }
+
+                        Sign {
+                            visible: !charge.visible
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: "configure"
+                        }
+
+                        Words {
+                            id: charge
+
+                            visible: shore.battery?.isLaptopBattery ?? false
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("%1 %").arg(Math.round((shore.battery?.percentage ?? 0) * 100))
+                            font.pixelSize: 15
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: shore.show("controls")
+                    }
+                }
+            }
+        }
+    }
+}

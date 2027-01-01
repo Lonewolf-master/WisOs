@@ -1,7 +1,8 @@
 #!/bin/sh
-# The Windows key: opens programs and search in our own designs. KDE's styles
-# have a key of their own for this, so there it does nothing.
+# The Windows key, in every style: opens the programs of the desktop that runs.
 for one in /usr/share/wisos/shell/*.qml; do
-    case "$one" in */[a-z]*) quickshell ipc -p "$one" call line rise programs >/dev/null 2>&1 && exit 0 ;; esac
+    case "${one##*/}" in
+        waterline.qml | horizon.qml) quickshell ipc -p "$one" call line rise programs >/dev/null 2>&1 && exit 0 ;;
+    esac
 done
-exit 0
+exec busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell activateLauncherMenu

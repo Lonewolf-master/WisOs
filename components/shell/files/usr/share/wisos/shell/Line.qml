@@ -6,7 +6,6 @@ import Quickshell.Services.Notifications
 import Quickshell.Services.UPower
 import Quickshell.Wayland
 import org.kde.kirigami as Kirigami
-import org.kde.taskmanager as TaskManager
 
 // "Waterline": one line along the bottom, and everything rises out of it.
 PanelWindow {
@@ -51,6 +50,9 @@ PanelWindow {
     }
 
     function show(what: string): void {
+        // Only Horizon has that.
+        if (what === "still")
+            return;
         open = open === what ? "" : what;
         if (open === "programs")
             programs.begin();
@@ -112,16 +114,6 @@ PanelWindow {
         x: line.width - w - 20
         w: 348
         h: line.open === "controls" ? controls.implicitHeight + 36 : line.open === "wallpaper" ? pictures.implicitHeight + 40 : 0
-    }
-
-    TaskManager.TasksModel {
-        id: tasks
-
-        groupMode: TaskManager.TasksModel.GroupApplications
-        sortMode: TaskManager.TasksModel.SortManual
-        launchInPlace: true
-        separateLaunchers: false
-        launcherList: ["applications:org.kde.dolphin.desktop", "applications:chromium.desktop", "applications:org.kde.discover.desktop", "applications:systemsettings.desktop"]
     }
 
     SystemClock {
@@ -312,7 +304,7 @@ PanelWindow {
                 Repeater {
                     id: tabList
 
-                    model: tasks
+                    model: Windows.all
 
                     Item {
                         id: tab
@@ -326,11 +318,7 @@ PanelWindow {
 
                         function use(): void {
                             line.open = "";
-                            const place = tasks.makeModelIndex(index);
-                            if (active)
-                                tasks.requestToggleMinimized(place);
-                            else
-                                tasks.requestActivate(place);
+                            Windows.use(index, active);
                         }
 
                         width: tabs.names ? wanted : 42
@@ -388,7 +376,7 @@ PanelWindow {
                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                             onClicked: mouse => {
                                 if (mouse.button === Qt.MiddleButton)
-                                    tasks.requestNewInstance(tasks.makeModelIndex(tab.index));
+                                    Windows.another(tab.index);
                                 else
                                     tab.use();
                             }

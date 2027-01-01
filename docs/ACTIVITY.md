@@ -6,6 +6,10 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:52 UTC (1 Jan) | Waterline after a true sign-in (53120733990) | 19 of 21 checks passed: sign-in, crashes, changing styles, volume keys, copy progress. Failed: the Windows key, which KDE's desktop kept for itself, and messages, which KDE's copy-progress part took. Both changed, test started again together with Horizon's first run |
+| 09:50 UTC (1 Jan) | Horizon as real code | Written beside Waterline: dock, island, launcher, controls, Stillness, landscape. Not tried on a desktop yet. All designs now call one shared set of functions, guarded by a test |
+| 09:50 UTC (1 Jan) | Wallpapers | The founder supplied two; "Luminous teal waves" is the new default. Two more of our own, and a picker in our own desktop |
+| 09:50 UTC (1 Jan) | Full build 53116482345 merged | All nine jobs passed and the pictures were looked at. Pull request 19 |
 | 09:41 UTC (1 Jan) | Waterline becomes the default desktop | Asked by the founder. KDE's own service now starts it, the installer and style chooser offer it, and the old Classic is no longer offered. Quick checks pass; the test with a true sign-in is started |
 | 09:35 UTC (1 Jan) | Horizon with any wallpaper | Found by the founder. The prototype now has three scenes, one own photo with a soft light, or two photos for day and night |
 | 09:35 UTC (1 Jan) | Our shell on a real desktop (53118753187) | First trial: all 22 checks passed, with Debian's Quickshell and activities in the Island. Waterline: 11 of 12; it used 145 MB, more than our limit of 140. Its search now goes out of memory after use |

@@ -31,3 +31,5 @@ qml6-module-org-kde-plasma-plasma5support
 quickshell
 fonts-atkinson-hyperlegible
 milou
+# Opens the small WebP pictures of Horizon's landscape
+qt6-image-formats-plugins

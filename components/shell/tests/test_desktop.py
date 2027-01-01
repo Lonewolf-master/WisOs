@@ -16,7 +16,7 @@ class Desktop(unittest.TestCase):
             for name in ("plasmashell", *(["quickshell"] if engine else [])):
                 (home / "bin" / name).write_text(f'#!/bin/sh\necho {name} "$@"\n')
                 (home / "bin" / name).chmod(0o755)
-            for name in ("bash", "cat", "date", "tail", "sleep"):
+            for name in ("bash", "cat", "date", "tail", "sleep", "touch"):
                 (home / "bin" / name).symlink_to(f"/usr/bin/{name}")
             (home / "waterline.qml").touch()
             (home / "default").write_text(default + "\n")
@@ -41,6 +41,29 @@ class Desktop(unittest.TestCase):
     def test_kde_comes_when_ours_is_missing_or_the_choice_is_odd(self):
         self.assertEqual(self.start(engine=False), "plasmashell")
         self.assertEqual(self.start(chosen="../../evil"), "plasmashell")
+
+
+SHELL = TOOL.parents[2] / "share/wisos/shell"
+
+
+class Designs(unittest.TestCase):
+    """One set of functions; a design is only a face on top of it (founder, 1 January 2027)."""
+
+    def test_only_shared_functions_touch_the_system(self):
+        for one in SHELL.glob("*.qml"):
+            text = one.read_text()
+            if not text.count("pragma Singleton"):
+                self.assertNotRegex(text, r"execDetached|\bProcess \{|FileView \{|TasksModel \{", one.name)
+
+    def test_the_day_of_the_lake_is_complete(self):
+        lake = SHELL.parent / "scenes/lake"
+        self.assertEqual(sorted(one.name for one in lake.iterdir()), [f"{i:03}.webp" for i in range(144)])
+
+    def test_every_design_answers_the_same_commands(self):
+        designs = sorted(one.stem for one in SHELL.glob("[a-z]*.qml"))
+        self.assertEqual(designs, ["horizon", "waterline"])
+        for one in designs:
+            self.assertIn("Ground {", (SHELL / f"{one}.qml").read_text())
 
 
 if __name__ == "__main__":

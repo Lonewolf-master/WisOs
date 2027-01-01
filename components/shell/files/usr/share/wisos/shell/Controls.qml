@@ -14,11 +14,6 @@ Column {
     signal done
     signal wallpaper
 
-    function run(words): void {
-        done();
-        Quickshell.execDetached(words);
-    }
-
     spacing: 2
 
     Switch {
@@ -102,17 +97,26 @@ Column {
 
         TextKey {
             text: qsTr("Settings")
-            onUsed: controls.run(["kstart", "--application", "systemsettings"])
+            onUsed: {
+                controls.done();
+                Actions.settings();
+            }
         }
 
         TextKey {
             text: qsTr("Lock")
-            onUsed: controls.run(["loginctl", "lock-session"])
+            onUsed: {
+                controls.done();
+                Actions.lock();
+            }
         }
 
         TextKey {
             text: qsTr("Turn off…")
-            onUsed: controls.run(["busctl", "--user", "call", "org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt", "promptAll"])
+            onUsed: {
+                controls.done();
+                Actions.turnOff();
+            }
         }
     }
 }

@@ -33,7 +33,7 @@ desktop_up() {
 style_applied() {
     # The layout is written at first login, so it proves our style was used.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 60 * SLOW))
-    if [[ "$(default_style)" == waterline ]]; then wait_for_style waterline; return; fi
+    case "$(default_style)" in waterline|horizon) wait_for_style "$(default_style)"; return ;; esac
     until grep -q '^icon=wisos-start' "$layout" && grep -q 'wallpapers/WisOs' "$layout"; do
         ((SECONDS < end)) || return 1
         sleep 2
@@ -47,7 +47,8 @@ style_now() {
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc
     if pgrep -u wisos -x quickshell >/dev/null; then
         # It answers, so it is not only there but has drawn itself.
-        if waterline line state >/dev/null; then echo waterline; fi
+        local one
+        for one in waterline horizon; do if design "$one" line state >/dev/null; then echo "$one"; fi; done
         return
     fi
     grep -q '^icon=wisos-start' "$layout" || return 1
@@ -72,7 +73,7 @@ as_user() {
         XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg "$@"
 }
 
-waterline() { as_user timeout 10 quickshell ipc -p /usr/share/wisos/shell/waterline.qml call "$@"; }
+design() { as_user timeout 10 quickshell ipc -p "/usr/share/wisos/shell/$1.qml" call "${@:2}"; }
 
 theme_files_exist() {
     # Every icon set and window frame a style names must be in the image.
@@ -93,18 +94,13 @@ switch_style() {
 }
 
 default_style() {
-    case "$(sed -n 's/^LookAndFeelPackage=//p' /usr/share/wisos/xdg/kdeglobals)" in
-        org.wisos.desktop) echo waterline ;;
-        org.wisos.wisos) echo side ;;
-        org.wisos.*) sed -n 's/^LookAndFeelPackage=org.wisos.//p' /usr/share/wisos/xdg/kdeglobals ;;
-        *) return 1 ;;
-    esac
+    grep -xE 'waterline|horizon|centred|dock|side' /usr/share/wisos/desktop-default
 }
 
 styles_switch() {
     local first style
     first="$(default_style)" || return 1
-    for style in waterline centred dock side "$first"; do
+    for style in waterline horizon centred dock side "$first"; do
         switch_style "$style" || { echo "WISOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; return 1; }
     done
     # Finish on another layout in one live test, so the screenshots show more styles.
@@ -169,7 +165,7 @@ time.sleep(120)
     active="$(active_window 2>&1 | tail -n 1)"
     if [[ "$active" != *dolphin* ]]; then echo "WISOS-INFO the keyboard went to: $active" >/dev/ttyS0; return 1; fi
     if [[ "$(style_now)" == waterline ]]; then
-        waterline activities titles | grep -q $'kde\t62\t' || { echo "WISOS-INFO the line does not show the copying" >/dev/ttyS0; return 1; }
+        design waterline activities titles | grep -q $'kde\t62\t' || { echo "WISOS-INFO the line does not show the copying" >/dev/ttyS0; return 1; }
     fi
     # A widget with a mistake still leaves the panel running, so read its log.
     if journalctl -b --no-pager -o cat | grep -m3 'org.wisos.island/.*\.qml' >/dev/ttyS0; then return 1; fi

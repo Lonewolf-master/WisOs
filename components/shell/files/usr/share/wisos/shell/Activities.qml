@@ -60,8 +60,10 @@ Singleton {
     Kde.Notifications {
         id: jobs
 
+        // Jobs only after "no notifications" is settled, or KDE's part takes the
+        // place where programs send their messages, and ours gets none.
         showNotifications: false
-        showJobs: true
+        Component.onCompleted: showJobs = true
         showExpired: false
         showDismissed: true
         groupMode: Kde.Notifications.GroupDisabled

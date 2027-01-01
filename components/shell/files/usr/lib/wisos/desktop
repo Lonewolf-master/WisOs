@@ -8,6 +8,19 @@ folder="${WISOS_SHELLS:-/usr/share/wisos/shell}"
 starts="${XDG_RUNTIME_DIR:?}/wisos-desktop-starts"
 chosen="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop" 2>/dev/null || cat "${WISOS_DEFAULT_DESKTOP:-/usr/share/wisos/desktop-default}" 2>/dev/null)"
 now="$(date +%s)"
+
+# KDE's desktop keeps the Windows key for itself, even when it does not run. Once,
+# the key goes to our command, which works in every style. A later choice of the
+# user in Settings stays.
+key="${XDG_CONFIG_HOME:-$HOME/.config}/wisos-programs-key"
+give_key() {
+    local call=(busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel setForeignShortcut asai)
+    # Alt+F1 stays with KDE: 150994992. The Windows key: 16777250.
+    "${call[@]}" 4 plasmashell "activate application launcher" "" "" 1 150994992 &&
+        "${call[@]}" 4 org.wisos.programs.desktop _launch "" "" 1 16777250 && touch "$key"
+}
+if [[ ! -e "$key" ]]; then (sleep 4; give_key) >/dev/null 2>&1 & fi
+
 if [[ "$chosen" =~ ^[a-z]+$ && -e "$folder/$chosen.qml" ]] && command -v quickshell >/dev/null; then
     recent=0
     while read -r one; do
@@ -19,7 +32,7 @@ if [[ "$chosen" =~ ^[a-z]+$ && -e "$folder/$chosen.qml" ]] && command -v quicksh
         (sleep 2; busctl --user call org.kde.KSplash /KSplash org.kde.KSplash setStage s desktop) >/dev/null 2>&1 &
         # Without a graphics card a simple way of drawing needs a third of the memory.
         if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
-        export WISOS_ALONE=1
+        export WISOS_ALONE=1 WISOS_DESIGN="$chosen"
         exec quickshell -p "$folder/$chosen.qml"
     fi
     echo "Our desktop \"$chosen\" ended $recent times within a minute. KDE's comes instead." >&2

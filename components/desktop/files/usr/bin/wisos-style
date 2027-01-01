@@ -1,20 +1,20 @@
 #!/bin/bash
-# Switch the desktop style: wisos-style waterline|centred|dock|side
+# Switch the desktop style: wisos-style waterline|horizon|centred|dock|side
 # With no choice given, asks in a small window. Files, apps and open windows
 # are not touched; only panels and desktop widgets go back to defaults.
 # "--default STYLE" is used by the installer (as root) to set what new users get.
-# Waterline is drawn by our own shell (/usr/lib/wisos/desktop); the others by KDE.
+# Waterline and Horizon are drawn by our own shell (/usr/lib/wisos/desktop); the others by KDE.
 set -eu
 defaults="${WISOS_DEFAULTS:-/usr/share/wisos/xdg/kdeglobals}"
 desktop="${WISOS_DEFAULT_DESKTOP:-/usr/share/wisos/desktop-default}"
 
 package_of() {
     case "$1" in
-        waterline) echo org.wisos.desktop ;;
+        waterline|horizon) echo org.wisos.desktop ;;
         centred) echo org.wisos.centred ;;
         dock) echo org.wisos.dock ;;
         side) echo org.wisos.wisos ;;
-        *) echo "Use: wisos-style waterline|centred|dock|side" >&2; return 2 ;;
+        *) echo "Use: wisos-style waterline|horizon|centred|dock|side" >&2; return 2 ;;
     esac
 }
 
@@ -30,6 +30,7 @@ if [[ -z "$choice" ]]; then
     choice="$(kdialog --title "Desktop style" --desktopfile wisos-style --icon preferences-desktop-theme-global --menu \
         "Choose a style. Changes you made to the panels will be reset." \
         waterline "Waterline: one line at the bottom, everything rises out of it" \
+        horizon "Horizon: a lake that lives through your day, with a dock and an island" \
         centred "Centred: taskbar with Start in the middle" \
         dock "Dock: menu bar on top, dock below" \
         side "Side: slim bar on the left")" || exit 0
@@ -40,7 +41,7 @@ echo "$choice" >"${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop"
 # A wanted change is not a crash.
 rm -f "${XDG_RUNTIME_DIR:-/nowhere}/wisos-desktop-starts"
 systemctl --user restart plasma-plasmashell.service
-if [[ "$choice" == waterline ]]; then exec plasma-apply-lookandfeel --apply "$package"; fi
+if [[ "$choice" == waterline || "$choice" == horizon ]]; then exec plasma-apply-lookandfeel --apply "$package"; fi
 # KDE's desktop must be there before it can be given another layout.
 for _ in {1..60}; do
     if busctl --user status org.kde.plasmashell >/dev/null 2>&1; then break; fi

@@ -10,6 +10,7 @@ Item {
     readonly property var all: [...DesktopEntries.applications.values].filter(one => !one.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
     readonly property var results: engine.item
     property bool up: false
+    property int columns: 4
     readonly property bool searching: field.text.trim() !== ""
     readonly property string titles: {
         const names = [];
@@ -29,8 +30,7 @@ Item {
     function start(program): void {
         if (!program)
             return;
-        // KDE starts it on its own, so it does not end together with the shell.
-        Quickshell.execDetached(["kstart", "--application", program.id]);
+        Actions.start(program.id);
         done();
     }
 
@@ -130,7 +130,7 @@ Item {
         anchors.topMargin: 14
         anchors.bottom: parent.bottom
         width: parent.width
-        cellWidth: Math.floor(width / 4)
+        cellWidth: Math.floor(width / programs.columns)
         cellHeight: 96
         clip: true
         model: programs.all
