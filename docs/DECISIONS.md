@@ -2,6 +2,13 @@
 
 Each design choice, the options and why. Newest first.
 
+## 48. Our interface on Linux's engines, everywhere (founder, 1 January 2027)
+**Decision:** what decision 47 says for Files and Settings holds for the whole system: the interface is replaced by ours, the engine underneath stays, and we add to it or change it where that is possible.
+
+**How we do it, in this order:** use the engine as it is; add beside it (an add-on or a shared function); send the change to its makers; change it ourselves only when nothing else works, in a package of its own with the reason written here. Every change of our own must be fitted again at each update, and the licence (often GPL) asks us to pass its source on.
+
+**Order of work:** Settings, Files, then the small programs by how often they are used (pictures, text, calculator, screenshot, task monitor). Until ours is ready, KDE's program stays under our name. Large programs such as an office suite or a video editor are not redrawn.
+
 ## 47. Files and Settings: our own window, KDE's engine (founder, 1 January 2027)
 **Question:** KDE's file manager (Dolphin) and Settings show KDE's name and look, and lack parts of the component list. Change them, or write our own?
 
