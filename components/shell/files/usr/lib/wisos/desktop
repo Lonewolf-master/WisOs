@@ -39,6 +39,8 @@ if [[ "$chosen" =~ ^[a-z]+$ && -e "$folder/$chosen.qml" ]] && command -v quicksh
         # many small stocks, one for each thread.
         export MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072
         export WISOS_ALONE=1 WISOS_DESIGN="$chosen"
+        # After a crash this comes back by itself; a window about it would help nobody.
+        if [[ -z "${WISOS_CRASHES:-}" ]]; then export QS_DISABLE_CRASH_HANDLER=1; fi
         exec quickshell -p "$folder/$chosen.qml"
     fi
     echo "Our desktop \"$chosen\" ended $recent times within a minute. KDE's comes instead." >&2

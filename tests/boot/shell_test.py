@@ -71,6 +71,8 @@ for one in /usr/share/applications/*.desktop; do
 done
 as_user kbuildsycoca6 >/dev/null 2>&1
 # A true sign-in: KDE itself must start our desktop.
+# Only here Quickshell writes down why it crashed; people would get a window about it.
+mkdir -p /etc/environment.d; echo WISOS_CRASHES=1 >/etc/environment.d/99-test.conf; as_user systemctl --user set-environment WISOS_CRASHES=1
 chmod 755 /usr/lib/wisos/* /usr/bin/wisos-*
 systemctl restart sddm; sleep 10
 for ((i = 0; i < 60; i++)); do pgrep -u wisos -x quickshell && break; sleep 1; done
@@ -96,7 +98,7 @@ echo "WISOS-ASK keys equal 1 2 minus 5"; sleep 7
 echo "WISOS-ASK picture sum"; sleep 4
 line titles | head -n 3; say sum sh -c "echo '$(line titles | head -n 1)' | grep -qw 7"
 # Something that can be done by typing it, and the web below; then out again.
-echo "WISOS-ASK keys backspace backspace backspace backspace backspace d i s t u r b"; sleep 5; echo "WISOS-ASK picture typed-deed"; sleep 4; echo "WISOS-ASK keys ret"; sleep 2
+echo "WISOS-ASK keys backspace backspace backspace backspace backspace d i s t u r b"; sleep 5; echo "WISOS-ASK picture typed-deed"; sleep 4; echo "WISOS-INFO below the deed: $(line titles | head -n 2 | tr "\n" "|")"; echo "WISOS-ASK keys ret"; sleep 2
 say typed-deed test "$(notices isQuiet)" = true; notices quiet false
 line rise programs; sleep 3; echo "WISOS-ASK picture programs-lately"; sleep 4
 echo "WISOS-ASK keys esc"; sleep 2
@@ -179,6 +181,10 @@ say still-running test "$(as_user systemctl --user show -p NRestarts --value pla
 # After a crash it comes back, and no window is lost.
 before=$(pgrep -u wisos -x kcalc); pkill -KILL -u wisos -x quickshell; sleep 6
 say comes-back line state
+mine() { as_user systemctl --user show -p MainPID --value plasma-plasmashell; }
+# What Quickshell itself wrote down about its crashes.
+crashes() { for one in /home/wisos/.cache/quickshell/crashes/*/report.txt; do [ -e "$one" ] && { echo "WISOS-INFO crash $one"; grep -vE '^ *$' "$one" | head -n 90 | cut -c1-220; mv "$one" "$one.seen"; for other in $(pgrep -u wisos -x quickshell); do [ "$other" = "$(mine)" ] || kill "$other"; done; }; done; }
+crashes; upright=$(mine)
 say window-kept test "$before" = "$(pgrep -u wisos -x kcalc)"
 # Copied text: remembered, secrets not, and still there after its program closed.
 cat >/run/clip.sh <<'END'
@@ -212,6 +218,7 @@ if modprobe mac80211_hwsim radios=2; then
   quick airplane off; say airplane-off sh -c "nmcli radio wifi | grep -qx enabled"
   nmcli connection down pretend; nmcli connection delete WisOsTest
 fi
+say networks-no-crash test "$(mine)" = "$upright"; crashes; upright=$(mine)
 echo "WISOS-ASK keys esc"; sleep 2
 line rise power; sleep 3; echo "WISOS-ASK picture power"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 # Desktops, corners, the stage, the menu bar and stacks.
@@ -220,14 +227,15 @@ for what in system desks corners stack; do
   line rise $what; sleep 4; say panel-$what test "$(line state)" = $what
   echo "WISOS-ASK picture desk-$what"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 done
-was="$(desk count)"; desk add; sleep 2; say desktop-added test "$(desk count)" = $((was + 1))
+spaces() { as_user busctl --user get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager count | cut -d" " -f2; }
+was="$(desk count)"; echo "WISOS-INFO desktops: ours $was, KWin $(spaces)"; desk add; sleep 2; echo "WISOS-INFO after adding: ours $(desk count), KWin $(spaces)"; say desktop-added test "$(desk count)" = $((was + 1))
 desk remove; sleep 2; say desktop-removed test "$(desk count)" = "$was"
 as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-desk corner bottomright windows
 say hot-corner sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-desk state | grep -q '\"bottomright\": \"windows\"'"
 # Programs give their menus away only when they start after the bar came.
 desk bar true; sleep 4
 as_user systemd-run --user --collect dolphin /home/wisos; sleep 9
-desk menus; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
+echo "WISOS-INFO in front: $(desk front)"; as_user busctl --user list --no-legend | grep -i -E "menu|registrar" | cut -c1-120; desk menus; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
 echo "WISOS-ASK picture menu-bar"; sleep 4
 desk open "$(desk menus | cut -d' ' -f1)"; sleep 3; echo "WISOS-INFO in the first menu: $(desk page)"; say menu-filled test -n "$(desk page)"
 echo "WISOS-ASK picture menu-open"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
@@ -239,6 +247,7 @@ desk stage false; sleep 3; say stage-ends test "$(as_user quickshell ipc -p /usr
 desk bar false
 for one in a.png b.png c.pdf d.pdf e.mp3; do as_user touch "/home/wisos/Desktop/$one"; done
 desk tidy true; sleep 4; as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows away; sleep 3; echo "WISOS-ASK picture stacks"; sleep 4
+as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows back; sleep 2
 desk tidy false; rm -f /home/wisos/Desktop/{a,b}.png /home/wisos/Desktop/{c,d}.pdf /home/wisos/Desktop/e.mp3
 # A full-screen window gets a desktop of its own, and the desktop goes with it.
 as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-desk fullscreen on; sleep 3
@@ -252,8 +261,8 @@ T=/home/wisos/Trial; as_user mkdir -p $T/Inner "$T/A & B #1"; echo one | as_user
 as_user cp /usr/share/wisos/styles/waterline.png $T/photo.png; as_user head -c 6000000 /dev/urandom | as_user tee $T/big.bin >/dev/null; before="$(sha256sum <$T/big.bin)"
 as_user systemd-run --user --collect wisos-files $T; sleep 9; ours state
 say files-opens sh -c "echo '$(ours state)' | grep -q '^file://$T grid 6 .* good$'"
-for what in grid list columns gallery; do ours show $what; ours choose photo.png; sleep 3; echo "WISOS-ASK picture files-$what"; sleep 4; done
-ours show grid; ours choose note.txt; ours details; sleep 1; ours peek; sleep 3; echo "WISOS-ASK picture files-peek"; sleep 4
+for what in grid list columns gallery; do ours display $what; ours choose photo.png; sleep 3; say files-view-$what sh -c "echo '$(ours state)' | grep -q ' $what 6 '"; echo "WISOS-ASK picture files-$what"; sleep 4; done
+ours display grid; ours choose note.txt; ours details; sleep 1; ours peek; sleep 3; echo "WISOS-ASK picture files-peek"; sleep 4
 say files-peek sh -c "echo '$(ours state)' | grep -q ' peek '"; echo "WISOS-ASK keys esc"; sleep 2
 ours choose note.txt; ours act copy; sleep 1; ours go "file://$T/Inner"; sleep 2; ours act paste; sleep 4; say files-copy cmp $T/note.txt $T/Inner/note.txt
 # The same name: it must ask, and until then both stay as they are.
@@ -295,14 +304,14 @@ with open("/home/wisos/Videos/Lake.mkv", "wb") as out:
 start wisos-program player; sleep 9; program player play 0; sleep 4; program player state; say player-sound sh -c "echo '$(program player state)' | grep -qE '^2 1 plays sound [1-9][0-9]* heard 1 First'"; echo "WISOS-ASK picture player-list"; sleep 4
 keys() { as_user busctl --user "$@"; }
 say player-keys sh -c "echo '$(keys get-property org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus)' | grep -q Playing"; line rise happens; sleep 3; echo "WISOS-ASK picture player-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
-keys call org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Next; sleep 3; program player show stage; sleep 2; echo "WISOS-ASK picture player-song"; sleep 4; say player-next sh -c "echo '$(program player state)' | grep -q '2 Second'"
+keys call org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Next; sleep 3; program player display stage; sleep 2; echo "WISOS-ASK picture player-song"; sleep 4; say player-next sh -c "echo '$(program player state)' | grep -q '2 Second'"
 # A file opened from elsewhere goes to the player that is open.
 start wisos-program player /home/wisos/Videos/Lake.mkv; sleep 6; program player state; say player-film sh -c "echo '$(program player state)' | grep -qE 'plays film [1-9][0-9]* heard Lake'"; say player-one test "$(pgrep -cu wisos -f shell/player.qml)" = 1; echo "WISOS-ASK picture player-film"; sleep 4
 as_user journalctl --user --no-pager -o cat -n 300 | grep -iE "player|multimedia|ffmpeg" | sort -u | head -15; pkill -u wisos -f shell/player.qml
 as_user sh -c 'printf "def hello():\n    return \"caf\303\251\302\240x\"\n" >/home/wisos/Documents/try.py'; start wisos-program text /home/wisos/Documents/try.py; sleep 8; program text state; say text-opens sh -c "echo '$(program text state)' | grep -q '^1 try.py saved calm 3 Python'"
 program text write "# more"; sleep 1; program text find hello; sleep 2; echo "WISOS-ASK picture text"; sleep 4; program text save; sleep 2; say text-saves sh -c "printf 'def hello():\n    return \"caf\303\251\302\240x\"\n# more' | cmp - /home/wisos/Documents/try.py"
 program text write " unsaved"; sleep 3; pkill -9 -u wisos -f shell/text.qml; sleep 1; start wisos-program text; sleep 7; program text state; say text-comes-back sh -c "echo '$(program text state)' | grep -q 'try.py changed'"; pkill -u wisos -f shell/text.qml
-start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock show timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
+start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock display timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
 start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
 nmcli connection add type wireguard ifname wgtest con-name "Work" autoconnect no wireguard.private-key "$(head -c 32 /dev/urandom | base64)" ipv4.method manual ipv4.addresses 10.8.0.2/32 ipv6.method disabled
@@ -353,7 +362,8 @@ before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print
 part=$(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) ))
 echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core"
 say widgets-quiet test "$part" -lt 20
-windows back; sleep 3; say desk-back test "$(windows shown)" = "$shown"
+windows back; sleep 3; echo "WISOS-INFO windows: before $shown, back $(windows shown)"; say desk-back test "$(windows shown)" = "$shown"
+say desktop-no-crash test "$(mine)" = "$upright"; crashes
 # The Terminal and the icons of this design.
 as_user systemd-run --user --collect --unit=terminal-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP konsole; sleep 7
 echo "WISOS-ASK keys l s ret"; sleep 2; echo "WISOS-ASK keys f a l s e ret"; sleep 3; echo "WISOS-ASK picture terminal"; sleep 4
@@ -436,7 +446,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 105
+CHECKS = 111
 
 
 def main():

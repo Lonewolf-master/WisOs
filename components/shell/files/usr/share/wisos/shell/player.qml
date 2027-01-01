@@ -574,7 +574,7 @@ ShellRoot {
                 Jukebox.play(window.list, index);
             }
 
-            function show(part: string): void {
+            function display(part: string): void {
                 window.stage = part === "stage";
                 if (!window.stage)
                     window.part = part;

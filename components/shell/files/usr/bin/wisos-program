@@ -23,4 +23,5 @@ if [[ $name == text ]]; then
 fi
 # A file to open, for the programs that show one.
 export WISOS_FILE="${2:-}" WISOS_DESIGN="$design"
+if [[ -z "${WISOS_CRASHES:-}" ]]; then export QS_DISABLE_CRASH_HANDLER=1; fi
 exec quickshell -p "$config"

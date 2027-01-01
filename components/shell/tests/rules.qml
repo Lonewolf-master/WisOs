@@ -1,0 +1,21 @@
+// Our rules in Qt's own engine, which does not know everything that Node knows.
+// Only for the loading test; it puts this beside the other windows.
+import QtQuick
+import Quickshell
+import "sums.js" as Rules
+
+ShellRoot {
+    Component.onCompleted: {
+        const names = text => Lately.find(text).map(one => one.name).join("|");
+        const all = [["disturb", "Do not disturb: on or off"], ["DIST mess", "Do not disturb: on or off"], ["timer 10 tea", "Start a timer: 10 minutes, tea"], ["reboot", "Restart…"], ["zzz", ""], ["di", ""]];
+        for (const [asked, wanted] of all)
+            if (names(asked) !== wanted)
+                console.error(`typing "${asked}" finds "${names(asked)}"`);
+        const sums = [["20% of 80", " (20/100) * 80"], ["1,000,000 ÷ 4", " 1000000/4"], ["80 + 20%", " (80) * (1 + 20/100)"], ["5 km to miles", " (5) km to -miles"]];
+        for (const [asked, wanted] of sums)
+            if (Rules.prepare(asked).words?.slice(-1)[0].replace(/ ?\/ ?/g, "/") !== wanted)
+                console.error(`the sum "${asked}" becomes "${Rules.prepare(asked).words}"`);
+        if (Rules.prepare("12/0").trouble !== "zero" || Rules.prepare("rm -rf").trouble !== "words")
+            console.error("what is no sum is taken for one");
+    }
+}

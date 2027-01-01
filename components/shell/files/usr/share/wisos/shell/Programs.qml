@@ -32,8 +32,14 @@ Item {
     }
 
     // Things that can be done by typing them stand above the results.
-    readonly property var deeds: searching ? Lately.find(field.text) : []
+    readonly property var deeds: Lately.find(field.text)
     property int deed: -1
+
+    // Enter takes what stands on top, except when somebody types the name of a program.
+    function isProgram(text: string): bool {
+        const asked = text.trim().toLowerCase();
+        return DesktopEntries.applications.values.some(one => !one.noDisplay && one.name.toLowerCase().split(/\s+/).some((_, i, words) => words.slice(i).join(" ").startsWith(asked)));
+    }
 
     function doDeed(one: var): void {
         done();
@@ -128,7 +134,7 @@ Item {
                 if (programs.searching)
                     engine.active = true;
                 list.currentIndex = 0;
-                programs.deed = -1;
+                programs.deed = Lately.find(text).length && !programs.isProgram(text) ? 0 : -1;
             }
             onAccepted: programs.accept()
             Keys.onDownPressed: programs.step(1)

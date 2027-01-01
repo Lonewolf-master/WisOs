@@ -58,10 +58,16 @@ class Designs(unittest.TestCase):
             if not text.count("pragma Singleton"):
                 self.assertNotRegex(text, r"execDetached|\bProcess \{|FileView \{|TasksModel \{", one.name)
 
+    def test_orders_from_outside_have_free_names(self):
+        """Quickshell's command line takes some words for its own, so such an order never arrives."""
+        for one in SHELL.glob("*.qml"):
+            for block in one.read_text().split("IpcHandler {")[1:]:
+                self.assertNotRegex(block.split("\n    }\n")[0], r"function (show|call|listen|prop|wait)\(", one.name)
+
     def test_nothing_qt_cannot_read(self):
         """Qt 6 does not know "flatMap" and its like, stops at "??=" and crashes at "list[name]?.()"; either one keeps the desktop from starting."""
         for one in [*SHELL.glob("*.qml"), *SHELL.glob("*.js")]:
-            self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(|\.(flatMap|flat|replaceAll|matchAll|toSorted|toReversed|findLast)\(|structuredClone", one.name)
+            self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(|\.(flatMap|flat|replaceAll|matchAll|toSorted|toReversed|findLast)\(|structuredClone|\\p\{", one.name)
 
     def test_every_shared_function_that_is_called_exists(self):
         """A wrong name loads without a word and fails only when somebody clicks."""

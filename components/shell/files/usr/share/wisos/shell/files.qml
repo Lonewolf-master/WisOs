@@ -51,7 +51,8 @@ ShellRoot {
             all.objectAt(0).go(url);
         }
 
-        function show(view: string): void {
+        // Not "show": the command line of Quickshell keeps that word for itself.
+        function display(view: string): void {
             all.objectAt(0).show(view);
         }
 

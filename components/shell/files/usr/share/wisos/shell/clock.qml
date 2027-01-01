@@ -473,7 +473,7 @@ ShellRoot {
         IpcHandler {
             target: "program"
 
-            function show(part: string): void {
+            function display(part: string): void {
                 window.part = part;
             }
 

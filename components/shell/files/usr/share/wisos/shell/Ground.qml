@@ -145,6 +145,10 @@ Scope {
             return Menus.titles.map(one => one.text).join(" ");
         }
 
+        function front(): string {
+            return JSON.stringify(Windows.front);
+        }
+
         function open(what: string): void {
             const bar = bars.instances[0];
             const one = Menus.titles.find(one => one.text === what);

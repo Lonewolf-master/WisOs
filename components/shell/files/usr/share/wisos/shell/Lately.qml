@@ -131,7 +131,7 @@ Singleton {
                     act: () => Alarms.order("timer", String(Number(timer[1]) * 60), timer[2])
                 }
             ];
-        const begins = (all, word) => all.toLowerCase().split(/[^\p{L}]+/u).some(one => one.startsWith(word));
+        const begins = (all, word) => all.toLowerCase().split(/[\s:,.…()-]+/).some(one => one.startsWith(word));
         return deeds.filter(one => asked.split(/\s+/).every(word => begins(one.name + " " + one.words, word))).slice(0, 2);
     }
 
