@@ -211,6 +211,9 @@ jobs:
         run: |
           if [[ -z "$TOKEN" ]]; then echo "::error::Add the DOCKERHUB_TOKEN secret"; exit 1; fi
           printf '%s' "$TOKEN" | docker login --username chidaluwisdomorima --password-stdin
-      - run: ./image/docker/publish.sh out chidaluwisdomorima/wisos "0.1.0-dev-${GITHUB_SHA::7}" latest
+      - name: Publish under the number in RELEASES.md
+        env:
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: ./image/docker/release.sh out chidaluwisdomorima/wisos
       - if: always()
         run: docker logout

@@ -2,6 +2,17 @@
 
 Each design choice, the options and why. Newest first.
 
+## 56. Numbers of the releases (founder, 1 January 2027)
+**Need (founder):** every release on Docker Hub its own rising number, a name and a description. Until now all were `0.1.0-dev` and a code.
+
+| Option | For | Against |
+|---|---|---|
+| 1.0, 1.1, 1.2, then 2.0 | Short | A repair looks as large as a new feature |
+| Year and month, such as 2027.01 | Shows the age | Says nothing about how large the change is |
+| **Three parts, 0.2.0 (semantic versioning)** | The usual way; repairs, features and a new experience each have their place | One more number to explain |
+
+**Decided:** `RELEASES.md` holds number, name and text; the image, the system and Docker Hub read it. A published number is never replaced: a build without a new number only moves `dev`. We start at 0.2.0 "Waterline". 1.0.0 is kept for the official launch.
+
 ## 55. Ten shapes of the Island, Pebble first (founder, 1 January 2027)
 **Need (founder):** several Islands to choose from, one as the default, and the user can change it.
 

@@ -4,7 +4,10 @@
 # --privileged is required because the build mounts filesystems.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${WISOS_VERSION:-0.1.0-dev+$(git -C "$SRC" rev-parse --short HEAD)}"
+# "main" builds the release itself; every other branch a trial of it, which counts as older.
+VERSION="$("$SRC/image/release.py" version)"
+if [[ "${GITHUB_REF:-}" != refs/heads/main ]]; then VERSION+="-dev+$(git -C "$SRC" rev-parse --short HEAD)"; fi
+VERSION="${WISOS_VERSION:-$VERSION}"
 EPOCH="$(git -C "$SRC" log -1 --format=%ct)"
 MIN_FREE_GB="${MIN_FREE_GB:-15}"
 
