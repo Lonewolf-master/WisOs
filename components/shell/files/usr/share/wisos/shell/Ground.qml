@@ -183,6 +183,10 @@ Scope {
             return Notices.all.length;
         }
 
+        function showing(): int {
+            return Notices.fresh.length;
+        }
+
         function quiet(on: bool): void {
             Notices.quiet = on;
         }

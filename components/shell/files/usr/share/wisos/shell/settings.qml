@@ -204,6 +204,10 @@ ShellRoot {
                 Choices.set(id, option);
             }
 
+            function messages(program: string, how: string): void {
+                Senders.set(program, how);
+            }
+
             function screen(name: string, what: string, to: string): void {
                 Quick.setScreen(name, what, to);
             }

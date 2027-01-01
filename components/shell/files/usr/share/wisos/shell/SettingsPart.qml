@@ -69,9 +69,17 @@ Loader {
     Component {
         id: messages
 
-        SettingsRow {
-            text: qsTr("Focus: keep messages quiet for a while")
-            onUsed: Actions.panel("focus")
+        Column {
+            spacing: 6
+
+            SettingsRow {
+                text: qsTr("Focus: keep messages quiet for a while")
+                onUsed: Actions.panel("focus")
+            }
+
+            SendersPage {
+                width: parent.width
+            }
         }
     }
 

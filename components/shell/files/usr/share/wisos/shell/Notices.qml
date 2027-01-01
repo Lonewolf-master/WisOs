@@ -66,9 +66,14 @@ Singleton {
         bodyImagesSupported: false
         actionsSupported: true
         onNotification: one => {
+            const how = Senders.how(one.appName);
+            Senders.meet(one.appName);
+            // Without this the server lets go of it at once, and nobody sees it.
+            if (how === "none")
+                return;
             one.tracked = true;
             one.closed.connect(() => notices.hide(one));
-            if (!notices.quiet || one.urgency === NotificationUrgency.Critical)
+            if ((!notices.quiet && how === "show") || one.urgency === NotificationUrgency.Critical)
                 notices.fresh = [one, ...notices.fresh].slice(0, 3);
         }
     }

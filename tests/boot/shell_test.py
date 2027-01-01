@@ -431,6 +431,12 @@ userdel -r zoe 2>/dev/null
 as_user systemd-run --user --quiet --wait --pipe --collect timeout 300 /usr/lib/wisos/shell-language country de_DE.UTF-8; echo "WISOS-INFO country: $(locale -a | tr '\n' ' ') $(tr '\n' ' ' </home/wisos/.config/plasma-localerc)"
 say country-set sh -c "locale -a | grep -qx de_DE.utf8 && grep -qx LC_TIME=de_DE.UTF-8 /home/wisos/.config/plasma-localerc && [ \"\$(LC_ALL=de_DE.UTF-8 date -d 2027-03-01 +%B)\" = März ]"
 rm -f /home/wisos/.config/plasma-localerc
+settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sleep 4
+# The desktop has noted who sent something, and does what Settings says from now on.
+letter() { as_user notify-send --app-name=Letters "$1"; sleep 2; }
+settings messages Letters none; sleep 2; before="$(notices count)"; letter dropped; echo "WISOS-INFO rules: $(cat /home/wisos/.config/wisos-messages.json)"; say message-none test "$(notices count)" = "$before"
+settings messages Letters quiet; sleep 2; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) 0"
+settings messages Letters show; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -ge 1; notices clear
 settings page displays; sleep 3; echo "WISOS-ASK picture settings-displays"; sleep 4
 scale() { as_user kscreen-doctor -j | python3 -c 'import json, sys; print(next(one["scale"] for one in json.load(sys.stdin)["outputs"] if one["enabled"]))'; }
 name="$(as_user /usr/lib/wisos/shell-quick state | python3 -c 'import json, sys; print(json.load(sys.stdin)["outputs"][0]["name"])')"
@@ -493,7 +499,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 120
+CHECKS = 123
 
 
 def main():
