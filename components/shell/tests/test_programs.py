@@ -109,23 +109,31 @@ class Notes(unittest.TestCase):
             self.assertEqual(self.run_tool("new", name).returncode, 2, name)
 
 
+@unittest.skipUnless(shutil.which("cargo"), "needs Rust")
 class Tasks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        subprocess.run([TOOLS.parents[4] / "engine/build.sh", folder.name], check=True)
+        cls.tool = Path(folder.name) / "usr/lib/wisos/shell-tasks"
+
     def test_watch_and_end(self):
         sleeper = subprocess.Popen(["sleep", "60"])
         self.addCleanup(sleeper.kill)
-        with subprocess.Popen([TOOLS / "shell-tasks", "watch", "0.2"], stdout=subprocess.PIPE, text=True) as watch:
+        with subprocess.Popen([self.tool, "watch", "0.2"], stdout=subprocess.PIPE, text=True) as watch:
             seen = json.loads(watch.stdout.readline())
             watch.stdout.close()
             self.assertEqual(watch.wait(5), 0)
         self.assertTrue(0 <= seen["cpu"] <= 100 and 0 < seen["memory"] < seen["room"])
         self.assertTrue(any(sleeper.pid in row["pids"] for row in seen["rows"]))
-        self.assertEqual(subprocess.run([TOOLS / "shell-tasks", "end", str(sleeper.pid)], check=False).returncode, 0)
+        self.assertEqual(subprocess.run([self.tool, "end", str(sleeper.pid)], check=False).returncode, 0)
         self.assertEqual(sleeper.wait(5), -signal.SIGTERM)
 
     def test_what_carries_the_system_stays(self):
-        self.assertEqual(subprocess.run([TOOLS / "shell-tasks", "force", "1"], check=False).returncode, 1)
+        self.assertEqual(subprocess.run([self.tool, "force", "1"], check=False).returncode, 1)
         for words in ([], ["end"], ["end", "-1"], ["watch", "x"]):
-            self.assertNotEqual(subprocess.run([TOOLS / "shell-tasks", *words], capture_output=True, check=False).returncode, 0)
+            self.assertNotEqual(subprocess.run([self.tool, *words], capture_output=True, check=False).returncode, 0)
 
 
 if __name__ == "__main__":

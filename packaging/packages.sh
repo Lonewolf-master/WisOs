@@ -2,6 +2,7 @@
 # Makes Debian packages of WisOs' own parts, so an installed WisOs can update them.
 # Usage: packages.sh OUTPUT_FOLDER VERSION PART...
 #   system   our programs, settings, WinPodX, umu and Wistoria
+#   engine   our programs in Rust, for the kind of processor this runs on
 #   themes   icons and window looks: large, so with a number of their own
 #   source   where updates come from, and the public key that proves them.
 #            Needs WISOS_KEY, a file with the public key. Not in the image yet.
@@ -20,11 +21,12 @@ trap 'rm -rf "$work"' EXIT
 number="$version"
 if [[ "$version" == *-dev* ]]; then number="${version%%-*}~dev${SOURCE_DATE_EPOCH:?needed for a trial version}"; fi
 
+kind=all
 pack() { # name number description [more control lines]
     local root="$work/$1"
     mkdir -p "$root/DEBIAN"
     {
-        printf 'Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: WisOs <build@wisos.invalid>\n' "$1" "$2"
+        printf 'Package: %s\nVersion: %s\nArchitecture: %s\nMaintainer: WisOs <build@wisos.invalid>\n' "$1" "$2" "$kind"
         printf 'Section: misc\nPriority: optional\n'
         if [[ -n "${4:-}" ]]; then printf '%s\n' "$4"; fi
         printf 'Description: %s\n' "$3"
@@ -34,7 +36,14 @@ pack() { # name number description [more control lines]
         (cd "$root" && find etc -type f ! -path etc/wisos-release -printf '/%p\n' | sort) >"$root/DEBIAN/conffiles"
     fi
     chmod -R u=rwX,go=rX "$root"
-    dpkg-deb --root-owner-group --build "$root" "$out/$1_$2_all.deb"
+    dpkg-deb --root-owner-group --build "$root" "$out/$1_$2_$kind.deb"
+}
+
+engine() {
+    "$src/components/engine/build.sh" "$work/wisos-engine"
+    local kind
+    kind="$(dpkg --print-architecture)"
+    pack wisos-engine "$number" "The parts of WisOs that run all the time, in Rust" "Depends: libc6, libgcc-s1"
 }
 
 system() {
@@ -55,7 +64,7 @@ system() {
     # the update, and the user may still remove what they do not want.
     recommends="$(grep -hvE '^(#|$)' "$src"/platform/common/package-lists/*.list.chroot | grep -vE '^(live-|calamares)' | sort | paste -sd, | sed 's/,/, /g')"
     pack wisos-system "$number" "The parts of WisOs that are its own" "Depends: python3
-Recommends: wisos-themes, $recommends"
+Recommends: wisos-themes, wisos-engine, $recommends"
 }
 
 themes() {

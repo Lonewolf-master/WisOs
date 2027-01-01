@@ -1,0 +1,22 @@
+[package]
+name = "wisos-engine"
+version = "0.1.0"
+edition = "2021"
+# Debian 13 has this version; no crates from outside, so nothing has to be downloaded or trusted.
+rust-version = "1.85"
+license = "GPL-3.0-or-later"
+publish = false
+
+[[bin]]
+name = "shell-tasks"
+path = "src/tasks.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -2,6 +2,19 @@
 
 Each design choice, the options and why. Newest first.
 
+## 50. Rust where speed or safety needs it (founder, 1 January 2027)
+**Question:** the founder asks for Rust wherever necessary, for speed and memory safety. Which parts?
+
+| Option | For | Against |
+|---|---|---|
+| Everything in Rust | One language, fastest | Months of rewriting what works; short scripts that only call KDE's tools gain nothing a user can feel |
+| **What runs all the time, reads untrusted data in bulk, or grants permission** | The gain is where it counts | Two languages |
+| Stay with Python and Bash | Nothing to compile | Each helper that keeps running costs 7 MB or more and three times the processor |
+
+**Decision:** the second. Python and Bash are memory-safe too, so the reasons for Rust are speed, memory and strict checking. Measured on the first one, the engine of Wis Monitor: 51 ms of processor each look instead of 162, and 0.9 MB instead of 6.9 MB. Next: the menus of programs (`shell-menu`), which runs as long as the menu bar is on. The policy service and the agent core are in Rust from the start, as decided before.
+
+**Rules:** no `unsafe`; no crates from outside unless one is recorded in the register; built with Debian's own compiler; a package for each kind of processor (`wisos-engine`).
+
 ## 49. Wis programs: every included program gets our face (founder, 1 January 2027)
 **Question:** the included programs carry our names and icons, but their windows are still KDE's. Restyle them, replace them, or leave them?
 

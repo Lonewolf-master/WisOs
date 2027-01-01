@@ -522,6 +522,10 @@ jobs:
           sudo chown -R "$(id -u)" shell
           mkdir -p shell/usr && if [ -e shell/lib ]; then cp -a shell/lib/. shell/usr/lib/ && rm -r shell/lib; fi
       - run: sudo chmod 0666 /dev/kvm
+      - name: Compile our programs in Rust as the image does
+        run: |
+          docker run --rm -v "$PWD:/w" debian:trixie sh -ec 'apt-get update -qq && apt-get install -y -qq --no-install-recommends cargo rustc >/dev/null && /w/components/engine/build.sh /w/shell'
+          sudo chown -R "$(id -u)" shell
       - run: python3 tests/boot/shell_test.py out/wisos-amd64.iso shell
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

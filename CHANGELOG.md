@@ -26,7 +26,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Search: what was used lately, things done by typing them, the web when asked; light of the keyboard; another user | WOS-FR-003 | Built, unit-tested. Not yet tested on a desktop |
 | Wis Terminal: own window on VTE; pages, side by side, find, asks before pasting commands and before ending what runs, common commands in plain words | WOS-FR-003 | Built and tried on the developer's PC in both colours. Not yet tested on WisOs. KDE's Konsole stays until then |
 | Wis Calculator, Wis Notes (with tasks) and Wis Monitor | WOS-FR-003 | First versions written; their functions are unit-tested (10). Windows not yet seen on a desktop. KDE's stay until then |
-| Settings: 31 choices on our own pages (light and dark, letters, movement, windows, ease of use, lock, sleep, keyboard, mouse, touchpad) from one shared table | WOS-FR-003 | Built, unit-tested (6). Not yet tested on a desktop. Eight of KDE's pages are no longer opened |
+| Settings: 30 choices on our own pages (light and dark, letters, movement, windows, ease of use, lock, sleep, keyboard, mouse, touchpad) from one shared table | WOS-FR-003 | Built, unit-tested (6). Not yet tested on a desktop. Eight of KDE's pages are no longer opened |
 | Battery and Focus panels in both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
 | Boot menu, starting animation, sign-in and loading screen in Waterline's look | WOS-FR-003 | Built. Not yet tested |
 | Own Settings with 20 sections, on KDE's and Linux's tools | WOS-FR-003 | First version built. Not yet tested |
