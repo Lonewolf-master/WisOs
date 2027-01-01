@@ -6,8 +6,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 target="$(mkdir -p "$1" && cd "$1" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+read -ra headers <<<"$(pkg-config --cflags-only-I Qt6Quick Qt6DBus)"
 read -ra flags <<<"$(pkg-config --cflags --libs Qt6Quick Qt6DBus)"
-"$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/engine.cpp" -I"$(pkg-config --variable=includedir Qt6Core)" -o "$work/engine.moc"
+"$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/engine.cpp" "${headers[@]}" -o "$work/engine.moc"
 g++ -std=c++17 -O2 -fPIC -shared -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong -Wl,-z,relro,-z,now \
     -I"$work" "$here/qt/engine.cpp" -o "$work/libwisosengine.so" "${flags[@]}"
 strip "$work/libwisosengine.so"
