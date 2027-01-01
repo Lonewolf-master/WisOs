@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+"""Gives the included programs the names they have in WisOs.
+
+The files of the packages stay as they are, so updates fit. A copy with our name
+goes to /usr/local/share/applications, which every desktop reads first. Runs while
+the image is built and after every installation of packages (apt).
+"""
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(os.environ.get("WISOS_ROOT", "/"))
+MARK = "X-WisOs-Named=true"
+
+
+def names(text):
+    pairs = (line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
+    return {file.strip(): name.strip() for file, name in pairs}
+
+
+def renamed(text, name):
+    """The same file with our name. Only its first part: below are its actions."""
+    parts = re.split(r"(?m)^(?=\[)", text.lstrip("\ufeff"))
+    parts = [one for one in parts if one.startswith("[")]
+    if not parts or not parts[0].startswith("[Desktop Entry]"):
+        raise ValueError("no program in it")
+    lines = [line for line in parts[0].splitlines()[1:] if line.strip()]
+
+    def value(key):
+        return next((line.split("=", 1)[1].strip() for line in lines if re.match(key + r"\s*=", line)), "")
+
+    if name == "-":
+        new, drop = ["NoDisplay=true"], r"NoDisplay\s*="
+    else:
+        # The old name still finds it in the search.
+        new = [f"Name={name}", f"Keywords={value('Name')};{value('Keywords')}"]
+        drop = r"(Name|GenericName|Comment|Keywords)(\[[^]]*\])?\s*="
+    kept = [line for line in lines if not re.match(drop, line)]
+    return "\n".join(["[Desktop Entry]", *new, MARK, *kept]) + "\n\n" + "".join(parts[1:])
+
+
+def main():
+    source, target = ROOT / "usr/share/applications", ROOT / "usr/local/share/applications"
+    table = names((ROOT / "usr/share/wisos/program-names.conf").read_text())
+    target.mkdir(parents=True, exist_ok=True)
+    wanted = {f"{file}.desktop": name for file, name in table.items() if (source / f"{file}.desktop").is_file()}
+    for file in target.glob("*.desktop"):
+        # A program that was removed must not stay in the list.
+        if file.name not in wanted and MARK in file.read_text(errors="replace").splitlines():
+            file.unlink()
+    for file, name in wanted.items():
+        ours = target / file
+        if ours.exists() and MARK not in ours.read_text(errors="replace").splitlines():
+            continue  # The user's own.
+        try:
+            text = renamed((source / file).read_text(), name)
+        except ValueError as error:
+            print(f"{file}: {error}", file=sys.stderr)
+            continue
+        if not ours.exists() or ours.read_text() != text:
+            new = ours.with_suffix(".new")
+            new.write_text(text)
+            new.chmod(0o644)
+            new.replace(ours)
+
+
+if __name__ == "__main__":
+    main()

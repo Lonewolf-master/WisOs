@@ -2,6 +2,21 @@
 
 Each design choice, the options and why. Newest first.
 
+## 46. Every screen is WisOs (founder, 1 January 2027)
+**Rule:** nobody should see Debian, KDE or other Linux branding, from the boot menu to the last window. The main colours are those of Waterline. There is no logo yet; the W of Waterline stands for it, and a new logo replaces two pictures (`mark.png`, `word.png`).
+
+**Options for the screens before the desktop**
+| Option | For | Against |
+|---|---|---|
+| A video or many frames | Any film is possible | Large, slow on old PCs, and not possible at sign-in |
+| Each screen with a look of its own | Easy | The picture jumps four times |
+| **One picture of a few parts, drawn the same everywhere (chosen)** | Nothing jumps; under 100 KB; one generator, `components/desktop/start_pictures.py` | Plymouth, Qt and GRUB each need their own short code |
+
+**Limits we keep on purpose**
+- The name of the folder of the signed starter stays `debian`: Secure Boot looks for it there. No user sees it.
+- The system still says in its files that it is based on Debian, because programs and updates read that.
+- Licences require that authors stay named. They get one page, "Licences and thanks", instead of being removed.
+
 ## 45. Waterline is the default desktop (founder, 1 January 2027)
 The founder asked to put both designs into the system, with Waterline as the default, and to remove the old default look. Horizon follows as the second design.
 
@@ -686,18 +701,3 @@ The helper looks at the user's switch on every use, so turning it off works at o
 **What could fail**
 - *A switch leaves half of the old style:* the boot test switches through all four and checks each one.
 - *Switching resets panel changes:* the app says so before it starts.
-
-## 46. Every screen is WisOs (founder, 1 January 2027)
-**Rule:** nobody should see Debian, KDE or other Linux branding, from the boot menu to the last window. The main colours are those of Waterline. There is no logo yet; the W of Waterline stands for it, and a new logo replaces two pictures (`mark.png`, `word.png`).
-
-**Options for the screens before the desktop**
-| Option | For | Against |
-|---|---|---|
-| A video or many frames | Any film is possible | Large, slow on old PCs, and not possible at sign-in |
-| Each screen with a look of its own | Easy | The picture jumps four times |
-| **One picture of a few parts, drawn the same everywhere (chosen)** | Nothing jumps; under 100 KB; one generator, `components/desktop/start_pictures.py` | Plymouth, Qt and GRUB each need their own short code |
-
-**Limits we keep on purpose**
-- The name of the folder of the signed starter stays `debian`: Secure Boot looks for it there. No user sees it.
-- The system still says in its files that it is based on Debian, because programs and updates read that.
-- Licences require that authors stay named. They get one page, "Licences and thanks", instead of being removed.

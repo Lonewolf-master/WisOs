@@ -44,6 +44,18 @@ test -e /etc/chromium.d/wistoria
 ls /usr/lib/*-linux-gnu/security/pam_kwallet5.so
 grep -q pam_kwallet5 /etc/pam.d/sddm
 
+# Programs are called what they do, and nothing in the list tells of KDE or Debian.
+/usr/lib/wisos/program-names
+grep -qx 'Name=Files' /usr/local/share/applications/org.kde.dolphin.desktop
+echo "Names that still tell where a program comes from:"
+for one in /usr/share/applications/*.desktop; do
+    ours="/usr/local/share/applications/${one##*/}"
+    if [ -e "$ours" ]; then one="$ours"; fi
+    if ! grep -q '^NoDisplay=true' "$one" && grep -m1 '^Name=' "$one" | grep -qiE 'kde|plasma|debian|linux|^Name=K[A-Z]'; then
+        echo "  ${one##*/}: $(grep -m1 '^Name=' "$one")"
+    fi
+done
+
 # The screen while starting, where a disk password is asked.
 plymouth-set-default-theme wisos
 test "$(plymouth-set-default-theme)" = wisos

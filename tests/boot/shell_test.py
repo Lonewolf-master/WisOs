@@ -64,6 +64,12 @@ as_user systemd-run --user --collect python3 /run/player.py; sleep 4
 """
 WATERLINE = r"""exec >/dev/ttyS0 2>&1
 COMMONas_user kbuildsycoca6 >/dev/null 2>&1; fc-cache -f
+/usr/lib/wisos/program-names
+for one in /usr/share/applications/*.desktop; do
+  ours="/usr/local/share/applications/${one##*/}"; [ -e "$ours" ] && one="$ours"
+  grep -q '^NoDisplay=true' "$one" || echo "WISOS-INFO program ${one##*/}: $(grep -m1 '^Name=' "$one")"
+done
+as_user kbuildsycoca6 >/dev/null 2>&1
 # A true sign-in: KDE itself must start our desktop.
 chmod 755 /usr/lib/wisos/* /usr/bin/wisos-*
 systemctl restart sddm; sleep 10
