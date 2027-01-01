@@ -28,6 +28,7 @@ load() { # DESIGN FILE
     install -d -o wisos -m 700 "$run"
     # A small window manager without a monitor: it lets bars and docks take their place.
     printf 'output HEADLESS-1 resolution 1280x800\nxwayland disable\n' >"$run/sway"
+    # shellcheck disable=SC2016 # The inner shell fills these in.
     runuser -u wisos -- env XDG_RUNTIME_DIR="$run" LC_ALL=C.UTF-8 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
         QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software WISOS_DESIGN="$1" NO_COLOR=1 dbus-run-session -- bash -c '
             sway -c "$XDG_RUNTIME_DIR/sway" >"$XDG_RUNTIME_DIR/sway.log" 2>&1 & screen=$!
