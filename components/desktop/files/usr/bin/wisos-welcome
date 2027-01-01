@@ -5,6 +5,7 @@ Runs once at the first login of each user ("--first") and can be opened again
 from the Start menu. The installer already asks for user, language and keyboard.
 Closing a window keeps things as they are.
 """
+import itertools
 import json
 import os
 import subprocess
@@ -27,13 +28,15 @@ def ask(*question):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
-def screens(patience=20):
+def screens(patience=40):
     """The screens and their sizes. Just after signing in, the desktop may not
-    know them yet. Without an answer there is nothing to choose."""
+    know them yet. When much is going on, the tool gives up after 3 seconds and then
+    hangs for ever: many short tries get an answer where one long wait does not.
+    Every third try is longer, for a slow PC."""
     end = time.monotonic() + patience
-    while True:
+    for wait in itertools.cycle((5, 5, 12)):
         try:
-            outputs = json.loads(run("kscreen-doctor", "-j", timeout=10).stdout)["outputs"]
+            outputs = json.loads(run("kscreen-doctor", "-j", timeout=wait).stdout)["outputs"]
             found = {o["name"]: o["scale"] for o in outputs if o.get("enabled") and o.get("connected")}
         except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as problem:
             print(f"The screens are not known yet: {problem!r}", file=sys.stderr)
@@ -119,7 +122,10 @@ def main():
         subprocess.run(["wisos-disk-password", "offer"], check=False)
         subprocess.run(["wisos-android", "offer"], check=False)
         return
-    choose_size(screens())
+    before = screens()
+    if not before:
+        ask("--sorry", "The screen gives no answer just now, so its size cannot be changed. Please try again in a moment.")
+    choose_size(before)
     choose_privacy()
 
 

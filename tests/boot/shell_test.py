@@ -351,6 +351,10 @@ quick sticky off
 quick warmth 3000; say warmth test "$(as_user kreadconfig6 --file kwinrc --group NightColor --key NightTemperature)" = 3000
 # This PC has one screen: it must refuse to switch that one off.
 quick screens other; say one-screen-stays test $? = 1
+# A question of ours goes by its title, not by the name of KDE's helper.
+as_user systemd-run --user --quiet --unit=own-name kdialog --title "About this PC" --msgbox "Test"; sleep 4
+echo "WISOS-INFO question: $(desk_of waterline desk front)"; say own-name sh -c "echo '$(desk_of waterline desk front)' | grep -q '\"name\":\"About this PC\"'"; echo "WISOS-ASK picture own-name"; sleep 3
+as_user systemctl --user stop own-name.service
 # All shapes of the Island, and one of them opened. No message may lie over them.
 notices clear; sleep 1; wrong=""
 for shape in wave pebble notch pearls dial sunrise leaf facet ribbon thread; do desk_of waterline desk shape $shape; sleep 2; echo "WISOS-INFO shape $(desk_of waterline desk island)"; echo "WISOS-ASK picture shape-$shape"; sleep 3; desk_of waterline desk island | grep -q "^$shape [1-9]" || wrong="$wrong $shape"; done
@@ -594,7 +598,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 165
+CHECKS = 166
 
 
 def main():

@@ -377,8 +377,8 @@ snap_layouts_work() {
     sleep 2
     echo "WISOS-ASK picture snap-layouts" >/dev/ttyS0
     sleep 4
-    # The left half in the first layout, on a screen of 1280 by 800.
-    echo "WISOS-ASK click 353 156" >/dev/ttyS0
+    # The left half in the first layout, on a screen of 1280 by 800 with the Island on top.
+    echo "WISOS-ASK click 345 208" >/dev/ttyS0
     sleep 5
     if journalctl -b --no-pager -o cat | grep -m3 'org.wisos.snap/.*\.qml' >/dev/ttyS0; then return 1; fi
     local result
@@ -622,7 +622,8 @@ keyboard_only() {
     ((SLOW == 1)) || sed -i "s/^KEEP_SECONDS = 20$/KEEP_SECONDS = $((20 * SLOW))/" /usr/bin/wisos-welcome
     while :; do
         echo "WISOS-ASK keys meta_l pause s c r e e n spc s i z e pause ret" >/dev/ttyS0
-        soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || break
+        # With Android open and no graphics card the screen can be silent for half a minute.
+        soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || break
         step=size; sleep 3
         echo "WISOS-ASK keys a pause" >/dev/ttyS0
         echo "WISOS-ASK picture keyboard-size" >/dev/ttyS0

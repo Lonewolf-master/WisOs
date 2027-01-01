@@ -83,6 +83,13 @@ class Welcome(unittest.TestCase):
             self.assertTrue(privacy.called)
             self.assertTrue((Path(home) / "wisos/welcome-done").exists())
 
+    def test_says_so_when_the_screen_stays_silent(self):
+        with mock.patch.object(sys, "argv", ["wisos-welcome"]), mock.patch.object(welcome, "screens", return_value={}), \
+                mock.patch.object(welcome, "choose_privacy") as privacy, mock.patch.object(welcome, "ask") as ask:
+            welcome.main()
+        self.assertIn("gives no answer just now", ask.call_args[0][1])
+        self.assertTrue(privacy.called)
+
     def test_a_fault_before_the_questions_does_not_skip_them_for_ever(self):
         with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": home}), \
                 mock.patch.object(sys, "argv", ["wisos-welcome", "--first"]), mock.patch.object(welcome, "screens", side_effect=RuntimeError):

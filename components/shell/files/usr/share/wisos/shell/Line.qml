@@ -479,7 +479,7 @@ PanelWindow {
                         required property var model
                         readonly property bool running: model.IsLauncher !== true
                         readonly property bool active: model.IsActive === true
-                        readonly property string name: model.AppName || model.display || ""
+                        readonly property string name: Windows.called(model.AppName, model.display)
                         readonly property real wanted: running ? 50 + Math.min(150, name_.implicitWidth) : 42
 
                         function use(): void {

@@ -44,7 +44,7 @@ Singleton {
         }, (_, child) => tasks.makeModelIndex(index, child)) : [place];
         const link = tasks.data(place, role.LauncherUrlWithoutIcon);
         return {
-            name: tasks.data(place, role.AppName) || tasks.data(place, Qt.DisplayRole) || "",
+            name: called(tasks.data(place, role.AppName), tasks.data(place, Qt.DisplayRole)),
             open,
             link,
             kept: tasks.launcherPosition(link) >= 0,
@@ -92,7 +92,7 @@ Singleton {
     function look(): void {
         const all = each((data, role) => ({
                     id: String(data(role.WinIdList)),
-                    name: data(role.AppName) || "",
+                    name: called(data(role.AppName), data(Qt.DisplayRole)),
                     service: data(role.ApplicationMenuServiceName) || "",
                     path: data(role.ApplicationMenuObjectPath) || "",
                     active: data(role.IsActive) === true
@@ -166,6 +166,12 @@ Singleton {
     function titled(title: var, app: string, name: var): string {
         const plain = clean(title);
         return name && plain.toLowerCase() === app.replace(/\.desktop$/, "").split(".").pop().toLowerCase() ? name : plain;
+    }
+
+    // What a program is called in the line, the Dock and the bar. Our own questions are drawn
+    // by KDE's small helper, whose name tells nobody anything: their title does.
+    function called(name, title): string {
+        return (name === "KDialog" ? clean(title) || "WisOs" : name) || title || "";
     }
 
     function clean(title: var): string {

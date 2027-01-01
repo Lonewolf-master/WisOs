@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 22:45 UTC (1 Jan) | Image 0.2.0, first tests (37c2635): start test under BIOS and the Android test failed | The test clicked beside the window layouts, which stand lower with the Island on top: corrected. The screen tool was silent for 20 seconds with Android open, and "Screen size" left out its question: asks more often now, and says so. Our own windows were called "KDialog" in the line: now by their title |
+| 22:45 UTC (1 Jan) | Long desktop test deef55b: 165 of 165 passed; pictures of all shapes looked at | Found by looking: a hole in Dial, and messages sticking out of Sunrise. Corrected, with checks |
 | 22:03 UTC (1 Jan) | Why the image stopped: live-build puts a copy of Debian's name file in /etc, so ours was not seen there | `system-name` makes it a link again; both tests imitate live-build. Full build with the Island and the release numbers started |
 | 21:54 UTC (1 Jan) | Release numbers (founder's wish): `RELEASES.md`, `image/release.py`, `image/docker/release.sh` | Tested with a pretend Docker Hub. The first real use is the next merge |
 | 21:54 UTC (1 Jan) | Long desktop test 16aac47: 155 of 155 passed; pictures looked at | Calendar, lock screen, news and music widget right. Waterline 144 MB, Horizon 139 MB |

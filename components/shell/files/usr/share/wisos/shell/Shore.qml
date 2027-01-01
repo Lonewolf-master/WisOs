@@ -330,7 +330,7 @@ PanelWindow {
                         required property int index
                         required property var model
 
-                        name: model.AppName || model.display || ""
+                        name: Windows.called(model.AppName, model.display)
                         sign: model.decoration
                         running: model.IsLauncher !== true
                         active: model.IsActive === true
