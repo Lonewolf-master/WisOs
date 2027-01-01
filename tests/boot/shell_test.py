@@ -423,11 +423,14 @@ ShellRoot {
     }
 }
 QML
-people="$(as_user env QT_QPA_PLATFORM=wayland timeout 60 quickshell -p /run/people.qml 2>&1 | grep PEOPLE)"; echo "WISOS-INFO people: $people"
+people="$(as_user systemd-run --user --quiet --wait --pipe --collect --setenv=WAYLAND_DISPLAY=wayland-0 timeout 60 quickshell -p /run/people.qml 2>&1 | grep PEOPLE)"; echo "WISOS-INFO people: $people"
 say person-added sh -c "getent passwd zoe | grep -q 'Zoë Test' && getent shadow zoe | grep -q ':.y.'"
 say person-password sh -c "echo 'other lake 2' | runuser -u wisos -- su zoe -c true && ! echo 'water line 1' | runuser -u wisos -- su zoe -c true"
 say person-not-yourself sh -c "echo '$people' | grep -q 'PEOPLE 2 false' && id wisos"
 userdel -r zoe 2>/dev/null
+as_user systemd-run --user --quiet --wait --pipe --collect timeout 300 /usr/lib/wisos/shell-language country de_DE.UTF-8; echo "WISOS-INFO country: $(locale -a | tr '\n' ' ') $(tr '\n' ' ' </home/wisos/.config/plasma-localerc)"
+say country-set sh -c "locale -a | grep -qx de_DE.utf8 && grep -qx LC_TIME=de_DE.UTF-8 /home/wisos/.config/plasma-localerc && [ \"\$(LC_ALL=de_DE.UTF-8 date -d 2027-03-01 +%B)\" = März ]"
+rm -f /home/wisos/.config/plasma-localerc
 settings page programs; sleep 3; echo "WISOS-ASK picture settings-programs"; sleep 4
 starts() { as_user /usr/lib/wisos/shell-programs "$@"; }
 starts add org.kde.kcalc.desktop; say starts-by-itself test -s /home/wisos/.config/autostart/org.kde.kcalc.desktop; starts remove org.kde.kcalc.desktop
@@ -485,7 +488,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 117
+CHECKS = 118
 
 
 def main():

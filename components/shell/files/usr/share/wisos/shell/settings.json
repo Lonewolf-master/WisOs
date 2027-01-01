@@ -1,5 +1,5 @@
 [
-    {"id": "general", "name": "General", "sign": "configure", "words": "language country date time clock welcome", "own": "Hours", "rows": [{"name": "Language and country", "kcm": "kcm_regionandlang"}, {"name": "Screen size and privacy", "app": "wisos-welcome"}, {"name": "Move in from Windows", "app": "wisos-move-in"}]},
+    {"id": "general", "name": "General", "sign": "configure", "words": "language country date time clock welcome", "own": "Hours", "rows": [{"name": "Screen size and privacy", "app": "wisos-welcome"}, {"name": "Move in from Windows", "app": "wisos-move-in"}]},
     {"id": "appearance", "name": "Appearance", "sign": "wisos-sign-style", "words": "style dark light colour font icons cursor", "own": "", "rows": [{"name": "Desktop style: Waterline, Horizon and others", "app": "wisos-style"}, {"name": "Icons", "kcm": "kcm_icons"}, {"name": "Mouse pointer", "kcm": "kcm_cursortheme"}]},
     {"id": "desktop", "name": "Desktop and Dock", "sign": "wisos-sign-pictures", "words": "wallpaper picture background desktops edges", "own": "Pictures", "rows": [{"name": "Several desktops", "kcm": "kcm_kwin_virtualdesktops"}, {"name": "Windows", "kcm": "kcm_kwinoptions"}]},
     {"id": "island", "name": "Line and Island", "sign": "view-list-details", "words": "island bar line dock live activities", "own": "Island", "rows": []},

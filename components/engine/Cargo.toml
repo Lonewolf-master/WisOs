@@ -47,6 +47,10 @@ path = "src/alarm.rs"
 name = "shell-programs"
 path = "src/programs.rs"
 
+[[bin]]
+name = "shell-language"
+path = "src/language.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 

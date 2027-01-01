@@ -12,6 +12,11 @@ ShellRoot {
             choosing: true
         }
 
+        TonguePage {
+            width: 400
+            choosing: "country"
+        }
+
         StartsPage {
             width: 400
             adding: true

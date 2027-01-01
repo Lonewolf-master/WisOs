@@ -28,7 +28,17 @@ Loader {
     Component {
         id: hours
 
-        HoursPage {}
+        Column {
+            spacing: 12
+
+            HoursPage {
+                width: parent.width
+            }
+
+            TonguePage {
+                width: parent.width
+            }
+        }
     }
 
     Component {

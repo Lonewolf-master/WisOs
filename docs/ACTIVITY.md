@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 15:12 UTC (1 Jan) | Settings, General: our own page for the language of programs and the country for dates, numbers and money (`shell-language` in Rust) | 6 tests pass here; one check added to the desktop test. Found: our own screens have no translations, and the page says so. Helpers and the calculator now read numbers the same way in every country |
 | 15:08 UTC (1 Jan) | Settings, People: our own page to add and remove people, change names and passwords and choose who looks after the PC (`components/engine/qt/people.h`, `PeoplePage.qml`) | Uses Linux's user service (accountsservice), which asks for an administrator's password itself. A password never stands on a command line; yourself and the last administrator cannot be removed; files are kept unless somebody says otherwise. Three checks added to the desktop test, not run yet |
 | 15:08 UTC (1 Jan) | Quick test of the pages for time, programs and Bluetooth (run 53155919355) | Passed |
 | 15:03 UTC (1 Jan) | Settings: our own pages for date, time and time zone, and for finding and adding Bluetooth devices (also in the quick panel); `systemd-timesyncd` added so the clock sets itself | Two more of KDE's pages replaced. Not seen on a desktop yet; pairing needs a real PC. The window that asks for a pairing code is still KDE's |

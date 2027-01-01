@@ -17,9 +17,9 @@ pub fn run(words: &[&str]) -> (bool, String) {
     wait(words, Duration::from_secs(8))
 }
 
-/// The same with another patience.
+/// The same with another patience. Half is "0.5" in its answer, also where people write "0,5".
 pub fn wait(words: &[&str], patience: Duration) -> (bool, String) {
-    let Ok(mut child) = Command::new(words[0]).args(&words[1..]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+    let Ok(mut child) = Command::new(words[0]).args(&words[1..]).env("LC_NUMERIC", "C").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
         return (false, String::new());
     };
     let (tell, told) = mpsc::channel();

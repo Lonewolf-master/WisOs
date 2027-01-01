@@ -88,6 +88,11 @@ Singleton {
     Process {
         id: working
 
+        // A point is a point, also where people write a comma.
+        environment: ({
+                LC_ALL: "C.UTF-8"
+            })
+
         property string what: ""
         property bool money: false
         property bool slow: false
