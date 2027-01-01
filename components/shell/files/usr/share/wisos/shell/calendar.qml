@@ -123,7 +123,7 @@ ShellRoot {
         }
 
         Item {
-            id: left
+            id: sheet
 
             x: 22
             y: 16
@@ -189,7 +189,7 @@ ShellRoot {
                     Words {
                         required property int index
 
-                        width: Math.floor(left.width / 7)
+                        width: Math.floor(sheet.width / 7)
                         leftPadding: 9
                         text: Qt.locale().standaloneDayName((Qt.locale().firstDayOfWeek + index) % 7, Locale.ShortFormat)
                         color: Theme.soft
@@ -217,8 +217,8 @@ ShellRoot {
                         readonly property bool now: name === Dates.text(window.today)
                         readonly property int room: Math.max(0, Math.floor((height - 34) / 19))
 
-                        width: Math.floor(left.width / 7)
-                        height: Math.floor((left.height - days.y) / 6)
+                        width: Math.floor(sheet.width / 7)
+                        height: Math.floor((sheet.height - days.y) / 6)
                         radius: 12
                         color: name === window.day ? Theme.dip : "transparent"
                         opacity: at.getMonth() === window.month.getMonth() ? 1 : 0.45
@@ -287,7 +287,7 @@ ShellRoot {
                         MouseArea {
                             anchors.fill: parent
                             onClicked: {
-                                left.forceActiveFocus();
+                                sheet.forceActiveFocus();
                                 window.go(cell.at);
                             }
                             onDoubleClicked: name.input.forceActiveFocus()
@@ -480,6 +480,11 @@ ShellRoot {
                 window.repeat = again;
                 window.remind = before;
                 window.save();
+            }
+
+            // Where the last day ends, and how large the page is.
+            function days(): string {
+                return `${Math.round(days.width)}x${Math.round(days.height)} of ${Math.round(sheet.width)}x${Math.round(sheet.height - days.y)}`;
             }
 
             function state(): string {

@@ -88,6 +88,20 @@ class Designs(unittest.TestCase):
                     wrong.append(f"{one.name}: {name}.{member}")
         self.assertEqual(sorted(set(wrong)), [])
 
+    def test_no_part_is_called_like_an_edge(self):
+        """In a list "left.width" asks the edge of that one thing, not the part named left: all days of a month lay on one spot."""
+        for file in [*SHELL.glob("*.qml"), *(SHELL.parents[6] / "components/desktop/files").rglob("*.qml")]:
+            for number, line in enumerate(file.read_text().split("\n"), 1):
+                self.assertNotRegex(line.split("//")[0], r'(?<![.\w"])(left|right|top|bottom|baseline)\.(?!\w*:|(left|right|top|bottom)\b)[a-z]', f"{file.name}:{number}")
+
+    def test_the_lock_screen_draws_from_files(self):
+        """KDE's program for it blocks drawings that stand in the code, so the buttons were empty."""
+        folder = SHELL.parents[6] / "components/desktop/files/usr/share/plasma/shells/org.wisos.lock/contents/lockscreen"
+        for file in folder.glob("*.qml"):
+            self.assertNotIn("data:image", file.read_text(), file.name)
+        for name in ("song", "song-before", "song-play", "song-pause", "song-next"):
+            self.assertTrue((folder / f"{name}.svg").is_file(), name)
+
     def test_no_value_has_a_name_that_qt_keeps(self):
         """An Item has these already and they cannot be replaced: the window then does not open at all."""
         kept = "left|right|top|bottom|baseline|horizontalCenter|verticalCenter|data|children|state|states|parent|x|y|z|width|height|opacity|enabled|visible|clip|focus|scale|rotation|smooth|layer|anchors"

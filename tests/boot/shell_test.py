@@ -325,6 +325,7 @@ program text write "# more"; sleep 1; program text find hello; sleep 2; echo "WI
 program text write " unsaved"; sleep 3; pkill -9 -u wisos -f shell/text.qml; sleep 1; start wisos-program text; sleep 7; program text state; say text-comes-back sh -c "echo '$(program text state)' | grep -q 'try.py changed'"; pkill -u wisos -f shell/text.qml
 start wisos-program calendar; sleep 7; program calendar add "Dentist; 2 o'clock" 14:00 weekly 10; sleep 5; program calendar state; say calendar-keeps sh -c "echo '$(program calendar state)' | grep -qE ' 1 [1-6] good$'"
 say calendar-waits sh -c "runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active wisos-dates.timer"; echo "WISOS-ASK picture calendar"; sleep 4
+echo "WISOS-INFO calendar: $(program calendar days)"; say calendar-days python3 -c "import re, sys; w, h, a, b = map(int, re.findall(r'[0-9]+', sys.argv[1])); sys.exit(not (a - 8 < w <= a and b - 8 < h <= b and a > 300))" "$(program calendar days)"
 # Due since a minute, as if the PC had been off: it is told now.
 as_user sh -c 'cd ~/.local/share/wisos/calendar && sed -i "s/T140000/T$(date +%H%M)00/; s/-PT10M/-PT0M/" *.ics && echo 1000 >told'; as_user systemctl --user start wisos-dates.service; sleep 3; echo "WISOS-ASK picture calendar-tells"; sleep 4
 say calendar-tells test "$(as_user sh -c 'cat ~/.local/share/wisos/calendar/told')" -gt 1000; pkill -u wisos -f shell/calendar.qml
@@ -390,9 +391,9 @@ say widgets-quiet test "$part" -lt 20
 desk side true; sleep 7; echo "WISOS-INFO at the side: $(desk gauges)"; say side-shows sh -c "echo '$(desk gauges)' | grep -q 'memory [1-9]'"; echo "WISOS-ASK picture side-tab"; sleep 4
 desk gauge memory; sleep 2; say side-chosen sh -c "! echo '$(desk gauges)' | grep -q memory"; desk gauge memory; line rise side; sleep 3; echo "WISOS-ASK picture side-choices"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; desk side false; sleep 2
 # News from what was kept: this virtual PC has no internet. A click turns to the next ones.
-as_user sh -c 'mkdir -p ~/.cache/wisos/news; { echo "<feed><title>x</title>"; for i in 1 2 3 4 5 6 7 8; do echo "<entry><title>Headline number $i of the test, which is long enough for two lines</title><link href=\\"https://a.example/$i\\"/><published>2027-01-01T0$i:00:00Z</published></entry>"; done; echo "</feed>"; } >~/.cache/wisos/news/huggingface.xml; cp ~/.config/wisos-widgets.json /tmp/widgets-before'
+as_user sh -c 'mkdir -p ~/.cache/wisos/news; { echo "<feed><title>x</title>"; for i in 1 2 3 4 5 6 7 8; do echo "<entry><title>Headline number $i of the test, which is long enough for two lines</title><link href=\"https://a.example/$i\"/><published>2027-01-01T0$i:00:00Z</published></entry>"; done; echo "</feed>"; } >~/.cache/wisos/news/huggingface.xml; cp ~/.config/wisos-widgets.json /tmp/widgets-before'
 say news-kept sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-news get AI | grep -q 'Headline number 8'"
-as_user sh -c 'echo "[{\\"id\\":1,\\"name\\":\\"AI page\\",\\"look\\":\\"Surface\\",\\"colour\\":\\"Own\\",\\"right\\":24,\\"top\\":40},{\\"id\\":2,\\"name\\":\\"AI top story\\",\\"look\\":\\"Colour\\",\\"colour\\":\\"Violet\\",\\"right\\":384,\\"top\\":40}]" >~/.config/wisos-widgets.json'; sleep 6; echo "WISOS-ASK picture widget-news"; sleep 4
+as_user sh -c 'echo "[{\"id\":1,\"name\":\"AI page\",\"look\":\"Surface\",\"colour\":\"Own\",\"right\":24,\"top\":40},{\"id\":2,\"name\":\"AI top story\",\"look\":\"Colour\",\"colour\":\"Violet\",\"right\":384,\"top\":40}]" >~/.config/wisos-widgets.json'; sleep 6; echo "WISOS-ASK picture widget-news"; sleep 4
 as_user cp /tmp/widgets-before /home/wisos/.config/wisos-widgets.json; sleep 3
 # The music widget is no picture only: its button reaches the player.
 as_user sed -i 's/^\[/[{"id":9,"name":"Music folder","look":"Surface","colour":"Own","right":24,"top":560},/' /home/wisos/.config/wisos-widgets.json; sleep 4; echo "WISOS-ASK picture widget-music"; sleep 4
@@ -582,7 +583,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 160
+CHECKS = 161
 
 
 def main():
