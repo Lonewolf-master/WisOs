@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 16:56 UTC (1 Jan) | Settings, Printers: our own page (`shell-print` in Rust, `Printers.qml`) over CUPS | Usual printer, test page, waiting jobs, and adding one that CUPS found. An older printer that needs a driver still goes to KDE's page |
 | 16:53 UTC (1 Jan) | Long desktop test of 3f9cf44: 118 of 124 passed | Our Wi-Fi part, adding desktops, the player and full-screen desktops now pass. Failed: memory (170 MB, limit 168), program menus (2), message choices (2), clock |
 | 16:53 UTC (1 Jan) | Found: the first message after a start overwrote all message choices before they were read | `Senders.qml` reads the file first, every time, and waits until it is written |
 | 16:53 UTC (1 Jan) | Found: our memory setting was for the wrong allocator; Quickshell uses jemalloc | `MALLOC_CONF` set as well. Effect not measured yet |

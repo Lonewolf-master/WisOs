@@ -38,6 +38,15 @@ pub fn wait(words: &[&str], patience: Duration) -> (bool, String) {
     (good && text.is_ok(), text.unwrap_or_default())
 }
 
+/// The same program once more with all rights; the PC asks whether this person may.
+pub fn higher(words: &[&str]) -> (bool, String) {
+    let me = env::current_exe().map(|path| path.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut all = vec!["pkexec", me.as_str()];
+    all.extend(words);
+    // Somebody has to find and type a password meanwhile.
+    wait(&all, Duration::from_secs(300))
+}
+
 pub fn variable(name: &str, instead: &str) -> String {
     env::var(name).ok().filter(|one| !one.is_empty()).unwrap_or_else(|| instead.to_owned())
 }

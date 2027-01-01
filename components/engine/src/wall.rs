@@ -8,10 +8,9 @@ mod json;
 mod settings;
 
 use json::quoted;
-use settings::{run, variable, wait};
+use settings::{higher, run, variable};
 use std::env;
 use std::process::ExitCode;
-use std::time::Duration;
 
 const DOORS: [(&str, &[&str]); 4] = [
     ("phone", &["1714:1764/udp", "1714:1764/tcp"]),
@@ -60,15 +59,6 @@ fn change(what: &str) -> Option<bool> {
         let done = if close { wall(&["delete", "allow", port]) } else { wall(&["allow", port]) };
         good && done.0
     }))
-}
-
-/// The same program once more with all rights; the PC asks whether this person may.
-fn higher(words: &[&str]) -> (bool, String) {
-    let me = env::current_exe().map(|path| path.to_string_lossy().into_owned()).unwrap_or_default();
-    let mut all = vec!["pkexec", me.as_str()];
-    all.extend(words);
-    // Somebody has to find and type a password meanwhile.
-    wait(&all, Duration::from_secs(300))
 }
 
 fn main() -> ExitCode {

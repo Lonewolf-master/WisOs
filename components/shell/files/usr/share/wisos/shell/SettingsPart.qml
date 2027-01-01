@@ -20,6 +20,7 @@ Loader {
             Room: room,
             Programs: programs,
             Power: power,
+            Printers: printers,
             Wall: wall,
             Layouts: layouts,
             People: people,
@@ -226,6 +227,12 @@ Loader {
         id: wall
 
         WallPage {}
+    }
+
+    Component {
+        id: printers
+
+        PrintersPage {}
     }
 
     Component {

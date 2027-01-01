@@ -1,0 +1,10 @@
+
+    WisOs
+
+    This page came out, so your printer works.
+
+    Small letters:  abcdefghijklmnopqrstuvwxyz
+    Large letters:  ABCDEFGHIJKLMNOPQRSTUVWXYZ
+    Numbers:        0123456789
+
+    You can close Settings now, or choose this printer as your usual one.

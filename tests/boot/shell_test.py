@@ -439,6 +439,14 @@ rm -f /home/wisos/.config/plasma-localerc
 wall() { as_user systemd-run --user --quiet --wait --pipe --collect /usr/lib/wisos/shell-wall "$@"; }
 settings page privacy; sleep 3; echo "WISOS-ASK picture settings-privacy"; sleep 4; echo "WISOS-INFO firewall: $(wall state)"
 wall set phone; say firewall-opens sh -c "ufw status | grep -q '1714:1764/udp.*ALLOW'"; wall set phone-; say firewall-closes sh -c "ufw status | grep -q 'Status: active' && ! ufw status | grep -q 1714"
+# A pretend printer that throws everything away, and one in the network if the tool is there.
+paper() { as_user systemd-run --user --quiet --wait --pipe --collect --setenv=USER=wisos /usr/lib/wisos/shell-print "$@"; }
+lpadmin -p Pretend -E -v file:/dev/null -m raw; cupsdisable Pretend; paper use Pretend; paper test Pretend
+settings page printers; sleep 6; echo "WISOS-ASK picture settings-printers"; sleep 4; echo "WISOS-INFO printers: $(paper state)"
+say printer-waits test "$(paper state)" = '{"printers":[{"name":"Pretend","state":"stopped","usual":true}],"jobs":["Pretend-1"]}'
+paper go Pretend; sleep 4; say printer-goes-on test "$(paper state)" = '{"printers":[{"name":"Pretend","state":"ready","usual":true}],"jobs":[]}'
+paper remove Pretend; say printer-removed sh -c "! lpstat -p Pretend"
+if command -v ippeveprinter; then ippeveprinter -d /run WisOsPaper >/dev/null 2>&1 & sleep 5; echo "WISOS-INFO nearby: $(paper nearby)"; kill $!; else echo "WISOS-INFO nearby: no tool for it here"; fi
 settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sleep 4
 # The desktop has noted who sent something, and does what Settings says from now on.
 letter() { as_user notify-send --app-name=Letters "$1"; sleep 2; }
@@ -512,7 +520,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 127
+CHECKS = 130
 
 
 def main():

@@ -59,6 +59,10 @@ path = "src/keys.rs"
 name = "shell-wall"
 path = "src/wall.rs"
 
+[[bin]]
+name = "shell-print"
+path = "src/print.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 

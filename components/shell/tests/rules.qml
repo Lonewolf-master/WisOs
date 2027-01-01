@@ -32,6 +32,10 @@ ShellRoot {
 
         KeySign {}
 
+        PrintersPage {
+            width: 400
+        }
+
         WallPage {
             width: 400
         }
