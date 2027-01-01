@@ -2,6 +2,7 @@
 // hears what somebody wants, in the way every player on this system does (MPRIS).
 //   import org.wisos.engine
 //   PlayKeys { playing: ...; title: ...; onAskNext: ... }
+#include "combos.h"
 #include "people.h"
 #include "radio.h"
 #include <QDBusAbstractAdaptor>
@@ -210,6 +211,7 @@ class Plugin : public QQmlExtensionPlugin {
 
 public:
     void registerTypes(const char *uri) override {
+        qmlRegisterType<Combos>(uri, 1, 0, "Combos");
         qmlRegisterType<PlayKeys>(uri, 1, 0, "PlayKeys");
         qmlRegisterType<People>(uri, 1, 0, "People");
         qmlRegisterType<Radio>(uri, 1, 0, "Radio");

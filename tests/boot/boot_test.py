@@ -95,13 +95,13 @@ def press(sock_path, names):
         if name == "pause":
             time.sleep(2 if os.access("/dev/kvm", os.R_OK | os.W_OK) else 20)
         else:
-            talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": name}]}})
+            talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": one} for one in name.split("+")]}})
             time.sleep(0.2)
 
 
 def requests(log):
     """What the test inside the image asks us to do from outside."""
-    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+(?: twice| right)?|keys [a-z0-9_ ]+?)\s*$", log, re.M)
+    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+(?: twice| right)?|keys [a-z0-9_+ ]+?)\s*$", log, re.M)
 
 
 def fulfil(log, answered, sock_path, out, firmware):

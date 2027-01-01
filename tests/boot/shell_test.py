@@ -440,6 +440,8 @@ settings messages Letters none; sleep 2; before="$(notices count)"; letter dropp
 settings messages Letters quiet; sleep 2; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) 0"
 settings messages Letters show; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -ge 1; notices clear
 settings page keyboard; sleep 2; echo "WISOS-ASK picture settings-keyboard"; sleep 4
+keys_of() { as_user busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel shortcut as 4 kwin "Show Desktop" "" ""; }
+settings press kwin "Show Desktop"; sleep 2; echo "WISOS-ASK keys meta_l+f9"; sleep 3; echo "WISOS-INFO combination: $(keys_of)"; say combination-new sh -c "echo '$(keys_of)' | grep -qx 'ai 1 285212728'"; echo "WISOS-ASK picture settings-keys"; sleep 4
 as_user /usr/lib/wisos/shell-keys set us de; sleep 3; echo "WISOS-ASK picture two-layouts"; sleep 4; layouts="$(as_user busctl --user call org.kde.keyboard /Layouts org.kde.KeyboardLayouts getLayoutsList)"; echo "WISOS-INFO layouts: $layouts"
 say layouts-two sh -c "echo '$layouts' | grep -q '\"us\".*\"de\"'"; as_user /usr/lib/wisos/shell-keys set us
 settings page displays; sleep 3; echo "WISOS-ASK picture settings-displays"; sleep 4
@@ -504,7 +506,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 124
+CHECKS = 125
 
 
 def main():

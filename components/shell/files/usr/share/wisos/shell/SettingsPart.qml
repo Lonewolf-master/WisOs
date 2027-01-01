@@ -228,7 +228,15 @@ Loader {
     Component {
         id: layouts
 
-        LayoutsPage {}
+        Column {
+            LayoutsPage {
+                width: parent.width
+            }
+
+            ShortcutsPage {
+                width: parent.width
+            }
+        }
     }
 
     Component {

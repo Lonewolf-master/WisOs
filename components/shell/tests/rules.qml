@@ -32,6 +32,10 @@ ShellRoot {
 
         KeySign {}
 
+        ShortcutsPage {
+            width: 400
+        }
+
         Networks {
             width: 400
             up: true

@@ -208,6 +208,10 @@ ShellRoot {
                 Senders.set(program, how);
             }
 
+            function press(part: string, what: string): void {
+                Shortcuts.waits = part + "/" + what;
+            }
+
             function screen(name: string, what: string, to: string): void {
                 Quick.setScreen(name, what, to);
             }

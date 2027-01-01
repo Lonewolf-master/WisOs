@@ -69,5 +69,21 @@ class Keys(unittest.TestCase):
             self.assertEqual(self.run_tool("set", *words)[::2], (1, []), words)
 
 
+
+class Combinations(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_which_keys_may_work_everywhere(self):
+        """Ctrl+C taken for the whole system would end copying in every program."""
+        rule = (FILES / "share/wisos/shell/combos.js").read_text().replace(".pragma library", "")
+        shift, ctrl, alt, meta = 0x02000000, 0x04000000, 0x08000000, 0x10000000
+        cases = [(0x45, meta, 0x45 | meta), (0x45, meta | shift, 0x45 | meta | shift), (0x21, meta | shift, 0x21 | meta), (0x01000002, alt | shift, 0x01000001 | alt | shift),
+                 (0x01000009, 0, 0x01000009), (0x01000033, alt, 0x01000033 | alt), (0x54, ctrl | alt, 0x54 | ctrl | alt),
+                 (0x43, ctrl, -1), (0x45, 0, -1), (0x45, shift, -1), (0x01000034, 0, -1), (0x01000001, 0, -1), (0x46, alt, -1),
+                 (0x01000022, meta, 0), (0x01000020, shift, 0), (0x01001103, 0, 0), (0, 0, 0)]
+        code = rule + f";for (const [key, held, wanted] of {json.dumps(cases)}) if (combo(key, held) !== wanted) throw new Error([key, held, wanted, combo(key, held)].join());"
+        done = subprocess.run(["node", "-e", code], capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

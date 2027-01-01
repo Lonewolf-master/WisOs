@@ -11,9 +11,10 @@ read -ra headers <<<"$(pkg-config --cflags-only-I Qt6Quick Qt6DBus)"
 read -ra flags <<<"$(pkg-config --cflags --libs Qt6Quick Qt6DBus)"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/engine.cpp" "${headers[@]}" -o "$work/engine.moc"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/people.h" "${headers[@]}" -o "$work/people.cpp"
+"$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/combos.h" "${headers[@]}" -o "$work/combos.cpp"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/radio.h" "${headers[@]}" -o "$work/radio.cpp"
 g++ "${safe[@]}" -fPIC -shared \
-    -I"$work" -I"$here/qt" "$here/qt/engine.cpp" "$work/people.cpp" "$work/radio.cpp" -o "$work/libwisosengine.so" "${flags[@]}" -lcrypt
+    -I"$work" -I"$here/qt" "$here/qt/engine.cpp" "$work/people.cpp" "$work/radio.cpp" "$work/combos.cpp" -o "$work/libwisosengine.so" "${flags[@]}" -lcrypt
 read -ra plain <<<"$(pkg-config --cflags --libs Qt6Core Qt6DBus)"
 g++ "${safe[@]}" -fPIC -pie "$here/qt/clipboard.cpp" -o "$work/wisos-clipboard" "${plain[@]}"
 strip "$work/libwisosengine.so" "$work/wisos-clipboard"

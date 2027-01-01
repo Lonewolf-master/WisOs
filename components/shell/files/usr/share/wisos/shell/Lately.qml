@@ -94,7 +94,6 @@ Singleton {
         }
     ]
 
-    // Often and lately: each week without it halves what it counts.
     // Qt has no function of its own for this.
     function gather(pairs: var): var {
         const all = {};
@@ -103,6 +102,7 @@ Singleton {
         return all;
     }
 
+    // Often and lately: each week without it halves what it counts.
     function worth(one: var): real {
         return one.times * Math.pow(0.5, (Date.now() - one.last) / 604800000);
     }

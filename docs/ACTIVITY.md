@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 15:53 UTC (1 Jan) | Settings, Keyboard: our own page for 22 key combinations (`combos.h` in C++, `Shortcuts.qml`, `ShortcutsPage.qml`); KDE's service keeps them | One that programs need themselves, such as Ctrl+C, is refused; one that is taken asks first. Not seen on a desktop yet |
 | 15:46 UTC (1 Jan) | Our own Wi-Fi part compiled on GitHub and loads in both designs (6b93f4d) | Passed. Next: a real desktop |
 | 15:46 UTC (1 Jan) | The player showed the next song's name while the old one went on | `Object.fromEntries`, which Qt most likely does not know, stopped the change. The list of lately used programs had the same fault. Both replaced, kept out by a check, and Qt now runs that function in the quick test. The old check looked only at the name |
 | 15:46 UTC (1 Jan) | Long desktop test: the last two checks never ran because its 25 minutes were over | Now 45 minutes |
