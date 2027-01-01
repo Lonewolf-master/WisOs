@@ -31,6 +31,37 @@ Singleton {
     // Loudspeakers and headphones, without the programs that play something.
     readonly property var places: Pipewire.nodes.values.filter(one => one.isSink && !one.isStream && one.name !== "auto_null")
 
+    // The rest is for Settings, and only listened to while that is open.
+    property bool watching: false
+    readonly property var microphone: Pipewire.defaultAudioSource
+    readonly property var microphones: Pipewire.nodes.values.filter(one => one.audio && !one.isSink && !one.isStream && !one.name.endsWith(".monitor"))
+    // Programs that play something now.
+    readonly property var players: Pipewire.nodes.values.filter(one => one.audio && one.isSink && one.isStream)
+
+    function nameOf(node: var): string {
+        return (node.isStream && node.properties["application.name"]) || node.description || node.nickname || node.name;
+    }
+
+    // For one device or one program.
+    property var levels: ({})
+
+    function setFor(node: var, level: real): void {
+        if (!node)
+            return;
+        levels[node.id] = Math.max(0, Math.min(1, level));
+        if (!each.running)
+            each.start();
+    }
+
+    function muteFor(node: var): void {
+        if (node)
+            Quickshell.execDetached(["wpctl", "set-mute", String(node.id), "toggle"]);
+    }
+
+    function test(): void {
+        Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/complete.oga"]);
+    }
+
     function choose(place: var): void {
         Quickshell.execDetached(["wpctl", "set-default", String(place.id)]);
     }
@@ -47,7 +78,18 @@ Singleton {
         onTriggered: Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", sound.wanted.toFixed(2)])
     }
 
+    Timer {
+        id: each
+
+        interval: 60
+        onTriggered: {
+            for (const id of Object.keys(sound.levels))
+                Quickshell.execDetached(["wpctl", "set-volume", id, sound.levels[id].toFixed(2)]);
+            sound.levels = {};
+        }
+    }
+
     PwObjectTracker {
-        objects: [sound.speaker]
+        objects: sound.watching ? [sound.speaker, sound.microphone, ...sound.players].filter(one => one) : [sound.speaker]
     }
 }

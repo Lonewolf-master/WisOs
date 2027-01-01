@@ -32,6 +32,10 @@ ShellRoot {
 
         KeySign {}
 
+        SoundPage {
+            width: 400
+        }
+
         ShortcutsPage {
             width: 400
         }

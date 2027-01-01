@@ -116,25 +116,7 @@ Loader {
     Component {
         id: sound
 
-        Column {
-            spacing: 6
-
-            LevelSlider {
-                width: parent.width
-                text: Sound.text
-                there: Sound.there
-                level: Sound.muted ? 0 : Sound.volume
-                onMoved: to => Sound.set(to)
-            }
-
-            Switch {
-                name: qsTr("No sound at all")
-                sign: "audio-volume-muted"
-                there: Sound.there
-                on: Sound.muted
-                onUsed: Sound.toggleMute()
-            }
-        }
+        SoundPage {}
     }
 
     Component {

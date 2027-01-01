@@ -28,5 +28,6 @@
     {"id": "touchpad-pointerAcceleration", "page": "keyboard", "name": "Touchpad: speed", "special": "input", "what": "touchpad", "property": "pointerAcceleration", "options": [["-0.6", "Slow"], ["0", "Usual"], ["0.5", "Fast"], ["1", "Fastest"]], "words": "touchpad pointer"},
     {"id": "touchpad-tapToClick", "page": "keyboard", "name": "Touchpad: a tap is a click", "special": "input", "what": "touchpad", "property": "tapToClick", "options": [["true", ""], ["false", ""]], "words": "touchpad tap"},
     {"id": "touchpad-naturalScroll", "page": "keyboard", "name": "Touchpad: the page follows the fingers", "special": "input", "what": "touchpad", "property": "naturalScroll", "options": [["true", ""], ["false", ""]], "words": "touchpad scroll direction natural"},
-    {"id": "touchpad-disableWhileTyping", "page": "keyboard", "name": "Touchpad: off while typing", "special": "input", "what": "touchpad", "property": "disableWhileTyping", "options": [["true", ""], ["false", ""]], "words": "touchpad palm"}
+    {"id": "touchpad-disableWhileTyping", "page": "keyboard", "name": "Touchpad: off while typing", "special": "input", "what": "touchpad", "property": "disableWhileTyping", "options": [["true", ""], ["false", ""]], "words": "touchpad palm"},
+    {"id": "sounds", "page": "sound", "name": "Sounds of the system", "keys": [["kdeglobals", "Sounds", "Enable"]], "options": [["on", "On", ["true"]], ["off", "Off", ["false"]]], "default": "on", "words": "beep event sounds silent"}
 ]
