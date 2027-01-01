@@ -298,7 +298,15 @@ class Texts(unittest.TestCase):
         self.assertEqual(self.ask("kept"), [])
 
 
+@unittest.skipUnless(shutil.which("cargo"), "needs Rust")
 class Alarms(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        subprocess.run([TOOLS.parents[4] / "engine/build.sh", folder.name], check=True)
+        cls.tool = Path(folder.name) / "usr/lib/wisos/shell-alarm"
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -310,7 +318,7 @@ class Alarms(unittest.TestCase):
     def run_tool(self, *words, answer="stop"):
         calls = self.home / "calls"
         calls.write_text("")
-        done = subprocess.run([TOOLS / "shell-alarm", *words], capture_output=True, text=True, check=False, env={
+        done = subprocess.run([self.tool, *words], capture_output=True, text=True, check=False, env={
             "PATH": f"{self.home}:{os.environ['PATH']}", "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home), "CALLS": str(calls), "ANSWER": answer, "WISOS_RING": "5"})
         return done, calls.read_text()
 
@@ -343,6 +351,20 @@ class Alarms(unittest.TestCase):
         self.assertEqual([one["name"] for one in self.all()["timers"]], ["tea"])
         self.run_tool("stop", self.all()["timers"][0]["id"])
         self.assertEqual(self.all()["timers"], [])
+
+    def test_a_timer_that_came_due_while_the_pc_slept_still_rings(self):
+        self.run_tool("timer", "60", "tea")
+        file = self.home / "wisos-alarms.json"
+        late = json.loads(file.read_text())
+        late["timers"][0]["end"] -= 3600
+        file.write_text(json.dumps(late))
+        self.assertEqual(self.all()["timers"], [])
+        # Something else is saved before it rings.
+        self.run_tool("add", "07:30", "once")
+        done, calls = self.run_tool("ring", late["timers"][0]["id"])
+        self.assertEqual(done.returncode, 0)
+        self.assertIn("tea Timer", calls)
+        self.assertIn("pw-play", calls)
 
     def test_zones_and_odd_words(self):
         zones = json.loads(self.run_tool("zones", "Asia/Tokyo", "Nowhere/X", "../etc/passwd")[0].stdout)

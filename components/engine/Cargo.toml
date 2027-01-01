@@ -39,6 +39,10 @@ path = "src/quick.rs"
 name = "shell-files"
 path = "src/files.rs"
 
+[[bin]]
+name = "shell-alarm"
+path = "src/alarm.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 
