@@ -394,6 +394,11 @@ END
 echo "WISOS-INFO settings leads to what is not there: ${lost:-nothing}"; say settings-leads test -z "$lost"
 settings page appearance; sleep 2; echo "WISOS-ASK picture settings-appearance"; sleep 4; settings page access; sleep 2; echo "WISOS-ASK picture settings-access"; sleep 4
 say settings-choices test "$(settings choices)" -ge 6; settings choose dark dark; sleep 4; say settings-dark grep -q BreezeDark /home/wisos/.config/kdeglobals; echo "WISOS-ASK picture settings-dark"; sleep 4; settings choose dark light; sleep 3
+settings page programs; sleep 3; echo "WISOS-ASK picture settings-programs"; sleep 4
+starts() { as_user /usr/lib/wisos/shell-programs "$@"; }
+starts add org.kde.kcalc.desktop; say starts-by-itself test -s /home/wisos/.config/autostart/org.kde.kcalc.desktop; starts remove org.kde.kcalc.desktop
+editor="$(starts get | python3 -c 'import json, sys; print(next(one["options"] for one in json.load(sys.stdin)["opens"] if one["kind"] == "texts")[0]["id"])')"
+starts open texts "$editor"; say opens-what test "$(as_user xdg-mime query default text/plain)" = "$editor"
 settings choose round on; sleep 3; say settings-kwin sh -c "busctl --user --machine=wisos@ call org.kde.KWin /KWin org.kde.KWin supportInformation | grep -q 'rollOverDesktops: true'"; echo "WISOS-INFO choices: $(as_user /usr/lib/wisos/shell-choices get | python3 -c 'import json, sys; print(*(one["id"] + "=" + one["now"] for one in json.load(sys.stdin)))')"
 pid="$(pgrep -f 'shell/settings.qml' -u wisos | head -1)"; echo "WISOS-INFO settings: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB"
 as_user journalctl --user --no-pager -o cat _SYSTEMD_USER_UNIT=settings-test.service | grep -iE "warn|error" | sort | uniq -c | head -12
@@ -446,7 +451,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 111
+CHECKS = 113
 
 
 def main():

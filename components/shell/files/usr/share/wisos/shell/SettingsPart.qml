@@ -18,6 +18,7 @@ Loader {
             Bluetooth: bluetooth,
             Messages: messages,
             Room: room,
+            Programs: programs,
             Power: power,
             About: about
         })[name] ?? null
@@ -174,6 +175,12 @@ Loader {
                 }
             }
         }
+    }
+
+    Component {
+        id: programs
+
+        StartsPage {}
     }
 
     Component {

@@ -1,4 +1,7 @@
 //! Saving a file so that neither a full disk nor a power cut leaves half of it.
+// Not every program uses all of it.
+#![allow(dead_code)]
+
 use std::fs::{self, OpenOptions};
 use std::io::{self, Seek as _, Write as _};
 use std::os::unix::fs::MetadataExt as _;

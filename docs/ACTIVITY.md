@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 14:59 UTC (1 Jan) | Settings, Programs: our own page for what starts by itself and what opens what (`shell-programs` in Rust, `StartsPage.qml`) | Two more of KDE's pages replaced; 8 tests pass here. Not seen on a desktop yet |
+| 14:59 UTC (1 Jan) | Quick test of the C++ service for copied texts (run 53154805873) | Failed 1 of 11: a text longer than 65,536 signs was cut off. Fixed, with a test for a long text; every window still opens |
 | 14:54 UTC (1 Jan) | The service for copied texts written again in C++ (`components/engine/qt/clipboard.cpp`), the Python one removed | 11 tests on a bus of its own with stand-ins for the clipboard; they run in the loading test on GitHub, because this PC has no Qt to compile with. Not run yet |
 | 14:49 UTC (1 Jan) | The pictures of that test looked at | Three more faults no check had found: typed actions never appeared (Qt does not know the letter class \\p{L}; now tested in Qt's own engine), a window "Quickshell has crashed" (switched off for users), and the views of Files were not tested at all because the order never arrived (test corrected) |
 | 14:47 UTC (1 Jan) | Long desktop test (run 53148753205, commit 83469b6) | 84 of 93 checks passed, first time for Files, Settings pages, Calculator, Notes, Monitor, Clock on a real desktop. Failed: 1 expected (no photo engine in the old image), 2 by a mistake in the test, 2 by Enter taking the second line of the search (fixed), 4 open (desktops, menus of programs). Also found: our desktop crashed and came back when Wi-Fi went off with the networks panel in use; no check had noticed. The test now collects crash reports |
