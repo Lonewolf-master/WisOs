@@ -19,6 +19,8 @@ Singleton {
     readonly property real low: sunUp ? Math.max(0, 1 - Math.sin((hour - 6.25) / 12 * Math.PI) * 1.9) : 0
     // The surface, what is written on it, quieter words, and hollows in it.
     readonly property color water: horizon ? (dark ? "#f0121828" : "#f0f3f6fb") : dark ? "#0d3138" : mist
+    // The same without glass, for drawings that do the mixing themselves.
+    readonly property color plain: horizon ? (dark ? "#161d2e" : mist) : water
     readonly property color text: dark ? mist : ink
     readonly property color soft: horizon ? (dark ? "#a9b6cc" : "#4f5b73") : dark ? "#9dbdb7" : "#4b6b6c"
     readonly property color dip: horizon ? (dark ? "#24ffffff" : "#1a142646") : dark ? "#17444b" : "#d5e3da"

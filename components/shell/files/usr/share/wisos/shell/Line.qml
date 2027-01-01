@@ -11,7 +11,7 @@ import org.kde.kirigami as Kirigami
 PanelWindow {
     id: line
 
-    // What has risen: "", "programs", "happens", "controls", "wallpaper" or "clipboard".
+    // What has risen: "", "programs", "happens", "controls", "wallpaper", "clipboard" or "widgets".
     property string open: ""
     readonly property real top: height - Theme.line
     readonly property var player: Mpris.players.values.find(one => one.isPlaying) ?? Mpris.players.values[0] ?? null
@@ -98,7 +98,7 @@ PanelWindow {
 
         x: 20
         w: Math.min(560, line.width - 40)
-        h: line.open === "programs" ? programs.implicitHeight + 40 : 0
+        h: line.open === "programs" ? programs.implicitHeight + 40 : line.open === "widgets" ? gallery.implicitHeight + 40 : 0
     }
 
     Swell {
@@ -160,12 +160,25 @@ PanelWindow {
 
         Room {
             swell: left
-            up: line.open === "programs"
+            up: line.open === "programs" || line.open === "widgets"
 
             Programs {
                 id: programs
 
+                visible: line.open !== "widgets"
                 up: line.open === "programs"
+                x: 24
+                y: 22
+                width: parent.width - 48
+                height: implicitHeight
+                onDone: line.open = ""
+            }
+
+            Gallery {
+                id: gallery
+
+                visible: line.open === "widgets"
+                up: visible
                 x: 24
                 y: 22
                 width: parent.width - 48
@@ -232,6 +245,7 @@ PanelWindow {
                 onDone: line.open = ""
                 onWallpaper: line.open = "wallpaper"
                 onClipboard: line.show("clipboard")
+                onWidgets: line.open = "widgets"
             }
 
             Pictures {

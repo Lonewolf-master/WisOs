@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:58 UTC (1 Jan) | Widgets as real code | 32 widgets with real values in 7 looks and 11 colours: 2,464 designs, from one shared file. Gallery by category, moving and removing. Every design draws without errors in a check; not seen on a desktop yet. 38 of the 70 in the prototype wait: most need a real source, such as weather, sleep and tasks |
 | 09:54 UTC (1 Jan) | Copied texts, our own | Built for both designs, with the Windows key and V. Found while building: Android's clipboard asks a part inside KDE's desktop, so it would have stopped in Waterline; ours answers under the same name. Unit tests pass, not tried on a desktop yet |
 | 09:52 UTC (1 Jan) | Waterline after a true sign-in (53120733990) | 19 of 21 checks passed: sign-in, crashes, changing styles, volume keys, copy progress. Failed: the Windows key, which KDE's desktop kept for itself, and messages, which KDE's copy-progress part took. Both changed, test started again together with Horizon's first run |
 | 09:50 UTC (1 Jan) | Horizon as real code | Written beside Waterline: dock, island, launcher, controls, Stillness, landscape. Not tried on a desktop yet. All designs now call one shared set of functions, guarded by a test |

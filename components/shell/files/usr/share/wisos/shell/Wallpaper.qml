@@ -29,4 +29,9 @@ PanelWindow {
         anchors.bottomMargin: Theme.line + 30
         anchors.leftMargin: 12
     }
+
+    WidgetDesk {
+        anchors.fill: parent
+        anchors.bottomMargin: Theme.line + 20
+    }
 }

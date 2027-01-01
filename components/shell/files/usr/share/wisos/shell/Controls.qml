@@ -14,6 +14,7 @@ Column {
     signal done
     signal wallpaper
     signal clipboard
+    signal widgets
 
     spacing: 2
 
@@ -99,6 +100,11 @@ Column {
         TextKey {
             text: qsTr("Copied texts…")
             onUsed: controls.clipboard()
+        }
+
+        TextKey {
+            text: qsTr("Widgets…")
+            onUsed: controls.widgets()
         }
     }
 

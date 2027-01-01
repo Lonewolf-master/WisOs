@@ -157,6 +157,19 @@ echo "WISOS-ASK keys 2"; sleep 3
 say clipboard-used test "$(as_user timeout 5 wl-paste --no-newline)" = first
 say clipboard-for-android test "$(as_user busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper getClipboardContents)" = 's "first"'
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-clipboard.service | tail -n 12
+# Widgets: the gallery, and four on the desktop. With real values, and quiet.
+line rise widgets; sleep 5; echo "WISOS-ASK picture widgets"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+as_user sh -c "cat >/home/wisos/.config/wisos-widgets.json" <<'END'
+[{"id":1,"name":"Hands","look":"Surface","colour":"Own","right":24,"top":40},{"id":2,"name":"Month","look":"Paper","colour":"Coral","right":204,"top":40},{"id":3,"name":"Memory","look":"Colour","colour":"Violet","right":24,"top":220},{"id":4,"name":"Moon","look":"Night","colour":"Own","right":204,"top":220},{"id":5,"name":"Processor","look":"Clear","colour":"Sun","right":24,"top":400}]
+END
+sleep 14; as_user busctl --user call org.kde.KWin /KWin org.kde.KWin showDesktop b true; sleep 3
+echo "WISOS-ASK picture widgets-desk"; sleep 4
+pid=$(pgrep -o -u wisos -x quickshell)
+before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
+part=$(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) ))
+echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core"
+say widgets-quiet test "$part" -lt 20
+as_user busctl --user call org.kde.KWin /KWin org.kde.KWin showDesktop b false; sleep 2
 # Horizon: the other design, with the same functions behind it.
 style horizon; sleep 12
 horizon() { as_user quickshell ipc -p /usr/share/wisos/shell/horizon.qml call "$@"; }
@@ -198,7 +211,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 31
+CHECKS = 32
 
 
 def main():
@@ -226,7 +239,7 @@ def main():
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
-        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1060, work, out / "end.png", firmware="uefi")
+        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1140, work, out / "end.png", firmware="uefi")
     text = log.read_text(errors="replace")
     print(text)
     checks = dict(re.findall(r"^WISOS-SHELL (\S+) (pass|fail)\s*$", text, re.M))

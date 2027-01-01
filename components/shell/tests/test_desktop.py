@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -54,6 +55,11 @@ class Designs(unittest.TestCase):
             text = one.read_text()
             if not text.count("pragma Singleton"):
                 self.assertNotRegex(text, r"execDetached|\bProcess \{|FileView \{|TasksModel \{", one.name)
+
+    @unittest.skipUnless(shutil.which("node"), "needs node to draw")
+    def test_every_widget_draws_in_every_look_and_colour(self):
+        done = subprocess.run(["node", Path(__file__).parent / "widgets_check.js", SHELL / "widgets.js"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_the_day_of_the_lake_is_complete(self):
         lake = SHELL.parent / "scenes/lake"

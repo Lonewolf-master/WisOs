@@ -7,7 +7,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: shore
 
-    // What is open: "", "programs", "controls", "wallpaper", "clipboard", "happens" (in the island) or "still".
+    // What is open: "", "programs", "controls", "wallpaper", "clipboard", "widgets", "happens" (in the island) or "still".
     property string open: ""
     readonly property alias titles: programs.titles
     readonly property var battery: UPower.displayDevice
@@ -81,7 +81,7 @@ PanelWindow {
         }
 
         Sheet {
-            up: shore.open === "programs"
+            up: shore.open === "programs" || shore.open === "widgets"
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(860, parent.width - 32)
             height: programs.height + 44
@@ -90,12 +90,25 @@ PanelWindow {
             Programs {
                 id: programs
 
+                visible: shore.open !== "widgets"
                 up: shore.open === "programs"
                 columns: 6
                 x: 26
                 y: 22
                 width: parent.width - 52
                 height: Math.min(566, dock.y - 70)
+                onDone: shore.open = ""
+            }
+
+            Gallery {
+                id: gallery
+
+                visible: shore.open === "widgets"
+                up: visible
+                x: 26
+                y: 22
+                width: parent.width - 52
+                height: programs.height
                 onDone: shore.open = ""
             }
         }
@@ -118,6 +131,7 @@ PanelWindow {
                 onDone: shore.open = ""
                 onWallpaper: shore.open = "wallpaper"
                 onClipboard: shore.show("clipboard")
+                onWidgets: shore.open = "widgets"
             }
 
             Pictures {
@@ -209,6 +223,12 @@ PanelWindow {
                         shore.open = "";
                         Actions.allWindows();
                     }
+                }
+
+                DockKey {
+                    name: qsTr("Widgets")
+                    sign: "preferences-desktop-plasma"
+                    onUsed: shore.show("widgets")
                 }
 
                 DockKey {
