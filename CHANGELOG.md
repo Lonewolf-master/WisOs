@@ -16,25 +16,31 @@ What is finished, what is being tested and what comes next. Read this first when
 | Desktop styles: Waterline (default), Centred, Dock, Side | WOS-FR-003, 036 | Waterline built and in test; it replaces Classic. The other three are boot-tested |
 | Look-alike icons and window buttons | WOS-FR-003, 036 | Boot-tested |
 | Island: music and copy progress in a small pill, top centre | WOS-FR-003, 036 | Boot-tested; clicking it open and real music are not |
-| Copied texts: a list to paste again, in every design | WOS-FR-003 | Built, unit-tested. Not yet tried on a desktop |
-| Widgets in every design: 32, in 2,464 combinations of look and colour | WOS-FR-003, 036 | Built, drawing checked. Not yet seen on a desktop |
-| Right-click menu in the Dock of both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
-| Choosing a Wi-Fi network inside both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
-| Quick controls in both designs: airplane mode, second screen, sending files, ease of use, private network, choice of loudspeaker, warmth of the night light, Bluetooth devices, own order | WOS-FR-003 | Built, engine unit-tested (11). Not yet tested on a desktop. Needs a real PC: a second screen, a phone nearby, Bluetooth |
-| Menu bar with the menus of programs, system menu, desktops, hot corners, stage, full screen on its own desktop, folders in the Dock, stacks of files on the desktop | WOS-FR-003 | Built for both designs, rules unit-tested. Not yet tested on a desktop. The stage shows icons, no live pictures; programs not made with Qt often show no menus in the bar |
-| Own Files on KDE's engine: four views, Quick Look, tabs, places and drives, labels, colours of folders, search and kept searches, details, sending | WOS-FR-003 | First version written, its function unit-tested with real files (7). Not yet tested on a desktop. Dolphin stays the file manager until the safety tests pass. Missing: cloud places, playing music and films in Quick Look |
-| Search: what was used lately, things done by typing them, the web when asked; light of the keyboard; another user | WOS-FR-003 | Built, unit-tested. Not yet tested on a desktop |
-| Wis Terminal: own window on VTE; pages, side by side, find, asks before pasting commands and before ending what runs, common commands in plain words | WOS-FR-003 | Built and tried on the developer's PC in both colours. Not yet tested on WisOs. KDE's Konsole stays until then |
-| The Island in both designs: search, timers, position in the song, quick actions | WOS-FR-003 | Written. Not yet tested on a desktop |
-| Wis Text: pages, find and replace, line numbers, colours for programs; unsaved texts come back | WOS-FR-003 | First version written; its work on files unit-tested (7). Not yet seen on a desktop |
-| Wis Player: music and films, play keys, shown in the Island, goes on where a film was left | WOS-FR-003 | First version written; its library helper unit-tested (4). Not yet seen on a desktop |
-| Wis Pictures: looking, slide show, turn, cut, light; changes are saved as a copy without the place | WOS-FR-003 | First version written, its work on photos unit-tested (3). Not yet seen on a desktop |
-| Wis Calculator, Wis Notes (with tasks), Wis Monitor and Wis Clock (alarms, timers, stopwatch, other cities) | WOS-FR-003 | First versions written; their functions are unit-tested (14). Windows not yet seen on a desktop. KDE's stay until then |
-| Settings: 30 choices on our own pages (light and dark, letters, movement, windows, ease of use, lock, sleep, keyboard, mouse, touchpad) from one shared table | WOS-FR-003 | Built, unit-tested (6). Not yet tested on a desktop. Eight of KDE's pages are no longer opened |
-| Battery and Focus panels in both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
+| Copied texts: a list to paste again, in every design | WOS-FR-003 | Built, unit-tested. Passed the desktop trial of 1 January; the full build is still to come |
+| Widgets in every design: 57, in 4,389 combinations of look and colour | WOS-FR-003, 036 | Built, drawing checked. Passed the desktop trial of 1 January; the full build is still to come |
+| Large date on the desktop in three designs; the number date on the lock and sign-in screens | WOS-FR-003 | Every window opens; desktop trial running |
+| News widgets: 7 categories in 3 shapes, and up to 6 feeds of the user | WOS-FR-003 | Helper unit-tested, tried with the real sites; desktop trial running. Needs the internet |
+| Wis Calendar: appointments, repeating days, reminders, shown in the Island | WOS-FR-003 | Unit-tested; desktop trial running |
+| Lock screen: song with its buttons, and the battery | WOS-FR-003 | Written; desktop trial running |
+| Speech to text with held Ctrl, offline (whisper.cpp) | WOS-FR-003 | Understood a real recorded speech, every word. Not tried with a microphone. The speech file, 60 MB, is downloaded once |
+| Tab at the side with values of the PC; music widget in the shape of a folder; thick folders; charging in the Island | WOS-FR-003 | Seen in the desktop trial of 1 January. Charging needs a real laptop |
+| Right-click menu in the Dock of both designs | WOS-FR-003 | Built. Passed the desktop trial of 1 January; the full build is still to come |
+| Choosing a Wi-Fi network inside both designs | WOS-FR-003 | Built. Passed the desktop trial of 1 January; the full build is still to come |
+| Quick controls in both designs: airplane mode, second screen, sending files, ease of use, private network, choice of loudspeaker, warmth of the night light, Bluetooth devices, own order | WOS-FR-003 | Built, engine unit-tested (11). Passed the desktop trial of 1 January; the full build is still to come. Needs a real PC: a second screen, a phone nearby, Bluetooth |
+| Menu bar with the menus of programs, system menu, desktops, hot corners, stage, full screen on its own desktop, folders in the Dock, stacks of files on the desktop | WOS-FR-003 | Built for both designs, rules unit-tested. Passed the desktop trial of 1 January; the full build is still to come. The stage shows icons, no live pictures; programs not made with Qt often show no menus in the bar |
+| Own Files on KDE's engine: four views, Quick Look, tabs, places and drives, labels, colours of folders, search and kept searches, details, sending | WOS-FR-003 | First version written, its function unit-tested with real files (7). Passed the desktop trial of 1 January; the full build is still to come. Dolphin stays the file manager until the safety tests pass. Missing: cloud places |
+| Search: what was used lately, things done by typing them, the web when asked; light of the keyboard; another user | WOS-FR-003 | Built, unit-tested. Passed the desktop trial of 1 January; the full build is still to come |
+| Wis Terminal: own window on VTE; pages, side by side, find, asks before pasting commands and before ending what runs, common commands in plain words | WOS-FR-003 | Built and tried on the developer's PC in both colours. Passed the desktop trial of 1 January; the full build is still to come. KDE's Konsole stays until then |
+| The Island in both designs: search, timers, position in the song, quick actions | WOS-FR-003 | Written. Passed the desktop trial of 1 January; the full build is still to come |
+| Wis Text: pages, find and replace, line numbers, colours for programs; unsaved texts come back | WOS-FR-003 | First version written; its work on files unit-tested (7). Passed the desktop trial of 1 January; the full build is still to come |
+| Wis Player: music and films, play keys, shown in the Island, goes on where a film was left | WOS-FR-003 | First version written; its library helper unit-tested (4). Passed the desktop trial of 1 January; the full build is still to come |
+| Wis Pictures: looking, slide show, turn, cut, light; changes are saved as a copy without the place | WOS-FR-003 | First version written, its work on photos unit-tested (3). Passed the desktop trial of 1 January; the full build is still to come |
+| Wis Calculator, Wis Notes (with tasks), Wis Monitor and Wis Clock (alarms, timers, stopwatch, other cities) | WOS-FR-003 | First versions written; their functions are unit-tested (14). Passed the desktop trial of 1 January; the full build is still to come. KDE's stay until then |
+| Settings: 30 choices on our own pages (light and dark, letters, movement, windows, ease of use, lock, sleep, keyboard, mouse, touchpad) from one shared table | WOS-FR-003 | Built, unit-tested (6). Passed the desktop trial of 1 January; the full build is still to come. Eight of KDE's pages are no longer opened |
+| Battery and Focus panels in both designs | WOS-FR-003 | Built. Passed the desktop trial of 1 January; the full build is still to come |
 | Boot menu, starting animation, sign-in and loading screen in Waterline's look | WOS-FR-003 | Built. Not yet tested |
-| Own Settings with 20 sections, on KDE's and Linux's tools | WOS-FR-003 | First version built. Not yet tested |
-| Lock screen in Waterline's look | WOS-FR-003 | Built. Not yet tested |
+| Own Settings with 20 sections, on KDE's and Linux's tools | WOS-FR-003 | First version built. Passed the desktop trial of 1 January; the full build is still to come |
+| Lock screen in Waterline's look | WOS-FR-003 | Built. Passed the desktop trial of 1 January; the full build is still to come |
 | Our own shell, Quickshell on KWin: Waterline, then Horizon | WOS-FR-003, 036 | Waterline is in the image files, not yet through a full build. Horizon is written and in its first desktop test |
 | Full likeness, step 1: Start menus and Launchpad-style app grid | WOS-FR-003, 036 | Later, once everything works |
 | Full likeness, step 2: fonts, spacing, icon positions, right-click menus | WOS-FR-003, 036 | Later |

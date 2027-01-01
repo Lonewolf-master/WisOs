@@ -22,8 +22,9 @@ const MOST: usize = 12;
 /// Asked again only after this many seconds.
 const FRESH: u64 = 3000;
 
-/// Category, file, name, address. Their conditions are in the register of sources: each one
-/// allows this use in a product too. Google News does not, so it is not among them.
+/// Category, file, name, address. Global Voices (CC BY), The Conversation (CC BY-ND) and NASA
+/// allow this in a product. Hugging Face and Hacker News offer their feeds to everybody, but
+/// say nothing about products: to be asked before WisOs is sold. Google News forbids it.
 const SOURCES: [(&str, &str, &str, &str); 9] = [
     ("World", "globalvoices", "Global Voices", "https://globalvoices.org/feed/"),
     ("Technology", "hackernews", "Hacker News", "https://news.ycombinator.com/rss"),

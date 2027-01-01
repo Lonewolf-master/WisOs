@@ -2,6 +2,22 @@
 
 Each design choice, the options and why. Newest first.
 
+## 54. News widgets: which sites (1 January 2027)
+**Need (founder):** news by category instead of the weather, "from Google and others like Hugging Face".
+
+| Option | For | Against |
+|---|---|---|
+| Google News' feeds | Every topic, every language | Its feed says: personal, non-commercial use only, anything else is forbidden. WisOs will be sold |
+| A news service with a key | One contract, many sources | Costs money for each user, and one company sees what all of them read |
+| **Feeds of sites that offer them, asked by the PC itself** | Free, no account, no company in between | Fewer topics, mostly English |
+
+**Chosen:** the third. Only headline, site and link are kept. Users can add up to six feeds of their own.
+
+**What could fail**
+- *A site changes its mind or its address:* what was kept stays; the widget says when it has nothing.
+- *A feed carries something harmful:* it is read as plain text; only web addresses can be opened.
+- *Hugging Face and Hacker News say nothing clear about use in a product:* ask them before the launch, or leave them out.
+
 ## 53. Five new parts from the founder's pictures (1 January 2027)
 The founder gave four pictures as ideas and asked for these. Only the ideas are used: no picture, name or logo of others ships.
 
