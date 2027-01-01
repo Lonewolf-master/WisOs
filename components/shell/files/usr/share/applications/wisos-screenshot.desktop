@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Screenshot
+Comment=A picture of the screen, or of a part of it
+Exec=wisos-screenshot
+Icon=wisos-screenshot
+Terminal=false
+Categories=Utility;Graphics;
+Keywords=screenshot;screen;picture;capture;snip;
+StartupWMClass=wisos-shot
+Actions=window;later;
+
+[Desktop Action window]
+Name=Window in front
+Exec=wisos-screenshot window 2
+
+[Desktop Action later]
+Name=Whole screen in 5 seconds
+Exec=wisos-screenshot screen 5

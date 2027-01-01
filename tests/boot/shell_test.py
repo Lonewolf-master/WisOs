@@ -323,6 +323,9 @@ say calendar-waits sh -c "runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/1000
 # Due since a minute, as if the PC had been off: it is told now.
 as_user sh -c 'cd ~/.local/share/wisos/calendar && sed -i "s/T140000/T$(date +%H%M)00/; s/-PT10M/-PT0M/" *.ics && echo 1000 >told'; as_user systemctl --user start wisos-dates.service; sleep 3; echo "WISOS-ASK picture calendar-tells"; sleep 4
 say calendar-tells test "$(as_user sh -c 'cat ~/.local/share/wisos/calendar/told')" -gt 1000; pkill -u wisos -f shell/calendar.qml
+start wisos-screenshot; sleep 9; echo "WISOS-INFO screenshot: $(program shot state)"; say shot-taken sh -c "echo '$(program shot state)' | grep -qE '^[0-9]{3,}x[0-9]{3,} good'"
+program shot choose 100 100 400 300; sleep 2; echo "WISOS-ASK picture screenshot"; sleep 4; program shot take save; sleep 4
+say shot-saved sh -c "file /home/wisos/Pictures/Screenshots/*.png | grep -q '400 x 300'"; say shot-leaves sh -c "! pgrep -u wisos -f shell/shot.qml && ! ls -d /run/user/1000/wisos-shot.*"
 start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock display timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
 start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
@@ -574,7 +577,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 154
+CHECKS = 157
 
 
 def main():
