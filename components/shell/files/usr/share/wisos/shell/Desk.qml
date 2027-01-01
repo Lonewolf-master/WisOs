@@ -16,8 +16,9 @@ Singleton {
     property bool bar: Theme.horizon
     property bool stage: false
     property bool tidy: false
-    // Holding Ctrl to speak.
+    // Holding a key to speak: "ctrl", "alt", "shift", or another one in Qt's numbers.
     property bool speech: true
+    property var speechKey: "ctrl"
     // The tab at the right edge, and what it shows.
     property bool side: false
     property var sideShows: ["battery", "processor", "memory", "disk"]
@@ -54,6 +55,7 @@ Singleton {
             side,
             sideShows,
             speech,
+            speechKey,
             folders
         });
         saved.setText(JSON.stringify(kept) + "\n");
@@ -137,6 +139,8 @@ Singleton {
         tidy = all.tidy === true;
         side = all.side === true;
         speech = all.speech !== false;
+        if (["alt", "shift"].includes(all.speechKey) || (Number.isInteger(all.speechKey) && all.speechKey > 0 && all.speechKey < 0x20000000))
+            speechKey = all.speechKey;
         if (Array.isArray(all.sideShows))
             sideShows = all.sideShows.filter(one => typeof one === "string");
         if (Array.isArray(all.folders))

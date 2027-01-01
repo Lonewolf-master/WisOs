@@ -285,6 +285,13 @@ Loader {
                 on: Quick.reader
                 onUsed: Quick.press("reader")
             }
+
+            // It belongs to the desktop that runs, so it opens there.
+            SettingsRow {
+                width: parent.width
+                text: qsTr("Speak instead of typing: choose the key")
+                onUsed: Actions.panel("speak")
+            }
         }
     }
 

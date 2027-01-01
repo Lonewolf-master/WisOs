@@ -20,3 +20,12 @@ function combo(key, held) {
     const good = held & META || special || ((held & CTRL) && (held & ALT)) || ((held & (ALT | CTRL)) && f) || ((held & ALT) && key === 0x01000001);
     return good ? key | held : -1;
 }
+
+// The key that is held to speak may also stand alone, if nobody types with it:
+// F1 to F35, Insert, Pause and the menu key.
+function speaker(key, held) {
+    const alone = !(held & (SHIFT | CTRL | ALT | META));
+    if (alone && ((key >= 0x01000030 && key <= 0x01000052) || [0x01000006, 0x01000008, 0x01000055].includes(key)))
+        return key;
+    return combo(key, held);
+}

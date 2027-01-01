@@ -197,6 +197,11 @@ as_user sh /run/clip.sh; as_user systemctl --user --no-pager status wisos-clipbo
 echo "WISOS-INFO copied: $(as_user wisos-clipboard list), to paste: $(as_user wl-paste)"
 say clipboard-remembers test "$(as_user wisos-clipboard list)" = '["second","first"]'
 say clipboard-stays test "$(as_user timeout 5 wl-paste --no-newline)" = second
+speech() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call speech "$@"; }
+speech choose 16777272; sleep 3; echo "WISOS-ASK keys f9"; sleep 4; echo "WISOS-INFO speaking key: $(speech chosen)"; say speech-key sh -c "echo '$(speech chosen)' | grep -qE '^16777272 [1-9]'"
+speech choose 268435542; sleep 2; echo "WISOS-INFO speaking key taken: $(speech chosen)"; say speech-key-taken sh -c "echo '$(speech chosen)' | grep -qE '^16777272 .*belongs'"
+line rise speak; sleep 3; echo "WISOS-ASK picture speech-key"; sleep 4; line rise speak; sleep 1
+was=$(speech chosen | cut -d' ' -f2); speech choose ctrl; sleep 2; echo "WISOS-ASK keys f9"; sleep 4; say speech-key-back test "$(speech chosen | cut -d' ' -f1,2)" = "ctrl $was"
 line rise clipboard; sleep 3
 echo "WISOS-ASK picture clipboard"; sleep 4
 echo "WISOS-ASK keys 2"; sleep 3
@@ -577,7 +582,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 157
+CHECKS = 160
 
 
 def main():

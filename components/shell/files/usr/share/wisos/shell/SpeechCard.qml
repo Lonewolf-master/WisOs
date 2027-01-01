@@ -27,7 +27,7 @@ Rectangle {
             visible: Speech.phase === "setup"
             width: parent.width
             wrapMode: Text.Wrap
-            text: qsTr("Hold Ctrl and speak: this PC writes it down, without the internet. It needs a speech file first, once: 60 MB.")
+            text: qsTr("Hold %1 and speak: this PC writes it down, without the internet. It needs a speech file first, once: 60 MB.").arg(Speech.keyName)
         }
 
         // A long speech can be scrolled.

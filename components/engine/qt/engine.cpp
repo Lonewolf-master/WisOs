@@ -5,6 +5,7 @@
 #include "combos.h"
 #include "held.h"
 #include "people.h"
+#include "pressed.h"
 #include "radio.h"
 #include <QDBusAbstractAdaptor>
 #include <QDBusConnection>
@@ -214,6 +215,7 @@ public:
     void registerTypes(const char *uri) override {
         qmlRegisterType<Combos>(uri, 1, 0, "Combos");
         qmlRegisterType<HeldKey>(uri, 1, 0, "HeldKey");
+        qmlRegisterType<PressedKey>(uri, 1, 0, "PressedKey");
         qmlRegisterType<PlayKeys>(uri, 1, 0, "PlayKeys");
         qmlRegisterType<People>(uri, 1, 0, "People");
         qmlRegisterType<Radio>(uri, 1, 0, "Radio");

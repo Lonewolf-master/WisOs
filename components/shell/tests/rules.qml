@@ -34,6 +34,11 @@ ShellRoot {
             name: "side"
         }
 
+        Extras {
+            width: 400
+            name: "speak"
+        }
+
         TonguePage {
             width: 400
             choosing: "country"
