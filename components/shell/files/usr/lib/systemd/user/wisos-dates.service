@@ -1,0 +1,6 @@
+[Unit]
+Description=Reminders of Wis Calendar
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/wisos/shell-dates ring

@@ -20,6 +20,7 @@ Column {
         Light.refresh();
         Quick.refresh();
         Alarms.refresh();
+        month.look();
     }
 
     function length(seconds: real): string {
@@ -349,8 +350,11 @@ Column {
         }
 
         Month {
+            id: month
+
             width: parent.width
             today: happens.today
+            onUsed: happens.done()
         }
     }
 }

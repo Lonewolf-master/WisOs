@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 19:17 UTC (1 Jan) | Wis Calendar written | Month, day, repeating, reminders. One plain iCalendar file each, readable by other programs; no account. One system clock waits for the next reminder, and tells what was missed while the PC was off. Shown in the Island's month too |
+| 19:17 UTC (1 Jan) | Fourth test with real speech: all passed | |
+| 19:17 UTC (1 Jan) | Founder: no weather for now. News widget with categories and a large date on the desktop instead | After the calendar |
 | 19:08 UTC (1 Jan) | Third test with real speech: every word right | 11 seconds in 1.9 s. From silence in a sound file it invented "you"; now silence and a single click never reach the engine |
 | 19:03 UTC (1 Jan) | Long desktop test 929236b: 141 of 144 passed | Thick folders, charging, updates and open program menus work, seen in the pictures. Waterline 136 MB, Horizon 122 MB. The 3 failures were in the test: no cable in the virtual PC (2), and the word "show", which Quickshell keeps for itself. Corrected |
 | 19:03 UTC (1 Jan) | Second test with real speech: the engine ran but gave no words | It writes nothing when it hears through a pipe, unless told to. Corrected; 11 seconds of speech took 2.7 s and 202 MB, on the oldest kind of processor 23 s |

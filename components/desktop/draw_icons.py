@@ -79,6 +79,8 @@ def objects(face):
                      fill("m10 47 12-15 9 9 6-6 11 12Z", tone["dusk"][2]) + dot(38, 26, 4, white)),
         "documents": ("paper", sheet() + line("M19 17h14M19 25h26M19 33h26", tone["paper"][2], 3) + box(6, 39, 38, 17, 5, tone["coral"][1]) + line("M13 51v-7h3a2.500 2.500 0 0 1 0 5h-3M24 44v7h2a3.500 3.500 0 0 0 0-7zM37 44h-4v7M33 47.500h3", white, 2.4)),
         "text": ("paper", sheet() + line("M19 25h22M19 33h17M19 41h12", tone["paper"][2], 3) + fill("M28 51 52 22l7 6-24 29-9 3Z", tone["violet"][1]) + fill("m28 51 7 6-9 3Z", "#ffd9a8")),
+        "calendar": ("paper", box(8, 10, 48, 47, 9, white) + fill("M8 25v-6q0-9 9-9h30q9 0 9 9v6Z", tone["coral"][1]) + line("M20 6v9M44 6v9", slate[1], 4) +
+                     "".join(dot(x, y, 3, slate[2]) for y in (33, 41, 49) for x in (18, 27.5, 37, 46.5) if (x, y) != (37, 41)) + dot(37, 41, 5.5, sun)),
         "clock": ("blue", dot(32, 32, 27, "url(#g)") + dot(32, 32, 21, white) + line("M32 17v15l10 7", slate[1], 4) + dot(32, 32, 3.5, sun) + dot(32, 14.5, 1.8, slate[1]) + dot(49.5, 32, 1.8, slate[1]) + dot(32, 49.5, 1.8, slate[1]) + dot(14.5, 32, 1.8, slate[1])),
         "notes": ("gold", box(9, 6, 46, 52, 8, "url(#g)") + box(9, 6, 46, 13, 6, tone["gold"][2]) + dot(20, 12.5, 2.5, white) + dot(32, 12.5, 2.5, white) + dot(44, 12.5, 2.5, white) +
                   line("m17 30 4 4 7-8M34 31h13", slate[1], 3.5) + line("m17 45 4 4 7-8M34 46h13", slate[1], 3.5)),
@@ -136,6 +138,7 @@ APPS = [
     ("documents", "okular org.kde.okular"),
     ("text", "wisos-text kate org.kde.kate kwrite"),
     ("clock", "wisos-clock preferences-system-time"),
+    ("calendar", "wisos-calendar office-calendar korganizer"),
     ("notes", "wisos-notes"),
     ("calculator", "wisos-calculator accessories-calculator kcalc org.kde.kcalc"),
     ("terminal", "wisos-terminal utilities-terminal konsole org.kde.konsole"),

@@ -318,6 +318,11 @@ as_user journalctl --user --no-pager -o cat -n 300 | grep -iE "player|multimedia
 as_user sh -c 'printf "def hello():\n    return \"caf\303\251\302\240x\"\n" >/home/wisos/Documents/try.py'; start wisos-program text /home/wisos/Documents/try.py; sleep 8; program text state; say text-opens sh -c "echo '$(program text state)' | grep -q '^1 try.py saved calm 3 Python'"
 program text write "# more"; sleep 1; program text find hello; sleep 2; echo "WISOS-ASK picture text"; sleep 4; program text save; sleep 2; say text-saves sh -c "printf 'def hello():\n    return \"caf\303\251\302\240x\"\n# more' | cmp - /home/wisos/Documents/try.py"
 program text write " unsaved"; sleep 3; pkill -9 -u wisos -f shell/text.qml; sleep 1; start wisos-program text; sleep 7; program text state; say text-comes-back sh -c "echo '$(program text state)' | grep -q 'try.py changed'"; pkill -u wisos -f shell/text.qml
+start wisos-program calendar; sleep 7; program calendar add "Dentist; 2 o'clock" 14:00 weekly 10; sleep 5; program calendar state; say calendar-keeps sh -c "echo '$(program calendar state)' | grep -qE ' 1 [1-6] good$'"
+say calendar-waits sh -c "runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active wisos-dates.timer"; echo "WISOS-ASK picture calendar"; sleep 4
+# Due since a minute, as if the PC had been off: it is told now.
+as_user sh -c 'cd ~/.local/share/wisos/calendar && sed -i "s/T140000/T$(date +%H%M)00/; s/-PT10M/-PT0M/" *.ics && echo 1000 >told'; as_user systemctl --user start wisos-dates.service; sleep 3; echo "WISOS-ASK picture calendar-tells"; sleep 4
+say calendar-tells test "$(as_user sh -c 'cat ~/.local/share/wisos/calendar/told')" -gt 1000; pkill -u wisos -f shell/calendar.qml
 start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock display timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
 start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
@@ -557,7 +562,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 148
+CHECKS = 151
 
 
 def main():
