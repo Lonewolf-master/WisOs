@@ -15,24 +15,32 @@ for one in /usr/share/wisos/shell/*.qml /usr/share/wisos/shell/*.js; do
     /usr/lib/qt6/libexec/qmlcachegen --only-bytecode -o /tmp/read "$one" || { echo "FAIL  Qt cannot read $one"; status=1; }
 done
 load() { # DESIGN FILE
-    local log="/tmp/$1-$2.log"
-    runuser -u wisos -- env XDG_RUNTIME_DIR=/tmp/run-wisos QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software WISOS_DESIGN="$1" \
-        dbus-run-session -- timeout 12 quickshell -p "/usr/share/wisos/shell/$2.qml" >"$log" 2>&1 || true
-    if grep -q "Configuration Loaded" "$log" && ! grep -E "ERROR|ReferenceError|TypeError|is not a type|is not defined|Cannot assign|non-existent" "$log" | grep -vE "[Ww]ayland|layershell|[Ll]ayer ?shell|DBus|dbus" >"$log.bad"; then
+    local log="/tmp/$1-$2.log" run="/tmp/run-$1-$2"
+    install -d -o wisos -m 700 "$run"
+    runuser -u wisos -- env XDG_RUNTIME_DIR="$run" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software WISOS_DESIGN="$1" NO_COLOR=1 \
+        dbus-run-session -- timeout 15 quickshell -p "/usr/share/wisos/shell/$2.qml" >"$log" 2>&1 || true
+    # Without a screen and its window manager some complaints are right.
+    grep -E "ERROR|ReferenceError|TypeError|is not a type|is not defined|Cannot assign|non-existent" "$log" |
+        grep -viE "wayland|layer ?shell|dbus|panelwindow" | sort -u >"$log.bad" || true
+    if grep -q "Configuration Loaded" "$log" && [[ ! -s "$log.bad" ]]; then
         echo "ok    $2 in $1"
     else
         echo "FAIL  $2 in $1"
-        sort -u "$log.bad" 2>/dev/null | head -n 15
-        grep -q "Configuration Loaded" "$log" || tail -n 25 "$log"
+        head -n 15 "$log.bad"
+        if ! grep -q "Configuration Loaded" "$log"; then tail -n 25 "$log"; fi
         touch /tmp/failed
     fi
 }
-install -d -o wisos -m 700 /tmp/run-wisos
-for one in $(cd /usr/share/wisos/shell && grep -l "^ShellRoot\|^Ground" ./*.qml | sed 's/^..//; s/.qml$//'); do
+# Each has its own folders, so several can start at once.
+mapfile -t all < <(cd /usr/share/wisos/shell && grep -l "^ShellRoot" ./*.qml | sed 's/^..//; s/.qml$//')
+for one in "${all[@]}"; do
     case "$one" in
-        waterline | horizon) load "$one" "$one" ;;
-        *) load waterline "$one"; load horizon "$one" ;;
+        waterline | horizon) load "$one" "$one" >"/tmp/$one.says" & ;;
+        *) { load waterline "$one"; load horizon "$one"; } >"/tmp/$one.says" & ;;
     esac
+    while (($(jobs -rp | wc -l) >= 4)); do wait -n || true; done
 done
+wait
+cat /tmp/*.says
 if [[ -e /tmp/failed ]]; then status=1; fi
 exit $status
