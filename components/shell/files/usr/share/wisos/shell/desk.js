@@ -64,7 +64,7 @@ function stacks(files, open) {
         if (one.isDir || one.name.endsWith(".desktop"))
             loose.push(one);
         else
-            (piles[kind(one.name)] ??= []).push(one);
+            piles[kind(one.name)] = [...(piles[kind(one.name)] ?? []), one];
     }
     const found = [...loose];
     for (const [name, icon] of [...KINDS, ["others", "folder"]]) {

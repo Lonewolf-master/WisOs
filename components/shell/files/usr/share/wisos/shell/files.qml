@@ -73,12 +73,15 @@ ShellRoot {
 
         function act(what: string): void {
             const view = all.objectAt(0).active;
-            ({
+            const acts = ({
                     copy: () => view.copy(),
                     cut: () => view.cut(),
                     paste: () => view.paste(),
                     bin: () => view.act("trash")
-                })[what]?.();
+                });
+            const act = acts[what];
+            if (act)
+                act();
         }
 
         function peek(): void {

@@ -57,6 +57,11 @@ class Designs(unittest.TestCase):
             if not text.count("pragma Singleton"):
                 self.assertNotRegex(text, r"execDetached|\bProcess \{|FileView \{|TasksModel \{", one.name)
 
+    def test_nothing_qt_cannot_read(self):
+        """Qt 6 stops at "??=" and crashes at "list[name]?.()"; either one keeps the desktop from starting."""
+        for one in [*SHELL.glob("*.qml"), *SHELL.glob("*.js")]:
+            self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(", one.name)
+
     @unittest.skipUnless(shutil.which("node"), "needs node to draw")
     def test_every_widget_draws_in_every_look_and_colour(self):
         done = subprocess.run(["node", Path(__file__).parent / "widgets_check.js", SHELL / "widgets.js"], capture_output=True, text=True)
@@ -67,7 +72,7 @@ class Designs(unittest.TestCase):
         self.assertEqual(sorted(one.name for one in lake.iterdir()), [f"{i:03}.webp" for i in range(144)])
 
     def test_every_design_answers_the_same_commands(self):
-        designs = sorted(one.stem for one in SHELL.glob("[a-z]*.qml") if one.stem not in ("settings", "files"))
+        designs = sorted(one.stem for one in SHELL.glob("[a-z]*.qml") if "pragma AppId" not in one.read_text())
         self.assertEqual(designs, ["horizon", "waterline"])
         for one in designs:
             self.assertIn("Ground {", (SHELL / f"{one}.qml").read_text())

@@ -266,6 +266,15 @@ ours go "filenamesearch:/?search=same&url=file%3A%2F%2F%2Fhome%2Fwisos%2FTrial&t
 echo "WISOS-INFO files: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$(pgrep -f -o -u wisos 'quickshell -p .*files.qml')/smaps_rollup) MB"
 journalctl -b --no-pager -o cat | grep -E "files.qml|FilesWindow|FolderView|Places.qml|Peek.qml|FileDetails" | sort -u | head -n 20
 pkill -u wisos -f files.qml; umount /mnt/small; sleep 2
+# The Wis programs: each opens, does its work, and is looked at.
+program() { as_user quickshell ipc -p "/usr/share/wisos/shell/$1.qml" call program "${@:2}"; }
+start() { as_user systemd-run --user --collect --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP "$@"; }
+start wisos-program calculator; sleep 7; program calculator write "20% of 80"; sleep 3; say calculator test "$(program calculator state)" = 16; echo "WISOS-ASK picture calculator"; sleep 4; pkill -u wisos -f shell/calculator.qml
+start wisos-program notes; sleep 7; program notes create; sleep 3; program notes write "- [ ] Buy milk"; sleep 3; program notes state; echo "WISOS-ASK picture notes"; sleep 4
+say notes-saved sh -c "grep -rqx -- '- \\[ \\] Buy milk' /home/wisos/Documents/Notes"; program notes todo; sleep 2; echo "WISOS-ASK picture notes-todo"; sleep 4; pkill -u wisos -f shell/notes.qml
+start sleep 500; start wisos-program monitor; sleep 12; program monitor state; say monitor sh -c "echo '$(program monitor state)' | grep -qE '^[1-9]'"; echo "WISOS-ASK picture monitor"; sleep 4
+echo "WISOS-INFO monitor: $(ps -o %cpu=,rss= -C shell-tasks -C python3 -u wisos 2>/dev/null | head -n 2 | tr '\n' ' ')"; pkill -u wisos -f shell/monitor.qml
+start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
 nmcli connection add type wireguard ifname wgtest con-name "Work" autoconnect no wireguard.private-key "$(head -c 32 /dev/urandom | base64)" ipv4.method manual ipv4.addresses 10.8.0.2/32 ipv6.method disabled
 missing=0
@@ -395,7 +404,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 83
+CHECKS = 87
 
 
 def main():

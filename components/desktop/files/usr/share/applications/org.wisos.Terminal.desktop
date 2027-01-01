@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Terminal
+Comment=Type commands
+Exec=wisos-terminal-window
+Icon=wisos-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=command;shell;prompt;console;
+StartupWMClass=org.wisos.Terminal

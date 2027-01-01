@@ -35,3 +35,7 @@ milou
 qt6-image-formats-plugins
 # Hears when something is copied, for our own memory of copied texts
 wl-clipboard
+# Engines of Wis Terminal and Wis Calculator.
+gir1.2-gtk-3.0
+gir1.2-vte-2.91
+qalc

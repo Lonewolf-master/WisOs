@@ -179,13 +179,16 @@ Singleton {
         const one = find(id);
         if (!one)
             return;
-        ({
+        const acts = ({
                 minimize: () => tasks.requestToggleMinimized(one),
                 maximize: () => tasks.requestToggleMaximized(one),
                 fullscreen: () => tasks.requestToggleFullScreen(one),
                 above: () => tasks.requestToggleKeepAbove(one),
                 close: () => tasks.requestClose(one)
-            })[what]?.();
+            });
+        const act = acts[what];
+        if (act)
+            act();
     }
 
     function moveTo(id: string, desktop: var): void {

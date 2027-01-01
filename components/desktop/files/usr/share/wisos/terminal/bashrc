@@ -20,6 +20,8 @@ wisos_prompt() {
     branch="$(git symbolic-ref --short -q HEAD 2>/dev/null)"
     if ((result == 130)); then note="stopped"; elif ((result)); then note="did not work ($result)"; fi
     if ((took > 4)); then note+="${note:+, }$((took / 60)) min $((took % 60)) s"; fi
+    # After a long command it rings; Wis Terminal makes a message of it.
+    if ((took > 10)); then printf '\a'; fi
     place="${PWD/#$HOME/Home}"
     place="${place//\//  }"
     if [[ "$PWD" == / ]]; then place="This PC"; elif [[ "$PWD" != "$HOME"* ]]; then place="This PC$place"; fi

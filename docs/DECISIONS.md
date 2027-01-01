@@ -2,6 +2,19 @@
 
 Each design choice, the options and why. Newest first.
 
+## 49. Wis programs: every included program gets our face (founder, 1 January 2027)
+**Question:** the included programs carry our names and icons, but their windows are still KDE's. Restyle them, replace them, or leave them?
+
+| Option | For | Against |
+|---|---|---|
+| A theme for KDE's programs | Quick, all at once | Their shape, menus and "About" pages stay KDE's |
+| **Our own small programs on existing engines** | Our design in every style, no foreign name; only the features people use, plus our own | Each one must be written and tested; fewer features than KDE's at first |
+| Change KDE's programs themselves | All features from the start | Every change must be fitted again at each update |
+
+**Decision:** the second, and the theme for whatever is not replaced yet. This goes further than decision 48: the terminal window is included, and new programs for everyday use are added. All of them share one frame, one set of functions and the colours of the chosen design.
+
+**Conditions:** KDE's program stays installed until ours does the daily work and has passed its tests. Programs that can lose data (text, notes, files) need tests for a full disk and for closing without saving. An office suite is still not included. There is no logo for now.
+
 ## 48. Our interface on Linux's engines, everywhere (founder, 1 January 2027)
 **Decision:** what decision 47 says for Files and Settings holds for the whole system: the interface is replaced by ours, the engine underneath stays, and we add to it or change it where that is possible.
 
