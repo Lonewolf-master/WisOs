@@ -1,0 +1,155 @@
+#!/usr/bin/python3
+"""Remembers copied text, for every desktop of ours.
+
+  wisos-clipboard list        the copied texts as JSON, newest first
+  wisos-clipboard use NUMBER  puts one of them on the clipboard again
+  wisos-clipboard forget      forgets all of them
+  wisos-clipboard serve       the service itself (wisos-clipboard.service)
+
+KDE has this inside its own desktop. Ours answers under the same name, so what
+asks KDE's (Android apps, for example) works with both.
+
+Kept in memory only, unless the user chose "Text I copied, also after I log out".
+What a password manager marks as secret is never kept.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+MOST, LONGEST = 30, 200_000
+NAME, PLACE, FACE, OURS = "org.kde.klipper", "/klipper", "org.kde.klipper.klipper", "org.wisos.Clipboard"
+SECRET = "x-kde-passwordManagerHint"
+
+
+class Memory:
+    """The texts, without anything of the desktop: this part is tested alone."""
+
+    def __init__(self, file, keep):
+        self.file, self.keep, self.texts, self.last = Path(file), keep, [], None
+        if keep():
+            try:
+                found = json.loads(self.file.read_text())
+                self.texts = [one for one in found if isinstance(one, str)][:MOST]
+            except (OSError, ValueError, TypeError):
+                pass
+
+    def add(self, text):
+        self.last = text
+        if text.strip() and len(text) <= LONGEST:
+            self.texts = [text, *(one for one in self.texts if one != text)][:MOST]
+        self.save()
+
+    def secret(self):
+        self.last = None
+
+    def forget(self):
+        self.texts, self.last = [], None
+        self.save()
+
+    def save(self):
+        if not self.keep() or not self.texts:
+            self.file.unlink(missing_ok=True)
+            return
+        self.file.parent.mkdir(parents=True, exist_ok=True)
+        new = self.file.with_suffix(".new")
+        new.unlink(missing_ok=True)
+        # Only for this user, from the first moment on.
+        with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            json.dump(self.texts, f)
+        new.replace(self.file)
+
+
+def keep():
+    answer = subprocess.run(["kreadconfig6", "--file", "klipperrc", "--group", "General", "--key", "KeepClipboardContents", "--default", "false"],
+                            capture_output=True, text=True)
+    return answer.stdout.strip() == "true"
+
+
+def offer(text):
+    subprocess.run(["wl-copy", "--type", "text/plain;charset=utf-8"], input=text.encode(), check=False)
+
+
+def serve():
+    import dbus
+    import dbus.mainloop.glib
+    import dbus.service
+    from gi.repository import GLib
+
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    data = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
+    memory = Memory(Path(data) / "wisos/clipboard.json", keep)
+
+    class Service(dbus.service.Object):
+        @dbus.service.method(FACE, in_signature="s")
+        def setClipboardContents(self, text):
+            memory.add(str(text))
+            offer(str(text))
+
+        @dbus.service.method(FACE, out_signature="s")
+        def getClipboardContents(self):
+            return memory.last or ""
+
+        @dbus.service.method(FACE, out_signature="as")
+        def getClipboardHistoryMenu(self):
+            return dbus.Array(memory.texts, signature="s")
+
+        @dbus.service.method(FACE)
+        def clearClipboardHistory(self):
+            memory.forget()
+            subprocess.run(["wl-copy", "--clear"], check=False)
+
+        @dbus.service.method(OURS, in_signature="ss")
+        def tell(self, state, text):
+            if state == "data":
+                memory.add(str(text))
+            elif state == "secret":
+                memory.secret()
+            elif memory.last:
+                # The program that had the text was closed. Keep it there to paste.
+                offer(memory.last)
+
+    bus = dbus.SessionBus()
+    name = dbus.service.BusName(NAME, bus, do_not_queue=True)
+    service = Service(name, PLACE)
+    watch = subprocess.Popen(["wl-paste", "--type", "text", "--watch", sys.executable, os.path.abspath(__file__), "tell"])
+    loop = GLib.MainLoop()
+    GLib.child_watch_add(GLib.PRIORITY_DEFAULT, watch.pid, lambda *_: loop.quit())
+    loop.run()
+    del service
+    return 1  # The watching ended: systemd starts both again.
+
+
+def call(method, *values, face=FACE):
+    import dbus
+
+    return dbus.SessionBus().get_object(NAME, PLACE, introspect=False).get_dbus_method(method, face)(*values, timeout=3)
+
+
+def main(words):
+    match words:
+        case ["serve"]:
+            return serve()
+        case ["tell"]:
+            text = sys.stdin.buffer.read(LONGEST * 4).decode(errors="replace").replace("\0", "")
+            state = os.environ.get("CLIPBOARD_STATE", "data")
+            if state == "data":
+                kinds = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True, check=False).stdout
+                if SECRET in kinds:
+                    state, text = "secret", ""
+            call("tell", state, text, face=OURS)
+        case ["list"]:
+            print(json.dumps([str(one) for one in call("getClipboardHistoryMenu")]))
+        case ["use", number] if number.isdecimal():
+            call("setClipboardContents", call("getClipboardHistoryMenu")[int(number)])
+        case ["forget"]:
+            call("clearClipboardHistory")
+        case _:
+            print(__doc__, file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

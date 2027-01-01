@@ -15,9 +15,11 @@ now="$(date +%s)"
 key="${XDG_CONFIG_HOME:-$HOME/.config}/wisos-programs-key"
 give_key() {
     local call=(busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel setForeignShortcut asai)
-    # Alt+F1 stays with KDE: 150994992. The Windows key: 16777250.
+    # Alt+F1 stays with KDE: 150994992. The Windows key: 16777250, with V: 268435542.
     "${call[@]}" 4 plasmashell "activate application launcher" "" "" 1 150994992 &&
-        "${call[@]}" 4 org.wisos.programs.desktop _launch "" "" 1 16777250 && touch "$key"
+        "${call[@]}" 4 org.wisos.programs.desktop _launch "" "" 1 16777250 &&
+        "${call[@]}" 4 plasmashell show-on-mouse-pos "" "" 0 &&
+        "${call[@]}" 4 org.wisos.clipboard.desktop _launch "" "" 1 268435542 && touch "$key"
 }
 if [[ ! -e "$key" ]]; then (sleep 4; give_key) >/dev/null 2>&1 & fi
 
@@ -32,9 +34,12 @@ if [[ "$chosen" =~ ^[a-z]+$ && -e "$folder/$chosen.qml" ]] && command -v quicksh
         (sleep 2; busctl --user call org.kde.KSplash /KSplash org.kde.KSplash setStage s desktop) >/dev/null 2>&1 &
         # Without a graphics card a simple way of drawing needs a third of the memory.
         if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
+        systemctl --user --no-block start wisos-clipboard.service >/dev/null 2>&1
         export WISOS_ALONE=1 WISOS_DESIGN="$chosen"
         exec quickshell -p "$folder/$chosen.qml"
     fi
     echo "Our desktop \"$chosen\" ended $recent times within a minute. KDE's comes instead." >&2
 fi
+# KDE's desktop has its own memory for copied text, under the same name.
+systemctl --user stop wisos-clipboard.service >/dev/null 2>&1
 exec plasmashell --no-respawn

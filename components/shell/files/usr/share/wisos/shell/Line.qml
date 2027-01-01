@@ -11,7 +11,7 @@ import org.kde.kirigami as Kirigami
 PanelWindow {
     id: line
 
-    // What has risen: "", "programs", "happens", "controls" or "wallpaper".
+    // What has risen: "", "programs", "happens", "controls", "wallpaper" or "clipboard".
     property string open: ""
     readonly property real top: height - Theme.line
     readonly property var player: Mpris.players.values.find(one => one.isPlaying) ?? Mpris.players.values[0] ?? null
@@ -58,6 +58,10 @@ PanelWindow {
             programs.begin();
         if (open === "controls")
             Light.refresh();
+        if (open === "clipboard") {
+            everything.forceActiveFocus();
+            Clipboard.refresh();
+        }
     }
 
     anchors.bottom: true
@@ -113,7 +117,7 @@ PanelWindow {
 
         x: line.width - w - 20
         w: 348
-        h: line.open === "controls" ? controls.implicitHeight + 36 : line.open === "wallpaper" ? pictures.implicitHeight + 40 : 0
+        h: line.open === "controls" ? controls.implicitHeight + 36 : line.open === "wallpaper" ? pictures.implicitHeight + 40 : line.open === "clipboard" ? clips.implicitHeight + 40 : 0
     }
 
     SystemClock {
@@ -128,6 +132,10 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: line.open = ""
+        Keys.onPressed: event => {
+            if (line.open === "clipboard" && event.key >= Qt.Key_1 && event.key <= Qt.Key_9)
+                clips.use(event.key - Qt.Key_1);
+        }
 
         MouseArea {
             anchors.fill: parent
@@ -211,24 +219,35 @@ PanelWindow {
 
         Room {
             swell: right
-            up: line.open === "controls" || line.open === "wallpaper"
+            up: ["controls", "wallpaper", "clipboard"].includes(line.open)
 
             Controls {
                 id: controls
 
-                visible: line.open !== "wallpaper"
+                visible: line.open !== "wallpaper" && line.open !== "clipboard"
                 x: 22
                 y: 18
                 width: parent.width - 44
                 window: line
                 onDone: line.open = ""
                 onWallpaper: line.open = "wallpaper"
+                onClipboard: line.show("clipboard")
             }
 
             Pictures {
                 id: pictures
 
                 visible: line.open === "wallpaper"
+                x: 22
+                y: 20
+                width: parent.width - 44
+                onDone: line.open = ""
+            }
+
+            Clips {
+                id: clips
+
+                visible: line.open === "clipboard"
                 x: 22
                 y: 20
                 width: parent.width - 44

@@ -141,6 +141,22 @@ say still-running test "$(as_user systemctl --user show -p NRestarts --value pla
 before=$(pgrep -u wisos -x kcalc); pkill -KILL -u wisos -x quickshell; sleep 6
 say comes-back line state
 say window-kept test "$before" = "$(pgrep -u wisos -x kcalc)"
+# Copied text: remembered, secrets not, and still there after its program closed.
+cat >/run/clip.sh <<'END'
+printf first | wl-copy; sleep 2; printf second | wl-copy; sleep 2
+printf geheim | wl-copy --type x-kde-passwordManagerHint; sleep 2
+wl-copy --clear; sleep 1; printf second | wl-copy; sleep 2; pkill wl-copy; sleep 3
+END
+as_user sh /run/clip.sh
+echo "WISOS-INFO copied: $(as_user wisos-clipboard list), to paste: $(as_user wl-paste)"
+say clipboard-remembers test "$(as_user wisos-clipboard list)" = '["second", "first"]'
+say clipboard-stays test "$(as_user timeout 5 wl-paste --no-newline)" = second
+line rise clipboard; sleep 3
+echo "WISOS-ASK picture clipboard"; sleep 4
+echo "WISOS-ASK keys 2"; sleep 3
+say clipboard-used test "$(as_user timeout 5 wl-paste --no-newline)" = first
+say clipboard-for-android test "$(as_user busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper getClipboardContents)" = 's "first"'
+journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-clipboard.service | tail -n 12
 # Horizon: the other design, with the same functions behind it.
 style horizon; sleep 12
 horizon() { as_user quickshell ipc -p /usr/share/wisos/shell/horizon.qml call "$@"; }
@@ -182,7 +198,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 27
+CHECKS = 31
 
 
 def main():
@@ -210,7 +226,7 @@ def main():
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
-        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1000, work, out / "end.png", firmware="uefi")
+        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1060, work, out / "end.png", firmware="uefi")
     text = log.read_text(errors="replace")
     print(text)
     checks = dict(re.findall(r"^WISOS-SHELL (\S+) (pass|fail)\s*$", text, re.M))

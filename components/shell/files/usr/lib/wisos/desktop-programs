@@ -1,8 +1,0 @@
-#!/bin/sh
-# The Windows key, in every style: opens the programs of the desktop that runs.
-for one in /usr/share/wisos/shell/*.qml; do
-    case "${one##*/}" in
-        waterline.qml | horizon.qml) quickshell ipc -p "$one" call line rise programs >/dev/null 2>&1 && exit 0 ;;
-    esac
-done
-exec busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell activateLauncherMenu

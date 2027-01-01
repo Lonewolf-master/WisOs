@@ -7,7 +7,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: shore
 
-    // What is open: "", "programs", "controls", "wallpaper", "happens" (in the island) or "still".
+    // What is open: "", "programs", "controls", "wallpaper", "clipboard", "happens" (in the island) or "still".
     property string open: ""
     readonly property alias titles: programs.titles
     readonly property var battery: UPower.displayDevice
@@ -18,6 +18,10 @@ PanelWindow {
             programs.begin();
         if (open === "controls")
             Light.refresh();
+        if (open === "clipboard") {
+            everything.forceActiveFocus();
+            Clipboard.refresh();
+        }
     }
 
     onOpenChanged: desk.still = open === "still"
@@ -65,6 +69,10 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: shore.open = ""
+        Keys.onPressed: event => {
+            if (shore.open === "clipboard" && event.key >= Qt.Key_1 && event.key <= Qt.Key_9)
+                clips.use(event.key - Qt.Key_1);
+        }
 
         MouseArea {
             anchors.fill: parent
@@ -93,28 +101,39 @@ PanelWindow {
         }
 
         Sheet {
-            up: shore.open === "controls" || shore.open === "wallpaper"
+            up: ["controls", "wallpaper", "clipboard"].includes(shore.open)
             x: Math.min(parent.width - width - 16, dock.x + dock.width - width)
             width: 348
-            height: (shore.open === "wallpaper" ? pictures.implicitHeight : controls.implicitHeight) + 40
+            height: (shore.open === "wallpaper" ? pictures.implicitHeight : shore.open === "clipboard" ? clips.implicitHeight : controls.implicitHeight) + 40
             floor: dock.y
 
             Controls {
                 id: controls
 
-                visible: shore.open !== "wallpaper"
+                visible: shore.open !== "wallpaper" && shore.open !== "clipboard"
                 x: 22
                 y: 20
                 width: parent.width - 44
                 window: shore
                 onDone: shore.open = ""
                 onWallpaper: shore.open = "wallpaper"
+                onClipboard: shore.show("clipboard")
             }
 
             Pictures {
                 id: pictures
 
                 visible: shore.open === "wallpaper"
+                x: 22
+                y: 20
+                width: parent.width - 44
+                onDone: shore.open = ""
+            }
+
+            Clips {
+                id: clips
+
+                visible: shore.open === "clipboard"
                 x: 22
                 y: 20
                 width: parent.width - 44

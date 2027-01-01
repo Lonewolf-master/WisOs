@@ -506,7 +506,7 @@ jobs:
           mkdir shell
           docker run --rm -v "$PWD:/w" debian:trixie sh -ec '
             echo "deb http://deb.debian.org/debian trixie-backports main" >/etc/apt/sources.list.d/backports.list
-            apt-get update -qq && cd /tmp && apt-get download quickshell/trixie-backports libcpptrace1 libdwarf1 libunwind8 libjemalloc2 fonts-atkinson-hyperlegible
+            apt-get update -qq && cd /tmp && apt-get download quickshell/trixie-backports libcpptrace1 libdwarf1 libunwind8 libjemalloc2 fonts-atkinson-hyperlegible wl-clipboard
             for one in *.deb; do dpkg-deb -x "$one" /w/shell; done'
           sudo chown -R "$(id -u)" shell
           mkdir -p shell/usr && if [ -e shell/lib ]; then cp -a shell/lib/. shell/usr/lib/ && rm -r shell/lib; fi

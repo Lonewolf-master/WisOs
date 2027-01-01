@@ -33,3 +33,5 @@ fonts-atkinson-hyperlegible
 milou
 # Opens the small WebP pictures of Horizon's landscape
 qt6-image-formats-plugins
+# Hears when something is copied, for our own memory of copied texts
+wl-clipboard

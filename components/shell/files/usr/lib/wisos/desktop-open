@@ -1,0 +1,12 @@
+#!/bin/sh
+# Keys that work in every style: "desktop-open programs" (Windows key) and
+# "desktop-open clipboard" (Windows key with V). Opens it in the desktop that runs.
+for one in /usr/share/wisos/shell/*.qml; do
+    case "${one##*/}" in
+        waterline.qml | horizon.qml) quickshell ipc -p "$one" call line rise "$1" >/dev/null 2>&1 && exit 0 ;;
+    esac
+done
+case "$1" in
+    clipboard) exec busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper showKlipperPopupMenu ;;
+    *) exec busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell activateLauncherMenu ;;
+esac

@@ -14,7 +14,7 @@ The founder asked to put both designs into the system, with Waterline as the def
 - **Never an empty screen:** after four crashes within a minute, or when a part is missing, KDE's plain desktop comes instead.
 - The style "Classic" is gone from the choice. Its layout stays hidden in the image, only for that emergency.
 - Centred, Dock and Side remain as choices.
-- **Main risk:** KDE's desktop also does unseen work, such as the volume keys, the clipboard history and the progress of copying. The test checks what we know of; the clipboard history is not replaced yet.
+- **Main risk:** KDE's desktop also does unseen work, such as the volume keys, the clipboard history and the progress of copying. The test checks what we know of; the clipboard history is replaced by our own service (`wisos-clipboard`), in memory only unless the user chose otherwise, and never with what a password manager marks as secret.
 
 **Wallpapers (founder, same day):** the founder supplied two; "Luminous teal waves" is the default everywhere, "Iridescent ribbon" comes along. The agent added "Dawn waves" and "Dusk waves", drawn by `components/desktop/waves.py` from formulas. The green hills stay as a choice. Waterline has its own picker, because KDE's page only talks to KDE's desktop. **Rule from the founder:** what depends on one particular desktop, we build ourselves. The supplied pictures are 1671 pixels wide and were enlarged to 2560; on a 4K screen a larger original would look sharper.
 

@@ -1,0 +1,10 @@
+[Unit]
+Description=Remembers copied text
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=/usr/bin/wisos-clipboard serve
+Restart=on-failure
+RestartSec=2
+Slice=background.slice
