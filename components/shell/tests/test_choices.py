@@ -87,6 +87,15 @@ class Choices(unittest.TestCase):
         self.assertIn("--size 48", self.run_tool("set", "pointer", "48")[1])
         self.assertIn("--key font Noto Sans,14,", self.run_tool("set", "letters", "14")[1])
 
+    def test_sticks_and_pointer(self):
+        calls = self.run_tool("set", "sticks", "on")[1]
+        self.assertIn("--key AutomountEnabled true", calls)
+        self.assertNotIn("AutomountOnLogin", calls)  # only what is plugged in, never the disks of the PC
+        self.assertIn("loadModule s device_automounter", calls.split("setModuleAutoloading sb device_automounter true")[1])
+        self.assertNotIn(" loadModule", self.run_tool("set", "sticks", "off")[1])
+        (self.home / "kcminputrc").write_text("[Mouse]\ncursorSize=48\n")
+        self.assertIn("Breeze_Light --size 48", self.run_tool("set", "pointer-colour", "light")[1])
+
     def test_mouse_and_touchpad_are_told_apart(self):
         self.assertEqual(self.now()["touchpad-pointerAcceleration"], "0.5")
         calls = self.run_tool("set", "touchpad-tapToClick", "false")[1]

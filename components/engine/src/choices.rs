@@ -155,6 +155,20 @@ fn change(name: &str, option: &str) -> Option<bool> {
             let theme = setting(&all, "Mouse", "cursorTheme").unwrap_or("breeze_cursors");
             return Some(run(&["plasma-apply-cursortheme", theme, "--size", to.at(2).at(0).text()]).0);
         }
+        "pointer-colour" => {
+            let size = setting(&read("kcminputrc"), "Mouse", "cursorSize").unwrap_or("24").to_owned();
+            return Some(run(&["plasma-apply-cursortheme", to.at(2).at(0).text(), "--size", &size]).0);
+        }
+        // KDE's helper for sticks reads its file only when it starts, and ends itself when it is off.
+        "sticks" => {
+            let on = option == "on";
+            let call = ["busctl", "--user", "call", "org.kde.kded6", "/kded", "org.kde.kded6"];
+            for more in [&["unloadModule", "s", "device_automounter"][..], &["setModuleAutoloading", "sb", "device_automounter", if on { "true" } else { "false" }], &["loadModule", "s", "device_automounter"]] {
+                if on || more[0] != "loadModule" {
+                    run(&[&call[..], more].concat());
+                }
+            }
+        }
         "kwin" => drop(run(&["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"])),
         "lock" => drop(run(&["busctl", "--user", "call", "org.freedesktop.ScreenSaver", "/ScreenSaver", "org.kde.screensaver", "configure"])),
         "power" => {

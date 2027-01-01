@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 17:02 UTC (1 Jan) | Founder had Docker removed from the PC | Its data is deleted: 49 GB free instead of 1. The programs themselves need the founder's password |
+| 17:01 UTC (1 Jan) | Settings: nine more KDE rows gone | Pointer, focus, hours of the night light, sticks, recent files, sticky and number keys are our own choices now. Icons follow the desktop style; "several desktops" has its own panel; the screen keyboard had no program behind it. Still KDE's: all connections, Thunderbolt, kinds of files, rights of programs, health of drives, printers that need a driver |
+| 17:01 UTC (1 Jan) | Founder agreed to restart Docker Desktop | It runs again, but its disk file stays at 47 GB. Docker's own tool for this was offered, no answer yet |
 | 16:56 UTC (1 Jan) | Settings, Printers: our own page (`shell-print` in Rust, `Printers.qml`) over CUPS | Usual printer, test page, waiting jobs, and adding one that CUPS found. An older printer that needs a driver still goes to KDE's page |
 | 16:53 UTC (1 Jan) | Long desktop test of 3f9cf44: 118 of 124 passed | Our Wi-Fi part, adding desktops, the player and full-screen desktops now pass. Failed: memory (170 MB, limit 168), program menus (2), message choices (2), clock |
 | 16:53 UTC (1 Jan) | Found: the first message after a start overwrote all message choices before they were read | `Senders.qml` reads the file first, every time, and waits until it is written |

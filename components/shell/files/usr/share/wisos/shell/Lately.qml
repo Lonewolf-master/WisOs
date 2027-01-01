@@ -108,6 +108,8 @@ Singleton {
     }
 
     function note(id: string): void {
+        if (!remembers)
+            return;
         const all = Object.assign({}, used);
         all[id] = {
             times: (all[id]?.times ?? 0) + 1,
@@ -117,6 +119,12 @@ Singleton {
         used = gather(Object.entries(all).sort((a, b) => worth(b[1]) - worth(a[1])).slice(0, 40));
         saved.setText(JSON.stringify(used) + "\n");
     }
+
+    // The user may not want any of this kept; it is one choice for the whole system.
+    readonly property bool remembers: !/^\[RecentDocuments\][^[]*^UseRecent=false/m.test(system.text())
+
+    onRemembersChanged: if (!remembers)
+        forget();
 
     function forget(): void {
         used = {};
@@ -144,7 +152,8 @@ Singleton {
     }
 
     function refresh(): void {
-        asking.running = true;
+        if (remembers)
+            asking.running = true;
     }
 
     Component.onCompleted: {
@@ -153,6 +162,16 @@ Singleton {
         } catch (error) {
             // Nothing used yet.
         }
+    }
+
+    FileView {
+        id: system
+
+        path: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/kdeglobals`
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
     }
 
     FileView {

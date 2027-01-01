@@ -20,6 +20,7 @@ Loader {
             Room: room,
             Programs: programs,
             Power: power,
+            Ease: ease,
             Printers: printers,
             Wall: wall,
             Layouts: layouts,
@@ -233,6 +234,20 @@ Loader {
         id: printers
 
         PrintersPage {}
+    }
+
+    Component {
+        id: ease
+
+        Column {
+            Switch {
+                width: parent.width
+                name: qsTr("Read the screen aloud")
+                sign: ""
+                on: Quick.reader
+                onUsed: Quick.press("reader")
+            }
+        }
     }
 
     Component {
