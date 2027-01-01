@@ -13,7 +13,7 @@ PanelWindow {
     readonly property alias titles: happens.titles
     readonly property var player: Mpris.players.values.find(one => one.isPlaying) ?? Mpris.players.values[0] ?? null
     readonly property bool open: shore.open === "happens"
-    readonly property var message: shore.open === "" ? Notices.fresh[0] ?? null : null
+    readonly property var message: shore.open === "" && !Speech.busy ? Notices.fresh[0] ?? null : null
     readonly property string work: Activities.news
     readonly property string music: player?.trackTitle ?? ""
     readonly property bool two: work !== "" && music !== "" && !open && !message
@@ -150,8 +150,14 @@ PanelWindow {
                 glow: "#7fc0ff"
             }
 
+            SpeechWave {
+                anchors.verticalCenter: parent.verticalCenter
+                ink: "white"
+                glow: "#7fc0ff"
+            }
+
             Words {
-                visible: text
+                visible: text && !Speech.busy
                 width: Math.min(Charging.on ? 150 : 230, implicitWidth)
                 text: isle.work || isle.music
                 color: "#b9c4d8"

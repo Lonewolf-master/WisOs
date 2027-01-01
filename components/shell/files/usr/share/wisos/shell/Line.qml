@@ -19,7 +19,7 @@ PanelWindow {
     // News first, then work, then music.
     readonly property string news: Activities.news || player?.trackTitle || ""
     // A new message rises by itself when nothing else is up.
-    readonly property var message: open === "" ? Notices.fresh[0] ?? null : null
+    readonly property var message: open === "" && !Speech.busy ? Notices.fresh[0] ?? null : null
     readonly property string titles: open === "happens" ? happens.titles : programs.titles
     readonly property alias choices: task.choices
     // What stands in the panel of the controls.
@@ -131,7 +131,7 @@ PanelWindow {
 
         x: (line.width - room) / 2
         w: room
-        h: line.open === "happens" ? Math.min(happens.implicitHeight + 44, line.top - 10) : line.message ? card.height + 40 : line.news ? 24 : 16
+        h: line.open === "happens" ? Math.min(happens.implicitHeight + 44, line.top - 10) : line.message ? card.height + 40 : line.news || Speech.busy ? 24 : 16
         foot: h < 40 ? 44 : 22
     }
 
@@ -669,6 +669,10 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
+                SpeechWave {
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
                 // How far the only piece of work is.
                 Rectangle {
                     readonly property int percent: !Activities.brief && Activities.all.length === 1 ? Activities.all[0].percent : -1
@@ -689,7 +693,7 @@ PanelWindow {
                 }
 
                 Words {
-                    visible: text
+                    visible: text && !Speech.busy
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(190, implicitWidth)
                     text: line.news

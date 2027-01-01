@@ -100,6 +100,16 @@ Scope {
         }
     }
 
+    // What was said is offered in the Island, which opens for it.
+    Connections {
+        target: Speech
+
+        function onOffered(): void {
+            if (shell.openLine?.open !== "happens")
+                shell.lines[0]?.show("happens");
+        }
+    }
+
     function add(one): void {
         lines = [...lines, one];
     }

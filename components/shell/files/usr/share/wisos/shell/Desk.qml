@@ -16,6 +16,8 @@ Singleton {
     property bool bar: Theme.horizon
     property bool stage: false
     property bool tidy: false
+    // Holding Ctrl to speak.
+    property bool speech: true
     // The tab at the right edge, and what it shows.
     property bool side: false
     property var sideShows: ["battery", "processor", "memory", "disk"]
@@ -51,6 +53,7 @@ Singleton {
             tidy,
             side,
             sideShows,
+            speech,
             folders
         });
         saved.setText(JSON.stringify(kept) + "\n");
@@ -133,6 +136,7 @@ Singleton {
         stage = all.stage === true;
         tidy = all.tidy === true;
         side = all.side === true;
+        speech = all.speech !== false;
         if (Array.isArray(all.sideShows))
             sideShows = all.sideShows.filter(one => typeof one === "string");
         if (Array.isArray(all.folders))

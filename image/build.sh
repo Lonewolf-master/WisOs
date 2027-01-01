@@ -23,7 +23,7 @@ esac
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
-    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools curl python3 openssl cargo rustc g++ pkg-config qt6-base-dev qt6-declarative-dev
+    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools curl python3 openssl cargo rustc g++ pkg-config qt6-base-dev qt6-declarative-dev libwayland-dev cmake make
 
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"
@@ -46,9 +46,9 @@ lb config \
 cp -a "$SRC"/platform/common/. "$SRC/platform/$ARCH/." "$SRC/image/hooks" config/
 # Our own parts go in as packages, so that updates can replace them. Only the
 # installer's files stay loose, because Debian's packages own some of them.
-"$SRC/packaging/packages.sh" "$PWD/config/packages.chroot" "$VERSION" system engine themes
+"$SRC/packaging/packages.sh" "$PWD/config/packages.chroot" "$VERSION" system engine speech themes
 "$SRC/components/windows/freerdp.sh" "$PWD/config/packages.chroot"
-printf 'wisos-system\nwisos-engine\nwisos-themes\n' > config/package-lists/wisos.list.chroot
+printf 'wisos-system\nwisos-engine\nwisos-speech\nwisos-themes\n' > config/package-lists/wisos.list.chroot
 "$SRC/image/assemble.sh" all-files
 loose=config/includes.chroot
 for path in etc/calamares usr/share/applications/calamares-install-debian.desktop etc/systemd/system/wisos-installer-features.service; do

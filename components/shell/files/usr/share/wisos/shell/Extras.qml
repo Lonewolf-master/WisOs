@@ -189,6 +189,15 @@ Column {
                 onUsed: Quick.toggleSticky()
             }
 
+            Switch {
+                visible: Speech.engine
+                name: qsTr("Hold Ctrl to speak")
+                sign: "audio-input-microphone"
+                on: Desk.speech
+                detail: qsTr("After 5 seconds; let go to see the words")
+                onUsed: Desk.set("speech", !Desk.speech)
+            }
+
             Note {
                 text: qsTr("Magnifier")
             }

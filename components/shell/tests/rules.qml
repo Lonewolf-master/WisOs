@@ -7,6 +7,14 @@ import "sums.js" as Rules
 ShellRoot {
     SideTab {}
 
+    Item {
+        SpeechWave {}
+
+        SpeechCard {
+            width: 400
+        }
+    }
+
     // Pages that a window only makes when somebody goes there.
     Item {
         HoursPage {

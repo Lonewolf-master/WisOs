@@ -28,6 +28,11 @@ Column {
 
     spacing: 16
 
+    SpeechCard {
+        width: parent.width
+        onDone: happens.done()
+    }
+
     Programs {
         id: finder
 

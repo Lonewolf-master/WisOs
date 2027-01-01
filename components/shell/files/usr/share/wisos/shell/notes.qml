@@ -23,6 +23,9 @@ ShellRoot {
         implicitHeight: 620
         minimumSize: Qt.size(520, 380)
         color: Theme.water
+        // Opened for one note, such as one that was just spoken.
+        Component.onCompleted: if (Quickshell.env("WISOS_FILE"))
+            Notebook.open(Quickshell.env("WISOS_FILE"))
         onVisibleChanged: {
             if (visible)
                 return;
