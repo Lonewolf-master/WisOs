@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:14 UTC (1 Jan) | Wayfire trial, third run (53117620495) | Our shell runs on Wayfire (87 MB, Wayfire 122 MB). Pictures fail and the line did not report itself open: the pretend graphics card cannot make pictures. Next try belongs in a virtual PC |
+| 09:14 UTC (1 Jan) | Quickshell from Debian instead of our own build | Debian's 0.3.0 from backports loads all of our shell, so the test no longer builds it for an hour. Both processors have it |
 | 09:11 UTC (1 Jan) | Wayfire trial, second run (53117243242) | Wayfire starts (103 MB) and opens a program. It offers layers for our shell, a list of windows, night light, lock screen, screen pictures, clipboard history and uneven sizes. It does not offer KDE's own list of windows, so the line needs a second source for it. Our shell did not run: a KDE package was missing in the test. No pictures yet |
 | 09:07 UTC (1 Jan) | One SSD for both kinds of PC (53111629175) | AMD64 part passed and ARM64 was added. Then the disk password was asked as plain text, also on the serial port, and the test stopped. Option for Plymouth added; needs a new ARM64 image |
 | 09:07 UTC (1 Jan) | First Wayfire trial (53116672089) | Wayfire did not start: it must be told which graphics device to use. Corrected, started again |
