@@ -6,71 +6,16 @@
 //! KDE and Linux keep the settings; "after" says who has to be told that one changed.
 //! Written are files of the user only: no administrator, no password.
 mod json;
+mod settings;
 
 use json::{Value, quoted};
+use settings::{Settings, read, run, setting, variable, write};
 use std::collections::HashMap;
-use std::io::Read as _;
-use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode, Stdio};
-use std::sync::mpsc;
-use std::time::Duration;
-use std::{env, fs, thread};
-
-type Settings = HashMap<(String, String), String>;
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::{env, fs};
 
 const DEVICE: &str = "org.kde.KWin.InputDevice";
-
-/// Whether it worked, and what it said. One that hangs is ended after eight seconds.
-fn run(words: &[&str]) -> (bool, String) {
-    let Ok(mut child) = Command::new(words[0]).args(&words[1..]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
-        return (false, String::new());
-    };
-    let (tell, told) = mpsc::channel();
-    if let Some(mut out) = child.stdout.take() {
-        thread::spawn(move || {
-            let mut text = Vec::new();
-            let _ = out.read_to_end(&mut text);
-            let _ = tell.send(String::from_utf8_lossy(&text).trim().to_owned());
-        });
-    }
-    let text = told.recv_timeout(Duration::from_secs(8));
-    if text.is_err() {
-        let _ = child.kill();
-    }
-    let good = child.wait().is_ok_and(|done| done.success());
-    (good && text.is_ok(), text.unwrap_or_default())
-}
-
-fn variable(name: &str, instead: &str) -> String {
-    env::var(name).ok().filter(|one| !one.is_empty()).unwrap_or_else(|| instead.to_owned())
-}
-
-/// One settings file: first what the system says, then what the user changed.
-fn read(name: &str) -> Settings {
-    let system = variable("XDG_CONFIG_DIRS", "/etc/xdg");
-    let home = variable("XDG_CONFIG_HOME", &format!("{}/.config", variable("HOME", "")));
-    let mut found = Settings::new();
-    for folder in system.split(':').rev().chain([home.as_str()]) {
-        let Ok(all) = fs::read(Path::new(folder).join(name)) else { continue };
-        let mut group = String::new();
-        for line in String::from_utf8_lossy(&all).lines() {
-            if line.starts_with('[') {
-                // [AC][Display] is a group inside a group.
-                group = line.split('[').skip(1).filter_map(|one| one.split_once(']')).map(|one| one.0).collect::<Vec<_>>().join("/");
-            } else if let Some((key, value)) = line.split_once('=') {
-                let key = key.trim();
-                // Name[de] is the same setting in a language.
-                let key = if key.ends_with(']') { key.rfind('[').map_or(key, |at| &key[..at]) } else { key };
-                found.insert((group.clone(), key.to_owned()), value.trim().to_owned());
-            }
-        }
-    }
-    found
-}
-
-fn setting<'a>(all: &'a Settings, group: &str, key: &str) -> Option<&'a str> {
-    all.get(&(group.to_owned(), key.to_owned())).map(String::as_str)
-}
 
 #[allow(clippy::float_cmp)] // Both are read from text, so the same text gives the same number.
 fn same(one: &str, other: &str) -> bool {
@@ -89,15 +34,6 @@ fn chosen<'a>(choice: &'a Value, files: &mut HashMap<String, Settings>) -> &'a s
         setting(file, key.at(1).text(), key.at(2).text()).unwrap_or(instead.text()).to_owned()
     }).collect();
     options.iter().find(|one| now.iter().zip(one.at(2).list()).all(|(now, value)| same(now, value.text()))).map_or("", |one| one.at(0).text())
-}
-
-fn write(file: &str, group: &str, key: &str, value: &str) -> bool {
-    let mut words = vec!["kwriteconfig6", "--notify", "--file", file];
-    for one in group.split('/') {
-        words.extend(["--group", one]);
-    }
-    words.extend(["--key", key, value]);
-    run(&words).0
 }
 
 fn place(device: &str) -> String {
@@ -143,7 +79,7 @@ fn set_letters(to: &str) -> bool {
         let font = setting(&all, "General", key).unwrap_or(if key == "fixed" { &fixed } else { now });
         let size = to.saturating_sub(less).to_string();
         let parts: Vec<&str> = font.split(',').enumerate().map(|(i, one)| if i == 1 { size.as_str() } else { one }).collect();
-        good &= write("kdeglobals", "General", key, &parts.join(","));
+        good &= write(&["--notify"], "kdeglobals", "General", key, &parts.join(","));
     }
     good
 }
@@ -209,7 +145,7 @@ fn change(name: &str, option: &str) -> Option<bool> {
         _ => {}
     }
     for (key, value) in choice.get("keys").list().iter().zip(to.at(2).list()) {
-        if !write(key.at(0).text(), key.at(1).text(), key.at(2).text(), value.text()) {
+        if !write(&["--notify"], key.at(0).text(), key.at(1).text(), key.at(2).text(), value.text()) {
             return Some(false);
         }
     }

@@ -4,6 +4,7 @@
 //!   shell-media beside FILE      those in its folder, and the place of this one among them
 //!
 //! Only names are read, never what is inside, so a damaged file cannot do harm here.
+mod address;
 mod json;
 
 use json::quoted;
@@ -24,18 +25,6 @@ const MOST: usize = 20_000;
 fn film(path: &Path) -> Option<bool> {
     let ending = path.extension()?.to_str()?.to_ascii_lowercase();
     if FILMS.contains(&ending.as_str()) { Some(true) } else { MUSIC.contains(&ending.as_str()).then_some(false) }
-}
-
-fn url(path: &Path) -> String {
-    let mut out = String::from("file://");
-    for byte in path.as_os_str().as_bytes() {
-        if byte.is_ascii_alphanumeric() || b"/-_.~".contains(byte) {
-            out.push(char::from(*byte));
-        } else {
-            out.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    out
 }
 
 /// A path, also when it comes as file://.
@@ -121,10 +110,10 @@ fn answer(found: &[PathBuf]) -> String {
         let folder = path.parent().unwrap_or(Path::new("/"));
         if folder != last {
             last = folder.to_owned();
-            cover = COVERS.iter().map(|one| folder.join(one)).find(|one| one.is_file()).map_or(String::new(), |one| url(&one));
+            cover = COVERS.iter().map(|one| folder.join(one)).find(|one| one.is_file()).map_or(String::new(), |one| address::of(&one));
         }
         let text = |part: Option<&OsStr>| quoted(&part.unwrap_or_default().to_string_lossy());
-        format!("{{\"name\":{},\"folder\":{},\"url\":{},\"cover\":{},\"film\":{}}}", text(path.file_stem()), text(folder.file_name()), quoted(&url(path)), quoted(&cover), film(path).unwrap_or(true))
+        format!("{{\"name\":{},\"folder\":{},\"url\":{},\"cover\":{},\"film\":{}}}", text(path.file_stem()), text(folder.file_name()), quoted(&address::of(path)), quoted(&cover), film(path).unwrap_or(true))
     }).collect();
     format!("[{}]", all.join(","))
 }
@@ -167,8 +156,8 @@ mod tests {
     #[test]
     fn names_go_to_addresses_and_back() {
         let odd = Path::new("/a b/100% é#?.mp3");
-        assert_eq!(url(odd), "file:///a%20b/100%25%20%C3%A9%23%3F.mp3");
-        assert_eq!(plain(OsStr::new(&url(odd))), odd);
+        assert_eq!(address::of(odd), "file:///a%20b/100%25%20%C3%A9%23%3F.mp3");
+        assert_eq!(plain(OsStr::new(&address::of(odd))), odd);
         assert_eq!(plain(OsStr::new("/x%20y")), Path::new("/x%20y"));
         assert_eq!(plain(OsStr::new("file:///x%2")), Path::new("/x%2"));
     }

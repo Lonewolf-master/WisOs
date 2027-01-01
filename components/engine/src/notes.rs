@@ -6,6 +6,7 @@
 //!   shell-notes new NAME | rename NAME NEW | bin NAME
 //!   shell-notes tasks                   every line "- [ ] ..." of all notes
 //!   shell-notes tick NAME LINE TEXT     ticks a task, or opens it again
+mod address;
 mod json;
 mod saving;
 
@@ -114,7 +115,7 @@ fn bin(path: &Path) -> io::Result<()> {
         fs::DirBuilder::new().recursive(true).mode(0o700).create(trash.join(part))?;
     }
     let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    let address: String = path.as_os_str().as_bytes().iter().map(|one| if one.is_ascii_alphanumeric() || b"/-_.~".contains(one) { char::from(*one).to_string() } else { format!("%{one:02X}") }).collect();
+    let address = address::of(path);
     let mut count = 1;
     loop {
         let kept = if count == 1 { format!("{name}.md") } else { format!("{name} {count}.md") };
@@ -128,7 +129,7 @@ fn bin(path: &Path) -> io::Result<()> {
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
             file => file?,
         };
-        let done = write!(file, "[Trash Info]\nPath={address}\nDeletionDate={}\n", now()).and_then(|()| fs::rename(path, &to).or_else(|error| {
+        let done = write!(file, "[Trash Info]\nPath={}\nDeletionDate={}\n", &address["file://".len()..], now()).and_then(|()| fs::rename(path, &to).or_else(|error| {
             // Documents may lie on another disk.
             if error.kind() == io::ErrorKind::CrossesDevices { fs::copy(path, &to).and_then(|_| fs::remove_file(path)) } else { Err(error) }
         }));

@@ -10,20 +10,20 @@ import subprocess
 import tempfile
 import time
 import unittest
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent.parent / "files/usr/lib/wisos"
 
 
-@unittest.skipUnless(shutil.which("qalc"), "needs qalc")
+@unittest.skipUnless(shutil.which("qalc") and shutil.which("node"), "needs qalc and node")
 class Sums(unittest.TestCase):
-    def ask(self, text):
-        return json.loads(subprocess.run([TOOLS / "shell-sum", text], capture_output=True, text=True, check=True).stdout)
-
     def ask_all(self, texts):
-        with ThreadPoolExecutor(4) as several:
-            return list(zip(texts, several.map(self.ask, texts)))
+        rules = TOOLS.parents[1] / "share/wisos/shell/sums.js"
+        done = subprocess.run(["node", Path(__file__).parent / "sums_check.js", rules, json.dumps(texts)], capture_output=True, text=True, check=True)
+        return list(zip(texts, json.loads(done.stdout)))
+
+    def ask(self, text):
+        return self.ask_all([text])[0][1]
 
     def test_sums(self):
         sums = (("12*7", "84"), ("-5+3", "−2"), ("20% of 80", "16"), ("80 + 20%", "96"), ("80 − 25%", "60"), ("0.1+0.2", "0.3"), ("1,5 × 2", "3"),

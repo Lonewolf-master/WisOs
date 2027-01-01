@@ -4,6 +4,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "sums.js" as Rules
 
 Singleton {
     id: sums
@@ -26,8 +27,16 @@ Singleton {
     }
 
     function begin(): void {
+        const sum = Rules.prepare(asked);
         working.what = asked;
-        working.command = ["/usr/lib/wisos/shell-sum", asked];
+        working.money = sum.money ?? false;
+        if (sum.trouble) {
+            working.say("", sum.trouble);
+            return;
+        }
+        working.slow = false;
+        working.ended = false;
+        working.command = sum.words;
         working.running = true;
     }
 
@@ -66,30 +75,45 @@ Singleton {
         printErrors: false
     }
 
+    // A sum such as 9^9^9 would go on for ever.
+    Timer {
+        interval: 5000
+        running: working.running
+        onTriggered: {
+            working.slow = true;
+            working.running = false;
+        }
+    }
+
     Process {
         id: working
 
         property string what: ""
+        property bool money: false
+        property bool slow: false
+        property bool ended: false
+
+        function say(result: string, trouble: string): void {
+            // An answer for something that was changed meanwhile is not shown.
+            if (what !== sums.asked)
+                return;
+            sums.result = result;
+            sums.trouble = trouble;
+            sums.money = money && !trouble;
+        }
 
         stdout: StdioCollector {
-            onStreamFinished: {
-                // An answer for something that was changed meanwhile is not shown.
-                if (working.what !== sums.asked)
-                    return;
-                let all = {
-                    trouble: "engine"
-                };
-                try {
-                    all = JSON.parse(text);
-                } catch (error) {
-                    // Said below.
-                }
-                sums.result = all.result ?? "";
-                sums.trouble = all.trouble ?? "";
-                sums.money = all.money ?? false;
-            }
+            id: said
         }
-        onExited: if (what !== sums.asked && sums.asked.trim())
-            sums.begin()
+        onExited: code => {
+            ended = true;
+            const result = slow ? "" : Rules.result(said.text, code === 0);
+            say(result, result ? "" : slow ? "long" : "words");
+            if (what !== sums.asked && sums.asked.trim())
+                sums.begin();
+        }
+        // The engine is not there at all.
+        onRunningChanged: if (!running && !ended)
+            say("", "engine")
     }
 }

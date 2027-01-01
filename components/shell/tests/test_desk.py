@@ -2,12 +2,14 @@
 """Menus of programs, hot corners, the stage, stacks and full-screen desktops."""
 import importlib.machinery
 import importlib.util
+import json
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.dont_write_bytecode = True
 FILES = Path(__file__).resolve().parents[1] / "files"
@@ -20,44 +22,76 @@ def load(name):
     return module
 
 
-desk, menu = load("shell-desk"), load("shell-menu")
+menu = load("shell-menu")
 
 
+# Writes the settings as KDE's writer does, and remembers who was called.
+WRITER = r"""#!/usr/bin/env python3
+import configparser, os, sys
+words = sys.argv[1:]
+open(os.environ["CALLS"], "a").write(" ".join(["kwriteconfig6", *words]) + "\n")
+path = os.path.join(os.environ["XDG_CONFIG_HOME"], words[words.index("--file") + 1])
+all = configparser.ConfigParser(interpolation=None)
+all.optionxform = str
+all.read(path)
+group, key = words[words.index("--group") + 1], words[words.index("--key") + 1]
+all.has_section(group) or all.add_section(group)
+all[group][key] = words[-1]
+all.write(open(path, "w"), space_around_delimiters=False)
+"""
+
+
+@unittest.skipUnless(shutil.which("cargo"), "needs Rust")
 class Corners(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        subprocess.run([FILES.parents[1] / "engine/build.sh", folder.name], check=True)
+        cls.tool = Path(folder.name) / "usr/lib/wisos/shell-desk"
+
     def setUp(self):
-        self.kept, self.asked = {}, []
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.calls = self.home / "calls"
+        self.calls.write_text("")
+        for name, text in (("kwriteconfig6", WRITER), ("busctl", '#!/bin/bash\necho "busctl $*" >>"$CALLS"\n'), ("kdialog", '#!/bin/bash\necho "/some/my é folder"\n')):
+            (self.home / name).write_text(text)
+            (self.home / name).chmod(0o755)
 
-        def run(*command, seconds=10):
-            self.asked.append(command)
-            words = dict(zip(command[1::2], command[2::2]))
-            if command[0] == "kreadconfig6":
-                return True, self.kept.get((words["--group"], words["--key"]), words["--default"])
-            if command[0] == "kwriteconfig6":
-                self.kept[words["--group"], words["--key"]] = command[-1]
-            return True, ""
+    def run_tool(self, *words):
+        return subprocess.run([self.tool, *words], capture_output=True, text=True, check=False, env={
+            "PATH": f"{self.home}:{os.environ['PATH']}", "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home), "XDG_CONFIG_DIRS": str(self.home / "xdg"), "CALLS": str(self.calls)})
 
-        patch = mock.patch.object(desk, "run", run)
-        patch.start()
-        self.addCleanup(patch.stop)
+    def state(self):
+        return json.loads(self.run_tool("state").stdout)
 
     def test_a_new_user_has_the_overview_in_one_corner(self):
-        self.assertEqual(desk.corners(), {"topleft": "windows", "topright": "none", "bottomleft": "none", "bottomright": "none"})
+        self.assertEqual(self.state(), {"corners": {"topleft": "windows", "topright": "none", "bottomleft": "none", "bottomright": "none"}, "fullscreen": False})
 
     def test_a_corner_does_one_thing_at_a_time(self):
         for what in ("program", "lock", "desktops", "desk", "windows", "none"):
-            self.assertEqual(desk.main(["corner", "topleft", what]), 0)
-            self.assertEqual(desk.corners()["topleft"], what)
+            self.assertEqual(self.run_tool("corner", "topleft", what).returncode, 0)
+            self.assertEqual(self.state()["corners"]["topleft"], what)
 
     def test_other_corners_stay(self):
-        desk.main(["corner", "bottomright", "windows"])
-        self.assertEqual(self.kept["Effect-overview", "BorderActivate"], "7,3")
-        desk.main(["corner", "topleft", "none"])
-        self.assertEqual(desk.corners(), {"topleft": "none", "topright": "none", "bottomleft": "none", "bottomright": "windows"})
+        self.run_tool("corner", "bottomright", "windows")
+        self.assertIn("\nBorderActivate=7,3\n", (self.home / "kwinrc").read_text())
+        self.run_tool("corner", "topleft", "none")
+        self.assertEqual(self.state()["corners"], {"topleft": "none", "topright": "none", "bottomleft": "none", "bottomright": "windows"})
+
+    def test_full_screen_names_and_folders(self):
+        self.assertEqual(self.run_tool("fullscreen", "on").returncode, 0)
+        self.assertTrue(self.state()["fullscreen"])
+        self.run_tool("rename", "0" * 36, " -a name " + "x" * 60)
+        self.assertIn(f"setDesktopName ss -- {'0' * 36} -a name {'x' * 32}\n", self.calls.read_text())
+        self.assertEqual(self.run_tool("folder").stdout, "file:///some/my%20%C3%A9%20folder\n")
 
     def test_odd_words_are_refused(self):
         for words in ([], ["corner", "middle", "lock"], ["corner", "topleft", "rm"], ["rename", "x", "y"], ["rename", "0" * 36, " "], ["fullscreen", "yes"]):
-            self.assertEqual(desk.main(words), 2, words)
-        self.assertEqual(self.asked, [])
+            self.assertEqual(self.run_tool(*words).returncode, 2, words)
+        self.assertEqual(self.calls.read_text(), "")
 
 
 class Menus(unittest.TestCase):

@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 14:25 UTC (1 Jan) | Sums without a helper program; hot corners and desktops in Rust | The rules for sums are now in the shared interface code (20,000 random inputs: same as before). Rates of exchange are read only when a unit stands in the sum. Settings code is shared by the Rust helpers |
 | 14:19 UTC (1 Jan) | Wis Text written | Files in Rust: keeps coding, line ends, rights, labels and links; asks when somebody else changed the file; unsaved texts come back after a crash (7 tests). Colours from KDE's KSyntaxHighlighting, unchanged |
 | 14:19 UTC (1 Jan) | Found in Qt's source: a TextEdit gives no-break spaces back as common ones | It would have changed such files when saving, and Wis Notes did. A small C++ part reads the text as it is; both use it |
 | 14:13 UTC (1 Jan) | Wis Player written | Decision 52. Window in both designs, library in Rust, play keys in C++. Only the library is tested; the C++ part is not compiled yet, as this PC has no room for Qt's tools |

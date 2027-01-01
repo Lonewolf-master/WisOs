@@ -27,6 +27,10 @@ path = "src/text.rs"
 name = "shell-notes"
 path = "src/notes.rs"
 
+[[bin]]
+name = "shell-desk"
+path = "src/desk.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 
