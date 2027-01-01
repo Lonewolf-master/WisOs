@@ -274,6 +274,8 @@ start wisos-program notes; sleep 7; program notes create; sleep 3; program notes
 say notes-saved sh -c "grep -rqx -- '- \\[ \\] Buy milk' /home/wisos/Documents/Notes"; program notes todo; sleep 2; echo "WISOS-ASK picture notes-todo"; sleep 4; pkill -u wisos -f shell/notes.qml
 start sleep 500; start wisos-program monitor; sleep 12; program monitor state; say monitor sh -c "echo '$(program monitor state)' | grep -qE '^[1-9]'"; echo "WISOS-ASK picture monitor"; sleep 4
 echo "WISOS-INFO monitor: $(ps -o %cpu=,rss= -C shell-tasks -C python3 -u wisos 2>/dev/null | head -n 2 | tr '\n' ' ')"; pkill -u wisos -f shell/monitor.qml
+as_user mkdir -p /home/wisos/Pictures; as_user cp /usr/share/wisos/styles/waterline.png "/home/wisos/Pictures/a b.png"; start wisos-program pictures "/home/wisos/Pictures/a b.png"; sleep 8; program pictures state; say pictures sh -c "echo '$(program pictures state)' | grep -q 'a b.png shown'"; echo "WISOS-ASK picture pictures"; sleep 4
+program pictures change x; sleep 3; echo "WISOS-ASK picture pictures-change"; sleep 4; program pictures save; sleep 5; say pictures-copy test -s "/home/wisos/Pictures/a b (changed).png"; pkill -u wisos -f shell/pictures.qml
 start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock show timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
 start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
@@ -408,7 +410,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 91
+CHECKS = 93
 
 
 def main():

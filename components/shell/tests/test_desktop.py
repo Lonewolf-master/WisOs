@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -61,6 +62,20 @@ class Designs(unittest.TestCase):
         """Qt 6 does not know "flatMap" and its like, stops at "??=" and crashes at "list[name]?.()"; either one keeps the desktop from starting."""
         for one in [*SHELL.glob("*.qml"), *SHELL.glob("*.js")]:
             self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(|\.(flatMap|flat|replaceAll|matchAll|toSorted|toReversed|findLast)\(|structuredClone", one.name)
+
+    def test_every_shared_function_that_is_called_exists(self):
+        """A wrong name loads without a word and fails only when somebody clicks."""
+        shared = {one.stem: one.read_text() for one in SHELL.glob("*.qml") if "pragma Singleton" in one.read_text()}
+        windows = {one.stem for one in SHELL.glob("*.qml")} - set(shared)
+        wrong = []
+        for one in SHELL.glob("*.qml"):
+            code = re.sub(r"(?m)//.*$", "", one.read_text())
+            for name, member in re.findall(r"(?<![\w.\"/])([A-Z]\w+)\.([a-z]\w*)", code):
+                if name in windows:
+                    wrong.append(f"{one.name}: {name}.{member}, but {name} is not shared")
+                elif name in shared and not re.search(rf"\b(function|signal|property [\w<>.]+)\s+{member}\b", shared[name]):
+                    wrong.append(f"{one.name}: {name}.{member}")
+        self.assertEqual(sorted(set(wrong)), [])
 
     def test_no_value_has_a_name_that_qt_keeps(self):
         """An Item has these already and they cannot be replaced: the window then does not open at all."""

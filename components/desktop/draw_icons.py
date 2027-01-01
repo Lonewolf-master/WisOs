@@ -130,7 +130,7 @@ def drawing(face, name):
 APPS = [
     ("files", "wisos-files system-file-manager org.kde.dolphin file-manager"),
     ("archives", "ark org.kde.ark"),
-    ("pictures", "gwenview org.kde.gwenview"),
+    ("pictures", "wisos-pictures gwenview org.kde.gwenview"),
     ("documents", "okular org.kde.okular"),
     ("text", "kate org.kde.kate kwrite"),
     ("clock", "wisos-clock preferences-system-time"),

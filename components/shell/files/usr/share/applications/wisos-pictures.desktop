@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Pictures
+Comment=Look at photos and change a copy of them
+Exec=wisos-program pictures %u
+Icon=wisos-pictures
+Terminal=false
+Categories=Graphics;Viewer;
+Keywords=photo;image;gallery;crop;rotate;
+MimeType=image/jpeg;image/png;image/webp;image/gif;image/bmp;image/svg+xml;image/avif;image/tiff;
+StartupWMClass=wisos-pictures

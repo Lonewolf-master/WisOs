@@ -6,7 +6,7 @@ set -euo pipefail
 echo "deb http://deb.debian.org/debian trixie-backports main" >/etc/apt/sources.list.d/backports.list
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends quickshell/trixie-backports qml6-module-org-kde-kirigami qml6-module-org-kde-draganddrop \
-    qml6-module-qtquick-shapes qml6-module-qtcore milou plasma-workspace plasma-desktop sway qt6-declarative-dev-tools qalc python3 dbus-daemon udev >/dev/null
+    qml6-module-qtquick-shapes qml6-module-qtcore milou plasma-workspace plasma-desktop sway qt6-declarative-dev-tools qalc python3 python3-pil qml6-module-qtquick-effects dbus-daemon udev >/dev/null
 cp -a /w/components/shell/files/. /
 cp -a /w/components/desktop/files/usr/share/icons/hicolor /usr/share/icons/ 2>/dev/null || true
 useradd -m wisos
@@ -14,6 +14,8 @@ status=0
 for one in /usr/share/wisos/shell/*.qml /usr/share/wisos/shell/*.js; do
     /usr/lib/qt6/libexec/qmlcachegen --only-bytecode -o /tmp/read "$one" || { echo "FAIL  Qt cannot read $one"; status=1; }
 done
+# This container has no network service, no sound service and no menu of programs.
+missing='quickshell\.network: Network will not work|pipewire\.loop: Failed to create pipewire context|"applications\.menu" +not found in'
 load() { # DESIGN FILE
     local log="/tmp/$1-$2.log" run="/tmp/run-$1-$2"
     install -d -o wisos -m 700 "$run"
@@ -27,7 +29,7 @@ load() { # DESIGN FILE
             WAYLAND_DISPLAY=wayland-1 timeout 15 quickshell -p "$0"; kill $screen' "/usr/share/wisos/shell/$2.qml" >"$log" 2>&1 || true
     # It is not the window manager of WisOs, so complaints about that one are right.
     grep -E "ERROR|ReferenceError|TypeError|is not a type|is not defined|Cannot assign|non-existent" "$log" |
-        grep -viE "org_kde|plasma.*(protocol|shell)|dbus" | sort -u >"$log.bad" || true
+        grep -viE "org_kde|plasma.*(protocol|shell)|dbus|$missing" | sort -u >"$log.bad" || true
     if grep -q "Configuration Loaded" "$log" && [[ ! -s "$log.bad" ]]; then
         echo "ok    $2 in $1"
     else

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The functions behind Wis Calculator, Notes and Monitor."""
+import importlib.util
 import json
 import os
 import resource
@@ -107,6 +108,60 @@ class Notes(unittest.TestCase):
     def test_names_stay_in_the_folder(self):
         for name in ("../x", "", ".hidden", "a/b"):
             self.assertEqual(self.run_tool("new", name).returncode, 2, name)
+
+
+@unittest.skipUnless(importlib.util.find_spec("PIL"), "needs Pillow")
+class Pictures(unittest.TestCase):
+    def setUp(self):
+        from PIL import Image
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        picture = Image.new("RGB", (400, 200), "#204060")
+        picture.paste("#ff0000", (0, 0, 100, 100))
+        data = picture.getexif()
+        data[0x0110] = "Camera"
+        data[0x8825] = {1: "N", 2: (6.0, 27.0, 0.0)}
+        picture.save(self.home / "p 2.jpg", exif=data, quality=95)
+        picture.save(self.home / "p 10.png")
+        (self.home / "text.txt").touch()
+        self.Image = Image
+
+    def run_tool(self, *words, **more):
+        return subprocess.run([TOOLS / "shell-picture", *words], capture_output=True, text=True, check=False, **more)
+
+    def test_list_and_about(self):
+        self.assertEqual([one["name"] for one in json.loads(self.run_tool("list", self.home / "p 10.png").stdout)], ["p 2.jpg", "p 10.png"])
+        found = json.loads(self.run_tool("about", self.home / "p 2.jpg").stdout)
+        self.assertEqual((found["wide"], found["high"], found["camera"], found["place"]), (400, 200, "Camera", True))
+        self.assertEqual(json.loads(self.run_tool("about", self.home / "text.txt").stdout)["wide"], 0)
+
+    def test_a_change_is_a_copy_without_the_place(self):
+        old = self.home / "p 2.jpg"
+        before = old.read_bytes()
+        with self.Image.open(old) as picture:
+            self.assertTrue(picture.getexif().get_ifd(0x8825), "the test needs a photo that says where it was taken")
+        new = Path(json.loads(self.run_tool("copy", old, "turn=90", "crop=0,0,0.5,1", "light=1.2").stdout)["path"])
+        self.assertEqual(old.read_bytes(), before)
+        with self.Image.open(new) as picture:
+            self.assertEqual(picture.size, (100, 400))
+            self.assertEqual(picture.getexif().get(0x0110), "Camera")
+            self.assertFalse(picture.getexif().get_ifd(0x8825))
+        again = json.loads(self.run_tool("copy", old, "mirror=yes").stdout)["path"]
+        self.assertTrue(again.endswith("p 2 (changed 2).jpg"))
+        with self.Image.open(again) as picture:
+            self.assertGreater(picture.getpixel((390, 10))[0], 200)
+
+    def test_wrong_orders_and_no_room(self):
+        old = self.home / "p 10.png"
+        for words in ((), ("turn=45",), ("crop=0.5,0,0.9,1",), ("light=9",), ("x=1",)):
+            self.assertEqual(self.run_tool("copy", old, *words).returncode, 2, words)
+
+        def little():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (50, 50))
+        self.assertEqual(self.run_tool("copy", old, "turn=90", preexec_fn=little).returncode, 4)
+        self.assertEqual(len(list(self.home.iterdir())), 3)
 
 
 class Alarms(unittest.TestCase):
