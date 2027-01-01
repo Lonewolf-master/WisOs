@@ -4,6 +4,8 @@
 //!   shell-desk corner CORNER WHAT     topleft|topright|bottomleft|bottomright
 //!                                     none|windows|desktops|program|desk|lock
 //!   shell-desk fullscreen on|off      a full-screen window gets a desktop of its own
+//!   shell-desk add PLACE              one more desktop, counted from 0
+//!   shell-desk remove|go ID
 //!   shell-desk rename ID NAME         another name for a desktop
 //!   shell-desk folder                 asks for a folder and prints its address
 mod address;
@@ -82,6 +84,9 @@ fn act(words: &[&str]) -> Option<bool> {
             set_corner(number, word, what)
         }
         ["fullscreen", to @ ("on" | "off")] => write(&["--type", "bool"], "kwinrc", "Plugins", "wisos-fullscreenEnabled", if to == "on" { "true" } else { "false" }) && again(),
+        ["add", place] if place.parse::<u32>().is_ok() => run(&["busctl", "--user", "call", "org.kde.KWin", "/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager", "createDesktop", "us", place, ""]).0,
+        ["remove", ident] if is_id(ident) => run(&["busctl", "--user", "call", "org.kde.KWin", "/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager", "removeDesktop", "s", ident]).0,
+        ["go", ident] if is_id(ident) => run(&["busctl", "--user", "set-property", "org.kde.KWin", "/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager", "current", "s", ident]).0,
         ["rename", ident, name] if is_id(ident) && !name.trim().is_empty() => {
             let name: String = name.trim().chars().take(40).collect();
             run(&["busctl", "--user", "call", "org.kde.KWin", "/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager", "setDesktopName", "ss", "--", ident, &name]).0
@@ -104,7 +109,7 @@ fn main() -> ExitCode {
         Some(true) => ExitCode::SUCCESS,
         Some(false) => ExitCode::FAILURE,
         None => {
-            eprintln!("Usage: shell-desk state | corner CORNER WHAT | fullscreen on|off | rename ID NAME | folder");
+            eprintln!("Usage: shell-desk state | corner CORNER WHAT | fullscreen on|off | add PLACE | remove ID | go ID | rename ID NAME | folder");
             ExitCode::from(2)
         }
     }

@@ -48,4 +48,9 @@ function watch(window) {
 }
 
 workspace.windowList().forEach(watch);
-workspace.windowAdded.connect(watch);
+workspace.windowAdded.connect(window => {
+    watch(window);
+    // Some programs start that way, such as films. Then nothing changes that would tell.
+    if (window.fullScreen)
+        enter(window);
+});

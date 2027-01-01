@@ -32,6 +32,11 @@ ShellRoot {
 
         KeySign {}
 
+        Networks {
+            width: 400
+            up: true
+        }
+
         StartsPage {
             width: 400
             adding: true

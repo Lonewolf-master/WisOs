@@ -88,8 +88,14 @@ class Corners(unittest.TestCase):
         self.assertIn(f"setDesktopName ss -- {'0' * 36} -a name {'x' * 32}\n", self.calls.read_text())
         self.assertEqual(self.run_tool("folder").stdout, "file:///some/my%20%C3%A9%20folder\n")
 
+    def test_desktops_come_go_and_change(self):
+        ident = "0" * 36
+        for words, said in ((("add", "2"), "createDesktop us 2 "), (("remove", ident), f"removeDesktop s {ident}"), (("go", ident), f"VirtualDesktopManager current s {ident}")):
+            self.assertEqual(self.run_tool(*words).returncode, 0, words)
+            self.assertIn(said, self.calls.read_text())
+
     def test_odd_words_are_refused(self):
-        for words in ([], ["corner", "middle", "lock"], ["corner", "topleft", "rm"], ["rename", "x", "y"], ["rename", "0" * 36, " "], ["fullscreen", "yes"]):
+        for words in ([], ["corner", "middle", "lock"], ["corner", "topleft", "rm"], ["rename", "x", "y"], ["rename", "0" * 36, " "], ["fullscreen", "yes"], ["add", "-1"], ["add"], ["remove", "1"], ["go", "--help"]):
             self.assertEqual(self.run_tool(*words).returncode, 2, words)
         self.assertEqual(self.calls.read_text(), "")
 

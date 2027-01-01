@@ -60,16 +60,16 @@ Singleton {
     }
 
     function go(id: var): void {
-        spaces.requestActivate(id);
+        Quickshell.execDetached([tool, "go", String(id)]);
     }
 
     function add(): void {
-        spaces.requestCreateDesktop(spaces.numberOfDesktops);
+        Quickshell.execDetached([tool, "add", String(spaces.numberOfDesktops)]);
     }
 
     function remove(index: int): void {
         if (spaces.numberOfDesktops > 1)
-            spaces.requestRemoveDesktop(index);
+            Quickshell.execDetached([tool, "remove", String(spaces.desktopIds[index])]);
     }
 
     function rename(id: var, name: string): void {

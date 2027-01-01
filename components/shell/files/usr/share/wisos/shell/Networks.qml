@@ -1,32 +1,26 @@
 import QtQuick
 import Quickshell
-import Quickshell.Networking
 
 // The Wi-Fi networks nearby. A click connects; a new one asks for its password here.
 Column {
     id: networks
 
     property bool up: false
-    readonly property var wifi: Networking.devices.values.find(one => one.type === DeviceType.Wifi) ?? null
-    // The one whose password is asked for, and what went wrong with it.
-    property var asked: null
+    // The name of the one whose password is asked for, and what went wrong with it.
+    property string asked: ""
     property string trouble: ""
 
     signal done
 
-    function needsPassword(one): bool {
-        return [WifiSecurityType.Sae, WifiSecurityType.Wpa2Psk, WifiSecurityType.WpaPsk].includes(one.security);
-    }
-
     function use(one): void {
         trouble = "";
         if (one.connected) {
-            one.disconnect();
-        } else if (one.known || [WifiSecurityType.Open, WifiSecurityType.Owe].includes(one.security)) {
-            asked = null;
-            one.connect();
-        } else if (needsPassword(one)) {
-            asked = one;
+            Wifi.leave();
+        } else if (one.known || one.lock === "open") {
+            asked = "";
+            Wifi.join(one.name, "");
+        } else if (one.lock === "password") {
+            asked = one.name;
             field.text = "";
             field.forceActiveFocus();
         } else {
@@ -43,23 +37,41 @@ Column {
             return;
         }
         trouble = "";
-        asked.connectWithPsk(field.text);
+        Wifi.join(asked, field.text);
         field.text = "";
     }
 
     spacing: 8
     onUpChanged: {
-        asked = null;
+        asked = "";
         trouble = "";
         field.text = "";
     }
 
     // Looking for networks costs power, so only while somebody looks.
     Binding {
-        when: networks.wifi !== null
-        target: networks.wifi
-        property: "scannerEnabled"
+        target: Wifi
+        property: "watching"
         value: networks.up
+    }
+
+    Connections {
+        target: Wifi
+        enabled: networks.up
+
+        function onFailed(which: string, password: bool): void {
+            const ask = password && Wifi.all.some(one => one.name === which && one.lock === "password");
+            networks.trouble = (ask ? qsTr("%1 did not accept the password.") : qsTr("Could not connect to %1.")).arg(which);
+            if (ask) {
+                networks.asked = which;
+                field.forceActiveFocus();
+            }
+        }
+
+        function onNameChanged(): void {
+            if (Wifi.name && networks.asked === Wifi.name)
+                networks.asked = "";
+        }
     }
 
     Words {
@@ -69,10 +81,10 @@ Column {
     }
 
     Words {
-        visible: !Networking.wifiEnabled || list.count === 0
+        visible: !Wifi.on || list.count === 0
         width: parent.width
         wrapMode: Text.Wrap
-        text: Networking.wifiEnabled ? qsTr("Looking for networks…") : qsTr("Wi-Fi is off.")
+        text: Wifi.on ? qsTr("Looking for networks…") : qsTr("Wi-Fi is off.")
         color: Theme.soft
     }
 
@@ -84,8 +96,8 @@ Column {
         clip: true
         spacing: 2
         model: ScriptModel {
-            // By quarters of strength, or they would change places all the time.
-            values: Networking.wifiEnabled && networks.up ? [...(networks.wifi?.networks.values ?? [])].filter(one => one.name).sort((a, b) => b.connected - a.connected || b.known - a.known || Math.round(b.signalStrength * 4) - Math.round(a.signalStrength * 4) || a.name.localeCompare(b.name)) : []
+            objectProp: "name"
+            values: Wifi.on && networks.up ? Wifi.all : []
         }
 
         delegate: Rectangle {
@@ -96,34 +108,16 @@ Column {
             width: list.width
             height: 48
             radius: 10
-            color: area.containsMouse || networks.asked === modelData ? Theme.dip : "transparent"
+            color: area.containsMouse || networks.asked === modelData.name ? Theme.dip : "transparent"
             Accessible.role: Accessible.Button
             Accessible.name: modelData.name
             Accessible.description: state.text
             Accessible.onPressAction: networks.use(modelData)
 
-            Connections {
-                target: one.modelData
-
-                function onConnectionFailed(reason): void {
-                    const wrong = [ConnectionFailReason.NoSecrets, ConnectionFailReason.WifiAuthTimeout, ConnectionFailReason.WifiClientDisconnected].includes(reason);
-                    networks.trouble = wrong && networks.needsPassword(one.modelData) ? qsTr("%1 did not accept the password.").arg(one.modelData.name) : qsTr("Could not connect to %1.").arg(one.modelData.name);
-                    if (wrong && networks.needsPassword(one.modelData)) {
-                        networks.asked = one.modelData;
-                        field.forceActiveFocus();
-                    }
-                }
-
-                function onConnectedChanged(): void {
-                    if (one.modelData.connected && networks.asked === one.modelData)
-                        networks.asked = null;
-                }
-            }
-
             Sign {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
-                source: `network-wireless-signal-${["weak", "ok", "good", "excellent"][Math.min(3, Math.floor(one.modelData.signalStrength * 4))]}`
+                source: `network-wireless-signal-${["weak", "ok", "good", "excellent"][Math.min(3, Math.floor(one.modelData.strength * 4))]}`
             }
 
             Column {
@@ -142,7 +136,7 @@ Column {
 
                     visible: text
                     width: parent.width
-                    text: one.modelData.stateChanging ? qsTr("Connecting…") : one.modelData.connected ? qsTr("Connected. Click to disconnect.") : one.modelData.security === WifiSecurityType.Open ? qsTr("Open: others can read along") : one.modelData.known ? qsTr("Known") : ""
+                    text: one.modelData.changing ? qsTr("Connecting…") : one.modelData.connected ? qsTr("Connected. Click to disconnect.") : one.modelData.lock === "open" ? qsTr("Open: others can read along") : one.modelData.known ? qsTr("Known") : ""
                     color: Theme.soft
                     font.pixelSize: 12
                 }
@@ -159,7 +153,7 @@ Column {
     }
 
     Rectangle {
-        visible: networks.asked !== null
+        visible: networks.asked !== ""
         width: parent.width
         height: 44
         radius: 12
@@ -191,7 +185,7 @@ Column {
                 visible: !field.text
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                text: qsTr("Password of %1").arg(networks.asked?.name ?? "")
+                text: qsTr("Password of %1").arg(networks.asked)
                 color: Theme.soft
             }
         }
@@ -221,7 +215,7 @@ Column {
         spacing: 2
 
         TextKey {
-            visible: networks.asked !== null
+            visible: networks.asked !== ""
             text: qsTr("Connect")
             onUsed: networks.send()
         }

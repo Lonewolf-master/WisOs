@@ -3,6 +3,7 @@
 //   import org.wisos.engine
 //   PlayKeys { playing: ...; title: ...; onAskNext: ... }
 #include "people.h"
+#include "radio.h"
 #include <QDBusAbstractAdaptor>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -211,6 +212,7 @@ public:
     void registerTypes(const char *uri) override {
         qmlRegisterType<PlayKeys>(uri, 1, 0, "PlayKeys");
         qmlRegisterType<People>(uri, 1, 0, "People");
+        qmlRegisterType<Radio>(uri, 1, 0, "Radio");
         qmlRegisterType<WholeText>(uri, 1, 0, "WholeText");
     }
 };

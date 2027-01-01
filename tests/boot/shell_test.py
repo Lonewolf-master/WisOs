@@ -135,7 +135,7 @@ say opens-now test "$(line state)" = happens
 echo "WISOS-ASK picture now"; sleep 4
 # The Island finds and does: a sum, then a timer that it shows itself.
 echo "WISOS-ASK keys equal 1 2 minus 5"; sleep 7; echo "WISOS-ASK picture island-search"; sleep 4; say island-search sh -c "echo '$(line titles | head -n 1)' | grep -qw 7"
-echo "WISOS-ASK keys backspace backspace backspace backspace backspace t i m e r spc 9 ret"; sleep 5; say island-timer grep -q '"all": 540' /home/wisos/.config/wisos-alarms.json; echo "WISOS-ASK picture island-timer"; sleep 4
+echo "WISOS-ASK keys backspace backspace backspace backspace backspace t i m e r spc 9 ret"; sleep 5; say island-timer grep -qE '"all": ?540' /home/wisos/.config/wisos-alarms.json; echo "WISOS-ASK picture island-timer"; sleep 4
 line rise happens; sleep 3; echo "WISOS-ASK picture island-open"; sleep 4; rm -f /home/wisos/.config/wisos-alarms.json; as_user systemctl --user stop 'wisos-timer-*.timer'
 echo "WISOS-ASK keys esc"; sleep 2; as_user wisos-activity photos --end
 # The sign-in and the loading screen, each in a window over everything.
@@ -353,7 +353,7 @@ as_user sh -c "cat >/home/wisos/.config/wisos-widgets.json" <<'END'
 [{"id":1,"name":"Hands","look":"Surface","colour":"Own","right":24,"top":40},{"id":2,"name":"Month","look":"Paper","colour":"Coral","right":204,"top":40},{"id":3,"name":"Memory","look":"Colour","colour":"Violet","right":24,"top":220},{"id":4,"name":"Moon","look":"Night","colour":"Own","right":204,"top":220},{"id":5,"name":"Processor","look":"Clear","colour":"Sun","right":24,"top":400}]
 END
 windows() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows "$@"; }
-before="$(windows shown)"; sleep 14; windows away; sleep 3
+as_user systemd-run --user --collect kcalc; sleep 7; before="$(windows shown)"; sleep 14; windows away; sleep 3
 say desk-clear test "$before:$(windows shown)" = "${before/#0/none}:0"
 shown=$before
 echo "WISOS-ASK picture widgets-desk"; sleep 4

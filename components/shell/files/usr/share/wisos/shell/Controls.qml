@@ -1,14 +1,12 @@
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Networking
 import Quickshell.Services.UPower
 
 Column {
     id: controls
 
     required property var window
-    readonly property var wifi: Networking.devices.values.find(one => one.type === DeviceType.Wifi) ?? null
     readonly property var bluetooth: Bluetooth.defaultAdapter
 
     signal done
@@ -22,10 +20,10 @@ Column {
     readonly property var all: ({
             wifi: {
                 sign: "network-wireless",
-                there: wifi !== null && Networking.wifiHardwareEnabled,
-                on: Networking.wifiEnabled,
-                detail: !Networking.wifiEnabled ? qsTr("Off") : wifi?.networks.values.find(one => one.connected)?.name ?? qsTr("Not connected"),
-                use: () => Networking.wifiEnabled = !Networking.wifiEnabled,
+                there: Wifi.there,
+                on: Wifi.on,
+                detail: !Wifi.on ? qsTr("Off") : Wifi.name || qsTr("Not connected"),
+                use: () => Wifi.turn(!Wifi.on),
                 open: "networks"
             },
             bluetooth: {

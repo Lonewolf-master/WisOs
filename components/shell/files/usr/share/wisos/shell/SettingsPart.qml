@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell.Bluetooth
-import Quickshell.Networking
 
 // The part of a page that we draw ourselves.
 Loader {
@@ -147,14 +146,14 @@ Loader {
             Switch {
                 name: qsTr("Wi-Fi")
                 sign: "network-wireless"
-                there: Networking.devices.values.some(one => one.type === DeviceType.Wifi) && Networking.wifiHardwareEnabled
-                on: Networking.wifiEnabled
-                onUsed: Networking.wifiEnabled = !Networking.wifiEnabled
+                there: Wifi.there
+                on: Wifi.on
+                onUsed: Wifi.turn(!Wifi.on)
             }
 
             Networks {
                 width: parent.width
-                visible: wifi !== null
+                visible: Wifi.there
                 up: visible
             }
         }

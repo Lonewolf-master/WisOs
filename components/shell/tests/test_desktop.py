@@ -69,6 +69,11 @@ class Designs(unittest.TestCase):
         for one in [*SHELL.glob("*.qml"), *SHELL.glob("*.js")]:
             self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(|\.(flatMap|flat|replaceAll|matchAll|toSorted|toReversed|findLast)\(|structuredClone|\\p\{", one.name)
 
+    def test_wifi_goes_through_our_own_engine(self):
+        """Quickshell 0.3.0 reads an access point after it is gone: a network out of reach then ends the whole desktop."""
+        for one in SHELL.glob("*.qml"):
+            self.assertNotIn("Quickshell.Networking", one.read_text(), one.name)
+
     def test_every_shared_function_that_is_called_exists(self):
         """A wrong name loads without a word and fails only when somebody clicks."""
         shared = {one.stem: one.read_text() for one in SHELL.glob("*.qml") if "pragma Singleton" in one.read_text()}

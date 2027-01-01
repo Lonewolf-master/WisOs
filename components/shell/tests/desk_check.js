@@ -48,5 +48,8 @@ same([workspace.desktops.map(one => one.id), workspace.currentDesktop.id, film.d
 // Closed while it fills the screen; on all desktops; no more desktops to have.
 full(other, true); other.closed.fire(); assert.equal(workspace.desktops.length, 1);
 full(open("all", { desktops: [] }), true); assert.equal(workspace.desktops.length, 1);
+// A film that starts that way.
+const started = open("started", { fullScreen: true }); assert.equal(workspace.desktops.length, 2); assert.equal(workspace.currentDesktop.id, started.desktops[0].id);
+started.closed.fire(); same([workspace.desktops.length, workspace.currentDesktop.id], [1, "d1"]);
 workspace.most = 1; full(film, true); same([workspace.desktops.length, film.desktops[0].id], [1, "d1"]); full(film, false);
 console.log("ok");

@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 15:36 UTC (1 Jan) | Long desktop test of ef04f57 read: 102 of 111 passed, 7 failed, 2 never reported | Two were faults of the test (`island-timer`, `desk-clear`). Open: program menus, a film's picture, and why the last two checks did not report |
+| 15:36 UTC (1 Jan) | The desktop crashed when a Wi-Fi network went away. Cause found in Quickshell 0.3.0: it asks an access point for its name after the object is gone | Our own Wi-Fi part (`components/engine/qt/radio.h`, `Wifi.qml`) over NetworkManager's D-Bus replaces that module everywhere, and a check keeps it out. Not run on a desktop yet |
+| 15:36 UTC (1 Jan) | Desktops: adding, removing and changing now go through KWin's own D-Bus functions; a program that starts full screen gets its own desktop too | The script only heard of windows that became full screen later. Cause of the failed adding not proven yet |
 | 15:23 UTC (1 Jan) | Settings, Keyboard: our own page for keyboard layouts (`shell-keys` in Rust, `LayoutsPage.qml`) | Up to four, changed at once; the last one cannot be removed. One check added to the desktop test. Both bars and the lock screen show the layout in use when there are two or more, with a part that KDE already has |
 | 15:19 UTC (1 Jan) | Settings, Messages: each program may show its messages, only list them, or send nothing (`Senders.qml`, `SendersPage.qml`) | KDE's page changed nothing in our desktop, because ours shows the messages itself. Names of programs are kept, never what a message says. Three checks added to the desktop test |
 | 15:16 UTC (1 Jan) | Settings, Displays: our own page for scale, size, rate and turning of each screen, and for two screens | Every change goes back after 15 seconds without an answer. Found and fixed: a turned screen was not turned back. Two checks added to the desktop test |
