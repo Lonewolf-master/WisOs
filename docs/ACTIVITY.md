@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:46 UTC (1 Jan) | Test of the new starting animation (53127398776) | Passed in a container: starting, disk password, wrong password, opened. All four pictures looked at. The movement itself and real hardware are not seen yet |
+| 10:46 UTC (1 Jan) | Names of the included programs | A list of our own names (Files, Settings, Terminal...) is put over the packages' files, and again after every update. Four small tests pass. Not seen on a desktop yet. Window titles still say "Dolphin" and the like: those names are inside the programs |
 | 10:44 UTC (1 Jan) | Screens before the desktop in our design (founder's wish) | New: boot menu of the stick and of an installed PC, starting animation, sign-in, loading screen. All show the same line of water with the W. Font in the boot menu: Atkinson Hyperlegible (OFL). Only the still pictures were looked at; none of it has run yet. The lock screen and the names of KDE's programs are still to do |
 | 10:31 UTC (1 Jan) | Battery and Focus panels; pictures of the third desktop test | Both panels are in both designs: charge, time left, health and three ways to spend power; quiet for 25 minutes up to tomorrow at 7, shown in the island. Not run on a desktop yet. The pictures showed the widgets, signs and solid panels right, and two faults, now changed: windows came back at once when the desktop was to be shown, and a program on the desktop lost its icon after a restart |
 | 10:27 UTC (1 Jan) | One SSD for both kinds of PC (53118824417) | Passed: made on AMD64, ARM64 added to it |
