@@ -44,10 +44,19 @@ def screens(patience=20):
 
 
 def set_scale(scales):
-    try:
-        run("kscreen-doctor", *(f"output.{name}.scale.{scale}" for name, scale in scales.items()), timeout=20)
-    except subprocess.TimeoutExpired:
-        print("The screen did not answer to its new size", file=sys.stderr)
+    """True when the screens took their new size. With much going on, such as
+    Android starting, they can be late or miss it, so they are asked again."""
+    for _ in range(3):
+        try:
+            run("kscreen-doctor", *(f"output.{name}.scale.{scale}" for name, scale in scales.items()), timeout=20)
+        except subprocess.TimeoutExpired:
+            print("The screen did not answer to its new size", file=sys.stderr)
+        for _ in range(5):
+            now = screens(0)
+            if now and all(abs(now.get(name, 0) - float(scale)) < 0.01 for name, scale in scales.items()):
+                return True
+            time.sleep(1)
+    return False
 
 
 def choose_size(before):
@@ -59,7 +68,10 @@ def choose_size(before):
     size = ask("--menu", "How large should text and buttons be?", *choices)
     if size not in SIZES or size == now:
         return
-    set_scale(dict.fromkeys(before, size))
+    if not set_scale(dict.fromkeys(before, size)):
+        set_scale(before)
+        ask("--sorry", "The screen did not take the new size, so it stays as it was. Please try again in a moment.")
+        return
     # On some screens the result can be unusable, so no answer means "go back".
     try:
         keep = run("kdialog", "--title", TITLE, "--desktopfile", "wisos-welcome", "--icon", "wisos-start", "--yesno",

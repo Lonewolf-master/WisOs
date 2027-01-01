@@ -23,15 +23,21 @@ OUTPUTS = json.dumps({"outputs": [{"name": "eDP-1", "enabled": True, "connected"
 
 
 class Welcome(unittest.TestCase):
-    def answer(self, choose, first, second=0):
-        """Runs one page with these answers and returns the commands it ran."""
-        commands = []
+    def answer(self, choose, first, second=0, missed=0):
+        """Runs one page with these answers and returns the commands it ran.
+        The screen misses its new size as often as "missed" says."""
+        commands, screen = [], {"scale": 1.0, "missed": missed}
 
         def run(command, **_):
             commands.append(command)
             text, code = "", 0
             if command[:2] == ["kscreen-doctor", "-j"]:
-                text = OUTPUTS
+                text = OUTPUTS.replace('"scale": 1.0', f'"scale": {screen["scale"]}')
+            elif command[0] == "kscreen-doctor":
+                if screen["missed"]:
+                    screen["missed"] -= 1
+                else:
+                    screen["scale"] = float(command[1].split("scale.")[1])
             elif "--yesno" in command:
                 if second is None:
                     raise subprocess.TimeoutExpired(command, 1)
@@ -40,8 +46,9 @@ class Welcome(unittest.TestCase):
                 text, code = first or "", 0 if first is not None else 1
             return SimpleNamespace(stdout=text, returncode=code)
 
-        with mock.patch.object(welcome.subprocess, "run", lambda command, **o: run(list(command), **o)):
+        with mock.patch.object(welcome.subprocess, "run", lambda command, **o: run(list(command), **o)), mock.patch.object(welcome.time, "sleep"):
             choose()
+        self.shown = [" ".join(c) for c in commands if c[0] == "kdialog"]
         return [" ".join(c) for c in commands if c[0] in ("kscreen-doctor", "kwriteconfig6") and "-j" not in c]
 
     def test_size_is_kept_when_confirmed(self):
@@ -50,6 +57,14 @@ class Welcome(unittest.TestCase):
     def test_size_goes_back_when_refused_or_not_answered(self):
         for second in (1, None):
             self.assertEqual(self.answer(lambda: welcome.choose_size(welcome.screens()), "2", second)[-1], "kscreen-doctor output.eDP-1.scale.1.0")
+
+    def test_a_missed_size_is_asked_for_again(self):
+        self.assertEqual(self.answer(lambda: welcome.choose_size(welcome.screens()), "1.25", missed=1), ["kscreen-doctor output.eDP-1.scale.1.25"] * 2)
+        self.assertIn("Keep this size", self.shown[-1])
+
+    def test_says_so_when_the_screen_never_takes_it(self):
+        self.answer(lambda: welcome.choose_size(welcome.screens()), "1.25", missed=9)
+        self.assertIn("did not take the new size", self.shown[-1])
 
     def test_closing_a_window_changes_nothing(self):
         self.assertEqual(self.answer(lambda: welcome.choose_size(welcome.screens()), None), [])
