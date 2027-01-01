@@ -13,7 +13,7 @@ PanelWindow {
     property real at: 0
     readonly property var front: Windows.front
     // The Island in the middle needs its room.
-    readonly property real room: (Theme.horizon ? width / 2 - 215 : width - right.width - 40) - 20
+    readonly property real room: (Theme.horizon ? width / 2 - 215 : width - signs.width - 40) - 20
 
     function drop(what: string, item: Item): void {
         if (open === what) {
@@ -100,7 +100,7 @@ PanelWindow {
     }
 
     Rectangle {
-        id: left
+        id: words
 
         x: Theme.horizon ? 12 : 4
         y: Theme.horizon ? 10 : 0
@@ -160,18 +160,18 @@ PanelWindow {
     }
 
     Rectangle {
-        id: right
+        id: signs
 
         anchors.right: parent.right
         anchors.rightMargin: Theme.horizon ? 12 : 4
-        y: left.y
+        y: words.y
         visible: signs.width > 0
         width: signs.width + 24
-        height: left.height
+        height: words.height
         radius: 19
-        color: left.color
+        color: words.color
         border.color: Theme.edge
-        border.width: left.border.width
+        border.width: words.border.width
 
         Row {
             id: signs

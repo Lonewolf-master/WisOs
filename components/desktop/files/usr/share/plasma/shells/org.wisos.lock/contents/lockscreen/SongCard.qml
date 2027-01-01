@@ -12,6 +12,7 @@ Item {
         id: key
 
         required property string name
+        // A file beside this one: KDE's program shows no drawing that is written in the code.
         required property string shape
         signal used
 
@@ -32,7 +33,7 @@ Item {
 
         Image {
             anchors.centerIn: parent
-            source: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="${key.shape}" fill="#eaf2ec"/></svg>`)
+            source: key.shape + ".svg"
         }
 
         // The password keeps the keyboard: a click here takes nothing away from it.
@@ -71,7 +72,7 @@ Item {
                 Image {
                     visible: cover.status !== Image.Ready
                     anchors.centerIn: parent
-                    source: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><path d="M11 23V7l13-3v16" fill="none" stroke="#3fb8a6" stroke-width="2.500"/><circle cx="8" cy="23" r="3.500" fill="#3fb8a6"/><circle cx="21" cy="20" r="3.500" fill="#3fb8a6"/></svg>')
+                    source: "song.svg"
                 }
 
                 // Only a picture on this PC: a locked PC asks the internet for nothing.
@@ -109,21 +110,21 @@ Item {
 
                 Key {
                     name: qsTr("Song before")
-                    shape: "M19 5v14L9 12ZM6 5h2.500v14H6Z"
+                    shape: "song-before"
                     enabled: card.model.canGoPrevious ?? false
                     onUsed: card.model.container.Previous()
                 }
 
                 Key {
                     name: qsTr("Play or pause")
-                    shape: card.model.playbackStatus === Mpris.PlaybackStatus.Playing ? "M7 5h3.500v14H7ZM13.500 5H17v14h-3.500Z" : "M8 5v14l11-7Z"
+                    shape: card.model.playbackStatus === Mpris.PlaybackStatus.Playing ? "song-pause" : "song-play"
                     enabled: card.model.canControl ?? false
                     onUsed: card.model.container.PlayPause()
                 }
 
                 Key {
                     name: qsTr("Next song")
-                    shape: "M5 5v14l10-7ZM15.500 5H18v14h-2.500Z"
+                    shape: "song-next"
                     enabled: card.model.canGoNext ?? false
                     onUsed: card.model.container.Next()
                 }

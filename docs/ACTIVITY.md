@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:07 UTC (1 Jan) | Long desktop test 41626e5: 152 of 154 passed; pictures looked at | Waterline 137 MB, Horizon 136 MB. Found: days of the calendar on one spot (only the picture showed it), no symbols on the lock screen's song, example news written wrongly by the test. All corrected, with checks. Real picture of Horizon for the installer |
 | 20:21 UTC (1 Jan) | Long desktop test 5dfd7bf: 145 of 148 passed | Music widget, side tab, music in Quick Look and the cable checks seen on a desktop. Waterline 136 MB, Horizon 105 MB. The 3 failures were in the test: clicks in pixels instead of thousandths, and a message of the pretend cable over the Island. Corrected |
 | 20:21 UTC (1 Jan) | Three designs of the large date: quick test passed | |
 | 19:33 UTC (1 Jan) | Founder: the number with the line for the lock screen, the others for the desktop; music and other widgets on the lock screen | Lock and sign-in screen show the number date. Lock screen: song with its buttons, and the battery, each loaded on its own so that a fault cannot keep the PC shut. Waterline starts with Tide date, Horizon with Large date |
