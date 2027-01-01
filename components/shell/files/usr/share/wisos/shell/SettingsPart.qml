@@ -98,6 +98,10 @@ Loader {
                 detail: qsTr("Warmer colours in the evening")
                 onUsed: Light.toggleNight()
             }
+
+            ScreensPage {
+                width: parent.width
+            }
         }
     }
 

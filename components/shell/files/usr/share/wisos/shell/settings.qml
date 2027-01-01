@@ -204,6 +204,10 @@ ShellRoot {
                 Choices.set(id, option);
             }
 
+            function screen(name: string, what: string, to: string): void {
+                Quick.setScreen(name, what, to);
+            }
+
             function state(): string {
                 return `${window.shown?.id ?? "nothing"} ${window.found.length} ${part.status === Loader.Error ? "broken" : "good"}`;
             }

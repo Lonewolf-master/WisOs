@@ -33,6 +33,8 @@ Singleton {
     readonly property bool airplane: now.airplane?.on ?? false
     readonly property var vpns: now.vpns ?? []
     readonly property var screens: now.screens?.names ?? []
+    // Those that show a picture, each with its sizes.
+    readonly property var outputs: now.outputs ?? []
     readonly property string arrangement: now.screens?.now ?? "one"
     readonly property bool sticky: now.sticky ?? false
     readonly property bool reader: now.reader ?? false
@@ -99,6 +101,11 @@ Singleton {
     function setScreens(what: string): void {
         backIn = 0;
         ask(["screens", what], what === "same" ? qsTr("These two screens have no size in common, so they cannot show the same picture.") : qsTr("The screens did not change."));
+    }
+
+    function setScreen(name: string, what: string, to: string): void {
+        backIn = 0;
+        ask(["screen", name, what, to], qsTr("The screen did not change."));
     }
 
     function keepScreens(): void {
@@ -199,7 +206,7 @@ Singleton {
         onExited: code => {
             quick.trouble = code === 0 ? "" : order.sorry;
             // A screen without a picture cannot be answered, so silence means "go back".
-            if (code === 0 && order.words[0] === "screens" && order.words[1] !== "back")
+            if (code === 0 && ["screens", "screen"].includes(order.words[0]) && order.words[1] !== "back")
                 quick.backIn = 15;
             later.restart();
             Qt.callLater(quick.next);

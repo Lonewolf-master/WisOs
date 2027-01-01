@@ -17,6 +17,10 @@ ShellRoot {
             choosing: "country"
         }
 
+        ScreensPage {
+            width: 400
+        }
+
         StartsPage {
             width: 400
             adding: true

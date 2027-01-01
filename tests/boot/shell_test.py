@@ -431,6 +431,11 @@ userdel -r zoe 2>/dev/null
 as_user systemd-run --user --quiet --wait --pipe --collect timeout 300 /usr/lib/wisos/shell-language country de_DE.UTF-8; echo "WISOS-INFO country: $(locale -a | tr '\n' ' ') $(tr '\n' ' ' </home/wisos/.config/plasma-localerc)"
 say country-set sh -c "locale -a | grep -qx de_DE.utf8 && grep -qx LC_TIME=de_DE.UTF-8 /home/wisos/.config/plasma-localerc && [ \"\$(LC_ALL=de_DE.UTF-8 date -d 2027-03-01 +%B)\" = März ]"
 rm -f /home/wisos/.config/plasma-localerc
+settings page displays; sleep 3; echo "WISOS-ASK picture settings-displays"; sleep 4
+scale() { as_user kscreen-doctor -j | python3 -c 'import json, sys; print(next(one["scale"] for one in json.load(sys.stdin)["outputs"] if one["enabled"]))'; }
+name="$(as_user /usr/lib/wisos/shell-quick state | python3 -c 'import json, sys; print(json.load(sys.stdin)["outputs"][0]["name"])')"
+settings screen "$name" scale 125; sleep 5; larger="$(scale)"; echo "WISOS-ASK picture settings-larger"; sleep 18; echo "WISOS-INFO screen $name: $larger, then $(scale)"
+say screen-larger test "$larger" = 1.25; say screen-goes-back test "$(scale | cut -d. -f1-)" = 1
 settings page programs; sleep 3; echo "WISOS-ASK picture settings-programs"; sleep 4
 starts() { as_user /usr/lib/wisos/shell-programs "$@"; }
 starts add org.kde.kcalc.desktop; say starts-by-itself test -s /home/wisos/.config/autostart/org.kde.kcalc.desktop; starts remove org.kde.kcalc.desktop
@@ -488,7 +493,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 118
+CHECKS = 120
 
 
 def main():

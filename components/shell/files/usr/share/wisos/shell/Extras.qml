@@ -123,33 +123,13 @@ Column {
                 }
             }
 
-            Note {
-                visible: Quick.backIn > 0
-                text: qsTr("Is this right? Without an answer it goes back in %1 seconds.").arg(Quick.backIn)
-                color: Theme.text
-            }
-
-            Row {
-                visible: Quick.backIn > 0
-                spacing: 4
-
-                TextKey {
-                    text: qsTr("Keep")
-                    chosen: true
-                    onUsed: Quick.keepScreens()
-                }
-
-                TextKey {
-                    text: qsTr("Go back")
-                    onUsed: Quick.setScreens("back")
-                }
-            }
+            ScreensAsk {}
 
             Choice {
                 text: qsTr("All about screens…")
                 onUsed: {
                     extras.done();
-                    Actions.settingsPage("kcm_kscreen");
+                    Actions.ourSettings("displays");
                 }
             }
         }

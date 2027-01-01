@@ -109,7 +109,31 @@ class Quick(unittest.TestCase):
     def test_back_restores_what_was_there(self):
         self.screens(screen("HDMI-1", enabled=False), screen("eDP-1", scale=1.5))
         self.run_tool("screens", "other")
-        self.assertEqual(self.run_tool("screens", "back")[2], ["kscreen-doctor output.eDP-1.enable output.eDP-1.mode.0 output.eDP-1.scale.1.5 output.eDP-1.position.0,0 output.HDMI-1.disable"])
+        self.assertEqual(self.run_tool("screens", "back")[2], ["kscreen-doctor output.eDP-1.enable output.eDP-1.mode.0 output.eDP-1.scale.1.5 output.eDP-1.rotation.normal output.eDP-1.position.0,0 output.HDMI-1.disable"])
+
+    def test_one_screen_grows_and_the_other_makes_room(self):
+        self.screens(screen("HDMI-1", 1920), screen("eDP-1"))
+        code, _, asked = self.run_tool("screen", "eDP-1", "scale", "150")
+        self.assertEqual(code, 0)
+        self.assertIn("output.eDP-1.scale.1.5 output.eDP-1.rotation.normal output.eDP-1.position.0,0", asked[-1])
+        self.assertIn("output.HDMI-1.position.1280,0", asked[-1])
+        self.assertIn("output.HDMI-1.position.1080,0", self.run_tool("screen", "eDP-1", "turn", "left")[2][-1])
+
+    def test_a_turned_screen_goes_back_turned(self):
+        self.screens(screen("eDP-1", rotation=8))
+        self.assertEqual(self.run_tool("screen", "eDP-1", "turn", "normal")[0], 0)
+        self.assertIn("output.eDP-1.rotation.right", self.run_tool("screens", "back")[2][0])
+
+    def test_the_scale_still_fits_a_smaller_size(self):
+        self.screens(screen("eDP-1", scale=2, sizes=((1920, 1080), (1280, 720))))
+        self.assertIn("output.eDP-1.mode.1 output.eDP-1.scale.1.5", self.run_tool("screen", "eDP-1", "mode", "1")[2][-1])
+
+    def test_what_a_screen_cannot_do_is_not_asked(self):
+        self.screens(screen("eDP-1", sizes=((1280, 800),)), screen("HDMI-1", enabled=False))
+        for words in (("eDP-1", "scale", "175"), ("eDP-1", "scale", "110"), ("eDP-1", "scale", "x"), ("eDP-1", "mode", "9"), ("eDP-1", "turn", "round"), ("HDMI-1", "scale", "100"), ("DP-9", "turn", "left")):
+            self.assertEqual(self.run_tool("screen", *words)[::2], (1, ["kscreen-doctor -j"]), words)
+        found = self.state()["outputs"]
+        self.assertEqual([(one["name"], one["scale"], one["scales"], one["turn"]) for one in found], [("eDP-1", 100, [100, 125, 150], "normal")])
 
     def test_arrangements_are_recognised(self):
         for what, second in (("right", screen("HDMI-1", 1920)), ("left", screen("HDMI-1", -1920)), ("same", screen("HDMI-1")), ("one", screen("HDMI-1", enabled=False))):

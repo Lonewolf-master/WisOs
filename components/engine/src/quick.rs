@@ -4,6 +4,7 @@
 //!   shell-quick airplane on|off           all radios; "off" brings back only what was on
 //!   shell-quick vpn UUID on|off
 //!   shell-quick screens one|other|same|right|left|back    "back": as it was before the last change
+//!   shell-quick screen NAME mode ID | scale 100-300 | turn normal|left|right|inverted
 //!   shell-quick warmth 2000-6500          colour of the night light, in kelvin
 //!   shell-quick sticky on|off             keys such as Shift stay pressed
 //!   shell-quick press reader|larger|smaller|normal|invert
@@ -96,22 +97,27 @@ fn number(value: &Value) -> Option<f64> {
     if let Value::Number(number) = value { Some(*number) } else { None }
 }
 
+#[derive(Clone)]
 struct Mode {
     id: String,
     size: (f64, f64),
     rate: f64,
 }
 
+#[derive(Clone)]
 struct Screen {
     name: String,
     shown: String,
     on: bool,
     place: (f64, f64),
     scale: f64,
-    turned: bool,
+    turn: &'static str,
     modes: Vec<Mode>,
     now: String,
 }
+
+/// How a screen can stand, and the number KDE has for it.
+const TURNS: [(&str, f64); 4] = [("normal", 1.0), ("left", 2.0), ("inverted", 4.0), ("right", 8.0)];
 
 fn screen(one: &Value) -> Screen {
     let id = |value: &Value| number(value).map_or_else(|| value.text().to_owned(), |one| one.to_string());
@@ -124,8 +130,7 @@ fn screen(one: &Value) -> Screen {
         on: one.get("enabled") == &Value::Bool(true),
         place: (part("pos", "x"), part("pos", "y")),
         scale: number(one.get("scale")).filter(|one| *one > 0.0).unwrap_or(1.0),
-        // Standing on its side, to the left or to the right.
-        turned: [Some(2.0), Some(8.0)].contains(&number(one.get("rotation"))),
+        turn: TURNS.iter().find(|turn| number(one.get("rotation")) == Some(turn.1)).map_or("normal", |turn| turn.0),
         modes: one.get("modes").list().iter().filter_map(|mode| {
             let size = mode.get("size");
             Some(Mode { id: id(mode.get("id")), size: (number(size.get("width"))?, number(size.get("height"))?), rate: number(mode.get("refreshRate")).unwrap_or(0.0) })
@@ -141,7 +146,19 @@ impl Screen {
 
     /// Its width on the desk, after turning and enlarging.
     fn wide(&self) -> f64 {
-        self.mode().or(self.modes.first()).map_or(1920.0, |mode| (if self.turned { mode.size.1 } else { mode.size.0 } / self.scale).round())
+        self.mode().or(self.modes.first()).map_or(1920.0, |mode| (if ["left", "right"].contains(&self.turn) { mode.size.1 } else { mode.size.0 } / self.scale).round())
+    }
+
+    /// In percent. Smaller than this, the windows of Settings would not fit any more.
+    fn scales(&self) -> Vec<u32> {
+        let short = self.mode().map_or(0.0, |mode| mode.size.0.min(mode.size.1));
+        (4..=12).map(|one| one * 25).filter(|one| *one == 100 || short * 100.0 / f64::from(*one) >= 480.0).collect()
+    }
+
+    fn told(&self) -> String {
+        let modes: Vec<String> = self.modes.iter().map(|one| format!("{{\"id\":{},\"wide\":{},\"high\":{},\"rate\":{}}}", quoted(&one.id), one.size.0, one.size.1, one.rate)).collect();
+        format!("{{\"name\":{},\"shown\":{},\"scale\":{},\"scales\":{:?},\"turn\":\"{}\",\"mode\":{},\"modes\":[{}]}}",
+            quoted(&self.name), quoted(&self.shown), (self.scale * 100.0).round(), self.scales(), self.turn, quoted(&self.now), modes.join(","))
     }
 
     /// The words for kscreen-doctor that make it as it is now.
@@ -152,7 +169,7 @@ impl Screen {
         }
         let mut words = vec![format!("{name}.enable")];
         words.extend(self.mode().map(|mode| format!("{name}.mode.{}", mode.id)));
-        words.extend([format!("{name}.scale.{}", self.scale), format!("{name}.position.{},{}", self.place.0, self.place.1)]);
+        words.extend([format!("{name}.scale.{}", self.scale), format!("{name}.rotation.{}", self.turn), format!("{name}.position.{},{}", self.place.0, self.place.1)]);
         words
     }
 }
@@ -210,25 +227,70 @@ fn arrange(words: &[String]) -> bool {
     run(&["kscreen-doctor"].into_iter().chain(words.iter().map(String::as_str)).collect::<Vec<_>>()).0
 }
 
+fn kept() -> PathBuf {
+    env::var_os("XDG_RUNTIME_DIR").filter(|one| !one.is_empty()).map_or_else(config, PathBuf::from).join("wisos-screens.json")
+}
+
+/// Changes the screens, after the way back is written down. Without that nothing is changed.
+fn change(found: &[Screen], words: &[String]) -> bool {
+    // First what gets switched on: there is always at least one screen with a picture.
+    let before: Vec<String> = found.iter().filter(|one| one.on).chain(found.iter().filter(|one| !one.on)).flat_map(Screen::as_it_is).map(|one| quoted(&one)).collect();
+    fs::write(kept(), format!("[{}]", before.join(","))).is_ok() && arrange(words)
+}
+
+/// One screen gets another size, scale or turn; those beside it make room.
+#[allow(clippy::float_cmp)] // Places are whole numbers from the same text.
+fn set_screen(name: &str, what: &str, to: &str) -> bool {
+    let found = outputs();
+    let mut next = found.clone();
+    let Some(one) = next.iter_mut().find(|one| one.on && one.name == name) else { return false };
+    match what {
+        "mode" if one.modes.iter().any(|mode| mode.id == to) => {
+            to.clone_into(&mut one.now);
+            // A scale that fitted the old size may be too large for this one.
+            let most = f64::from(one.scales().last().copied().unwrap_or(100)) / 100.0;
+            one.scale = one.scale.min(most);
+        }
+        "scale" => match to.parse::<u32>() {
+            Ok(percent) if one.scales().contains(&percent) => one.scale = f64::from(percent) / 100.0,
+            _ => return false,
+        },
+        "turn" => match TURNS.iter().find(|turn| turn.0 == to) {
+            Some(turn) => one.turn = turn.0,
+            None => return false,
+        },
+        _ => return false,
+    }
+    let mut row: Vec<&mut Screen> = next.iter_mut().filter(|one| one.on).collect();
+    row.sort_by(|one, other| one.place.0.total_cmp(&other.place.0));
+    // Only when they stand side by side. The same picture, or one above the other, stays.
+    if row.windows(2).all(|two| two[0].place.0 < two[1].place.0 && two[0].place.1 == two[1].place.1) {
+        let mut x = 0.0;
+        for one in row {
+            one.place.0 = x;
+            x += one.wide();
+        }
+    }
+    let words: Vec<String> = next.iter().filter(|one| one.on).flat_map(Screen::as_it_is).collect();
+    change(&found, &words)
+}
+
 fn set_screens(what: &str) -> bool {
-    let kept = env::var_os("XDG_RUNTIME_DIR").filter(|one| !one.is_empty()).map_or_else(config, PathBuf::from).join("wisos-screens.json");
     if what == "back" {
-        let Some(words) = fs::read_to_string(kept).ok().and_then(|text| json::read(&text)) else { return false };
+        let Some(words) = fs::read_to_string(kept()).ok().and_then(|text| json::read(&text)) else { return false };
         let words: Vec<String> = words.list().iter().map(|one| one.text().to_owned()).collect();
         return !words.is_empty() && (arrange(&words) || arrange(&words));
     }
     let found = outputs();
     let [first, second, ..] = &found[..] else { return false };
     let Some(words) = orders(what, first, second) else { return false };
-    // First what gets switched on: there is always at least one screen with a picture.
-    let before: Vec<String> = found.iter().filter(|one| one.on).chain(found.iter().filter(|one| !one.on)).flat_map(Screen::as_it_is).map(|one| quoted(&one)).collect();
-    // Without the way back nothing is changed.
-    fs::write(kept, format!("[{}]", before.join(","))).is_ok() && arrange(&words)
+    change(&found, &words)
 }
 
 fn screens() -> String {
     let found = outputs();
-    format!("{{\"names\":[{}],\"now\":\"{}\"}}", found.iter().map(|one| quoted(&one.shown)).collect::<Vec<_>>().join(","), arrangement(&found))
+    let on: Vec<String> = found.iter().filter(|one| one.on).map(Screen::told).collect();
+    format!("{{\"names\":[{}],\"now\":\"{}\"}},\"outputs\":[{}]", found.iter().map(|one| quoted(&one.shown)).collect::<Vec<_>>().join(","), arrangement(&found), on.join(","))
 }
 
 // Files to what is nearby
@@ -290,6 +352,7 @@ fn act(words: &[&str]) -> Option<bool> {
         // A private network may ask for its password first, so this can take long.
         ["vpn", id, to @ ("on" | "off")] if id.len() == 36 && id.chars().all(|one| one.is_ascii_hexdigit() || one == '-') => wait(&["nmcli", "connection", if to == "on" { "up" } else { "down" }, "uuid", id], Duration::from_secs(90)).0,
         ["screens", what @ ("one" | "other" | "same" | "right" | "left" | "back")] => set_screens(what),
+        ["screen", name, what @ ("mode" | "scale" | "turn"), to] => set_screen(name, what, to),
         ["warmth", kelvin] if kelvin.len() == 4 && kelvin.parse().is_ok_and(|one: u32| (2000..=6500).contains(&one)) => write(&["--notify", "--type", "int"], "kwinrc", "NightColor", "NightTemperature", kelvin),
         ["sticky", to @ ("on" | "off")] => write(&["--notify", "--type", "bool"], "kaccessrc", "Keyboard", "StickyKeys", if to == "on" { "true" } else { "false" }),
         ["press", name] => {
@@ -307,7 +370,7 @@ fn main() -> ExitCode {
         Some(true) => ExitCode::SUCCESS,
         Some(false) => ExitCode::FAILURE,
         None => {
-            eprintln!("Usage: shell-quick state | airplane on|off | vpn UUID on|off | screens one|other|same|right|left|back | warmth KELVIN | sticky on|off | press NAME | near | send ID [FILE...]");
+            eprintln!("Usage: shell-quick state | airplane on|off | vpn UUID on|off | screens one|other|same|right|left|back | screen NAME mode|scale|turn TO | warmth KELVIN | sticky on|off | press NAME | near | send ID [FILE...]");
             ExitCode::from(2)
         }
     }
