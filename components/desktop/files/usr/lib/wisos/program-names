@@ -31,7 +31,8 @@ def renamed(text, name):
         return next((line.split("=", 1)[1].strip() for line in lines if re.match(key + r"\s*=", line)), "")
 
     if name == "-":
-        new, drop = ["NoDisplay=true"], r"NoDisplay\s*="
+        new, drop = ["NoDisplay=true"], r"(NoDisplay|X-KDE-Shortcuts)\s*="
+        parts[1:] = [re.sub(r"(?m)^X-KDE-Shortcuts\s*=.*\n?", "", part) for part in parts[1:]]
     else:
         # The old name still finds it in the search.
         new = [f"Name={name}", f"Keywords={value('Name')};{value('Keywords')}"]

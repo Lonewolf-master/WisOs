@@ -23,7 +23,7 @@ The first WisOs with a desktop of its own. A test version, not for daily work ye
 
 **Good to know**
 - For PCs with an Intel or AMD processor (64 bit).
-- Some pages and programs still come from KDE.
+- A few programs still have KDE's own windows: archives, PDF, the program store, disks and the scanner.
 
 ## 0.1.0 First steps (December 2026)
 Trial versions, published with the number 0.1.0-dev and a code.

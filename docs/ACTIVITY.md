@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 23:41 UTC (2 Jan) | Founder: KDE's programs still open instead of ours; fix before the merge | Right. Ours are now the default for folders, pictures, texts, songs and films, pinned in every design and on the usual keys; the doubles are hidden. New: our own question window, colours and window frames for the other programs, and "show in folder". Small tests pass; the desktop tests come next. 0.2.0 is not merged until they pass |
 | 22:50 UTC (1 Jan) | The install and portable SSD tests of image 37c2635 were cancelled by my own push | No result from them. They run again with the new image (f067445). Until it ends, nothing more is pushed to this branch |
 | 22:45 UTC (1 Jan) | Image 0.2.0, first tests (37c2635): start test under BIOS and the Android test failed | The test clicked beside the window layouts, which stand lower with the Island on top: corrected, at a place that is right in both designs the tests use. The screen tool was silent for 20 seconds with Android open, and "Screen size" left out its question: asks more often now, and says so. Our own windows were called "KDialog" in the line: now by their title |
 | 22:45 UTC (1 Jan) | Long desktop test deef55b: 165 of 165 passed; pictures of all shapes looked at | Found by looking: a hole in Dial, and messages sticking out of Sunrise. Corrected, with checks |

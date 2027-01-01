@@ -29,7 +29,7 @@ Singleton {
     }
 
     function bin(): void {
-        Quickshell.execDetached(["kstart", "dolphin", "trash:/"]);
+        Quickshell.execDetached(["wisos-files", "trash:/"]);
     }
 
     function lock(): void {

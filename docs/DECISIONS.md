@@ -2,6 +2,24 @@
 
 Each design choice, the options and why. Newest first.
 
+## 57. Our programs are the ones that open, before 0.2.0 is merged (founder, 2 January 2027)
+**Question:** our Files, Settings and other programs were in the image, but KDE's still opened by default and stood in the list beside ours.
+
+| Option | For | Against |
+|---|---|---|
+| Merge, and change it in the next image | Faster | The first image with our desktop still shows KDE in daily use |
+| Remove KDE's programs | Nothing left to see | Our Settings still opens KDE's last pages; no way back when ours fails |
+| **Ours by default, KDE's hidden but installed** | What the user sees is ours; a way back stays | The disk holds both for now |
+
+**Decision:** the third. It replaces the condition in decision 47 that Dolphin stays the file manager. Folders, pictures, texts, songs and films, the pinned programs, the keys and "show in folder" of other programs go to ours. Questions of our programs are drawn by our own window; programs still ask in the words of KDE's helper, which takes over if ours cannot start. KDE programs that have no replacement yet wear our colours and window frame.
+
+**What could fail**
+- *A file is lost when a stick is pulled out while it moves:* the long desktop test now does exactly that.
+- *Our question window does not start:* KDE's opens in its place, so an important question is never lost.
+- *A password in a question could be read by others:* the answer goes through a pipe into memory that only the user can read, and is removed at once.
+
+**Still KDE's own windows:** choosing a file, archives, PDF, the program store, disks, scanner, system messages and saved passwords.
+
 ## 56. Numbers of the releases (founder, 1 January 2027)
 **Need (founder):** every release on Docker Hub its own rising number, a name and a description. Until now all were `0.1.0-dev` and a code.
 
@@ -124,7 +142,7 @@ The founder gave four pictures as ideas and asked for these. Only the ideas are 
 
 **Decision:** the second. The engine is not changed. What it lacks (folder colours, tags, Wis Share, Quick Look) is added beside it: as add-ons where KIO allows them, otherwise as shared functions that every design calls. Settings follows the same rule: our pages, KDE's and Linux's tools do the change.
 
-**Conditions:** Dolphin stays the file manager until ours has passed tests with a full disk, a stick pulled out while copying, no permission and equal names. Order: the image, then Settings, then Files. First step of Files: a small version that only browses and shows Quick Look, tried in Waterline, Horizon and Wayfire.
+**Conditions (the first one was replaced by decision 57):** Dolphin stays the file manager until ours has passed tests with a full disk, a stick pulled out while copying, no permission and equal names. Order: the image, then Settings, then Files. First step of Files: a small version that only browses and shows Quick Look, tried in Waterline, Horizon and Wayfire.
 
 ## 46. Every screen is WisOs (founder, 1 January 2027)
 **Rule:** nobody should see Debian, KDE or other Linux branding, from the boot menu to the last window. The main colours are those of Waterline. There is no logo yet; the W of Waterline stands for it, and a new logo replaces two pictures (`mark.png`, `word.png`).

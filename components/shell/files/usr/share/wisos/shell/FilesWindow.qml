@@ -31,7 +31,33 @@ FloatingWindow {
     property Item active: main
     readonly property string inside: place.startsWith("file:///") ? place : Places.home
 
+    // A file that another program asked to show. The folder needs a moment to be read.
+    property string wanted: ""
+
     signal gone
+
+    Timer {
+        property int tries: 0
+
+        running: window.wanted !== ""
+        interval: 200
+        repeat: true
+        onTriggered: {
+            const view = window.active;
+            for (let row = 0; row < (view?.count ?? 0); row++) {
+                if (view.modelAt(row).display === window.wanted) {
+                    view.select(row, 0);
+                    window.wanted = "";
+                    tries = 0;
+                    return;
+                }
+            }
+            if (++tries > 40) {
+                window.wanted = "";
+                tries = 0;
+            }
+        }
+    }
 
     function put(change: var): void {
         tabs = tabs.map((one, i) => i === tab ? Object.assign({}, one, change) : one);

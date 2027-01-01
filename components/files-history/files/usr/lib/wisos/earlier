@@ -93,7 +93,7 @@ def click(file):
     if not old:
         return
     if old.is_dir():
-        subprocess.run(["dolphin", "--new-window", str(old)], check=False)
+        subprocess.run(["wisos-files", str(old)], check=False)
         return
     way = dialog("--menu", "What do you want to do?", "look", "Open it, to look only", "back", "Bring it back. Today's file goes to the wastebasket")
     if way == "look":

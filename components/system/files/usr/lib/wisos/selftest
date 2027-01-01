@@ -112,7 +112,7 @@ window_opens() {
     # It runs in the user's own session: systemd ends whatever this script
     # started itself as soon as the script finishes.
     as_user systemd-run --user --collect --unit=wisos-window \
-        --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP dolphin || return 1
+        --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-files || return 1
     sleep 6
     as_user systemctl --user is-active wisos-window.service
 }
@@ -163,7 +163,7 @@ time.sleep(120)
     # The island must not take the keyboard from the window in use.
     local active
     active="$(active_window 2>&1 | tail -n 1)"
-    if [[ "$active" != *dolphin* ]]; then echo "WISOS-INFO the keyboard went to: $active" >/dev/ttyS0; return 1; fi
+    if [[ "$active" != *wisos-files* ]]; then echo "WISOS-INFO the keyboard went to: $active" >/dev/ttyS0; return 1; fi
     if [[ "$(style_now)" == waterline ]]; then
         design waterline activities titles | grep -q $'kde\t62\t' || { echo "WISOS-INFO the line does not show the copying" >/dev/ttyS0; return 1; }
     fi
@@ -391,7 +391,7 @@ snap_layouts_work() {
         return `${ok ? "snapped" : "wrong"} ${w.resourceClass} ${g.x},${g.y} ${g.width}x${g.height} of ${a.width}x${a.height}`;
     })()' 2>&1 | tail -n 1)"
     echo "WISOS-INFO snap layouts: $result" >/dev/ttyS0
-    [[ "$result" == "snapped "*dolphin* ]] && return
+    [[ "$result" == "snapped "*wisos-files* ]] && return
     journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 15 >/dev/ttyS0
     return 1
 }
@@ -447,7 +447,7 @@ install_question() {
     # The icon opens a question on the stick, and an explanation on an installed WisOs.
     local good=0
     as_user systemd-run --user --collect --unit=wisos-question --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-install || return 1
-    soon window_of "kdialog|calamares-install" || good=1
+    soon window_of "wisos-ask|calamares-install" || good=1
     sleep 2
     echo "WISOS-ASK picture install-question" >/dev/ttyS0
     sleep 4
@@ -613,6 +613,10 @@ places() {
     [[ -z "$missing" ]] || { echo "WISOS-INFO places missing:$missing" >/dev/ttyS0; return 1; }
 }
 
+welcome_asks() { # The program runs a moment before its window is there.
+    soon pgrep -f "kdialog --title Welcome to WisOs .*$1" && soon window_of wisos-ask
+}
+
 keyboard_only() {
     # Without a mouse: find "Screen size and privacy" in the Start menu, choose
     # a larger size, keep it, and answer the question about privacy.
@@ -624,17 +628,17 @@ keyboard_only() {
     while :; do
         echo "WISOS-ASK keys meta_l pause s c r e e n spc s i z e pause ret" >/dev/ttyS0
         # With Android open and no graphics card the screen can be silent for half a minute.
-        soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || break
+        welcome_asks 'How large' || welcome_asks 'How large' || break
         step=size; sleep 3
         echo "WISOS-ASK keys a pause" >/dev/ttyS0
         echo "WISOS-ASK picture keyboard-size" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
         soon size_is 1.25 || break
-        soon pgrep -f 'kdialog --title Welcome to WisOs .*Keep this size' || break
+        welcome_asks 'Keep this size' || break
         step=keep; sleep 3
         echo "WISOS-ASK picture keyboard-keep" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
-        soon pgrep -f 'kdialog --title Welcome to WisOs .*What may WisOs remember' || break
+        welcome_asks 'What may WisOs remember' || break
         step=privacy; sleep 3
         echo "WISOS-ASK picture keyboard-privacy" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
@@ -664,7 +668,7 @@ our_windows() {
     while read -r name command; do
         # shellcheck disable=SC2086  # a program and its words
         as_user systemd-run --user --collect --unit=wisos-look --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || missing+=" $name"
-        if soon window_of "kdialog|systemsettings|wisos|waydroid|polkit"; then
+        if soon window_of "wisos|waydroid|polkit"; then
             sleep 2
         else
             missing+=" $name"

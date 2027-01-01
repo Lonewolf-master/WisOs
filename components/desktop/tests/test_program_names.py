@@ -31,7 +31,7 @@ class Names(unittest.TestCase):
         (self.root / "usr/share/wisos").mkdir()
         (self.root / "usr/share/wisos/program-names.conf").write_text("# x = y\norg.kde.dolphin = Files\norg.kde.konqueror = -\nmissing = Nothing\n")
         (self.source / "org.kde.dolphin.desktop").write_text(DOLPHIN)
-        (self.source / "org.kde.konqueror.desktop").write_text("[Desktop Entry]\nName=Konqueror\nExec=konqueror\n")
+        (self.source / "org.kde.konqueror.desktop").write_text("[Desktop Entry]\nName=Konqueror\nExec=konqueror\nX-KDE-Shortcuts=Meta+E\nActions=new;\n\n[Desktop Action new]\nName=New\nExec=konqueror new\nX-KDE-Shortcuts=Print\n")
 
     def run_tool(self):
         done = subprocess.run([FILES / "usr/lib/wisos/program-names"], env={**os.environ, "WISOS_ROOT": str(self.root)}, capture_output=True, text=True)
@@ -49,7 +49,10 @@ class Names(unittest.TestCase):
 
     def test_hidden(self):
         self.run_tool()
-        self.assertIn("NoDisplay=true", (self.target / "org.kde.konqueror.desktop").read_text())
+        text = (self.target / "org.kde.konqueror.desktop").read_text()
+        self.assertIn("NoDisplay=true", text)
+        self.assertNotIn("X-KDE-Shortcuts", text)  # its keys are free for ours
+        self.assertIn("Exec=konqueror new", text)
 
     def test_again_after_a_removal_and_with_the_users_own_file(self):
         self.target.mkdir(parents=True)

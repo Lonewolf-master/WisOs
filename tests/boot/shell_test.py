@@ -105,11 +105,11 @@ line rise programs; sleep 3; echo "WISOS-ASK picture programs-lately"; sleep 4
 echo "WISOS-ASK keys esc"; sleep 2
 say escape-closes test -z "$(line state)"
 echo "WISOS-ASK click 24 970"; sleep 2
-echo "WISOS-ASK keys k c a l c"; sleep 7
+echo "WISOS-ASK keys c a l c u l"; sleep 7
 echo "WISOS-ASK picture search"; sleep 4
 echo "WISOS-ASK keys ret"; sleep 8
-say opens-calculator pgrep -u wisos -x kcalc
-as_user systemd-run --user --collect kate; as_user systemd-run --user --collect dolphin; sleep 8
+say opens-calculator pgrep -u wisos -f shell/calculator.qml
+for one in 'wisos-program text' wisos-files; do as_user systemd-run --user --collect --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $one; done; sleep 9
 echo "WISOS-ASK picture windows"; sleep 4
 # A right click on a program: its windows, its own actions and its place.
 echo "WISOS-ASK click 65 970 right"; sleep 3
@@ -265,7 +265,7 @@ as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-
 as_user systemd-run --user --collect --unit=filling konsole --fullscreen; sleep 8; say full-screen-desktop test "$(desk count)" = $((was + 1))
 as_user systemctl --user stop filling; sleep 4; say full-screen-ends test "$(desk count)" = "$was"
 as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-desk fullscreen off
-pkill -u wisos -x kcalc; pkill -u wisos -x dolphin; sleep 2
+pkill -u wisos -x kcalc; pkill -u wisos -x dolphin; pkill -u wisos -f 'shell/(files|text|calculator).qml'; sleep 2
 # Our Files. A file must never get lost: not on a full disk, not with equal names.
 ours() { as_user quickshell ipc -p /usr/share/wisos/shell/files.qml call files "$@"; }
 T=/home/wisos/Trial; as_user mkdir -p $T/Inner "$T/A & B #1"; echo one | as_user tee $T/note.txt >/dev/null; echo other | as_user tee $T/Inner/same.txt >/dev/null; echo mine | as_user tee $T/same.txt >/dev/null
@@ -283,6 +283,14 @@ say files-same-name sh -c "grep -qx other $T/Inner/same.txt && grep -qx mine $T/
 truncate -s 3M /run/small.img; mkfs.ext4 -q /run/small.img; mkdir -p /mnt/small; mount -o loop /run/small.img /mnt/small; chown wisos /mnt/small
 ours go "file://$T"; sleep 2; ours choose big.bin; ours act cut; sleep 1; ours go file:///mnt/small; sleep 2; ours act paste; sleep 6; echo "WISOS-ASK picture files-full-disk"; sleep 4
 say files-full-disk test "$(sha256sum <$T/big.bin)" = "$before"; echo "WISOS-ASK keys esc"; sleep 2
+# A stick that is pulled out while a file moves there: the file must still be at home.
+truncate -s 90M /run/stick.img; mkfs.ext4 -q /run/stick.img; loop="$(losetup -f --show /run/stick.img)"; modprobe dm-delay; size="$(blockdev --getsz "$loop")"
+dmsetup create stick --table "0 $size delay $loop 0 8"; mkdir -p /mnt/stick; mount -o sync /dev/mapper/stick /mnt/stick; chown wisos /mnt/stick
+as_user head -c 60000000 /dev/urandom | as_user tee $T/film.bin >/dev/null; film="$(sha256sum <$T/film.bin)"
+ours go "file://$T"; sleep 2; ours choose film.bin; ours act cut; sleep 1; ours go file:///mnt/stick; sleep 2; ours act paste; sleep 2
+echo "WISOS-INFO on the stick when it goes: $(du -k /mnt/stick/film.bin* 2>/dev/null | cut -f1 | tr '\n' ' ')k of 58594"
+dmsetup suspend --noflush --nolockfs stick; dmsetup load stick --table "0 $size error"; dmsetup resume stick; sleep 8; echo "WISOS-ASK picture files-stick-gone"; sleep 4
+say files-stick-gone test "$(sha256sum <$T/film.bin)" = "$film"; echo "WISOS-ASK keys esc"; sleep 2; ours go "file://$T"; sleep 2; umount -l /mnt/stick; rm -f $T/film.bin
 # A folder that may not be read says so.
 mkdir -p /mnt/shut; chmod 700 /mnt/shut; ours go file:///mnt/shut; sleep 3; ours state; say files-closed sh -c "! echo '$(ours state)' | grep -q ' good$'"
 ours go "file://$T"; sleep 2; ours choose note.txt; ours act bin; sleep 4; say files-bin sh -c "! test -e $T/note.txt && test -e /home/wisos/.local/share/Trash/files/note.txt"
@@ -290,6 +298,24 @@ ours go "filenamesearch:/?search=same&url=file%3A%2F%2F%2Fhome%2Fwisos%2FTrial&t
 echo "WISOS-INFO files: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$(pgrep -f -o -u wisos 'quickshell -p .*files.qml')/smaps_rollup) MB"
 journalctl -b --no-pager -o cat | grep -E "files.qml|FilesWindow|FolderView|Places.qml|Peek.qml|FileDetails" | sort -u | head -n 20
 pkill -u wisos -f files.qml; umount /mnt/small; sleep 2
+# What opens when a file is used, whoever asks: ours, never KDE's.
+opens() { as_user systemd-run --user --collect --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP kde-open "$2"; sleep 8; say "opens-$1" pgrep -u wisos -f "shell/$1.qml"; }
+echo words | as_user tee $T/words.txt >/dev/null
+opens files $T; opens pictures $T/photo.png; opens text $T/words.txt; echo "WISOS-ASK picture opened"; sleep 4
+for one in audio/mpeg=wisos-player video/mp4=wisos-player image/jpeg=wisos-pictures inode/directory=wisos-files; do test "$(as_user xdg-mime query default "${one%=*}")" = "${one#*=}.desktop" || echo "WISOS-INFO $one opens in $(as_user xdg-mime query default "${one%=*}")"; done | tee /run/others; say opens-the-rest test ! -s /run/others
+pkill -u wisos -f 'shell/(files|pictures|text).qml'; sleep 2
+# "Show in folder" of a browser.
+as_user busctl --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ShowItems ass 1 "file://$T/words.txt" ""; sleep 9; ours state; say show-in-folder sh -c "echo '$(ours state)' | grep -qE '^file://$T [a-z]+ [0-9]+ 1 '"; echo "WISOS-ASK picture show-in-folder"; sleep 4; pkill -u wisos -f files.qml; sleep 1
+# Questions are asked in our look, and the answer arrives.
+question() { rm -f /run/said; (as_user kdialog --title "Test" "$@" >/run/said; echo "ended $?" >>/run/said) & sleep 7; }
+question --menu "Which one?" a Apple b Banana c Cherry; say question-ours pgrep -u wisos -f shell/ask.qml; echo "WISOS-ASK picture question-menu"; sleep 4; echo "WISOS-ASK keys c ret"; sleep 4; say question-menu test "$(tr '\n' ' ' </run/said)" = "c ended 0 "
+question --password "The password of the disk"; echo "WISOS-ASK keys a b c"; sleep 3; echo "WISOS-ASK picture question-password"; sleep 4; echo "WISOS-ASK keys ret"; sleep 4; say question-password test "$(tr '\n' ' ' </run/said)" = "abc ended 0 "
+question --warningcontinuecancel "Everything on this disk will be erased."; echo "WISOS-ASK picture question-warning"; sleep 4; echo "WISOS-ASK keys esc"; sleep 4; say question-cancel test "$(cat /run/said)" = "ended 1"
+say question-leaves-nothing sh -c '! ls -d /run/user/*/wisos-ask.* 2>/dev/null'
+# The list of programs, as the user sees it.
+for one in /usr/share/applications/*.desktop; do ours="/usr/local/share/applications/${one##*/}"; test -e "$ours" && one="$ours"; grep -q '^NoDisplay=true' "$one" || sed -n 's/^Name=//p' "$one" | head -n 1; done | sort >/run/names
+echo "WISOS-INFO programs: $(tr '\n' ',' </run/names)"; say no-kde-names sh -c "! grep -qiE 'kde|plasma|dolphin|konsole|kate|gwenview|kcalc|spectacle|debian|linux' /run/names"; say no-doubles sh -c 'test -z "$(uniq -d /run/names)"'
+say frames-ours sh -c "runuser -u wisos -- env HOME=/home/wisos XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg kreadconfig6 --file kdeglobals --group General --key ColorScheme | grep -q WisOs"
 # The Wis programs: each opens, does its work, and is looked at.
 program() { as_user quickshell ipc -p "/usr/share/wisos/shell/$1.qml" call program "${@:2}"; }
 start() { as_user systemd-run --user --collect --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP "$@"; }
@@ -598,7 +624,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 166
+CHECKS = 180
 
 
 def main():

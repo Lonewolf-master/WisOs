@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Exec=wisos-program calculator
+X-KDE-Shortcuts=Calculator

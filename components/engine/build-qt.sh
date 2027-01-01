@@ -25,7 +25,8 @@ g++ "${safe[@]}" -fPIC -shared \
     -I"$work" -I"$here/qt" "$here/qt/engine.cpp" "$work/people.cpp" "$work/radio.cpp" "$work/combos.cpp" "$work/held.cpp" "$work/pressed.cpp" "$work/fingers.cpp" "$work/keystate.o" -o "$work/libwisosengine.so" "${flags[@]}" -lcrypt -lwayland-client
 read -ra plain <<<"$(pkg-config --cflags --libs Qt6Core Qt6DBus)"
 g++ "${safe[@]}" -fPIC -pie "$here/qt/clipboard.cpp" -o "$work/wisos-clipboard" "${plain[@]}"
-strip "$work/libwisosengine.so" "$work/wisos-clipboard"
-install -D -m 0755 -t "$target/usr/bin" "$work/wisos-clipboard"
+g++ "${safe[@]}" -fPIC -pie "$here/qt/folders.cpp" -o "$work/wisos-folders" "${plain[@]}"
+strip "$work/libwisosengine.so" "$work/wisos-clipboard" "$work/wisos-folders"
+install -D -m 0755 -t "$target/usr/bin" "$work/wisos-clipboard" "$work/wisos-folders"
 folder="$target/usr/lib/$(gcc -print-multiarch)/qt6/qml/org/wisos/engine"
 install -D -m 0644 -t "$folder" "$work/libwisosengine.so" "$here/qt/qmldir"

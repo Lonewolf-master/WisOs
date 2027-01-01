@@ -14,7 +14,13 @@ ShellRoot {
         });
     }
 
-    Component.onCompleted: open(Quickshell.env("WISOS_FOLDER") || "")
+    // The folder of a file, with the file chosen in it.
+    function reveal(url: string): void {
+        open(url.replace(/\/[^/]*\/?$/, "") || "file:///");
+        all.objectAt(windows.count - 1).wanted = decodeURIComponent(url.replace(/\/$/, "").split("/").pop());
+    }
+
+    Component.onCompleted: Quickshell.env("WISOS_SHOW") ? reveal(Quickshell.env("WISOS_SHOW")) : open(Quickshell.env("WISOS_FOLDER") || "")
 
     ListModel {
         id: windows
@@ -45,6 +51,10 @@ ShellRoot {
 
         function open(url: string): void {
             root.open(url);
+        }
+
+        function reveal(url: string): void {
+            root.reveal(url);
         }
 
         function go(url: string): void {

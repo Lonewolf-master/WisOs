@@ -47,7 +47,8 @@ grep -q pam_kwallet5 /etc/pam.d/sddm
 
 # Programs are called what they do, and nothing in the list tells of KDE or Debian.
 /usr/lib/wisos/program-names
-grep -qx 'Name=Files' /usr/local/share/applications/org.kde.dolphin.desktop
+grep -qx 'NoDisplay=true' /usr/local/share/applications/org.kde.dolphin.desktop
+grep -qx 'inode/directory=wisos-files.desktop' /etc/xdg/mimeapps.list
 /usr/lib/wisos/system-name
 grep -qx 'PRETTY_NAME="WisOs"' /etc/os-release
 grep -qx 'ID=debian' /etc/os-release

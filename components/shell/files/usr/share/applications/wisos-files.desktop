@@ -8,4 +8,6 @@ Icon=wisos-files
 Terminal=false
 Categories=System;FileManager;
 Keywords=folder;file;explorer;finder;documents;usb;
+MimeType=inode/directory;
+X-KDE-Protocols=KIO
 StartupWMClass=wisos-files
