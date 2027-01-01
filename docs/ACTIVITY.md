@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:35 UTC (1 Jan) | Horizon with any wallpaper | Found by the founder. The prototype now has three scenes, one own photo with a soft light, or two photos for day and night |
+| 09:35 UTC (1 Jan) | Our shell on a real desktop (53118753187) | First trial: all 22 checks passed, with Debian's Quickshell and activities in the Island. Waterline: 11 of 12; it used 145 MB, more than our limit of 140. Its search now goes out of memory after use |
 | 09:28 UTC (1 Jan) | Widgets for both designs | Prototype: 70 layouts in 14 groups, 7 looks, 11 colours. Founder's goal is about 5,000 designs |
 | 09:28 UTC (1 Jan) | One stick for both kinds of PC, on ARM64 (53112970661) | All checks passed but one: the answer to "Keep this size?" came after its 20 seconds, because ARM64 is emulated here. The test now gives more time. Started again |
 | 09:28 UTC (1 Jan) | New ARM64 image (53117260786) | Built. The test of one SSD for both kinds of PC runs again with it |

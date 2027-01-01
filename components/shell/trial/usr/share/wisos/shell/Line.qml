@@ -165,6 +165,7 @@ PanelWindow {
             Programs {
                 id: programs
 
+                up: line.open === "programs"
                 x: 24
                 y: 22
                 width: parent.width - 48

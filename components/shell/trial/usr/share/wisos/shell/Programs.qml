@@ -9,6 +9,7 @@ Item {
 
     readonly property var all: [...DesktopEntries.applications.values].filter(one => !one.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
     readonly property var results: engine.item
+    property bool up: false
     readonly property bool searching: field.text.trim() !== ""
     readonly property string titles: {
         const names = [];
@@ -41,7 +42,17 @@ Item {
 
     implicitHeight: 452
 
-    // KDE's search is only made when somebody searches, and stays from then on.
+    // KDE's search is only made when somebody searches, and goes again soon after.
+    Timer {
+        interval: 20000
+        running: !programs.up && engine.active
+        onTriggered: {
+            field.text = "";
+            engine.active = false;
+            gc();
+        }
+    }
+
     Loader {
         id: engine
 
