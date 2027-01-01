@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:52 UTC (1 Jan) | Lock screen in our design | Only the face is ours: KDE's program locks and checks the password, and shows a plain screen of its own if ours has a mistake. Same clock, field and buttons as the sign-in. Four checks added, with a wrong and the right password. Not run yet. Given up for now: an own wallpaper for the lock screen and the keyboard on the screen |
 | 10:50 UTC (1 Jan) | Fourth desktop test (53125649684) | Ended early: a command of the test waited for a key. 22 checks passed, among them all four for copied texts; the log proves that the earlier failures came from the test, which copied without a type. Failed: the Dock menu's actions (the test expected some from a program that has none) and memory (169 MB, limit 140; cause not known, so the next run says what it is used for). The pictures of the Dock menu, Wi-Fi list and copied texts look right |
 | 10:46 UTC (1 Jan) | Test of the new starting animation (53127398776) | Passed in a container: starting, disk password, wrong password, opened. All four pictures looked at. The movement itself and real hardware are not seen yet |
 | 10:46 UTC (1 Jan) | Names of the included programs | A list of our own names (Files, Settings, Terminal...) is put over the packages' files, and again after every update. Four small tests pass. Not seen on a desktop yet. Window titles still say "Dolphin" and the like: those names are inside the programs |

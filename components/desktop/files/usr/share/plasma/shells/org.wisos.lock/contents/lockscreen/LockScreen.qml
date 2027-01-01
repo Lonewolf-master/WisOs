@@ -1,0 +1,173 @@
+import QtQuick
+import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
+import org.kde.plasma.private.sessions
+import "file:///usr/share/wisos/start"
+
+// The lock screen of WisOs. KDE's program locks, asks PAM and decides; it does not
+// end before it has the right answer, whatever is written here. If this file had
+// a mistake, KDE would show a plain screen of its own instead.
+Water {
+    id: root
+
+    // KDE looks for these names.
+    property bool locked: false
+    property bool viewVisible: false
+    property bool suspendToRamSupported: false
+    property bool suspendToDiskSupported: false
+    property string notification: ""
+    signal suspendToDisk
+    signal suspendToRam
+    signal clearPassword
+
+    property bool waiting: false
+    // A finger was enough: then a key or a click opens, so that a hand that only
+    // touches the PC does not show the desktop to everybody.
+    property bool opened: false
+
+    asking: true
+    moving: false
+    line: Math.floor(height / 2 - 20)
+    implicitWidth: 800
+    implicitHeight: 600
+    Component.onCompleted: begin()
+    onViewVisibleChanged: if (viewVisible)
+        begin()
+    onClearPassword: field.empty()
+
+    function begin(): void {
+        authenticator.startAuthenticating();
+        field.forceActiveFocus();
+    }
+
+    Connections {
+        function onFailed(kind): void {
+            // Others, such as the finger, simply go on waiting.
+            if (kind !== 0)
+                return;
+            root.waiting = true;
+            root.notification = qsTr("Wrong password. Please try again.");
+            field.empty();
+            pause.restart();
+        }
+
+        function onSucceeded(): void {
+            if (authenticator.hadPrompt)
+                Qt.quit();
+            else
+                root.opened = true;
+        }
+
+        function onInfoMessageChanged(): void {
+            if (authenticator.infoMessage)
+                root.notification = authenticator.infoMessage;
+        }
+
+        function onErrorMessageChanged(): void {
+            if (authenticator.errorMessage)
+                root.notification = authenticator.errorMessage;
+        }
+
+        function onPromptForSecretChanged(): void {
+            field.forceActiveFocus();
+        }
+
+        target: authenticator
+    }
+
+    // Guessing many passwords quickly must not work.
+    Timer {
+        id: pause
+
+        interval: 3000
+        onTriggered: {
+            root.waiting = false;
+            root.notification = "";
+            root.begin();
+        }
+    }
+
+    SessionManagement {
+        id: sessions
+
+        onAboutToSuspend: field.empty()
+    }
+
+    KeyboardIndicator.KeyState {
+        id: caps
+
+        key: Qt.Key_CapsLock
+    }
+
+    WaterClock {
+        line: root.line
+    }
+
+    Column {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.line + 30
+        spacing: 14
+
+        WaterWords {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: kscreenlocker_userName
+            font.pixelSize: 20
+            font.bold: true
+        }
+
+        WaterField {
+            id: field
+
+            visible: !root.opened
+            enabled: !root.waiting
+            opacity: enabled ? 1 : 0.5
+            anchors.horizontalCenter: parent.horizontalCenter
+            hint: qsTr("Password")
+            secret: TextInput.Password
+            onSent: {
+                root.notification = "";
+                authenticator.respond(text);
+                empty();
+            }
+            Keys.onEscapePressed: empty()
+        }
+
+        WaterWords {
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: 22
+            text: root.notification || (caps.locked ? qsTr("Caps Lock is on") : "")
+            color: root.notification ? "#ffc061" : "#9dbdb7"
+        }
+
+        WaterKey {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: root.opened
+            focus: root.opened
+            text: qsTr("Open")
+            chosen: true
+            onUsed: Qt.quit()
+            onVisibleChanged: if (visible)
+                forceActiveFocus()
+        }
+    }
+
+    Row {
+        x: parent.width - width - 24
+        y: parent.height - height - 20
+        spacing: 6
+
+        WaterKey {
+            visible: sessions.canSwitchUser
+            text: qsTr("Another user")
+            onUsed: {
+                field.empty();
+                sessions.switchUser();
+            }
+        }
+
+        WaterKey {
+            visible: root.suspendToRamSupported
+            text: qsTr("Sleep")
+            onUsed: root.suspendToRam()
+        }
+    }
+}

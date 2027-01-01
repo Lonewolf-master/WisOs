@@ -1,0 +1,10 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Description": "The lock screen of WisOs",
+        "Id": "org.wisos.lock",
+        "License": "GPL-3.0-or-later",
+        "Name": "WisOs lock screen"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -42,4 +42,5 @@ if [[ "$chosen" =~ ^[a-z]+$ && -e "$folder/$chosen.qml" ]] && command -v quicksh
 fi
 # KDE's desktop has its own memory for copied text, under the same name.
 systemctl --user stop wisos-clipboard.service >/dev/null 2>&1
+unset PLASMA_DEFAULT_SHELL  # that one is only the lock screen
 exec plasmashell --no-respawn
