@@ -12,6 +12,7 @@ Column {
     readonly property var bluetooth: Bluetooth.defaultAdapter
 
     signal done
+    signal wallpaper
 
     function run(words): void {
         done();
@@ -89,6 +90,11 @@ Column {
 
     Tray {
         window: controls.window
+    }
+
+    TextKey {
+        text: qsTr("Wallpaper…")
+        onUsed: controls.wallpaper()
     }
 
     Row {

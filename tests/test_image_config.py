@@ -48,7 +48,10 @@ class ImageConfig(unittest.TestCase):
             self.assertIn("wisos-start", layout)
             self.assertEqual(layout.count("\naddSpacer();"), spacers)
         self.assertTrue((share / "icons/hicolor/scalable/apps/wisos-start.svg").is_file())
-        self.assertTrue(list((share / "wallpapers/WisOs/contents/images").glob("*x*.png")))
+        self.assertTrue(list((share / "wallpapers/WisOs/contents/images").glob("*x*.jpg")))
+        for one in (share / "wallpapers").glob("WisOs*"):
+            self.assertEqual(json.loads((one / "metadata.json").read_text())["KPlugin"]["Id"], one.name)
+            self.assertTrue(list((one / "contents/images").glob("2560x1440.*")), one)
 
     def test_island_is_in_every_style_and_stays_offline(self):
         import json
@@ -198,7 +201,7 @@ class ImageConfig(unittest.TestCase):
     def test_no_install_test_code_ships_in_the_image(self):
         for path in [*FILES.rglob("*"), *(ROOT / "image").rglob("*"), *(ROOT / "platform").rglob("*")]:
             if path.is_file() and path.suffix != ".png":
-                self.assertNotIn("WISOS-INSTALL", path.read_text(), path)
+                self.assertNotIn(b"WISOS-INSTALL", path.read_bytes(), path)
 
     def test_only_tested_main_builds_are_published(self):
         workflow = (ROOT / ".github/workflows/image.yml").read_text()

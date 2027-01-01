@@ -99,6 +99,9 @@ echo "WISOS-ASK click 969 970"; sleep 3
 say opens-controls test "$(line state)" = controls
 echo "WISOS-ASK picture controls"; sleep 4
 echo "WISOS-ASK click 400 60"; sleep 3
+line rise wallpaper; sleep 3
+echo "WISOS-ASK picture wallpaper"; sleep 4
+echo "WISOS-ASK keys esc"; sleep 2
 say click-beside-closes test -z "$(line state)"
 PLAYERas_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
 as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call activities titles | grep -q photos; say activity test $? = 0
@@ -143,6 +146,11 @@ echo "WISOS-ASK picture side"; sleep 4
 style waterline; sleep 10
 say back-again sh -c "pgrep -u wisos -x quickshell && ! pgrep -u wisos -x plasmashell"
 echo "WISOS-ASK picture back"; sleep 4
+# A chosen picture stays, and one that is gone gives the usual one back.
+as_user sh -c 'echo /usr/share/wallpapers/WisOsDawn/contents/images/2560x1440.jpg >/home/wisos/.config/wisos-wallpaper'; sleep 4
+echo "WISOS-ASK picture dawn"; sleep 4
+as_user sh -c 'echo /gone.jpg >/home/wisos/.config/wisos-wallpaper'; sleep 4
+echo "WISOS-ASK picture gone"; sleep 4
 # If it cannot start at all, KDE's desktop comes: never an empty screen.
 echo broken >/usr/share/wisos/shell/waterline.qml; pkill -KILL -u wisos -x quickshell; sleep 25
 say kde-takes-over pgrep -u wisos -x plasmashell

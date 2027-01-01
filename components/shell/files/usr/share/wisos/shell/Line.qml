@@ -12,7 +12,7 @@ import org.kde.taskmanager as TaskManager
 PanelWindow {
     id: line
 
-    // What has risen: "", "programs", "happens" or "controls".
+    // What has risen: "", "programs", "happens", "controls" or "wallpaper".
     property string open: ""
     readonly property real top: height - Theme.line
     readonly property var player: Mpris.players.values.find(one => one.isPlaying) ?? Mpris.players.values[0] ?? null
@@ -111,7 +111,7 @@ PanelWindow {
 
         x: line.width - w - 20
         w: 348
-        h: line.open === "controls" ? controls.implicitHeight + 36 : 0
+        h: line.open === "controls" ? controls.implicitHeight + 36 : line.open === "wallpaper" ? pictures.implicitHeight + 40 : 0
     }
 
     TaskManager.TasksModel {
@@ -219,15 +219,27 @@ PanelWindow {
 
         Room {
             swell: right
-            up: line.open === "controls"
+            up: line.open === "controls" || line.open === "wallpaper"
 
             Controls {
                 id: controls
 
+                visible: line.open !== "wallpaper"
                 x: 22
                 y: 18
                 width: parent.width - 44
                 window: line
+                onDone: line.open = ""
+                onWallpaper: line.open = "wallpaper"
+            }
+
+            Pictures {
+                id: pictures
+
+                visible: line.open === "wallpaper"
+                x: 22
+                y: 20
+                width: parent.width - 44
                 onDone: line.open = ""
             }
         }

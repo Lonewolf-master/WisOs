@@ -14,7 +14,9 @@ PanelWindow {
 
     Image {
         anchors.fill: parent
-        source: "file:///usr/share/wallpapers/WisOs/contents/images/2560x1440.png"
+        source: "file://" + Picture.now
+        onStatusChanged: if (status === Image.Error)
+            Picture.broken = Picture.wanted
         // Not larger in memory than the screen needs.
         sourceSize: Qt.size(width, height)
         fillMode: Image.PreserveAspectCrop
