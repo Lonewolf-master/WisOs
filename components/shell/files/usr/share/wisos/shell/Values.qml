@@ -21,6 +21,7 @@ Singleton {
             memory: memory,
             free: free,
             disk: disk,
+            news: News.shown,
             title: player?.trackTitle ?? "",
             artist: player?.trackArtist ?? "",
             playing: player?.isPlaying ?? false,

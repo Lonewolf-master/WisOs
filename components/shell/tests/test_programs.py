@@ -299,6 +299,72 @@ class Texts(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("cargo"), "needs Rust")
+class DatesAndNews(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        subprocess.run([TOOLS.parents[4] / "engine/build.sh", folder.name], check=True)
+        cls.tools = Path(folder.name) / "usr/lib/wisos"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.calls = self.home / "calls"
+        curl = 'while [ $# -gt 0 ]; do case "$1" in --output) out=$2 ;; --etag-save) tag=$2 ;; esac; shift; done; [ -n "$FEED" ] || exit 6; echo t >"$tag"; printf %s "$FEED" >"$out"'
+        for name, text in {"systemctl": "", "notify-send": "", "pw-play": "", "curl": curl}.items():
+            (self.home / name).write_text(f'#!/bin/bash\necho "{name} $*" >>"$CALLS"\n{text}\n')
+            (self.home / name).chmod(0o755)
+
+    def ask(self, tool, *words, feed="", code=0):
+        self.calls.write_text("")
+        done = subprocess.run([self.tools / f"shell-{tool}", *words], capture_output=True, text=True, check=False, env={
+            "PATH": f"{self.home}:{os.environ['PATH']}", "HOME": str(self.home), "CALLS": str(self.calls), "FEED": feed})
+        self.assertEqual(done.returncode, code, done.stderr)
+        return json.loads(done.stdout) if done.stdout else None
+
+    def test_an_appointment_from_first_to_last(self):
+        one = self.ask("dates", "add", "2099-01-31", "09:30", "monthly", "60", 'Rent; "$(id)", now')
+        unit = self.home / ".config/systemd/user/wisos-dates.timer"
+        self.assertIn("OnCalendar=2099-01-31 08:30:00", unit.read_text())
+        self.assertNotIn("Rent", unit.read_text())
+        self.assertEqual([day["day"] for day in self.ask("dates", "list", "2099-01-01", "2099-04-30")], ["2099-01-31", "2099-03-31"])
+        self.ask("dates", "change", one, "2099-02-01", "-", "never", "-", "Moved")
+        self.assertEqual([(day["day"], day["time"], day["name"]) for day in self.ask("dates", "list", "2099-01-01", "2099-04-30")], [("2099-02-01", "-", "Moved")])
+        self.assertFalse(unit.exists())
+        self.ask("dates", "remove", one)
+        self.assertEqual(self.ask("dates", "list", "2099-01-01", "2099-04-30"), [])
+        self.ask("dates", "remove", "../../x", code=2)
+
+    def test_what_was_due_while_the_pc_was_off_is_told_once(self):
+        self.ask("dates", "add", "2020-05-01", "10:00", "never", "0", "--help")
+        (self.home / ".local/share/wisos/calendar/told").write_text("1000")
+        self.ask("dates", "ring")
+        self.assertIn("-- --help 2020-05-01, 10:00", self.calls.read_text())
+        self.ask("dates", "ring")
+        self.assertNotIn("notify-send", self.calls.read_text())
+
+    def test_news_stay_without_a_network(self):
+        feed = "<rss><item><title>One</title><link>https://a.example/1</link></item></rss>"
+        self.assertEqual(self.ask("news", "get", "World"), [])
+        self.assertEqual([one["title"] for one in self.ask("news", "get", "World", feed=feed)], ["One"])
+        kept = self.home / ".cache/wisos/news/globalvoices.xml"
+        self.ask("news", "get", "World", feed="<x/>")
+        self.assertEqual(self.calls.read_text(), "", "asked again too soon")
+        os.utime(kept, (1, 1))
+        self.assertEqual([one["title"] for one in self.ask("news", "get", "World")], ["One"])
+        self.assertIn("curl", self.calls.read_text())
+
+    def test_own_feeds(self):
+        self.ask("news", "own", "https://a.example/feed")
+        self.ask("news", "own", "file:///etc/passwd", code=2)
+        self.ask("news", "get", "My feeds")
+        self.assertIn("--url https://a.example/feed", self.calls.read_text())
+        self.ask("news", "get", "Nothing", code=2)
+
+
+@unittest.skipUnless(shutil.which("cargo"), "needs Rust")
 class Alarms(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

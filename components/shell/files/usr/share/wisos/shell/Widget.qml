@@ -14,6 +14,8 @@ Item {
     readonly property var about: Widgets.names.find(one => one.name === name)
     readonly property bool measures: live && visible && about?.needs === "p"
     readonly property bool times: live && visible && about?.needs === "t"
+    readonly property string news: live && visible ? about?.news ?? "" : ""
+    property string asked: ""
     readonly property string art: live && about?.cover ? Values.player?.trackArtUrl ?? "" : ""
     readonly property string drawing: Drawings.svg(name, look, colour, clock.date, Values.all, {
         surface: String(Theme.water),
@@ -30,18 +32,39 @@ Item {
 
     onMeasuresChanged: Values.wanted += measures ? 1 : -1
     onTimesChanged: Values.timing += times ? 1 : -1
+    onNewsChanged: read(news)
     Component.onDestruction: {
+        read("");
         if (measures)
             Values.wanted -= 1;
         if (times)
             Values.timing -= 1;
     }
 
+    function read(category: string): void {
+        if (asked === category)
+            return;
+        if (asked)
+            News.want(asked, -1);
+        asked = category;
+        if (asked)
+            News.want(asked, 1);
+    }
+
+    function use(key: var, part: real): void {
+        if (key[0] !== "news")
+            Values.press(key[0], part);
+        else if (key[7] < 0)
+            News.turn(key[6], -key[7]);
+        else
+            News.open(key[6], key[7]);
+    }
+
     // A click on one of its keys. False: there is none here.
     function press(x: real, y: real): bool {
         const key = (about?.keys ?? []).find(one => x >= one[1] && x < one[1] + one[3] && y >= one[2] && y < one[2] + one[4]);
         if (key)
-            Values.press(key[0], (x - key[1]) / key[3]);
+            use(key, (x - key[1]) / key[3]);
         return key !== undefined;
     }
 
@@ -87,7 +110,7 @@ Item {
             height: modelData[4]
             Accessible.role: Accessible.Button
             Accessible.name: modelData[5]
-            Accessible.onPressAction: Values.press(modelData[0], 0.5)
+            Accessible.onPressAction: widget.use(modelData, 0.5)
         }
     }
 }

@@ -82,6 +82,20 @@ const list=[
 +L('M128 128v16l-13-8ZM111 128h3.500v16h-3.500Z','fill="var(--wi)"')+L('M212 128v16l13-8ZM225.500 128h3.500v16h-3.500Z','fill="var(--wi)"')+'</g>'},'t',{bare:1,cover:[18,42,56],keys:[['play',150,116,40,40,'Play or pause'],['previous',100,116,44,40,'Song before'],['next',198,116,44,40,'Next song'],['seek',18,100,304,15,'Go to a place in the song']]}],
 ]
 
+// News: three shapes for each category. "about" is how long ago it was written.
+const about=(w,t)=>{const h=Math.floor((t.getTime()/1000-w)/3600);return!w||h<0?'':h<1?'now':h<24?h+' h':Math.floor(h/24)+' d'}
+const wrap=(text,n,most)=>{const l=[''];for(const w of String(text).split(' ')){const i=l.length-1;if(!l[i])l[i]=w;else if(l[i].length+1+w.length<=n)l[i]+=' '+w;else l.push(w)}
+ return l.length>most?[...l.slice(0,most-1).map(a=>cut(a,n)),cut(l.slice(most-1).join(' ').slice(0,n-1)+'…',n)]:l.map(a=>cut(a,n))}
+const some=(V,name)=>(V.news?.all?.[name]||[]).slice(V.news?.turned?.[name]||0)
+const from=(one,t)=>esc([one.site,about(one.when,t)].filter(a=>a).join(', '))
+const more=(x,y)=>C(x,y,13,'fill="var(--wd)"')+L(`M${x-3} ${y-5}l5 5l-5 5`,`${F} ${I} stroke-width="2.600" ${R} stroke-linejoin="round"`)
+const noNews=(name,x)=>none(name==='My feeds'?'Add a feed in the gallery':'No headlines yet',x)
+for(const name of['World','Technology','AI','Science','Business','Health','My feeds']){
+const head=T(18,31,16,name,`${bold} ${A}`),next=many=>['news',300,8,36,34,'More headlines',name,-many],to=(i,x,y,w,h)=>['news',x,y,w,h,'Open headline '+(i+1),name,i]
+list.push(['News',name+' headlines',1,(t,V)=>{const l=some(V,name);return head+(l.length?l.slice(0,3).map((one,i)=>T(18,62+i*35,14.5,cut(one.title,38))+T(18,77+i*35,11,from(one,t),Q)).join('')+more(318,25):noNews(name,170))},'',{news:name,keys:[next(3),...[0,1,2].map(i=>to(i,12,46+i*35,316,35))]}],
+['News',name+' top story',1,(t,V)=>{const l=some(V,name);return head+(l.length?wrap(l[0].title,26,3).map((a,i)=>T(18,62+i*25,20,a,bold)).join('')+T(18,143,13,from(l[0],t),Q)+more(318,25):noNews(name,170))},'',{news:name,keys:[next(1),to(0,12,44,316,108)]}],
+['News',name+' page',1,(t,V)=>{const l=some(V,name);return head+(l.length?l.slice(0,5).map((one,i)=>wrap(one.title,36,2).map((a,k)=>T(18,62+i*58+k*18,15,a)).join('')+T(18,62+i*58+(wrap(one.title,36,2).length)*18-1,11.5,from(one,t),Q)).join('')+more(318,25):noNews(name,170))},'',{news:name,size:[340,344],keys:[next(5),...[0,1,2,3,4].map(i=>to(i,12,46+i*58,316,56))]}])}
+
 const looks=['Surface','Clear','Night','Colour','Tint','Frame','Paper']
 const colours={Own:'',Lake:'#0b6bcb',Kelp:'#0f766e',Moss:'#55801f',Sun:'#b86a00',Coral:'#d2472f',Rose:'#c2356b',Plum:'#8a3ab9',Violet:'#5a45d6',Stone:'#5d6878',Ink:'#1c2433'}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),mix=(a,b,k)=>'#'+rgb(a).map((v,i)=>Math.round(v*k+rgb(b)[i]*(1-k)).toString(16).padStart(2,'0')).join('')
@@ -106,4 +120,4 @@ function svg(name,look,colour,now,values,own){
  const back=look==='Clear'||one[5]?.bare?'':`<rect x="1.5" y="1.5" width="${W_-3}" height="${h-3}" rx="23" fill="${p.b}"${look==='Frame'?` stroke="${p.a}" stroke-width="3"`:''}/>`
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W_} ${h}" font-family="${esc(own.font)}" fill="${p.i}">${back}${one[3](now,values)}</svg>`.replace(/var\(--w([biqdaeh])\)/g,(_,k)=>k==='h'?p.b:k==='e'?(look==='Frame'?p.a:p.d):p[k])
 }
-const names=()=>list.map(one=>({name:one[1],group:one[0],wide:!!one[2],size:size(one),needs:one[4]||'',keys:one[5]?.keys||[],cover:one[5]?.cover||null}))
+const names=()=>list.map(one=>({name:one[1],group:one[0],wide:!!one[2],size:size(one),needs:one[4]||'',news:one[5]?.news||'',keys:one[5]?.keys||[],cover:one[5]?.cover||null}))

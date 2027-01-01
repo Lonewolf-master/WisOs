@@ -76,6 +76,10 @@ name = "shell-links"
 path = "src/links.rs"
 
 [[bin]]
+name = "shell-news"
+path = "src/news.rs"
+
+[[bin]]
 name = "shell-dates"
 path = "src/dates.rs"
 

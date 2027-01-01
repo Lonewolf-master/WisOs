@@ -6,8 +6,9 @@ vm.runInContext(code + ";this.api={setup,svg,names,looks,colours}", box);
 const { setup, svg, names, looks, colours } = box.api;
 setup(t => t.toISOString().slice(11, 16), (t, o) => t.toLocaleDateString("en", o));
 const own = { surface: "#eaf2ec", ink: "#0b3038", soft: "#4b6b6c", accent: "#0f766e", font: "Atkinson Hyperlegible" };
-const full = { battery: 82, charging: false, cpu: [3, 50, 20], used: 3.1, memory: 8, free: 146, disk: 500, title: '<b>A & "B"', artist: "C", playing: true, player: "D", at: 74, length: 202 };
-const empty = { battery: -1, charging: false, cpu: [], used: 0, memory: 0, free: 0, disk: 0, title: "", artist: "", playing: false, player: "", at: 0, length: 0 };
+const full = { battery: 82, charging: false, cpu: [3, 50, 20], used: 3.1, memory: 8, free: 146, disk: 500, title: '<b>A & "B"', artist: "C", playing: true, player: "D", at: 74, length: 202, news: { all: {}, turned: { AI: 1 } } };
+for (const one of ["World", "Technology", "AI", "Science", "Business", "Health", "My feeds"]) full.news.all[one] = Array.from({ length: 12 }, (_, i) => ({ title: i % 2 ? '<b>A & "B" ' + "a long headline that goes on and on ".repeat(5) : "x".repeat(300), site: '<b>"S"', link: "https://a.example", when: i * 1e8 }));
+const empty = { battery: -1, charging: false, cpu: [], used: 0, memory: 0, free: 0, disk: 0, title: "", artist: "", playing: false, player: "", at: 0, length: 0, news: { all: {}, turned: {} } };
 let count = 0;
 for (const { name } of names()) for (const look of looks) for (const colour of Object.keys(colours)) {
     count++;

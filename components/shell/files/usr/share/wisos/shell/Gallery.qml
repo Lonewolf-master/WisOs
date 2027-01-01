@@ -88,6 +88,70 @@ Item {
             now: gallery.colour
             onChosen: what => gallery.colour = what
         }
+
+        // What goes to the internet is said before the first one is added.
+        Column {
+            visible: gallery.group === "News"
+            width: parent.width
+            spacing: 6
+
+            Said {
+                text: qsTr("A news widget asks these sites once an hour, and they see the address of this PC: Global Voices, Hacker News, Hugging Face, The Conversation and NASA.")
+            }
+
+            Repeater {
+                model: News.own
+
+                Item {
+                    id: feed
+
+                    required property string modelData
+
+                    width: parent.width
+                    height: 30
+
+                    Words {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 90
+                        text: feed.modelData
+                        font.pixelSize: 12
+                    }
+
+                    TextKey {
+                        anchors.right: parent.right
+                        text: qsTr("Remove")
+                        onUsed: News.setOwn(News.own.filter(one => one !== feed.modelData))
+                    }
+                }
+            }
+
+            Field {
+                id: address
+
+                visible: News.own.length < 6
+                width: parent.width
+                hint: qsTr("Your own feed: https://…  then Enter")
+                onUsed: {
+                    if (!text.trim())
+                        return;
+                    News.setOwn([...News.own, text.trim()]);
+                    text = "";
+                }
+            }
+
+            Said {
+                visible: text
+                text: News.trouble
+                color: Theme.sun
+            }
+        }
+    }
+
+    component Said: Words {
+        width: parent.width
+        wrapMode: Text.Wrap
+        color: Theme.soft
+        font.pixelSize: 12
     }
 
     Flickable {
