@@ -173,6 +173,13 @@ if modprobe mac80211_hwsim radios=2; then
   nmcli device wifi list ifname "$1" --rescan no
 fi
 echo "WISOS-ASK keys esc"; sleep 2
+line rise power; sleep 3; echo "WISOS-ASK picture power"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+# Quiet for 25 minutes: the island says so, and a message waits without showing.
+line rise focus; sleep 3; echo "WISOS-ASK picture focus"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+notices focus 25; sleep 2
+as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call activities titles | grep -q "Focus: 25"; say focus-shown test $? = 0
+notices quiet false; sleep 1
+as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call activities titles | grep -q Focus; say focus-ends test $? = 1
 # Widgets: the gallery, and four on the desktop. With real values, and quiet.
 line rise widgets; sleep 5; echo "WISOS-ASK picture widgets"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 as_user sh -c "cat >/home/wisos/.config/wisos-widgets.json" <<'END'
@@ -229,7 +236,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 38
+CHECKS = 40
 
 
 def main():

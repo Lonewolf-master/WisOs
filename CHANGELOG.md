@@ -20,6 +20,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Widgets in every design: 32, in 2,464 combinations of look and colour | WOS-FR-003, 036 | Built, drawing checked. Not yet seen on a desktop |
 | Right-click menu in the Dock of both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
 | Choosing a Wi-Fi network inside both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
+| Battery and Focus panels in both designs | WOS-FR-003 | Built. Not yet tested on a desktop |
 | Our own shell, Quickshell on KWin: Waterline, then Horizon | WOS-FR-003, 036 | Waterline is in the image files, not yet through a full build. Horizon is written and in its first desktop test |
 | Full likeness, step 1: Start menus and Launchpad-style app grid | WOS-FR-003, 036 | Later, once everything works |
 | Full likeness, step 2: fonts, spacing, icon positions, right-click menus | WOS-FR-003, 036 | Later |

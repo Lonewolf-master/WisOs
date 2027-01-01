@@ -16,6 +16,8 @@ Column {
     signal clipboard
     signal widgets
     signal networks
+    signal power
+    signal calm
 
     spacing: 2
 
@@ -43,6 +45,8 @@ Column {
         name: qsTr("Save power")
         sign: "battery-profile-powersave"
         on: PowerProfiles.profile === PowerProfile.PowerSaver
+        more: true
+        onOpened: controls.power()
         onUsed: PowerProfiles.profile = on ? PowerProfile.Balanced : PowerProfile.PowerSaver
     }
 
@@ -50,6 +54,8 @@ Column {
         name: qsTr("Do not disturb")
         sign: "notifications-disabled"
         on: Notices.quiet
+        more: true
+        onOpened: controls.calm()
         onUsed: Notices.quiet = !Notices.quiet
     }
 

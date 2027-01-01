@@ -11,6 +11,15 @@ PanelWindow {
     property string open: ""
     readonly property alias titles: programs.titles
     readonly property alias choices: task.choices
+    // What stands in the panel of the controls.
+    readonly property var side: ({
+            controls,
+            wallpaper: pictures,
+            clipboard: clips,
+            networks,
+            power,
+            focus: focusing
+        })[open] ?? null
     // The middle of the program whose menu is open.
     property real taskAt: 0
     readonly property var battery: UPower.displayDevice
@@ -126,16 +135,16 @@ PanelWindow {
         }
 
         Sheet {
-            up: ["controls", "wallpaper", "clipboard", "networks"].includes(shore.open)
+            up: shore.side !== null
             x: Math.min(parent.width - width - 16, dock.x + dock.width - width)
             width: 348
-            height: (shore.open === "wallpaper" ? pictures.implicitHeight : shore.open === "clipboard" ? clips.implicitHeight : shore.open === "networks" ? networks.implicitHeight : controls.implicitHeight) + 40
+            height: (shore.side ?? controls).implicitHeight + 40
             floor: dock.y
 
             Controls {
                 id: controls
 
-                visible: !["wallpaper", "clipboard", "networks"].includes(shore.open)
+                visible: shore.side === null || shore.side === controls
                 x: 22
                 y: 20
                 width: parent.width - 44
@@ -145,6 +154,8 @@ PanelWindow {
                 onClipboard: shore.show("clipboard")
                 onWidgets: shore.open = "widgets"
                 onNetworks: shore.open = "networks"
+                onPower: shore.open = "power"
+                onCalm: shore.open = "focus"
             }
 
             Pictures {
@@ -172,6 +183,25 @@ PanelWindow {
 
                 visible: shore.open === "networks"
                 up: visible
+                x: 22
+                y: 20
+                width: parent.width - 44
+                onDone: shore.open = ""
+            }
+
+            Power {
+                id: power
+
+                visible: shore.side === power
+                x: 22
+                y: 20
+                width: parent.width - 44
+            }
+
+            Focus {
+                id: focusing
+
+                visible: shore.side === focusing
                 x: 22
                 y: 20
                 width: parent.width - 44

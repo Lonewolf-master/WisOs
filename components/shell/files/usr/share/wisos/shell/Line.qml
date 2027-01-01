@@ -22,6 +22,15 @@ PanelWindow {
     readonly property var message: open === "" ? Notices.fresh[0] ?? null : null
     readonly property alias titles: programs.titles
     readonly property alias choices: task.choices
+    // What stands in the panel of the controls.
+    readonly property var side: ({
+            controls,
+            wallpaper: pictures,
+            clipboard: clips,
+            networks,
+            power,
+            focus: focusing
+        })[open] ?? null
     // Where the program begins whose menu is open.
     property real taskAt: 20
 
@@ -129,7 +138,7 @@ PanelWindow {
 
         x: line.width - w - 20
         w: 348
-        h: line.open === "controls" ? controls.implicitHeight + 36 : line.open === "wallpaper" ? pictures.implicitHeight + 40 : line.open === "clipboard" ? clips.implicitHeight + 40 : line.open === "networks" ? networks.implicitHeight + 40 : 0
+        h: line.side ? line.side.implicitHeight + 40 : 0
     }
 
     SystemClock {
@@ -254,12 +263,12 @@ PanelWindow {
 
         Room {
             swell: right
-            up: ["controls", "wallpaper", "clipboard", "networks"].includes(line.open)
+            up: line.side !== null
 
             Controls {
                 id: controls
 
-                visible: !["wallpaper", "clipboard", "networks"].includes(line.open)
+                visible: line.side === null || line.side === controls
                 x: 22
                 y: 18
                 width: parent.width - 44
@@ -269,6 +278,8 @@ PanelWindow {
                 onClipboard: line.show("clipboard")
                 onWidgets: line.open = "widgets"
                 onNetworks: line.open = "networks"
+                onPower: line.open = "power"
+                onCalm: line.open = "focus"
             }
 
             Pictures {
@@ -296,6 +307,25 @@ PanelWindow {
 
                 visible: line.open === "networks"
                 up: visible
+                x: 22
+                y: 20
+                width: parent.width - 44
+                onDone: line.open = ""
+            }
+
+            Power {
+                id: power
+
+                visible: line.side === power
+                x: 22
+                y: 20
+                width: parent.width - 44
+            }
+
+            Focus {
+                id: focusing
+
+                visible: line.side === focusing
                 x: 22
                 y: 20
                 width: parent.width - 44

@@ -66,7 +66,7 @@ Scope {
 
         // Not "show": quickshell's own command would take that word.
         function rise(what: string): void {
-            if (["programs", "happens", "controls", "wallpaper", "clipboard", "widgets", "networks", "still"].includes(what))
+            if (["programs", "happens", "controls", "wallpaper", "clipboard", "widgets", "networks", "power", "focus", "still"].includes(what))
                 shell.lines[0]?.show(what);
         }
 
@@ -96,6 +96,10 @@ Scope {
 
         function quiet(on: bool): void {
             Notices.quiet = on;
+        }
+
+        function focus(minutes: int): void {
+            Notices.focus(Date.now() + minutes * 60000);
         }
 
         function clear(): void {

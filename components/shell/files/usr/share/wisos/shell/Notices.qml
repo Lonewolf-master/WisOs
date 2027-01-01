@@ -9,6 +9,41 @@ Singleton {
     id: notices
 
     property bool quiet: false
+    // When the quiet ends by itself, in milliseconds since 1970. 0: when the user says so.
+    property real until: 0
+    property real since: 0
+
+    onQuietChanged: if (!quiet) {
+        until = 0;
+        Activities.end("focus");
+    }
+
+    function focus(end: real): void {
+        since = Date.now();
+        until = end;
+        quiet = true;
+        tick();
+    }
+
+    function tick(): void {
+        const now = Date.now();
+        if (now >= until) {
+            quiet = false;
+            Activities.tell(qsTr("Focus is over"));
+            return;
+        }
+        const left = Math.ceil((until - now) / 60000);
+        const when = new Date(until).toLocaleTimeString(Qt.locale(), Locale.ShortFormat);
+        Activities.show("focus", left <= 90 ? qsTr("Focus: %1 min").arg(left) : qsTr("Focus until %1").arg(when), "", Math.round(100 * (now - since) / (until - since)));
+    }
+
+    // Looks at the clock instead of counting, so it is right after sleep, too.
+    Timer {
+        interval: 15000
+        repeat: true
+        running: notices.until > 0
+        onTriggered: notices.tick()
+    }
     readonly property var all: [...server.trackedNotifications.values].reverse()
     // Those that show by themselves at the moment.
     property var fresh: []

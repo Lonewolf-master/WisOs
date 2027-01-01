@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:31 UTC (1 Jan) | Battery and Focus panels; pictures of the third desktop test | Both panels are in both designs: charge, time left, health and three ways to spend power; quiet for 25 minutes up to tomorrow at 7, shown in the island. Not run on a desktop yet. The pictures showed the widgets, signs and solid panels right, and two faults, now changed: windows came back at once when the desktop was to be shown, and a program on the desktop lost its icon after a restart |
 | 10:27 UTC (1 Jan) | One SSD for both kinds of PC (53118824417) | Passed: made on AMD64, ARM64 added to it |
 | 10:27 UTC (1 Jan) | Third desktop test of our designs (53123752226) | 29 checks passed, 4 failed. The Windows key works, Waterline uses 132 MB, Horizon 113 MB, five widgets a thousandth of one core. All four failures are in copied texts; likely the test copied without naming the type, which our service leaves out. Not proven yet, so the next run logs the type. Also: the service keeps its memory when its watching ends, and Stillness no longer ends with Shift, which the test presses before every picture |
 | 10:21 UTC (1 Jan) | Horizon's landscape finished | 144 pictures for one day, one every ten minutes, 9.7 MB together, drawn by our own program on this PC. All open without errors; 16 of them looked at, from night to night. Not seen on a desktop yet |
