@@ -100,7 +100,7 @@ class ImageConfig(unittest.TestCase):
         self.assertEqual(set(re.findall(r"- id: (\w+)", (modules / "style.conf").read_text())), styles)
         self.assertEqual(set(re.findall(r"--default (\w+)", (modules / "setstyle.conf").read_text())), styles)
         self.assertEqual({p.stem for p in (share / "wisos/styles").glob("*.png")}, styles)
-        self.assertEqual(len(list((share / "plasma/look-and-feel").glob("org.wisos.*"))), len(styles) - 1)  # our own two share one
+        self.assertEqual(len(list((share / "plasma/look-and-feel").glob("org.wisos.*"))), len(styles))
 
     def test_every_optional_feature_can_be_saved_by_the_installer(self):
         modules = FILES / "etc/calamares/modules"
@@ -115,7 +115,7 @@ class ImageConfig(unittest.TestCase):
         tool = FILES / "usr/bin/wisos-style"
         with tempfile.NamedTemporaryFile("r") as f:
             env = {**os.environ, "WISOS_DEFAULTS": f.name, "WISOS_DEFAULT_DESKTOP": f.name + ".desktop"}
-            for style, package in (("waterline", "desktop"), ("horizon", "desktop"), ("centred", "centred"), ("dock", "dock"), ("side", "wisos")):
+            for style, package in (("waterline", "desktop"), ("horizon", "horizon"), ("centred", "centred"), ("dock", "dock"), ("side", "wisos")):
                 subprocess.run([tool, "--default", style], env=env, check=True)
                 self.assertIn(f"LookAndFeelPackage=org.wisos.{package}\n", Path(f.name).read_text())
                 self.assertEqual(Path(f.name + ".desktop").read_text(), style + "\n")
