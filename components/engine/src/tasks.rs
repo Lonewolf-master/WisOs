@@ -5,6 +5,9 @@
 //!
 //! Parts of a program that belong together are one row. Only the user's own programs can
 //! be ended, and never the parts that carry the desktop.
+mod json;
+
+use json::quoted;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -172,24 +175,6 @@ fn totals(proc: &Path) -> Totals {
     sum
 }
 
-fn quoted(text: &str) -> String {
-    let mut out = String::from("\"");
-    for sign in text.chars() {
-        match sign {
-            '"' | '\\' => {
-                out.push('\\');
-                out.push(sign);
-            }
-            sign if u32::from(sign) < 0x20 => {
-                let _ = write!(out, "\\u{:04x}", u32::from(sign));
-            }
-            sign => out.push(sign),
-        }
-    }
-    out.push('"');
-    out
-}
-
 /// What each program used between two looks, as one line of JSON.
 fn compare(old: &HashMap<u32, Process>, new: &HashMap<u32, Process>, before: &Totals, now: &Totals, seconds: f64) -> String {
     let passed = now.all.saturating_sub(before.all).max(1) as f64;
@@ -293,10 +278,5 @@ mod tests {
         for (name, yes) in [("nvme0n1", true), ("nvme0n1p2", false), ("sda", true), ("sda1", false), ("vda", true), ("mmcblk0", true), ("mmcblk0p1", false), ("loop0", false), ("sd", false)] {
             assert_eq!(is_disk(name), yes, "{name}");
         }
-    }
-
-    #[test]
-    fn odd_names_stay_good_json() {
-        assert_eq!(quoted("a\"b\\c\nd é"), "\"a\\\"b\\\\c\\u000ad é\"");
     }
 }

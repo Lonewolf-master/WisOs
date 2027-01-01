@@ -2,6 +2,7 @@
 """The simple choices of Settings, with pretend KDE tools."""
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -22,7 +23,15 @@ esac
 TOOLS = {"busctl": BUS, **{name: f'#!/bin/bash\necho "{name} $*" >>"$CALLS"\n' for name in ("kwriteconfig6", "plasma-apply-colorscheme", "plasma-apply-cursortheme")}}
 
 
+@unittest.skipUnless(shutil.which("cargo"), "needs Rust")
 class Choices(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        subprocess.run([FILES.parents[2] / "engine/build.sh", folder.name], check=True)
+        cls.tool = Path(folder.name) / "usr/lib/wisos/shell-choices"
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -35,7 +44,7 @@ class Choices(unittest.TestCase):
     def run_tool(self, *words):
         calls = self.home / "calls"
         calls.write_text("")
-        done = subprocess.run([FILES / "lib/wisos/shell-choices", *words], capture_output=True, text=True, check=False, env={
+        done = subprocess.run([self.tool, *words], capture_output=True, text=True, check=False, env={
             "PATH": f"{self.home}:{os.environ['PATH']}", "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home), "XDG_CONFIG_DIRS": str(self.home / "xdg"),
             "CALLS": str(calls), "WISOS_CHOICES": str(TABLE), "WISOS_POWER": str(self.home / "power")})
         return done, calls.read_text()

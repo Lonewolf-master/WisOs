@@ -11,6 +11,10 @@ publish = false
 name = "shell-tasks"
 path = "src/tasks.rs"
 
+[[bin]]
+name = "shell-choices"
+path = "src/choices.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 
