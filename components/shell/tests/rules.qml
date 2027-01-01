@@ -32,6 +32,10 @@ ShellRoot {
 
         KeySign {}
 
+        WallPage {
+            width: 400
+        }
+
         SoundPage {
             width: 400
         }

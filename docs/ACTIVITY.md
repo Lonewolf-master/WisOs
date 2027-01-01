@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 16:49 UTC (1 Jan) | Settings, Privacy: our own page for the firewall (`shell-wall` in Rust, `Wall.qml`) | On or off, and four named openings. The part with all rights knows only those names; every change asks for a password. The phone's opening was nowhere in WisOs before, so "Connect my phone" may not have found the PC |
 | 15:57 UTC (1 Jan) | Settings, Sound: our own page (`SoundPage.qml`): loudspeaker, microphone, a level for each program that plays, and a test sound | Replaces two KDE pages. Not seen on a desktop yet |
 | 15:57 UTC (1 Jan) | Founder had Docker's build cache (15.4 GB) and volumes deleted | Cache and 11 volumes gone. 4 volumes are in use by Docker Desktop's Kubernetes. The PC gets the space back only when Docker's disk file shrinks |
 | 15:53 UTC (1 Jan) | Settings, Keyboard: our own page for 22 key combinations (`combos.h` in C++, `Shortcuts.qml`, `ShortcutsPage.qml`); KDE's service keeps them | One that programs need themselves, such as Ctrl+C, is refused; one that is taken asks first. Not seen on a desktop yet |

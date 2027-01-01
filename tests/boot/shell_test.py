@@ -433,6 +433,10 @@ userdel -r zoe 2>/dev/null
 as_user systemd-run --user --quiet --wait --pipe --collect timeout 300 /usr/lib/wisos/shell-language country de_DE.UTF-8; echo "WISOS-INFO country: $(locale -a | tr '\n' ' ') $(tr '\n' ' ' </home/wisos/.config/plasma-localerc)"
 say country-set sh -c "locale -a | grep -qx de_DE.utf8 && grep -qx LC_TIME=de_DE.UTF-8 /home/wisos/.config/plasma-localerc && [ \"\$(LC_ALL=de_DE.UTF-8 date -d 2027-03-01 +%B)\" = März ]"
 rm -f /home/wisos/.config/plasma-localerc
+# The phone's door in the firewall: open, closed again, and the firewall on all the time.
+wall() { as_user systemd-run --user --quiet --wait --pipe --collect /usr/lib/wisos/shell-wall "$@"; }
+settings page privacy; sleep 3; echo "WISOS-ASK picture settings-privacy"; sleep 4; echo "WISOS-INFO firewall: $(wall state)"
+wall set phone; say firewall-opens sh -c "ufw status | grep -q '1714:1764/udp.*ALLOW'"; wall set phone-; say firewall-closes sh -c "ufw status | grep -q 'Status: active' && ! ufw status | grep -q 1714"
 settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sleep 4
 # The desktop has noted who sent something, and does what Settings says from now on.
 letter() { as_user notify-send --app-name=Letters "$1"; sleep 2; }
@@ -506,7 +510,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 125
+CHECKS = 127
 
 
 def main():

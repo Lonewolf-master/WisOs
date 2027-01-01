@@ -20,6 +20,7 @@ Loader {
             Room: room,
             Programs: programs,
             Power: power,
+            Wall: wall,
             Layouts: layouts,
             People: people,
             About: about
@@ -219,6 +220,12 @@ Loader {
                 width: parent.width
             }
         }
+    }
+
+    Component {
+        id: wall
+
+        WallPage {}
     }
 
     Component {
