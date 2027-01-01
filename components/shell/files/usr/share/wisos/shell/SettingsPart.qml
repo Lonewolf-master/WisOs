@@ -55,9 +55,20 @@ Loader {
     Component {
         id: island
 
-        SettingsRow {
-            text: qsTr("What happens now: music, copying, messages")
-            onUsed: Actions.panel("happens")
+        Column {
+            spacing: 6
+
+            SettingsRow {
+                width: parent.width
+                text: qsTr("Shape and size of the Island")
+                onUsed: Actions.panel("island")
+            }
+
+            SettingsRow {
+                width: parent.width
+                text: qsTr("What happens now: music, copying, messages")
+                onUsed: Actions.panel("happens")
+            }
         }
     }
 
@@ -229,7 +240,17 @@ Loader {
     Component {
         id: people
 
-        PeoplePage {}
+        Column {
+            spacing: 12
+
+            PeoplePage {
+                width: parent.width
+            }
+
+            FingerPage {
+                width: parent.width
+            }
+        }
     }
 
     Component {
@@ -284,6 +305,13 @@ Loader {
                 sign: ""
                 on: Quick.reader
                 onUsed: Quick.press("reader")
+            }
+
+            // It belongs to the desktop that runs, so it opens there.
+            SettingsRow {
+                width: parent.width
+                text: qsTr("Speak instead of typing: choose the key")
+                onUsed: Actions.panel("speak")
             }
         }
     }

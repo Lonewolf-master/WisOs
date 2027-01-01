@@ -8,6 +8,6 @@ for one in /usr/share/wisos/shell/*.qml; do
 done
 case "$1" in
     clipboard) exec busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper showKlipperPopupMenu ;;
-    widgets | focus | happens) exit 1 ;; # Only our own desktops have these.
+    widgets | focus | happens | side | speak | island) exit 1 ;; # Only our own desktops have these.
     *) exec busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell activateLauncherMenu ;;
 esac

@@ -78,6 +78,7 @@ systemctl restart sddm; sleep 10
 for ((i = 0; i < 60; i++)); do pgrep -u wisos -x quickshell && break; sleep 1; done
 sleep 12
 style() { as_user env QT_QPA_PLATFORM=offscreen XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg wisos-style "$1"; }
+desk_of() { one="$1"; shift; as_user quickshell ipc -p "/usr/share/wisos/shell/$one.qml" call "$@"; }
 line() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call line "$@"; }
 # As the desktop itself asks: from the user's own session, with the rights that has.
 quick() { as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-quick "$@"; }
@@ -130,7 +131,7 @@ say click-beside-closes test -z "$(line state)"
 PLAYERas_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
 as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call activities titles | grep -q photos; say activity test $? = 0
 echo "WISOS-ASK picture wave"; sleep 4
-echo "WISOS-ASK click 500 965"; sleep 3
+echo "WISOS-ASK click 500 36"; sleep 3
 say opens-now test "$(line state)" = happens
 echo "WISOS-ASK picture now"; sleep 4
 # The Island finds and does: a sum, then a timer that it shows itself.
@@ -197,6 +198,11 @@ as_user sh /run/clip.sh; as_user systemctl --user --no-pager status wisos-clipbo
 echo "WISOS-INFO copied: $(as_user wisos-clipboard list), to paste: $(as_user wl-paste)"
 say clipboard-remembers test "$(as_user wisos-clipboard list)" = '["second","first"]'
 say clipboard-stays test "$(as_user timeout 5 wl-paste --no-newline)" = second
+speech() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call speech "$@"; }
+speech choose 16777272; sleep 3; echo "WISOS-ASK keys f9"; sleep 4; echo "WISOS-INFO speaking key: $(speech chosen)"; say speech-key sh -c "echo '$(speech chosen)' | grep -qE '^16777272 [1-9]'"
+speech choose 268435542; sleep 2; echo "WISOS-INFO speaking key taken: $(speech chosen)"; say speech-key-taken sh -c "echo '$(speech chosen)' | grep -qE '^16777272 .*belongs'"
+line rise speak; sleep 3; echo "WISOS-ASK picture speech-key"; sleep 4; line rise speak; sleep 1
+was=$(speech chosen | cut -d' ' -f2); speech choose ctrl; sleep 2; echo "WISOS-ASK keys f9"; sleep 4; say speech-key-back test "$(speech chosen | cut -d' ' -f1,2)" = "ctrl $was"
 line rise clipboard; sleep 3
 echo "WISOS-ASK picture clipboard"; sleep 4
 echo "WISOS-ASK keys 2"; sleep 3
@@ -324,6 +330,9 @@ echo "WISOS-INFO calendar: $(program calendar days)"; say calendar-days python3 
 # Due since a minute, as if the PC had been off: it is told now.
 as_user sh -c 'cd ~/.local/share/wisos/calendar && sed -i "s/T140000/T$(date +%H%M)00/; s/-PT10M/-PT0M/" *.ics && echo 1000 >told'; as_user systemctl --user start wisos-dates.service; sleep 3; echo "WISOS-ASK picture calendar-tells"; sleep 4
 say calendar-tells test "$(as_user sh -c 'cat ~/.local/share/wisos/calendar/told')" -gt 1000; pkill -u wisos -f shell/calendar.qml
+start wisos-screenshot; sleep 9; echo "WISOS-INFO screenshot: $(program shot state)"; say shot-taken sh -c "echo '$(program shot state)' | grep -qE '^[0-9]{3,}x[0-9]{3,} good'"
+program shot choose 100 100 400 300; sleep 2; echo "WISOS-ASK picture screenshot"; sleep 4; program shot take save; sleep 4
+say shot-saved sh -c "file /home/wisos/Pictures/Screenshots/*.png | grep -q '400 x 300'"; say shot-leaves sh -c "! pgrep -u wisos -f shell/shot.qml && ! ls -d /run/user/1000/wisos-shot.*"
 start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock display timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
 start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
@@ -342,6 +351,13 @@ quick sticky off
 quick warmth 3000; say warmth test "$(as_user kreadconfig6 --file kwinrc --group NightColor --key NightTemperature)" = 3000
 # This PC has one screen: it must refuse to switch that one off.
 quick screens other; say one-screen-stays test $? = 1
+# All shapes of the Island, and one of them opened.
+wrong=""
+for shape in wave pebble notch pearls dial sunrise leaf facet ribbon thread; do desk_of waterline desk shape $shape; sleep 2; echo "WISOS-INFO shape $(desk_of waterline desk island)"; echo "WISOS-ASK picture shape-$shape"; sleep 3; desk_of waterline desk island | grep -q "^$shape [1-9]" || wrong="$wrong $shape"; done
+say island-shapes test -z "$wrong"
+desk_of waterline desk shape dial; sleep 1; line rise happens; sleep 3; echo "WISOS-ASK picture shape-dial-open"; sleep 3; say island-opens-in-shape sh -c "echo '$(desk_of waterline desk island)' | grep -qE '^dial 4[0-9][0-9]x[1-9][0-9][0-9]'"; echo "WISOS-ASK keys esc"; sleep 2
+line rise island; sleep 2; echo "WISOS-ASK picture island-choice"; sleep 3; echo "WISOS-ASK keys esc"; sleep 2
+desk_of waterline desk shape pebble; sleep 1; say island-kept grep -q '"islandWaterline": *"pebble"' /home/wisos/.config/wisos-desk.json
 # Quiet for 25 minutes: the island says so, and a message waits without showing.
 line rise focus; sleep 3; echo "WISOS-ASK picture focus"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 notices focus 25; sleep 2
@@ -539,6 +555,9 @@ horizon line rise controls; sleep 2; echo "WISOS-ASK picture horizon-controls"; 
 as_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
 say horizon-activity sh -c "echo '$(horizon activities titles)' | grep -q Copying"
 echo "WISOS-ASK picture horizon-two"; sleep 4
+wrong=""
+for shape in wave pebble notch pearls dial sunrise leaf facet ribbon thread; do horizon desk shape $shape; sleep 2; echo "WISOS-INFO horizon-shape $(horizon desk island)"; echo "WISOS-ASK picture horizon-shape-$shape"; sleep 3; horizon desk island | grep -q "^$shape [1-9]" || wrong="$wrong $shape"; done
+say horizon-shapes test -z "$wrong"; horizon desk shape pebble; sleep 1
 as_user systemd-run --user --collect --unit=terminal-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP konsole; sleep 7
 echo "WISOS-ASK keys l s ret"; sleep 2; echo "WISOS-ASK keys f a l s e ret"; sleep 3; echo "WISOS-ASK picture horizon-terminal"; sleep 4
 say horizon-terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/bashrc' && test '$(as_user env XDG_CONFIG_DIRS=/home/wisos/.config/kdedefaults:/usr/share/wisos/xdg:/etc/xdg kreadconfig6 --file kdeglobals --group Icons --key Theme)' = WisOs-Horizon"
@@ -575,7 +594,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 155
+CHECKS = 165
 
 
 def main():

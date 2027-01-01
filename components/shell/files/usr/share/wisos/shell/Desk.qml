@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import org.kde.taskmanager as TaskManager
+import "island.js" as Islands
 
 Singleton {
     id: desk
@@ -16,8 +17,14 @@ Singleton {
     property bool bar: Theme.horizon
     property bool stage: false
     property bool tidy: false
-    // Holding Ctrl to speak.
+    // Holding a key to speak: "ctrl", "alt", "shift", or another one in Qt's numbers.
     property bool speech: true
+    property var speechKey: "ctrl"
+    // The Island: its shape, which each design keeps for itself, and how large it is.
+    property string island: "pebble"
+    property real islandSize: 1
+    // Waterline's own wave rises from the line below; every other one stands on top.
+    readonly property bool islandOnTop: Theme.horizon || island !== "wave"
     // The tab at the right edge, and what it shows.
     property bool side: false
     property var sideShows: ["battery", "processor", "memory", "disk"]
@@ -49,11 +56,14 @@ Singleton {
         // Each design keeps its own answer about the bar.
         kept = Object.assign({}, kept, {
             [Theme.horizon ? "barHorizon" : "barWaterline"]: bar,
+            [Theme.horizon ? "islandHorizon" : "islandWaterline"]: island,
+            islandSize,
             stage,
             tidy,
             side,
             sideShows,
             speech,
+            speechKey,
             folders
         });
         saved.setText(JSON.stringify(kept) + "\n");
@@ -133,10 +143,17 @@ Singleton {
         const all = mine();
         kept = all;
         bar = all[Theme.horizon ? "barHorizon" : "barWaterline"] ?? Theme.horizon;
+        const shape = all[Theme.horizon ? "islandHorizon" : "islandWaterline"];
+        if (Islands.known(shape))
+            island = shape;
+        if ([0.88, 1, 1.18].includes(all.islandSize))
+            islandSize = all.islandSize;
         stage = all.stage === true;
         tidy = all.tidy === true;
         side = all.side === true;
         speech = all.speech !== false;
+        if (["alt", "shift"].includes(all.speechKey) || (Number.isInteger(all.speechKey) && all.speechKey > 0 && all.speechKey < 0x20000000))
+            speechKey = all.speechKey;
         if (Array.isArray(all.sideShows))
             sideShows = all.sideShows.filter(one => typeof one === "string");
         if (Array.isArray(all.folders))

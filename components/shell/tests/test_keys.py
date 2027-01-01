@@ -84,6 +84,17 @@ class Combinations(unittest.TestCase):
         done = subprocess.run(["node", "-e", code], capture_output=True, text=True, check=False)
         self.assertEqual(done.returncode, 0, done.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_which_keys_may_be_held_to_speak(self):
+        """A letter taken for speaking could not be typed any more, in any program."""
+        rule = (FILES / "share/wisos/shell/combos.js").read_text().replace(".pragma library", "")
+        ctrl, meta = 0x04000000, 0x10000000
+        cases = [(0x01000038, 0, 0x01000038), (0x01000008, 0, 0x01000008), (0x01000055, 0, 0x01000055), (0x53, meta, 0x53 | meta),
+                 (0x41, 0, -1), (0x20, 0, -1), (0x01000004, 0, -1), (0x43, ctrl, -1), (0x01000021, ctrl, 0)]
+        code = rule + f";for (const [key, held, wanted] of {json.dumps(cases)}) if (speaker(key, held) !== wanted) throw new Error([key, held, wanted, speaker(key, held)].join());"
+        done = subprocess.run(["node", "-e", code], capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

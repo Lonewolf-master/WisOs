@@ -88,7 +88,7 @@ Column {
                 sign: "camera-photo"
                 onUsed: {
                     happens.done();
-                    Actions.start("org.kde.spectacle");
+                    Actions.start("wisos-screenshot");
                 }
             }
 

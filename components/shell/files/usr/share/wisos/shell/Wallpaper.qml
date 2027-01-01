@@ -26,7 +26,7 @@ PanelWindow {
 
     DesktopIcons {
         anchors.fill: parent
-        anchors.topMargin: Desk.bar ? 42 : 12
+        anchors.topMargin: Desk.islandOnTop ? 62 : Desk.bar ? 42 : 12
         anchors.bottomMargin: Theme.line + 30
         anchors.leftMargin: Desk.stage ? 136 : 12
     }

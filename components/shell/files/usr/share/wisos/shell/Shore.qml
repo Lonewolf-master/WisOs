@@ -11,6 +11,7 @@ PanelWindow {
     property string open: ""
     readonly property string titles: open === "happens" ? island.titles : programs.titles
     readonly property alias choices: task.choices
+    readonly property string measure: island.measure
     // What stands in the panel of the controls.
     readonly property var side: ({
             controls,

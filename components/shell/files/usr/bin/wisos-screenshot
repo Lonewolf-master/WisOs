@@ -1,0 +1,22 @@
+#!/bin/bash
+# A picture of the screen: "wisos-screenshot", "wisos-screenshot window" or, after five
+# seconds, "wisos-screenshot screen 5". KDE's Spectacle takes it; ours shows it.
+set -u
+what="${1:-screen}" wait="${2:-0}"
+case "$what" in
+screen) how=--current ;;
+window) how=--activewindow ;;
+*) echo "Usage: wisos-screenshot [screen|window] [SECONDS]" >&2; exit 2 ;;
+esac
+if [[ ! $wait =~ ^[0-9]{1,2}$ ]]; then echo "Usage: wisos-screenshot [screen|window] [SECONDS]" >&2; exit 2; fi
+# In memory and only for this user, until the user saves it.
+folder="$(mktemp -d "${XDG_RUNTIME_DIR:?}/wisos-shot.XXXXXX")" || exit 1
+trap 'rm -rf "$folder"' EXIT
+sleep "$((10#$wait))"
+spectacle --background --nonotify "$how" --output "$folder/shot.png" >/dev/null 2>&1
+for _ in {1..40}; do [[ -s $folder/shot.png ]] && break; sleep 0.1; done
+if [[ ! -s $folder/shot.png ]]; then
+    notify-send --app-name=Screenshot --icon=wisos-screenshot "No picture was taken" "Please try again."
+    exit 1
+fi
+WISOS_SHOT="$what" wisos-program shot "$folder/shot.png"

@@ -1,10 +1,13 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications
+import Quickshell.Services.UPower
 import Quickshell.Wayland
+import "island.js" as Islands
 
-// Horizon's Dynamic Island: the time always, and beside it what goes on. A second
+// The Dynamic Island in the shape that the user chose, for every design that has it on top: the time always, and beside it what goes on. A second
 // thing splits off as a drop of its own, such as copying beside music.
 PanelWindow {
     id: isle
@@ -16,13 +19,28 @@ PanelWindow {
     readonly property var message: shore.open === "" && !Speech.busy ? Notices.fresh[0] ?? null : null
     readonly property string work: Activities.news
     readonly property string music: player?.trackTitle ?? ""
-    readonly property bool two: work !== "" && music !== "" && !open && !message
+    readonly property bool large: open || message !== null
+    readonly property string shape: Desk.island
+    readonly property bool dial: shape === "dial"
+    readonly property bool bare: shape === "thread" && !large
+    readonly property bool pearls: shape === "pearls" && !large
+    readonly property real size: Desk.islandSize
+    readonly property int gap: Islands.gaps[shape]
+    readonly property int high: Math.round(Islands.highs[shape] * size)
+    // Horizon's is black as the night, Waterline's is water. Without a surface the words are white.
+    readonly property color ink: bare || Theme.horizon ? "white" : Theme.text
+    readonly property color quiet: bare ? "white" : Theme.horizon ? "#b9c4d8" : Theme.soft
+    readonly property color glow: Theme.horizon ? "#7fc0ff" : Theme.accent
+    readonly property color skin: Theme.horizon ? "#05070c" : Theme.glass
+    readonly property bool two: shape === "pebble" && work !== "" && music !== "" && !large
+    // For the tests.
+    readonly property string measure: `${shape} ${Math.round(pill.width)}x${Math.round(pill.height)}`
 
     anchors.top: true
     implicitWidth: 520
     implicitHeight: Math.min(660, (screen?.height ?? 800) - 110)
     // Windows begin below the Island, so that it never covers their titles.
-    exclusiveZone: 54
+    exclusiveZone: Math.max(54, gap + high + 6)
     color: "transparent"
     WlrLayershell.namespace: "wisos-island"
     // Above the surface that closes things with a click beside them.
@@ -36,6 +54,14 @@ PanelWindow {
 
         Region {
             item: bead
+        }
+
+        Region {
+            item: pearl
+        }
+
+        Region {
+            item: power
         }
     }
 
@@ -51,15 +77,74 @@ PanelWindow {
         epsilon: 0.3
     }
 
+    component Pearl: Rectangle {
+        id: one
+
+        property string sign: ""
+        property string word: ""
+        property string what: "happens"
+
+        y: pill.y
+        width: isle.high
+        height: isle.high
+        radius: height / 2
+        color: isle.skin
+        border.color: Theme.edge
+        border.width: Theme.horizon ? 0 : 1
+        visible: isle.pearls
+        Accessible.role: Accessible.Button
+        Accessible.name: word || (what === "controls" ? qsTr("Controls") : qsTr("What happens now"))
+        Accessible.onPressAction: isle.shore.show(what)
+
+        Sign {
+            visible: !one.word
+            anchors.centerIn: parent
+            source: one.sign
+            color: isle.ink
+        }
+
+        Words {
+            visible: one.word
+            anchors.centerIn: parent
+            text: one.word
+            color: isle.ink
+            font.pixelSize: Math.round(12 * isle.size)
+            font.bold: true
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: isle.shore.show(one.what)
+        }
+    }
+
+    // Left what goes on, right the battery or the sound.
+    Pearl {
+        id: pearl
+
+        x: pill.x - width - 8
+        sign: isle.work ? "view-refresh" : isle.music ? "media-playback-start" : Notices.quiet ? "notifications-disabled" : "notifications"
+    }
+
+    Pearl {
+        id: power
+
+        x: pill.x + pill.width + 8
+        sign: "audio-volume-high"
+        word: UPower.displayDevice?.isLaptopBattery ? String(Math.round(UPower.displayDevice.percentage * 100)) : ""
+        what: "controls"
+    }
+
     Rectangle {
         id: bead
 
-        y: 10
-        x: isle.two ? pill.x + pill.width + 10 : pill.x + pill.width - 42
-        width: 38
-        height: 38
-        radius: 19
-        color: "#05070c"
+        y: isle.gap
+        x: isle.two ? pill.x + pill.width + 10 : pill.x + pill.width - isle.high - 4
+        width: isle.high
+        height: isle.high
+        radius: height / 2
+        color: isle.skin
+        visible: isle.shape === "pebble"
         scale: isle.two ? 1 : 0.6
 
         Behavior on x {
@@ -77,7 +162,7 @@ PanelWindow {
             visible: isle.two
             anchors.centerIn: parent
             source: "media-playback-start"
-            color: "white"
+            color: isle.ink
         }
 
         MouseArea {
@@ -87,18 +172,34 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    Shape {
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            fillColor: isle.large ? Theme.glass : isle.skin
+            strokeColor: isle.large || !Theme.horizon ? Theme.edge : "transparent"
+            strokeWidth: 1
+
+            Behavior on fillColor {
+                ColorAnimation {
+                    duration: Theme.quick
+                }
+            }
+
+            PathSvg {
+                path: Islands.outline(isle.shape, isle.width, pill.width, pill.height, (pill.height - isle.high) / 110, isle.high)
+            }
+        }
+    }
+
+    Item {
         id: pill
 
-        y: 10
+        y: isle.gap
         x: (isle.width - width) / 2
-        width: isle.open ? 440 : isle.message ? card.width + 36 : Math.min(400, Math.max(150, now.implicitWidth + 40))
-        height: isle.open ? Math.min(happens.implicitHeight + 44, isle.height - 20) : isle.message ? card.height + 36 : 38
-        radius: isle.open || isle.message ? 30 : 19
-        // Opened it is a panel like the others, so everything in it can be read.
-        color: isle.open || isle.message ? Theme.glass : "#05070c"
-        border.color: Theme.edge
-        border.width: isle.open || isle.message ? 1 : 0
+        width: isle.open ? 440 : isle.message ? card.width + 36 : isle.dial ? Math.max(isle.high, now.implicitWidth + (now.more ? 22 : 0)) : Math.min(400, Math.max(Math.round(104 * isle.size), now.implicitWidth + 2 * Islands.sides[isle.shape]))
+        height: isle.open ? Math.min(happens.implicitHeight + 44, isle.height - 20) : isle.message ? card.height + 36 : isle.high
         clip: true
         Keys.onEscapePressed: isle.shore.open = ""
         Accessible.role: Accessible.Button
@@ -115,11 +216,6 @@ PanelWindow {
 
             Flow {}
         }
-        Behavior on color {
-            ColorAnimation {
-                duration: Theme.quick
-            }
-        }
 
         MouseArea {
             anchors.fill: parent
@@ -130,38 +226,73 @@ PanelWindow {
         Row {
             id: now
 
-            visible: !isle.open && !isle.message
-            anchors.centerIn: parent
+            // Something stands beside the time.
+            readonly property bool more: Charging.on || Speech.busy || Speech.phase === "offer" || what.text !== ""
+
+            visible: !isle.large
+            x: isle.dial ? 0 : Math.round((parent.width - width) / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            // A half sun has its room near the edge.
+            anchors.verticalCenterOffset: isle.shape === "sunrise" ? -4 : isle.shape === "thread" ? -2 : 0
             spacing: 10
 
             Words {
                 id: hour
 
-                text: clock.date.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-                color: "white"
-                font.pixelSize: 15
+                readonly property string full: clock.date.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+
+                // The round clock has no room for "AM" and "PM".
+                text: isle.dial ? full.replace(/[^0-9:.]+/g, "") : full
+                width: isle.dial ? isle.high : implicitWidth
+                anchors.verticalCenter: parent.verticalCenter
+                horizontalAlignment: Text.AlignHCenter
+                color: isle.ink
+                style: isle.bare ? Text.Outline : Text.Normal
+                styleColor: "#99000000"
+                font.pixelSize: Math.round(15 * isle.size)
                 font.bold: true
             }
 
-            // On the black of the Island, in light and dark.
             Charge {
                 anchors.verticalCenter: parent.verticalCenter
-                ink: "white"
-                glow: "#7fc0ff"
+                ink: isle.ink
+                glow: isle.glow
             }
 
             SpeechWave {
                 anchors.verticalCenter: parent.verticalCenter
-                ink: "white"
-                glow: "#7fc0ff"
+                ink: isle.ink
+                glow: isle.glow
+            }
+
+            // Music: the desktop is not told how loud a song is, so these only show that it plays.
+            Bars {
+                id: beat
+
+                visible: isle.music !== "" && !isle.work && !Speech.busy
+                anchors.verticalCenter: parent.verticalCenter
+                glow: isle.glow
+                levels: [0.3, 0.7, 0.45, 0.85, 0.4]
+
+                Timer {
+                    interval: 180
+                    repeat: true
+                    running: beat.visible && Theme.moves && isle.player?.isPlaying === true
+                    onTriggered: beat.levels = beat.levels.map(() => 0.15 + Math.random() * 0.85)
+                }
             }
 
             Words {
+                id: what
+
                 visible: text && !Speech.busy
                 width: Math.min(Charging.on ? 150 : 230, implicitWidth)
+                anchors.verticalCenter: parent.verticalCenter
                 text: isle.work || isle.music
-                color: "#b9c4d8"
-                font.pixelSize: 15
+                color: isle.quiet
+                style: isle.bare ? Text.Outline : Text.Normal
+                styleColor: "#99000000"
+                font.pixelSize: Math.round(15 * isle.size)
             }
         }
 

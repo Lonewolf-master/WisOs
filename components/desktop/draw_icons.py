@@ -142,7 +142,7 @@ APPS = [
     ("notes", "wisos-notes"),
     ("calculator", "wisos-calculator accessories-calculator kcalc org.kde.kcalc"),
     ("terminal", "wisos-terminal utilities-terminal konsole org.kde.konsole"),
-    ("screenshot", "spectacle org.kde.spectacle applets-screenshooter"),
+    ("screenshot", "wisos-screenshot spectacle org.kde.spectacle applets-screenshooter"),
     ("store", "plasmadiscover org.kde.discover muondiscover system-software-install"),
     ("scanner", "org.kde.skanlite skanlite scanner"),
     ("disks", "partitionmanager org.kde.partitionmanager"),

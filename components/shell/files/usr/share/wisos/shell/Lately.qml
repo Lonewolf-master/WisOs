@@ -54,7 +54,7 @@ Singleton {
             name: qsTr("Take a picture of the screen"),
             words: "screenshot picture capture snip",
             sign: "camera-photo",
-            act: () => Actions.start("org.kde.spectacle")
+            act: () => Actions.start("wisos-screenshot")
         },
         {
             name: qsTr("End a program that hangs…"),

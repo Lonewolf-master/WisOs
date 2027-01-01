@@ -1,5 +1,5 @@
-// Speaking instead of typing, for every design. Hold Ctrl for five seconds, speak, and let
-// go. It is understood on this PC; nothing is typed or sent, the words are only offered.
+// Speaking instead of typing, for every design. Hold the chosen key (Ctrl at first) for
+// five seconds, speak, and let go. It is understood on this PC; nothing is typed or sent, the words are only offered.
 pragma Singleton
 
 import QtQuick
@@ -25,11 +25,30 @@ Singleton {
     property string trouble: ""
     // Only for our tests.
     property bool pretended: false
-    // Asked once after each start, not every time somebody holds Ctrl.
+    // Asked once after each start, not every time somebody holds the key.
     property bool asked: false
-    readonly property bool held: pretended || (Desk.speech && engine && key.control && !key.others)
+    readonly property bool held: pretended || (Desk.speech && engine && (key.down || single.down))
+
+    readonly property var names: ({
+            ctrl: qsTr("Ctrl"),
+            alt: qsTr("Alt"),
+            shift: qsTr("Shift")
+        })
+    readonly property string keyName: names[Desk.speechKey] ?? Shortcuts.plain(single.words(Desk.speechKey))
+    // Why a key was not taken.
+    property string refused: ""
+    property int presses: 0
 
     signal offered
+
+    // One that belongs to something else stays there; the old key goes on working.
+    function choose(which: var): void {
+        refused = "";
+        if (typeof which === "number")
+            single.ask(which);
+        else if (names[which])
+            Desk.set("speechKey", which);
+    }
 
     onHeldChanged: {
         if (held) {
@@ -123,6 +142,18 @@ Singleton {
 
     HeldKey {
         id: key
+
+        key: typeof Desk.speechKey === "string" ? Desk.speechKey : ""
+    }
+
+    PressedKey {
+        id: single
+
+        key: Desk.speech && typeof Desk.speechKey === "number" ? Desk.speechKey : 0
+        onDownChanged: if (down)
+            speech.presses += 1
+        onFree: which => Desk.set("speechKey", which)
+        onTaken: (which, owner) => speech.refused = owner ? qsTr("%1 already belongs to: %2").arg(Shortcuts.plain(words(which))).arg(owner) : qsTr("This did not work.")
     }
 
     Timer {
@@ -137,7 +168,7 @@ Singleton {
                 stop();
                 speech.begin();
             } else if (speech.countdown <= 3 && speech.file) {
-                // Two quiet seconds first: Ctrl is held for many other things.
+                // Two quiet seconds first: a key such as Ctrl is held for many other things.
                 speech.phase = "soon";
             }
         }
@@ -180,7 +211,7 @@ Singleton {
 
         command: [speech.tool, "listen"]
         stdinEnabled: true
-        // Ctrl may have been let go while it started.
+        // The key may have been let go while it started.
         onStarted: if (!speech.held)
             write("stop\n")
         onExited: late.restart()
@@ -206,7 +237,7 @@ Singleton {
                 } else if (word === "ready") {
                     speech.file = true;
                     speech.phase = "";
-                    Activities.tell(qsTr("Ready: hold Ctrl and speak"));
+                    Activities.tell(qsTr("Ready: hold %1 and speak").arg(speech.keyName));
                 } else if (word === "trouble") {
                     speech.wrong(more);
                 }
@@ -260,6 +291,14 @@ Singleton {
 
         function keep(kind: string): void {
             speech.keep(kind);
+        }
+
+        function choose(which: string): void {
+            speech.choose(Number(which) || which);
+        }
+
+        function chosen(): string {
+            return `${Desk.speechKey} ${speech.presses} ${speech.refused}`;
         }
     }
 }

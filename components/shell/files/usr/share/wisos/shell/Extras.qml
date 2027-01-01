@@ -17,7 +17,9 @@ Column {
             arrange: qsTr("Arrange the controls"),
             desks: qsTr("Desktops and windows"),
             corners: qsTr("Hot corners"),
-            side: qsTr("Tab at the side")
+            side: qsTr("Tab at the side"),
+            speak: qsTr("Key for speaking"),
+            island: qsTr("Shape of the Island")
         })
 
     signal done
@@ -63,7 +65,9 @@ Column {
                 desks,
                 corners,
                 stack,
-                side
+                side,
+                speak,
+                island
             })[extras.name] ?? null
     }
 
@@ -116,6 +120,18 @@ Column {
                 }
             }
         }
+    }
+
+    Component {
+        id: island
+
+        IslandShapes {}
+    }
+
+    Component {
+        id: speak
+
+        SpeechKey {}
     }
 
     Component {
@@ -191,11 +207,17 @@ Column {
 
             Switch {
                 visible: Speech.engine
-                name: qsTr("Hold Ctrl to speak")
+                name: qsTr("Hold %1 to speak").arg(Speech.keyName)
                 sign: "audio-input-microphone"
                 on: Desk.speech
                 detail: qsTr("After 5 seconds; let go to see the words")
                 onUsed: Desk.set("speech", !Desk.speech)
+            }
+
+            TextKey {
+                visible: Speech.engine && Desk.speech
+                text: qsTr("Choose another key for speaking")
+                onUsed: extras.panel("speak")
             }
 
             Note {
