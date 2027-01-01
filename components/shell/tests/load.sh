@@ -6,13 +6,18 @@ set -euo pipefail
 echo "deb http://deb.debian.org/debian trixie-backports main" >/etc/apt/sources.list.d/backports.list
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends quickshell/trixie-backports qml6-module-org-kde-kirigami qml6-module-org-kde-draganddrop \
-    qml6-module-qtquick-shapes qml6-module-qtcore milou plasma-workspace plasma-desktop sway qt6-declarative-dev-tools qalc python3 python3-pil qml6-module-qtquick-effects qml6-module-qtmultimedia qml6-module-org-kde-syntaxhighlighting g++ pkg-config qt6-base-dev qt6-declarative-dev dbus-daemon udev >/dev/null
+    qml6-module-qtquick-shapes qml6-module-qtcore milou plasma-workspace plasma-desktop sway qt6-declarative-dev-tools qalc python3 python3-pil qml6-module-qtquick-effects qml6-module-qtmultimedia qml6-module-org-kde-syntaxhighlighting g++ pkg-config qt6-base-dev qt6-declarative-dev dbus-daemon udev systemd procps >/dev/null
 cp -a /w/components/shell/files/. /
 cp /w/components/shell/tests/rules.qml /usr/share/wisos/shell/
 /w/components/engine/build-qt.sh /
 cp -a /w/components/desktop/files/usr/share/icons/hicolor /usr/share/icons/ 2>/dev/null || true
 useradd -m wisos
 status=0
+# The service for copied texts is compiled too, so it is tried here.
+python3 -B /w/components/shell/tests/test_clipboard.py >/tmp/copied 2>&1 || status=1
+# Left out is not passed.
+if grep -q skipped /tmp/copied; then status=1; fi
+tail -n 40 /tmp/copied
 for one in /usr/share/wisos/shell/*.qml /usr/share/wisos/shell/*.js; do
     /usr/lib/qt6/libexec/qmlcachegen --only-bytecode -o /tmp/read "$one" || { echo "FAIL  Qt cannot read $one"; status=1; }
 done

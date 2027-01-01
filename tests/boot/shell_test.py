@@ -195,7 +195,7 @@ wl-copy --clear; sleep 1; printf second | wl-copy --type text/plain; sleep 2; pk
 END
 as_user sh /run/clip.sh; as_user systemctl --user --no-pager status wisos-clipboard.service | head -n 20
 echo "WISOS-INFO copied: $(as_user wisos-clipboard list), to paste: $(as_user wl-paste)"
-say clipboard-remembers test "$(as_user wisos-clipboard list)" = '["second", "first"]'
+say clipboard-remembers test "$(as_user wisos-clipboard list)" = '["second","first"]'
 say clipboard-stays test "$(as_user timeout 5 wl-paste --no-newline)" = second
 line rise clipboard; sleep 3
 echo "WISOS-ASK picture clipboard"; sleep 4

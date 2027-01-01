@@ -6,11 +6,15 @@ here="$(cd "$(dirname "$0")" && pwd)"
 target="$(mkdir -p "$1" && cd "$1" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+safe=(-std=c++17 -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong -Wl,-z,relro,-z,now)
 read -ra headers <<<"$(pkg-config --cflags-only-I Qt6Quick Qt6DBus)"
 read -ra flags <<<"$(pkg-config --cflags --libs Qt6Quick Qt6DBus)"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/engine.cpp" "${headers[@]}" -o "$work/engine.moc"
-g++ -std=c++17 -O2 -fPIC -shared -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong -Wl,-z,relro,-z,now \
+g++ "${safe[@]}" -fPIC -shared \
     -I"$work" "$here/qt/engine.cpp" -o "$work/libwisosengine.so" "${flags[@]}"
-strip "$work/libwisosengine.so"
+read -ra plain <<<"$(pkg-config --cflags --libs Qt6Core Qt6DBus)"
+g++ "${safe[@]}" -fPIC -pie "$here/qt/clipboard.cpp" -o "$work/wisos-clipboard" "${plain[@]}"
+strip "$work/libwisosengine.so" "$work/wisos-clipboard"
+install -D -m 0755 -t "$target/usr/bin" "$work/wisos-clipboard"
 folder="$target/usr/lib/$(gcc -print-multiarch)/qt6/qml/org/wisos/engine"
 install -D -m 0644 -t "$folder" "$work/libwisosengine.so" "$here/qt/qmldir"
