@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Wayland
 import org.kde.taskmanager as TaskManager
@@ -8,14 +7,17 @@ import org.kde.taskmanager as TaskManager
 PanelWindow {
     id: bar
 
-    readonly property var sound: Pipewire.defaultAudioSink?.audio ?? null
+    signal markClicked
+    signal stateClicked
+    signal noticesClicked
+
     readonly property var battery: UPower.displayDevice
 
     anchors.top: true
     anchors.left: true
     anchors.right: true
     implicitHeight: 32
-    color: Theme.glass
+    color: "transparent"
     WlrLayershell.namespace: "wisos-menu-bar"
     WlrLayershell.layer: WlrLayer.Top
 
@@ -25,8 +27,10 @@ PanelWindow {
         groupMode: TaskManager.TasksModel.GroupDisabled
     }
 
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
+    // Not the window's own colour: without a graphics card that one turns dark.
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.glass
     }
 
     SystemClock {
@@ -47,6 +51,15 @@ PanelWindow {
             color: Theme.accent
             font.pixelSize: 13
             font.bold: true
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("All programs")
+            Accessible.onPressAction: bar.markClicked()
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -8
+                onClicked: bar.markClicked()
+            }
         }
 
         Text {
@@ -58,15 +71,52 @@ PanelWindow {
         }
     }
 
+    Tray {
+        window: bar
+        anchors.right: messages.left
+        anchors.rightMargin: 24
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
+    Text {
+        id: messages
+
+        anchors.right: state.left
+        anchors.rightMargin: 24
+        anchors.verticalCenter: parent.verticalCenter
+        text: (Notices.quiet ? qsTr("Quiet") + "  " : "") + (Notices.all.length ? qsTr("Messages: %1").arg(Notices.all.length) : qsTr("No messages"))
+        color: Theme.text
+        font.pixelSize: 13
+        Accessible.role: Accessible.Button
+        Accessible.name: text
+        Accessible.onPressAction: bar.noticesClicked()
+
+        MouseArea {
+            anchors.fill: parent
+            anchors.margins: -8
+            onClicked: bar.noticesClicked()
+        }
+    }
+
+    MouseArea {
+        anchors.fill: state
+        anchors.margins: -8
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Control Center")
+        Accessible.onPressAction: bar.stateClicked()
+        onClicked: bar.stateClicked()
+    }
+
     Row {
+        id: state
+
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         spacing: 16
 
         Text {
-            visible: bar.sound !== null
-            text: !bar.sound ? "" : bar.sound.muted ? qsTr("Muted") : qsTr("Sound %1 %").arg(Math.round(bar.sound.volume * 100))
+            text: Sound.text
             color: Theme.text
             font.pixelSize: 13
         }

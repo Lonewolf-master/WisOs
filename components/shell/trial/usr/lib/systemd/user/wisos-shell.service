@@ -1,0 +1,17 @@
+[Unit]
+Description=WisOs shell, instead of KDE's desktop
+PartOf=graphical-session.target
+After=plasma-core.target
+Conflicts=plasma-plasmashell.service
+# After five crashes in a minute something is wrong for good: back to KDE's desktop.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+OnFailure=plasma-plasmashell.service
+
+[Service]
+ExecStart=/usr/bin/wisos-shell --alone
+Restart=always
+RestartSec=500ms
+# Without this, KDE's desktop is called after every single crash and gives up.
+RestartMode=direct
+Slice=session.slice

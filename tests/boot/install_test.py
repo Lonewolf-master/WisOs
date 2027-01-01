@@ -119,6 +119,9 @@ def watch(cmd, log, pattern, timeout, work, picture, settle=8, firmware="bios", 
             if found is None and console.exists() and "UEFI Interactive Shell" in console.read_text(errors="replace"):
                 print("The PC found nothing to start.")
                 break
+            if found is None and console.exists() and "Please unlock disk" in console.read_text(errors="replace"):
+                print("The disk password is asked on the serial port, not on the screen.")
+                break
         print(f"Waited {time.monotonic() - started:.0f} s")
         if vm.poll() is None:
             time.sleep(settle)
