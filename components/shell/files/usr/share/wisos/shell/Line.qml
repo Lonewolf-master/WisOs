@@ -155,7 +155,7 @@ PanelWindow {
         Keys.onEscapePressed: line.open = ""
         Keys.onPressed: event => {
             if (line.open === "clipboard" && event.key >= Qt.Key_1 && event.key <= Qt.Key_9)
-                clips.use(event.key - Qt.Key_1);
+                clips.item?.use(event.key - Qt.Key_1);
         }
 
         MouseArea {
@@ -195,16 +195,18 @@ PanelWindow {
                 onDone: line.open = ""
             }
 
-            Gallery {
+            Drawer {
                 id: gallery
 
-                visible: line.open === "widgets"
-                up: visible
+                shown: line.open === "widgets"
                 x: 24
                 y: 22
                 width: parent.width - 48
                 height: implicitHeight
-                onDone: line.open = ""
+                sourceComponent: Gallery {
+                    up: gallery.shown
+                    onDone: line.open = ""
+                }
             }
 
             TaskMenu {
@@ -282,54 +284,63 @@ PanelWindow {
                 onCalm: line.open = "focus"
             }
 
-            Pictures {
+            Drawer {
                 id: pictures
 
-                visible: line.open === "wallpaper"
+                shown: line.open === "wallpaper"
                 x: 22
                 y: 20
                 width: parent.width - 44
-                onDone: line.open = ""
+                sourceComponent: Pictures {
+                    onDone: line.open = ""
+                }
             }
 
-            Clips {
+            Drawer {
                 id: clips
 
-                visible: line.open === "clipboard"
+                shown: line.open === "clipboard"
                 x: 22
                 y: 20
                 width: parent.width - 44
-                onDone: line.open = ""
+                sourceComponent: Clips {
+                    onDone: line.open = ""
+                }
             }
 
-            Networks {
+            Drawer {
                 id: networks
 
-                visible: line.open === "networks"
-                up: visible
+                shown: line.open === "networks"
                 x: 22
                 y: 20
                 width: parent.width - 44
-                onDone: line.open = ""
+                sourceComponent: Networks {
+                    up: networks.shown
+                    onDone: line.open = ""
+                }
             }
 
-            Power {
+            Drawer {
                 id: power
 
-                visible: line.side === power
+                shown: line.side === power
                 x: 22
                 y: 20
                 width: parent.width - 44
+                sourceComponent: Power {}
             }
 
-            Focus {
+            Drawer {
                 id: focusing
 
-                visible: line.side === focusing
+                shown: line.side === focusing
                 x: 22
                 y: 20
                 width: parent.width - 44
-                onDone: line.open = ""
+                sourceComponent: Focus {
+                    onDone: line.open = ""
+                }
             }
         }
 

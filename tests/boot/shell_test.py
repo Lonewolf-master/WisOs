@@ -150,9 +150,14 @@ echo "WISOS-ASK picture message"; sleep 8
 echo "WISOS-INFO messages go to: $(as_user busctl --user status org.freedesktop.Notifications | grep -E "^(Comm|PID)=" | tr "\n" " ")"
 say message-kept test "$(notices count)" = 1
 echo "WISOS-ASK picture message-gone"; sleep 4
+where "after the messages"
 as_user plasma-apply-colorscheme BreezeDark; sleep 3
+where "after the dark colours"
 echo "WISOS-ASK click 969 970"; sleep 3
 echo "WISOS-ASK picture night"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+# Opened ten times more: what grows each time is a leak, what stays is only a stock.
+for one in 1 2 3 4 5 6 7 8 9 10; do line rise wallpaper; sleep 1; line rise controls; sleep 1; done; echo "WISOS-ASK keys esc"; sleep 14
+where "after ten times more"
 pid=$(as_user systemctl --user show -p MainPID --value plasma-plasmashell)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 memory=$(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup)
@@ -231,7 +236,7 @@ windows back; sleep 3; say desk-back test "$(windows shown)" = "$shown"
 # The Terminal and the icons of this design.
 as_user systemd-run --user --collect --unit=terminal-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP konsole; sleep 7
 echo "WISOS-ASK keys l s ret"; sleep 2; echo "WISOS-ASK keys f a l s e ret"; sleep 3; echo "WISOS-ASK picture terminal"; sleep 4
-say terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/bashrc' && test '$(as_user kreadconfig6 --file kdeglobals --group Icons --key Theme)' = WisOs-Waterline"
+say terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/bashrc' && test '$(as_user env XDG_CONFIG_DIRS=/home/wisos/.config/kdedefaults:/usr/share/wisos/xdg:/etc/xdg kreadconfig6 --file kdeglobals --group Icons --key Theme)' = WisOs-Waterline"
 as_user systemctl --user stop terminal-test.service; sleep 1
 # Our own Settings: every page opens, and what it leads to exists.
 as_user systemd-run --user --collect --unit=settings-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-settings sound; sleep 8
@@ -275,7 +280,7 @@ say horizon-activity sh -c "echo '$(horizon activities titles)' | grep -q Copyin
 echo "WISOS-ASK picture horizon-two"; sleep 4
 as_user systemd-run --user --collect --unit=terminal-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP konsole; sleep 7
 echo "WISOS-ASK keys l s ret"; sleep 2; echo "WISOS-ASK keys f a l s e ret"; sleep 3; echo "WISOS-ASK picture horizon-terminal"; sleep 4
-say horizon-terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/bashrc' && test '$(as_user kreadconfig6 --file kdeglobals --group Icons --key Theme)' = WisOs-Horizon"
+say horizon-terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/bashrc' && test '$(as_user env XDG_CONFIG_DIRS=/home/wisos/.config/kdedefaults:/usr/share/wisos/xdg:/etc/xdg kreadconfig6 --file kdeglobals --group Icons --key Theme)' = WisOs-Horizon"
 as_user systemctl --user stop terminal-test.service; sleep 1
 echo "WISOS-ASK click 500 36"; sleep 3
 say horizon-island test "$(horizon line state)" = happens
