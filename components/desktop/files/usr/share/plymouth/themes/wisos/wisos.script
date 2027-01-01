@@ -1,18 +1,37 @@
-# Start screen of WisOs: logo, password field and plain messages.
-Window.SetBackgroundTopColor(0.043, 0.200, 0.235);
-Window.SetBackgroundBottomColor(0.020, 0.090, 0.110);
+# Start screen of WisOs: a line of water, our W above it and its reflection in it.
+# The sign-in screen and the loading screen show the same picture at the same place.
+# The pictures are drawn by components/desktop/start_pictures.py.
+Window.SetBackgroundTopColor(0.024, 0.110, 0.133);
+Window.SetBackgroundBottomColor(0.043, 0.188, 0.220);
 
 middle.x = Window.GetX() + Window.GetWidth() / 2;
 middle.y = Window.GetY() + Window.GetHeight() / 2;
+line = Math.Int(middle.y + 30);
+
+fun put(name, y, z) {
+    local.part.image = Image(name + ".png");
+    local.part.sprite = Sprite(local.part.image);
+    local.part.x = Math.Int(middle.x - local.part.image.GetWidth() / 2);
+    local.part.y = y;
+    local.part.z = z;
+    local.part.sprite.SetPosition(local.part.x, y, z);
+    return local.part;
+}
 
 fun place(sprite, image, y) {
     sprite.SetImage(image);
-    sprite.SetPosition(middle.x - image.GetWidth() / 2, y, 10);
+    sprite.SetPosition(Math.Int(middle.x - image.GetWidth() / 2), y, 10);
 }
 
-logo.image = Image("logo.png");
-logo.sprite = Sprite();
-place(logo.sprite, logo.image, middle.y - 190);
+water.image = Image("water.png").Scale(Window.GetWidth(), Window.GetHeight() - (line - Window.GetY()));
+water.sprite = Sprite(water.image);
+water.sprite.SetPosition(Window.GetX(), line, 0);
+swell = put("swell", line - 22, 2);
+logo = put("mark", line - 140, 10);
+mirror = put("mirror", line + 10, 4);
+word = put("word", line + 134, 5);
+left = put("glint", line - 2, 1);
+right = put("glint", line - 2, 1);
 
 prompt.sprite = Sprite();
 field.sprite = Sprite();
@@ -44,11 +63,22 @@ if (String(finder).CharAt(0)) {
     write(owner.sprite, "If found: " + finder, Window.GetY() + Window.GetHeight() - 70);
 }
 
-# While starting, the logo breathes slowly. It stands still while a person types.
+# While starting, the W floats and light runs along the water to both sides.
+# All stands still while a person types.
 fun refresh() {
+    if (global.asking) return;
     global.beat++;
-    if (global.asking) logo.sprite.SetOpacity(1);
-    else logo.sprite.SetOpacity(0.8 + 0.2 * Math.Cos(global.beat / 25));
+    lift = Math.Sin(global.beat / 30) * 4;
+    logo.sprite.SetY(logo.y - lift);
+    mirror.sprite.SetY(mirror.y + lift);
+    way = global.beat / 110;
+    way = way - Math.Int(way);
+    far = way * (Window.GetWidth() / 2 - 100) + 230;
+    shine = Math.Sin(way * 3.1416);
+    left.sprite.SetX(left.x - far);
+    right.sprite.SetX(right.x + far);
+    left.sprite.SetOpacity(shine);
+    right.sprite.SetOpacity(shine);
 }
 Plymouth.SetRefreshFunction(refresh);
 
@@ -56,14 +86,18 @@ fun ask(question, bullets) {
     global.asking = 1;
     # Debian asks "Please unlock disk" with the internal name of the disk.
     if (has(question, "unlock disk")) question = "Type your password to open WisOs";
-    write(prompt.sprite, question, middle.y - 10);
-    place(field.sprite, field.image, middle.y + 30);
+    mirror.sprite.SetOpacity(0);
+    word.sprite.SetOpacity(0);
+    left.sprite.SetOpacity(0);
+    right.sprite.SetOpacity(0);
+    write(prompt.sprite, question, line + 40);
+    place(field.sprite, field.image, line + 76);
     field.sprite.SetOpacity(1);
     for (i = 0; global.dots[i] || i < bullets; i++) {
         if (!global.dots[i]) global.dots[i] = Sprite(dot.image);
         shown = bullets;
         if (shown > 20) shown = 20;
-        global.dots[i].SetPosition(middle.x - shown * 8 + i * 16 + 3, middle.y + 30 + field.image.GetHeight() / 2 - 5, 20);
+        global.dots[i].SetPosition(middle.x - shown * 8 + i * 16 + 3, line + 76 + field.image.GetHeight() / 2 - 5, 20);
         global.dots[i].SetOpacity(i < shown);
     }
 }
@@ -71,6 +105,8 @@ Plymouth.SetDisplayPasswordFunction(ask);
 
 fun normal() {
     global.asking = 0;
+    mirror.sprite.SetOpacity(1);
+    word.sprite.SetOpacity(1);
     prompt.sprite.SetImage(Image.Text(""));
     field.sprite.SetOpacity(0);
     for (i = 0; global.dots[i]; i++) global.dots[i].SetOpacity(0);
@@ -80,8 +116,8 @@ Plymouth.SetDisplayNormalFunction(normal);
 fun message(text) {
     if (has(text, "bad password")) text = "Wrong password. Please try again.";
     else if (has(text, "set up successfully")) text = " ";
-    write(note.sprite, text, middle.y + 95);
+    write(note.sprite, text, line + 140);
 }
 Plymouth.SetMessageFunction(message);
-fun hide(text) { write(note.sprite, " ", middle.y + 95); }
+fun hide(text) { write(note.sprite, " ", line + 140); }
 Plymouth.SetHideMessageFunction(hide);

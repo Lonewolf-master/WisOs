@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=WisOs
+Description=Sign-in screen of WisOs
+Type=sddm-theme
+Version=1.0
+Theme-Id=wisos
+Theme-API=2.0
+MainScript=Main.qml
+QtVersion=6
+License=GPL-3.0-or-later

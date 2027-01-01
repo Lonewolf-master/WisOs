@@ -117,6 +117,13 @@ echo "WISOS-ASK click 500 965"; sleep 3
 say opens-now test "$(line state)" = happens
 echo "WISOS-ASK picture now"; sleep 4
 echo "WISOS-ASK keys esc"; sleep 2; as_user wisos-activity photos --end
+# The sign-in and the loading screen, each in a window over everything.
+as_user timeout 14 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/wisos >/run/greeter.log 2>&1 &
+sleep 7; echo "WISOS-ASK picture sign-in"; sleep 8
+grep -iE "error|\.qml" /run/greeter.log | head; say sign-in-screen sh -c "! grep -qE 'Error|is not a type|not defined|not installed' /run/greeter.log"
+as_user env XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg timeout 12 ksplashqml org.wisos.desktop --window --test >/run/splash.log 2>&1 &
+sleep 3; echo "WISOS-ASK picture loading"; sleep 10; cat /run/splash.log | head
+say loading-screen sh -c "! grep -qE 'Error|is not a type|not defined|not installed' /run/splash.log"
 # KDE's file manager tells about copying in its own way.
 as_user systemd-run --user --collect --unit=fake-copy python3 -c '
 import dbus, time
@@ -236,7 +243,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 40
+CHECKS = 42
 
 
 def main():

@@ -41,7 +41,7 @@ lb config \
     --image-name wisos \
     --iso-application WisOs \
     --iso-volume WISOS \
-    --bootappend-live "boot=live components quiet username=wisos hostname=wisos"
+    --bootappend-live "boot=live components quiet splash username=wisos hostname=wisos"
 
 cp -a "$SRC"/platform/common/. "$SRC/platform/$ARCH/." "$SRC/image/hooks" config/
 # Our own parts go in as packages, so that updates can replace them. Only the
@@ -56,12 +56,20 @@ for path in etc/calamares usr/share/applications/calamares-install-debian.deskto
     mv "all-files/$path" "$loose/$path"
 done
 rm -r all-files
-chmod 0755 config/hooks/normal/0500-wisos.hook.chroot
+chmod 0755 config/hooks/normal/0500-wisos.hook.chroot config/hooks/normal/0600-wisos-menu.hook.binary
 
 # The stock boot menu waits forever. Start automatically after five seconds.
 mkdir -p config/bootloaders
 cp -a /usr/share/live/build/bootloaders/grub-pc config/bootloaders/
 printf '\nset timeout=5\n' >> config/bootloaders/grub-pc/config.cfg
+# The same look as the menu of an installed WisOs.
+menu=config/bootloaders/grub-pc
+cp "$SRC"/components/desktop/files/boot/grub/themes/wisos/* "$menu/live-theme/"
+sed -i 's/gfxmode=800x600/gfxmode=1280x800,1024x768,800x600,auto/' "$menu/config.cfg"
+cat > "$menu/theme.cfg" <<'END'
+loadfont /boot/grub/live-theme/wisos-20.pf2
+set theme=/boot/grub/live-theme/theme.txt
+END
 
 lb build
 
