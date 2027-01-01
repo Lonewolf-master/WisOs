@@ -156,8 +156,10 @@ where "after the dark colours"
 echo "WISOS-ASK click 969 970"; sleep 3
 echo "WISOS-ASK picture night"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 # Opened ten times more: what grows each time is a leak, what stays is only a stock.
-for one in 1 2 3 4 5 6 7 8 9 10; do line rise wallpaper; sleep 1; line rise controls; sleep 1; done; echo "WISOS-ASK keys esc"; sleep 14
-where "after ten times more"
+for what in controls wallpaper programs controls wallpaper; do
+  for one in 1 2 3 4 5 6 7 8 9 10; do line rise $what; sleep 0.7; line rise $what; sleep 0.7; done; echo "WISOS-ASK keys esc"; sleep 13
+  where "after ten times $what"
+done
 pid=$(as_user systemctl --user show -p MainPID --value plasma-plasmashell)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 memory=$(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup)
@@ -308,6 +310,7 @@ echo "WISOS-ASK picture gone"; sleep 4
 echo broken >/usr/share/wisos/shell/waterline.qml; pkill -KILL -u wisos -x quickshell; sleep 25
 say kde-takes-over pgrep -u wisos -x plasmashell
 echo "WISOS-ASK picture kde-instead"; sleep 4
+echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$(pgrep -o -u wisos -x plasmashell)/smaps_rollup) MB"
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """

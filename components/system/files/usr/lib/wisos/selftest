@@ -85,7 +85,7 @@ theme_files_exist() {
         [[ -z "$name" || -s "/usr/share/aurorae/themes/$name/decoration.svg" ]] || return 1
         found=$((found + 1))
     done
-    ((found == 4))
+    ((found == 5))
 }
 
 switch_style() {
