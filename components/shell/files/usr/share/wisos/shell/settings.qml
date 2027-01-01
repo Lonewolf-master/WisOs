@@ -148,6 +148,26 @@ ShellRoot {
 
                 Column {
                     width: parent.width
+
+                    Repeater {
+                        model: Choices.of(window.shown?.id ?? "")
+
+                        ChoiceRow {
+                            required property var modelData
+
+                            one: modelData
+                        }
+                    }
+
+                    Words {
+                        visible: text
+                        text: Choices.trouble
+                        color: Theme.sun
+                    }
+                }
+
+                Column {
+                    width: parent.width
                     spacing: 2
 
                     Repeater {
@@ -174,6 +194,14 @@ ShellRoot {
 
             function find(words: string): void {
                 search.text = words;
+            }
+
+            function choices(): int {
+                return Choices.of(window.shown?.id ?? "").length;
+            }
+
+            function choose(id: string, option: string): void {
+                Choices.set(id, option);
             }
 
             function state(): string {

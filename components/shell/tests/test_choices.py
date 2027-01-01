@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""The simple choices of Settings, with pretend KDE tools."""
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+FILES = Path(__file__).resolve().parent.parent / "files/usr"
+TABLE = FILES / "share/wisos/shell/choices.json"
+BUS = r"""#!/bin/bash
+echo "busctl $*" >>"$CALLS"
+case "$*" in
+*devicesSysNames*) echo '{"type":"v","data":[{"type":"as","data":["event3","event5"]}]}' ;;
+*event3*"pointer touchpad") printf 'b true\nb false\n' ;;
+*event5*"pointer touchpad") printf 'b true\nb true\n' ;;
+*get-property*pointerAcceleration) echo "d 0.5" ;;
+*get-property*) echo "b true" ;;
+esac
+"""
+TOOLS = {"busctl": BUS, **{name: f'#!/bin/bash\necho "{name} $*" >>"$CALLS"\n' for name in ("kwriteconfig6", "plasma-apply-colorscheme", "plasma-apply-cursortheme")}}
+
+
+class Choices(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        for name, text in TOOLS.items():
+            (self.home / name).write_text(text)
+            (self.home / name).chmod(0o755)
+        (self.home / "power/BAT0").mkdir(parents=True)
+
+    def run_tool(self, *words):
+        calls = self.home / "calls"
+        calls.write_text("")
+        done = subprocess.run([FILES / "lib/wisos/shell-choices", *words], capture_output=True, text=True, check=False, env={
+            "PATH": f"{self.home}:{os.environ['PATH']}", "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home), "XDG_CONFIG_DIRS": str(self.home / "xdg"),
+            "CALLS": str(calls), "WISOS_CHOICES": str(TABLE), "WISOS_POWER": str(self.home / "power")})
+        return done, calls.read_text()
+
+    def now(self):
+        return {one["id"]: one["now"] for one in json.loads(self.run_tool("get")[0].stdout)}
+
+    def test_the_table(self):
+        pages = {one["id"] for one in json.loads((TABLE.parent / "settings.json").read_text())}
+        table = json.loads(TABLE.read_text())
+        self.assertEqual(len({one["id"] for one in table}), len(table))
+        for one in table:
+            self.assertIn(one["page"], pages)
+            self.assertNotRegex(one["name"] + one.get("hint", ""), r"(?i)kde|plasma|kwin|linux|debian")
+            if "special" not in one:
+                self.assertIn(one["default"], [option[0] for option in one["options"]])
+                for option in one["options"]:
+                    self.assertEqual(len(option[2]), len(one["keys"]), one["id"])
+
+    def test_a_new_user_sees_the_usual(self):
+        now = self.now()
+        self.assertEqual((now["motion"], now["edge-half"], now["lock-after"], now["lid"], now["letters"], now["dark"]), ("usual", "on", "5", "sleep", "10", "light"))
+        self.assertNotIn("", [value for name, value in now.items() if name != "x"])
+
+    def test_what_the_user_and_the_system_changed(self):
+        (self.home / "xdg").mkdir()
+        (self.home / "xdg/kscreenlockerrc").write_text("[Daemon]\nAutolock=true\nTimeout=15\n")
+        (self.home / "powerdevilrc").write_text("[AC][SuspendAndShutdown]\nAutoSuspendAction=0\nAutoSuspendIdleTimeoutSec=900\n[AC][Display]\nTurnOffDisplayIdleTimeoutSec=77\n")
+        (self.home / "kdeglobals").write_text("[KDE]\nAnimationDurationFactor=0.50\n[General]\nfont=Inter,14,-1\n[Colors:Window]\nBackgroundNormal=32,35,38\n")
+        now = self.now()
+        self.assertEqual((now["lock-after"], now["sleep-plug"], now["motion"], now["letters"], now["dark"]), ("15", "never", "quick", "14", "dark"))
+        self.assertEqual(now["screen-plug"], "")
+
+    def test_setting_writes_and_tells(self):
+        done, calls = self.run_tool("set", "sleep-battery", "m30")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("--file powerdevilrc --group Battery --group SuspendAndShutdown --key AutoSuspendIdleTimeoutSec 1800", calls)
+        self.assertIn("reparseConfiguration", calls)
+        self.assertIn("plasma-apply-colorscheme BreezeDark", self.run_tool("set", "dark", "dark")[1])
+        self.assertIn("--size 48", self.run_tool("set", "pointer", "48")[1])
+        self.assertIn("--key font Noto Sans,14,", self.run_tool("set", "letters", "14")[1])
+
+    def test_mouse_and_touchpad_are_told_apart(self):
+        self.assertEqual(self.now()["touchpad-pointerAcceleration"], "0.5")
+        calls = self.run_tool("set", "touchpad-tapToClick", "false")[1]
+        self.assertIn("InputDevice/event5 org.kde.KWin.InputDevice tapToClick b false", calls)
+        self.assertNotIn("set-property org.kde.KWin /org/kde/KWin/InputDevice/event3", calls)
+
+    def test_nothing_else_can_be_set(self):
+        for words in (("set", "dark", "x"), ("set", "nope", "on"), ("set", "motion", "0; rm")):
+            done, calls = self.run_tool(*words)
+            self.assertEqual((done.returncode, calls), (2, ""))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -27,13 +27,14 @@ Item {
     Sign {
         id: picture
 
+        visible: one.sign !== ""
         anchors.verticalCenter: parent.verticalCenter
         source: one.sign
     }
 
     Column {
-        anchors.left: picture.right
-        anchors.leftMargin: 14
+        anchors.left: picture.visible ? picture.right : parent.left
+        anchors.leftMargin: picture.visible ? 14 : 0
         anchors.right: rail.left
         anchors.rightMargin: one.more ? 30 : 10
         anchors.verticalCenter: parent.verticalCenter

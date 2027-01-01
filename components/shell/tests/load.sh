@@ -6,7 +6,7 @@ set -euo pipefail
 echo "deb http://deb.debian.org/debian trixie-backports main" >/etc/apt/sources.list.d/backports.list
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends quickshell/trixie-backports qml6-module-org-kde-kirigami qml6-module-org-kde-draganddrop \
-    qml6-module-org-kde-milou milou plasma-workspace plasma-desktop kwin-wayland qt6-declarative-dev-tools qalc python3 dbus-daemon udev >/dev/null
+    qml6-module-qtquick-shapes qml6-module-qtcore milou plasma-workspace plasma-desktop kwin-wayland qt6-declarative-dev-tools qalc python3 dbus-daemon udev >/dev/null
 cp -a /w/components/shell/files/. /
 cp -a /w/components/desktop/files/usr/share/icons/hicolor /usr/share/icons/ 2>/dev/null || true
 useradd -m wisos

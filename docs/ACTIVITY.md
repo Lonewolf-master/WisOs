@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:47 UTC (1 Jan) | Settings (4.6): our own pages instead of KDE's | One table, `choices.json`, says for each choice where KDE or Linux keeps it; one shared function reads and sets it. Setting names taken from KDE's 6.3.6 sources. First run of the loading test stopped at a wrong package name; corrected |
 | 13:42 UTC (1 Jan) | Founder: no logo for now; redraw all KDE programs, also the terminal; build everyday Wis programs; use Rust where speed and memory safety need it | Decision 49. Terminal, Calculator, Notes and Monitor written. Rust next for what runs all the time, first the engine of Monitor |
 | 13:42 UTC (1 Jan) | Desktop test 53143811677 failed: Waterline did not start | `??=` in desk.js, which Qt cannot read. A second one was waiting behind it: `list[name]?.()` crashes Qt. Both replaced. New: Qt's own reader runs in check.sh (4 seconds), and a job of minutes loads every window before the long test starts |
 | 13:42 UTC (1 Jan) | One stick for both, ARM64 (53119370285): failed after 4 hours | No check failed; the time ran out at the keyboard check while the GitHub computer imitated an ARM PC. Open |
