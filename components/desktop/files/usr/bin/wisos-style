@@ -10,7 +10,8 @@ desktop="${WISOS_DEFAULT_DESKTOP:-/usr/share/wisos/desktop-default}"
 
 package_of() {
     case "$1" in
-        waterline|horizon) echo org.wisos.desktop ;;
+        waterline) echo org.wisos.desktop ;;
+        horizon) echo org.wisos.horizon ;;
         centred) echo org.wisos.centred ;;
         dock) echo org.wisos.dock ;;
         side) echo org.wisos.wisos ;;
@@ -38,6 +39,12 @@ fi
 package="$(package_of "$choice")"
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}"
 echo "$choice" >"${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop"
+# The Terminal wears the colours of the design, unless the user chose their own.
+terminal="$(kreadconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile 2>/dev/null || true)"
+case "$choice:$terminal" in
+    horizon:WisOs*) kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile WisOsHorizon.profile ;;
+    *:WisOs*) kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile WisOsWaterline.profile ;;
+esac
 # A wanted change is not a crash.
 rm -f "${XDG_RUNTIME_DIR:-/nowhere}/wisos-desktop-starts"
 systemctl --user restart plasma-plasmashell.service

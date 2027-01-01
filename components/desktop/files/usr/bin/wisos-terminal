@@ -1,0 +1,8 @@
+#!/bin/sh
+# What runs in the Terminal: bash, with the command line of WisOs on top of the
+# user's own settings. Somebody who chose another shell gets that one.
+shell="$(getent passwd "$(id -u)" | cut -d: -f7)"
+case "${shell##*/}" in
+    bash | "") exec /bin/bash --rcfile /usr/share/wisos/terminal/bashrc ;;
+    *) exec "$shell" ;;
+esac

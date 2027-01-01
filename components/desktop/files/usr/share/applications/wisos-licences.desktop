@@ -3,6 +3,6 @@ Type=Application
 Name=Licences and thanks
 Comment=Who made the programs in WisOs
 Exec=wisos-licences
-Icon=documentinfo
+Icon=wisos-licences
 Categories=System;
 Keywords=licence;license;copyright;credits;open source;

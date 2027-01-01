@@ -1,0 +1,20 @@
+[Icon Theme]
+Name=WisOs Waterline
+Comment=The icons of WisOs
+Inherits=Fluent-yellow-light,breeze,hicolor
+Directories=apps,places
+FollowsColorScheme=true
+
+[apps]
+Size=64
+Context=Applications
+Type=Scalable
+MinSize=16
+MaxSize=512
+
+[places]
+Size=64
+Context=Places
+Type=Scalable
+MinSize=16
+MaxSize=512

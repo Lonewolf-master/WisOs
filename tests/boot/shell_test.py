@@ -228,6 +228,11 @@ part=$(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) ))
 echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core"
 say widgets-quiet test "$part" -lt 20
 windows back; sleep 3; say desk-back test "$(windows shown)" = "$shown"
+# The Terminal and the icons of this design.
+as_user systemd-run --user --collect --unit=terminal-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP konsole; sleep 7
+echo "WISOS-ASK keys l s ret"; sleep 2; echo "WISOS-ASK keys f a l s e ret"; sleep 3; echo "WISOS-ASK picture terminal"; sleep 4
+say terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/bashrc' && test '$(as_user kreadconfig6 --file kdeglobals --group Icons --key Theme)' = WisOs-Waterline"
+as_user systemctl --user stop terminal-test.service; sleep 1
 # Our own Settings: every page opens, and what it leads to exists.
 as_user systemd-run --user --collect --unit=settings-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-settings sound; sleep 8
 settings() { as_user quickshell ipc -p /usr/share/wisos/shell/settings.qml call settings "$@"; }
@@ -268,6 +273,10 @@ horizon line rise controls; sleep 2; echo "WISOS-ASK picture horizon-controls"; 
 as_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
 say horizon-activity sh -c "echo '$(horizon activities titles)' | grep -q Copying"
 echo "WISOS-ASK picture horizon-two"; sleep 4
+as_user systemd-run --user --collect --unit=terminal-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP konsole; sleep 7
+echo "WISOS-ASK keys l s ret"; sleep 2; echo "WISOS-ASK keys f a l s e ret"; sleep 3; echo "WISOS-ASK picture horizon-terminal"; sleep 4
+say horizon-terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/bashrc' && test '$(as_user kreadconfig6 --file kdeglobals --group Icons --key Theme)' = WisOs-Horizon"
+as_user systemctl --user stop terminal-test.service; sleep 1
 echo "WISOS-ASK click 500 36"; sleep 3
 say horizon-island test "$(horizon line state)" = happens
 echo "WISOS-ASK picture horizon-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; horizon line rise still; sleep 9; say horizon-still test "$(horizon line state)" = still
@@ -297,7 +306,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 52
+CHECKS = 54
 
 
 def main():

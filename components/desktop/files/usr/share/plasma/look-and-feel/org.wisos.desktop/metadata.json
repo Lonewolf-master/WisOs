@@ -2,9 +2,9 @@
     "KPackageStructure": "Plasma/LookAndFeel",
     "KPlugin": {
         "Category": "",
-        "Description": "Start menu and apps on the left",
+        "Description": "One line at the bottom, everything rises out of it",
         "Id": "org.wisos.desktop",
-        "Name": "WisOs Classic",
+        "Name": "WisOs Waterline",
         "Version": "0.1.0"
     },
     "X-Plasma-APIVersion": "2"
