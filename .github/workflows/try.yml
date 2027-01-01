@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android:
     name: Android test on a finished ISO
-    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/shell", "refs/heads/try/next-start", "refs/heads/try/two-systems", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable"]'), github.ref) }}
+    if: ${{ !contains(fromJSON('["refs/heads/try/winpodx", "refs/heads/try/proton", "refs/heads/try/image-parts", "refs/heads/try/distros", "refs/heads/try/steam", "refs/heads/try/earlier", "refs/heads/try/winpodx-probe", "refs/heads/try/browser", "refs/heads/try/install", "refs/heads/try/updates", "refs/heads/try/portable", "refs/heads/try/power", "refs/heads/try/unplug", "refs/heads/try/reconnect", "refs/heads/try/layout", "refs/heads/try/repair", "refs/heads/try/shell", "refs/heads/try/next-start", "refs/heads/try/two-systems", "refs/heads/try/next-debian", "refs/heads/try/desktop", "refs/heads/try/data-cost", "refs/heads/try/board", "refs/heads/try/both", "refs/heads/try/traffic", "refs/heads/try/arm64-image", "refs/heads/try/arm64-start", "refs/heads/try/arm64-portable", "refs/heads/try/wayfire"]'), github.ref) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -543,6 +543,28 @@ jobs:
         with:
           name: shell-results-${{ strategy.job-index }}
           path: boot-results/
+          retention-days: 14
+
+  # Decision 44: what works on Wayfire, before anything is built on it.
+  wayfire:
+    name: Our shell on Wayfire
+    if: github.ref == 'refs/heads/try/wayfire'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: A pretend graphics card
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qqy "linux-modules-extra-$(uname -r)" || true
+          sudo modprobe vgem || true; sudo modprobe vkms || true; ls -l /dev/dri || true
+      - run: |
+          mkdir -p results; devices=(); if [ -e /dev/dri ]; then devices=(--device /dev/dri); fi
+          docker run --rm "${devices[@]}" -v "$PWD:/w:ro" -v "$PWD/results:/results" debian:trixie /w/components/wayfire/tests/probe.sh /results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: wayfire-results
+          path: results/
           retention-days: 14
 
   data-cost:
