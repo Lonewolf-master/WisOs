@@ -75,6 +75,10 @@ path = "src/rights.rs"
 name = "shell-links"
 path = "src/links.rs"
 
+[[bin]]
+name = "shell-speech"
+path = "src/speech.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 

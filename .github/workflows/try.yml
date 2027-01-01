@@ -486,6 +486,15 @@ jobs:
           retention-days: 14
 
   # Minutes instead of an hour: does every window load at all?
+  speech:
+    name: The PC understands speech
+    if: github.ref == 'refs/heads/try/speech'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm -v "$PWD:/w:ro" debian:trixie /w/components/speech/tests/real.sh
+
   shell-loads:
     name: Every window of our shell loads
     # try/loads runs only this, while a test on the whole desktop goes on.
