@@ -1,0 +1,37 @@
+#!/bin/sh
+# The system calls itself WisOs: in the boot menu, in programs that ask for the
+# name, and on the text screen. Runs while the image is built and after every
+# installation of packages, because an update of Debian's files brings the old name back.
+# ID and the version stay Debian's: updates and programs from elsewhere go by them.
+set -eu
+root="${WISOS_ROOT:-}"
+
+release="$root/usr/lib/os-release"
+if [ -f "$release" ] && ! grep -qx 'PRETTY_NAME="WisOs"' "$release"; then
+    # The addresses lead to Debian's helpers, who cannot help with WisOs.
+    sed -e 's/^NAME=.*/NAME="WisOs"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="WisOs"/' \
+        -e '/^\(HOME\|SUPPORT\|BUG_REPORT\)_URL=/d' "$release" >"$release.new"
+    grep -q '^ID=' "$release.new"
+    chmod 0644 "$release.new"
+    mv "$release.new" "$release"
+fi
+
+name() { # FILE TEXT: only while it still has Debian's text.
+    if [ -f "$root$1" ] && grep -q Debian "$root$1"; then printf '%s\n' "$2" >"$root$1"; fi
+}
+name /etc/issue 'WisOs \n \l
+'
+name /etc/issue.net 'WisOs'
+name /etc/motd 'WisOs. Who made its programs: wisos-licences'
+
+# 10_wisos makes the boot entries, with the help of this one, which alone would
+# call them "GNU/Linux". dpkg remembers the change through updates.
+linux=/etc/grub.d/10_linux
+if [ -f "$root$linux" ] && [ -f "$root/etc/grub.d/10_wisos" ]; then
+    chmod 0755 "$root/etc/grub.d/10_wisos"
+    if [ -n "$root" ]; then
+        chmod 0644 "$root$linux"
+    elif ! dpkg-statoverride --list "$linux" >/dev/null; then
+        dpkg-statoverride --update --add root root 0644 "$linux"
+    fi
+fi

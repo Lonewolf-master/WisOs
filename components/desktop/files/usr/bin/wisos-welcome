@@ -44,7 +44,10 @@ def screens(patience=20):
 
 
 def set_scale(scales):
-    run("kscreen-doctor", *(f"output.{name}.scale.{scale}" for name, scale in scales.items()))
+    try:
+        run("kscreen-doctor", *(f"output.{name}.scale.{scale}" for name, scale in scales.items()), timeout=20)
+    except subprocess.TimeoutExpired:
+        print("The screen did not answer to its new size", file=sys.stderr)
 
 
 def choose_size(before):

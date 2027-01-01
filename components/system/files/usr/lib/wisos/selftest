@@ -573,9 +573,9 @@ screen_size() { # Prints the size in use. With a number: sets it.
     # shellcheck disable=SC2016  # python, not shell
     as_user python3 -c '
 import json, subprocess, sys
-found = [o for o in json.loads(subprocess.check_output(["kscreen-doctor", "-j"]))["outputs"] if o["enabled"]]
+found = [o for o in json.loads(subprocess.check_output(["kscreen-doctor", "-j"], timeout=10))["outputs"] if o["enabled"]]
 if sys.argv[1:]:
-    subprocess.run(["kscreen-doctor", *("output." + o["name"] + ".scale." + sys.argv[1] for o in found)], check=False)
+    subprocess.run(["kscreen-doctor", *("output." + o["name"] + ".scale." + sys.argv[1] for o in found)], check=False, timeout=20)
 else:
     print(format(found[0]["scale"], "g"))
 ' "$@"
@@ -620,7 +620,7 @@ keyboard_only() {
         good=0
         break
     done
-    ((good == 0)) || echo "WISOS-INFO keyboard only: stopped at $step, size $(screen_size), open: $(pgrep -a kdialog | cut -c1-120 | tr '\n' ';')" >/dev/ttyS0
+    ((good == 0)) || echo "WISOS-INFO keyboard only: stopped at $step, size $(screen_size), open: $(pgrep -a kdialog | cut -c1-120 | tr '\n' ';'), the desktop says: $(journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 4 | tr '\n' ';')" >/dev/ttyS0
     pkill -u wisos -f wisos-welcome
     pkill -u wisos -x kdialog
     screen_size "${before:-1}"
@@ -834,6 +834,13 @@ hwcheck_runs() {
 echo
 echo "WISOS-CHECK version $(cat /etc/wisos-release)"
 check release grep -Eq '^WisOs [0-9]+\.[0-9]+\.[0-9]+' /etc/wisos-release
+our_name() {
+    grep -qx 'PRETTY_NAME="WisOs"' /etc/os-release && grep -qx 'ID=debian' /etc/os-release || return 1
+    if grep -q Debian /etc/issue /etc/motd; then return 1; fi
+    # An installed WisOs also has a boot menu.
+    [[ ! -s /boot/grub/grub.cfg ]] || { grep -q "^menuentry 'WisOs'" /boot/grub/grub.cfg && ! grep -qE "^[[:space:]]*(menuentry|submenu) '[^']*(Debian|Linux)" /boot/grub/grub.cfg; }
+}
+check our-name our_name
 check desktop desktop_up
 check style style_applied
 check style-switch styles_switch

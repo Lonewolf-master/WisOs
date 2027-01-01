@@ -1,0 +1,12 @@
+#!/bin/sh
+# The entries of WisOs in the boot menu. GRUB's own script makes them; here they
+# only get our words. If it fails, this fails too, and the old menu stays.
+set -e
+linux="${WISOS_GRUB_LINUX:-/etc/grub.d/10_linux}"
+# Still switched on: then it writes the entries itself, and they must not come twice.
+if [ -x "$linux" ] || [ ! -f "$linux" ]; then exit 0; fi
+entries="$(LC_ALL=C LANGUAGE=C sh "$linux")"
+printf '%s\n' "$entries" | sed \
+    -e "/^[[:space:]]*\(menuentry\|submenu\) /{s| GNU/Linux||;s|, with Linux |, core |}" \
+    -e "s/^\([[:space:]]*echo[[:space:]]*\)'Loading Linux .*'/\1'Starting WisOs ...'/" \
+    -e "s/^\([[:space:]]*echo[[:space:]]*\)'Loading initial ramdisk .*'/\1''/"

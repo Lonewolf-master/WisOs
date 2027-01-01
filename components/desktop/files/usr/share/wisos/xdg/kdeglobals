@@ -1,2 +1,6 @@
 [KDE]
 LookAndFeelPackage=org.wisos.desktop
+
+# Its page names KDE and Debian. "About this PC" and "Licences and thanks" take its place.
+[KDE Control Module Restrictions][$i]
+kcm_about-distro=false
