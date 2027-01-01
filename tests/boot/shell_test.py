@@ -160,6 +160,12 @@ echo "WISOS-ASK picture search-opened"; sleep 4
 pkill -u wisos "systemsettings|kcmshell6"; sleep 6
 echo "WISOS-INFO alone: $(pss $(as_user systemctl --user show -p MainPID --value wisos-shell)) MB"
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | grep -E 'WARN|ERROR' | tail -n 15
+# All windows at once, from the Menu Bar.
+echo "WISOS-ASK click 129 20"; sleep 4
+effects="$(as_user busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects activeEffects)"; echo "WISOS-INFO effects: $effects"
+echo "WISOS-ASK picture workspaces"; sleep 4
+say workspaces sh -c "echo '$effects' | grep -q overview"
+echo "WISOS-ASK keys esc"; sleep 2
 # The Island shows what any program says it does.
 as_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
 echo "WISOS-ASK picture activity-pill"; sleep 4
@@ -194,7 +200,7 @@ say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 21
+CHECKS = 22
 
 
 def main():

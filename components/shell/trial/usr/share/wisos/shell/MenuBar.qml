@@ -22,6 +22,15 @@ PanelWindow {
     WlrLayershell.namespace: "wisos-menu-bar"
     WlrLayershell.layer: WlrLayer.Top
 
+    // All windows and desktops at once. KWin draws it; here is only the way to it.
+    function overview(): void {
+        Quickshell.execDetached(["busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component", "invokeShortcut", "s", "Overview"]);
+    }
+
+    TaskManager.VirtualDesktopInfo {
+        id: desktops
+    }
+
     TaskManager.TasksModel {
         id: tasks
 
@@ -75,6 +84,22 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: -6
                 onClicked: bar.searchClicked()
+            }
+        }
+
+        Text {
+            // With several desktops it also says which one this is.
+            text: desktops.numberOfDesktops > 1 ? qsTr("Workspace %1 of %2").arg(desktops.desktopIds.indexOf(desktops.currentDesktop) + 1).arg(desktops.numberOfDesktops) : qsTr("Workspaces")
+            color: Theme.text
+            font.pixelSize: 13
+            Accessible.role: Accessible.Button
+            Accessible.name: text
+            Accessible.onPressAction: bar.overview()
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -6
+                onClicked: bar.overview()
             }
         }
 
