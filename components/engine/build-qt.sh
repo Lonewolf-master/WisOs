@@ -10,8 +10,9 @@ safe=(-std=c++17 -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector
 read -ra headers <<<"$(pkg-config --cflags-only-I Qt6Quick Qt6DBus)"
 read -ra flags <<<"$(pkg-config --cflags --libs Qt6Quick Qt6DBus)"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/engine.cpp" "${headers[@]}" -o "$work/engine.moc"
+"$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/people.h" "${headers[@]}" -o "$work/people.cpp"
 g++ "${safe[@]}" -fPIC -shared \
-    -I"$work" "$here/qt/engine.cpp" -o "$work/libwisosengine.so" "${flags[@]}"
+    -I"$work" -I"$here/qt" "$here/qt/engine.cpp" "$work/people.cpp" -o "$work/libwisosengine.so" "${flags[@]}" -lcrypt
 read -ra plain <<<"$(pkg-config --cflags --libs Qt6Core Qt6DBus)"
 g++ "${safe[@]}" -fPIC -pie "$here/qt/clipboard.cpp" -o "$work/wisos-clipboard" "${plain[@]}"
 strip "$work/libwisosengine.so" "$work/wisos-clipboard"

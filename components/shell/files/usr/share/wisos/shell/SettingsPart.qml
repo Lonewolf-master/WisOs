@@ -21,6 +21,7 @@ Loader {
             Room: room,
             Programs: programs,
             Power: power,
+            People: people,
             About: about
         })[name] ?? null
 
@@ -194,6 +195,12 @@ Loader {
         id: programs
 
         StartsPage {}
+    }
+
+    Component {
+        id: people
+
+        PeoplePage {}
     }
 
     Component {

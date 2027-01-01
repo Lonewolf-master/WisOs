@@ -17,6 +17,11 @@ ShellRoot {
             adding: true
         }
 
+        PeoplePage {
+            width: 400
+            open: "new"
+        }
+
         Devices {
             width: 400
         }

@@ -396,6 +396,38 @@ settings page appearance; sleep 2; echo "WISOS-ASK picture settings-appearance";
 say settings-choices test "$(settings choices)" -ge 6; settings choose dark dark; sleep 4; say settings-dark grep -q BreezeDark /home/wisos/.config/kdeglobals; echo "WISOS-ASK picture settings-dark"; sleep 4; settings choose dark light; sleep 3
 settings page general; sleep 3; echo "WISOS-ASK picture settings-general"; sleep 4; settings page devices; sleep 2; echo "WISOS-ASK picture settings-devices"; sleep 4
 echo "WISOS-INFO clock: $(timedatectl show | tr '\n' ' ')"; say clock-from-internet sh -c "timedatectl show | grep -qx CanNTP=yes"
+settings page people; sleep 3; echo "WISOS-ASK picture settings-people"; sleep 4
+cat >/run/people.qml <<'QML'
+import QtQuick
+import Quickshell
+import org.wisos.engine
+ShellRoot {
+    People {
+        id: people
+        property int step: 0
+        function who(name) { return all.find(one => one.full === name) ?? ({ id: "0" }); }
+        Component.onCompleted: refresh()
+        onChanged: if (step === 0 && all.length) { step = 1; add("Zoë Test", "water line 1", false); }
+        onDone: good => { console.log("PEOPLE", step, good); step++; later.start(); }
+    }
+    Timer {
+        id: later
+        interval: 1500
+        onTriggered: {
+            const me = people.all.find(one => one.me), zoe = people.who("Zoë Test");
+            console.log("PEOPLE list", JSON.stringify(people.all));
+            if (people.step === 2) people.remove(me.id, false);
+            else if (people.step === 3) people.setPassword(zoe.id, "other lake 2");
+            else Qt.quit();
+        }
+    }
+}
+QML
+people="$(as_user env QT_QPA_PLATFORM=wayland timeout 60 quickshell -p /run/people.qml 2>&1 | grep PEOPLE)"; echo "WISOS-INFO people: $people"
+say person-added sh -c "getent passwd zoe | grep -q 'Zoë Test' && getent shadow zoe | grep -q ':.y.'"
+say person-password sh -c "echo 'other lake 2' | runuser -u wisos -- su zoe -c true && ! echo 'water line 1' | runuser -u wisos -- su zoe -c true"
+say person-not-yourself sh -c "echo '$people' | grep -q 'PEOPLE 2 false' && id wisos"
+userdel -r zoe 2>/dev/null
 settings page programs; sleep 3; echo "WISOS-ASK picture settings-programs"; sleep 4
 starts() { as_user /usr/lib/wisos/shell-programs "$@"; }
 starts add org.kde.kcalc.desktop; say starts-by-itself test -s /home/wisos/.config/autostart/org.kde.kcalc.desktop; starts remove org.kde.kcalc.desktop
@@ -453,7 +485,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 114
+CHECKS = 117
 
 
 def main():
