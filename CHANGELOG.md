@@ -18,11 +18,16 @@ What is finished, what is being tested and what comes next. Read this first when
 | Island: music and copy progress in a small pill, top centre | WOS-FR-003, 036 | Boot-tested; clicking it open and real music are not |
 | Copied texts: a list to paste again, in every design | WOS-FR-003 | Built, unit-tested. Passed the desktop trial of 1 January; the full build is still to come |
 | Widgets in every design: 57, in 4,389 combinations of look and colour | WOS-FR-003, 036 | Built, drawing checked. Passed the desktop trial of 1 January; the full build is still to come |
-| Large date on the desktop in three designs; the number date on the lock and sign-in screens | WOS-FR-003 | Every window opens; desktop trial running |
-| News widgets: 7 categories in 3 shapes, and up to 6 feeds of the user | WOS-FR-003 | Helper unit-tested, tried with the real sites; desktop trial running. Needs the internet |
-| Wis Calendar: appointments, repeating days, reminders, shown in the Island | WOS-FR-003 | Unit-tested; desktop trial running |
-| Lock screen: song with its buttons, and the battery | WOS-FR-003 | Written; desktop trial running |
+| Large date on the desktop in three designs; the number date on the lock and sign-in screens | WOS-FR-003 | Passed the desktop trial of 1 January; the full build is still to come |
+| News widgets: 7 categories in 3 shapes, and up to 6 feeds of the user | WOS-FR-003 | Helper unit-tested, tried with the real sites. Passed the desktop trial of 1 January with test headlines. Needs the internet |
+| Wis Calendar: appointments, repeating days, reminders, shown in the Island | WOS-FR-003 | Unit-tested. Passed the desktop trial of 1 January; the full build is still to come |
+| Lock screen: song with its buttons, and the battery | WOS-FR-003 | Passed the desktop trial of 1 January; the battery needs a real laptop |
 | Speech to text with held Ctrl, offline (whisper.cpp) | WOS-FR-003 | Understood a real recorded speech, every word. Not tried with a microphone. The speech file, 60 MB, is downloaded once |
+| Ten shapes and three sizes of the Island, Pebble first, in both designs | WOS-FR-003, 036 | Opens in both designs; desktop trial running |
+| Wis Screenshot: the screen stands still, draw a part, copy, save or change it | WOS-FR-003 | Opens in both designs; desktop trial running. The Print key still opens KDE's |
+| Another key than Ctrl for speaking | WOS-FR-003 | Opens in both designs; desktop trial running |
+| Fingerprint for the lock screen | WOS-FR-003 | Page written and opens. Needs a PC with a reader; signing in and changes to the system still ask for the password |
+| Releases with rising numbers, a name and a description (`RELEASES.md`) | WOS-FR-001 | Tested with a pretend Docker Hub; first real use is 0.2.0 |
 | Tab at the side with values of the PC; music widget in the shape of a folder; thick folders; charging in the Island | WOS-FR-003 | Seen in the desktop trial of 1 January. Charging needs a real laptop |
 | Right-click menu in the Dock of both designs | WOS-FR-003 | Built. Passed the desktop trial of 1 January; the full build is still to come |
 | Choosing a Wi-Fi network inside both designs | WOS-FR-003 | Built. Passed the desktop trial of 1 January; the full build is still to come |
@@ -103,7 +108,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Folder shared with Android | WOS-FR-015 | Works: passed the full build |
 | Clipboard shared with Android, off at first | WOS-FR-016 | Works: passed the full build |
 
-## Unreleased (0.1.0-dev)
+## Towards 0.2.0 (what users read stands in RELEASES.md)
 ### Added
 - "About this PC": what the PC can run, free space and whether the disk is encrypted.
 - Printing, drive health in Settings and a screen reader.
