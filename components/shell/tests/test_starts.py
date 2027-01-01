@@ -71,6 +71,23 @@ class Starts(unittest.TestCase):
     def kind(self, name):
         return next(one for one in self.get()["opens"] if one["kind"] == name)
 
+    def test_any_ending(self):
+        (self.home / "config").mkdir()
+        (self.home / "system/mime").mkdir()
+        (self.home / "system/mime/globs2").write_text("# comment\n50:text/x-rust:*.rs\n50:application/x-odd:*.odd\n40:text/wrong:*.rs\n50:text/html:*.html\n")
+        (self.home / "system/mime/subclasses").write_text("text/x-rust text/plain\n")
+        ask = lambda word: json.loads(subprocess.run([self.tool, "ending", word], capture_output=True, text=True, check=True, env={
+            "PATH": os.environ["PATH"], "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home / "config"), "XDG_CONFIG_DIRS": str(self.home / "xdg"),
+            "XDG_DATA_HOME": str(self.home / "own"), "XDG_DATA_DIRS": str(self.home / "system")}).stdout)
+        code = ask(".RS")
+        self.assertEqual((code["kind"], [one["id"] for one in code["options"]]), ("text/x-rust", ["kde-deep.desktop", "text.desktop"]))
+        self.assertEqual([one["id"] for one in ask("html")["options"]], ["fox.desktop", "kde-deep.desktop", "text.desktop"])
+        self.assertEqual((ask("odd")["kind"], ask("odd")["options"], ask("nope")["kind"]), ("application/x-odd", [], ""))
+        self.assertEqual(self.run_tool("opens", "rs", "text.desktop"), 0)
+        self.assertEqual(ask("rs")["now"], "text.desktop")
+        for words in (("opens", "rs", "sea.desktop"), ("opens", "nope", "text.desktop")):
+            self.assertEqual((self.run_tool(*words), self.calls), (1, ""))
+
     def test_only_programs_that_are_here_can_be_chosen(self):
         self.assertEqual([one["id"] for one in self.kind("texts")["options"]], ["kde-deep.desktop", "text.desktop"])
         self.assertEqual(self.kind("mail"), {"kind": "mail", "now": "", "options": []})

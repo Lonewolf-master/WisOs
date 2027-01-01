@@ -5,6 +5,8 @@
 //!   shell-programs add ID           an installed program starts by itself from now on
 //!   shell-programs remove ID        not any more; only what can be added again is removed
 //!   shell-programs open KIND ID     this program opens that kind from now on
+//!   shell-programs ending WORD      who can open files with this ending, as JSON
+//!   shell-programs opens WORD ID    this program opens them from now on
 //!
 //! ID is the name of its .desktop file. Only files of the user are written, without a
 //! password, and only programs that are installed can be chosen.
@@ -195,6 +197,64 @@ fn open(kind: &str, id: &str) -> bool {
     good && run(&["kbuildsycoca6"]).0
 }
 
+/// Lines of a list that every program brings its part of, such as "50:application/pdf:*.pdf".
+fn lists(name: &str) -> String {
+    data().iter().filter_map(|one| one.parent().map(|one| one.join("mime").join(name))).filter_map(|one| fs::read(one).ok()).map(|one| String::from_utf8_lossy(&one).into_owned() + "\n").collect()
+}
+
+fn type_in(globs: &str, ending: &str) -> Option<String> {
+    let wanted = format!("*.{}", ending.trim_start_matches('.').to_lowercase());
+    let mut best: Option<(u32, &str)> = None;
+    for line in globs.lines() {
+        let mut parts = line.splitn(4, ':');
+        let (Some(weight), Some(kind), Some(glob)) = (parts.next().and_then(|one| one.parse().ok()), parts.next(), parts.next()) else { continue };
+        if glob == wanted && best.is_none_or(|one| weight > one.0) {
+            best = Some((weight, kind));
+        }
+    }
+    best.map(|one| one.1.to_owned())
+}
+
+/// The kind itself, then what it is a sort of: a program for texts can open a page of code.
+fn family(kind: &str) -> Vec<String> {
+    let parents = lists("subclasses");
+    let mut all = vec![kind.to_owned()];
+    let mut next = 0;
+    while next < all.len() {
+        for line in parents.lines() {
+            match line.split_once(' ') {
+                Some((child, parent)) if child == all[next] && !all.iter().any(|one| one == parent) => all.push(parent.to_owned()),
+                _ => {}
+            }
+        }
+        next += 1;
+    }
+    if kind.starts_with("text/") && !all.iter().any(|one| one == "text/plain") {
+        all.push("text/plain".to_owned());
+    }
+    all.retain(|one| one != "application/octet-stream");
+    all
+}
+
+fn able(ending: &str) -> Option<(String, Vec<(String, Program)>)> {
+    let kind = type_in(&lists("globs2"), ending)?;
+    let family = family(&kind);
+    let programs = installed().into_iter().filter(|(_, one)| one.says("NoDisplay") != "true" && family.iter().any(|kind| one.has("MimeType", kind))).collect();
+    Some((kind, programs))
+}
+
+fn ending(word: &str) -> String {
+    let Some((kind, programs)) = able(word) else { return "{\"kind\":\"\",\"now\":\"\",\"options\":[]}".to_owned() };
+    let chosen = chosen();
+    let now = family(&kind).iter().find_map(|kind| chosen.get(kind).into_iter().flatten().find(|id| programs.iter().any(|one| one.0 == **id)).cloned()).unwrap_or_default();
+    let options: Vec<String> = programs.iter().map(|(id, one)| line(id, one, "")).collect();
+    format!("{{\"kind\":{},\"now\":{},\"options\":[{}]}}", quoted(&kind), quoted(&now), options.join(","))
+}
+
+fn opens(word: &str, id: &str) -> bool {
+    able(word).is_some_and(|(kind, programs)| programs.iter().any(|one| one.0 == id) && write(&[], "mimeapps.list", "Default Applications", &kind, &format!("{id};")) && run(&["kbuildsycoca6"]).0)
+}
+
 fn act(words: &[String]) -> Option<bool> {
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let folder = Path::new(&home()).join("autostart");
@@ -203,6 +263,7 @@ fn act(words: &[String]) -> Option<bool> {
         ["add", id] => installed().get(id).is_some_and(|one| put(&one.path, false, &folder.join(id))),
         ["remove", id] => starting().get(id).is_some_and(|one| installed().contains_key(id) && fs::remove_file(&one.path).is_ok()),
         ["open", kind, id] => open(kind, id),
+        ["opens", word, id] => opens(word, id),
         _ => return None,
     })
 }
@@ -213,6 +274,10 @@ fn main() -> ExitCode {
         println!("{}", get());
         return ExitCode::SUCCESS;
     }
+    if words.len() == 2 && words[0] == "ending" {
+        println!("{}", ending(&words[1]));
+        return ExitCode::SUCCESS;
+    }
     match act(&words) {
         Some(true) => ExitCode::SUCCESS,
         Some(false) => {
@@ -220,7 +285,7 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
         None => {
-            eprintln!("Usage: shell-programs get | start ID on|off | add ID | remove ID | open KIND ID");
+            eprintln!("Usage: shell-programs get | start ID on|off | add ID | remove ID | open KIND ID | ending WORD | opens WORD ID");
             ExitCode::from(2)
         }
     }

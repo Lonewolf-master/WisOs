@@ -42,6 +42,24 @@ Singleton {
         tell(["open", kind, id]);
     }
 
+    // For one ending, such as "epub": who can open it, and who does.
+    property var ending: null
+    property string word: ""
+
+    function find(text: string): void {
+        word = text.trim().replace(/^[*.]+/, "").toLowerCase();
+        ending = null;
+        if (word && !finding.running)
+            finding.running = true;
+    }
+
+    function opensWith(id: string): void {
+        ending = Object.assign({}, ending, {
+            now: id
+        });
+        tell(["opens", word, id]);
+    }
+
     function tell(words: var): void {
         waiting = [...waiting, words];
         next();
@@ -73,6 +91,29 @@ Singleton {
                 }
             }
         }
+    }
+
+    Process {
+        id: finding
+
+        property string about: ""
+
+        command: [starts.tool, "ending", starts.word]
+        onStarted: about = starts.word
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Somebody typed on meanwhile.
+                if (finding.about !== starts.word)
+                    return;
+                try {
+                    starts.ending = JSON.parse(text);
+                } catch (error) {
+                    starts.ending = null;
+                }
+            }
+        }
+        onExited: if (about !== starts.word && starts.word)
+            Qt.callLater(() => finding.running = true)
     }
 
     Process {

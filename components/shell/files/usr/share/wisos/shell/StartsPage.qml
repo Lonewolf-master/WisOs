@@ -163,4 +163,38 @@ Column {
             }
         }
     }
+
+    Title {
+        text: qsTr("Files with another ending")
+    }
+
+    Field {
+        id: another
+
+        width: page.width
+        hint: qsTr("The ending, like epub")
+        onTextChanged: Starts.find(text)
+    }
+
+    Small {
+        visible: another.text.trim() !== "" && Starts.ending !== null && !Starts.ending.options.length
+        text: Starts.ending?.kind ? qsTr("No program of this PC can open these files yet.") : qsTr("WisOs does not know this ending.")
+    }
+
+    Flow {
+        width: page.width
+        spacing: 4
+
+        Repeater {
+            model: Starts.ending?.options ?? []
+
+            TextKey {
+                required property var modelData
+
+                text: modelData.name
+                chosen: Starts.ending.now === modelData.id
+                onUsed: Starts.opensWith(modelData.id)
+            }
+        }
+    }
 }
