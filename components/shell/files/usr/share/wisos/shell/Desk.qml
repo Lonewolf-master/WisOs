@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import org.kde.taskmanager as TaskManager
+import "island.js" as Islands
 
 Singleton {
     id: desk
@@ -19,6 +20,11 @@ Singleton {
     // Holding a key to speak: "ctrl", "alt", "shift", or another one in Qt's numbers.
     property bool speech: true
     property var speechKey: "ctrl"
+    // The Island: its shape, which each design keeps for itself, and how large it is.
+    property string island: "pebble"
+    property real islandSize: 1
+    // Waterline's own wave rises from the line below; every other one stands on top.
+    readonly property bool islandOnTop: Theme.horizon || island !== "wave"
     // The tab at the right edge, and what it shows.
     property bool side: false
     property var sideShows: ["battery", "processor", "memory", "disk"]
@@ -50,6 +56,8 @@ Singleton {
         // Each design keeps its own answer about the bar.
         kept = Object.assign({}, kept, {
             [Theme.horizon ? "barHorizon" : "barWaterline"]: bar,
+            [Theme.horizon ? "islandHorizon" : "islandWaterline"]: island,
+            islandSize,
             stage,
             tidy,
             side,
@@ -135,6 +143,11 @@ Singleton {
         const all = mine();
         kept = all;
         bar = all[Theme.horizon ? "barHorizon" : "barWaterline"] ?? Theme.horizon;
+        const shape = all[Theme.horizon ? "islandHorizon" : "islandWaterline"];
+        if (Islands.known(shape))
+            island = shape;
+        if ([0.88, 1, 1.18].includes(all.islandSize))
+            islandSize = all.islandSize;
         stage = all.stage === true;
         tidy = all.tidy === true;
         side = all.side === true;

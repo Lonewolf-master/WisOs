@@ -78,6 +78,7 @@ systemctl restart sddm; sleep 10
 for ((i = 0; i < 60; i++)); do pgrep -u wisos -x quickshell && break; sleep 1; done
 sleep 12
 style() { as_user env QT_QPA_PLATFORM=offscreen XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg wisos-style "$1"; }
+desk_of() { one="$1"; shift; as_user quickshell ipc -p "/usr/share/wisos/shell/$one.qml" call "$@"; }
 line() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call line "$@"; }
 # As the desktop itself asks: from the user's own session, with the rights that has.
 quick() { as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-quick "$@"; }
@@ -130,7 +131,7 @@ say click-beside-closes test -z "$(line state)"
 PLAYERas_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
 as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call activities titles | grep -q photos; say activity test $? = 0
 echo "WISOS-ASK picture wave"; sleep 4
-echo "WISOS-ASK click 500 965"; sleep 3
+echo "WISOS-ASK click 500 36"; sleep 3
 say opens-now test "$(line state)" = happens
 echo "WISOS-ASK picture now"; sleep 4
 # The Island finds and does: a sum, then a timer that it shows itself.
@@ -350,6 +351,13 @@ quick sticky off
 quick warmth 3000; say warmth test "$(as_user kreadconfig6 --file kwinrc --group NightColor --key NightTemperature)" = 3000
 # This PC has one screen: it must refuse to switch that one off.
 quick screens other; say one-screen-stays test $? = 1
+# All shapes of the Island, and one of them opened.
+wrong=""
+for shape in wave pebble notch pearls dial sunrise leaf facet ribbon thread; do desk_of waterline desk shape $shape; sleep 2; echo "WISOS-INFO shape $(desk_of waterline desk island)"; echo "WISOS-ASK picture shape-$shape"; sleep 3; desk_of waterline desk island | grep -q "^$shape [1-9]" || wrong="$wrong $shape"; done
+say island-shapes test -z "$wrong"
+desk_of waterline desk shape dial; sleep 1; line rise happens; sleep 3; echo "WISOS-ASK picture shape-dial-open"; sleep 3; say island-opens-in-shape sh -c "echo '$(desk_of waterline desk island)' | grep -qE '^dial 4[0-9][0-9]x[1-9][0-9][0-9]'"; echo "WISOS-ASK keys esc"; sleep 2
+line rise island; sleep 2; echo "WISOS-ASK picture island-choice"; sleep 3; echo "WISOS-ASK keys esc"; sleep 2
+desk_of waterline desk shape pebble; sleep 1; say island-kept grep -q '"islandWaterline": *"pebble"' /home/wisos/.config/wisos-desk.json
 # Quiet for 25 minutes: the island says so, and a message waits without showing.
 line rise focus; sleep 3; echo "WISOS-ASK picture focus"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 notices focus 25; sleep 2
@@ -547,6 +555,9 @@ horizon line rise controls; sleep 2; echo "WISOS-ASK picture horizon-controls"; 
 as_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
 say horizon-activity sh -c "echo '$(horizon activities titles)' | grep -q Copying"
 echo "WISOS-ASK picture horizon-two"; sleep 4
+wrong=""
+for shape in wave pebble notch pearls dial sunrise leaf facet ribbon thread; do horizon desk shape $shape; sleep 2; echo "WISOS-INFO horizon-shape $(horizon desk island)"; echo "WISOS-ASK picture horizon-shape-$shape"; sleep 3; horizon desk island | grep -q "^$shape [1-9]" || wrong="$wrong $shape"; done
+say horizon-shapes test -z "$wrong"; horizon desk shape pebble; sleep 1
 as_user systemd-run --user --collect --unit=terminal-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP konsole; sleep 7
 echo "WISOS-ASK keys l s ret"; sleep 2; echo "WISOS-ASK keys f a l s e ret"; sleep 3; echo "WISOS-ASK picture horizon-terminal"; sleep 4
 say horizon-terminal sh -c "pgrep -u wisos -f 'rcfile /usr/share/wisos/terminal/bashrc' && test '$(as_user env XDG_CONFIG_DIRS=/home/wisos/.config/kdedefaults:/usr/share/wisos/xdg:/etc/xdg kreadconfig6 --file kdeglobals --group Icons --key Theme)' = WisOs-Horizon"
@@ -583,7 +594,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 161
+CHECKS = 165
 
 
 def main():

@@ -124,6 +124,11 @@ Column {
     }
 
     TextKey {
+        text: qsTr("Shape of the Island…")
+        onUsed: desks.panel("island")
+    }
+
+    TextKey {
         text: qsTr("Add a folder to the Dock…")
         onUsed: Desk.chooseFolder()
     }

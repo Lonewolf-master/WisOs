@@ -19,8 +19,10 @@ PanelWindow {
     // News first, then work, then music.
     readonly property string news: Activities.news || player?.trackTitle || ""
     // A new message rises by itself when nothing else is up.
-    readonly property var message: open === "" && !Speech.busy ? Notices.fresh[0] ?? null : null
-    readonly property string titles: open === "happens" ? happens.titles : programs.titles
+    readonly property var message: !Desk.islandOnTop && open === "" && !Speech.busy ? Notices.fresh[0] ?? null : null
+    readonly property bool risen: open === "happens" && !Desk.islandOnTop
+    readonly property string titles: open === "happens" ? (isle.item?.titles ?? happens.titles) : programs.titles
+    readonly property string measure: isle.item?.measure ?? `wave ${Math.round(middle.w)}x${Math.round(middle.h)}`
     readonly property alias choices: task.choices
     // What stands in the panel of the controls.
     readonly property var side: ({
@@ -68,7 +70,7 @@ PanelWindow {
         open = open === what ? "" : what;
         if (open === "programs")
             programs.begin();
-        if (open === "happens")
+        if (risen)
             happens.begin();
         if (open === "controls")
             Light.refresh();
@@ -95,13 +97,25 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "wisos-line"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // An Island on top takes the keyboard itself.
+    WlrLayershell.keyboardFocus: open && (open !== "happens" || risen) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // Closed, only the line and a risen message take clicks. Open, a click beside closes.
     mask: Region {
         item: line.open ? everything : bar
 
         Region {
             item: line.message ? middleRoom : time
+        }
+    }
+
+    LazyLoader {
+        id: isle
+
+        active: Desk.islandOnTop
+
+        Isle {
+            shore: line
+            screen: line.screen
         }
     }
 
@@ -127,11 +141,11 @@ PanelWindow {
     Swell {
         id: middle
 
-        readonly property real room: Math.min(line.open === "happens" ? 440 : line.message ? 388 : time.width, line.width - 40)
+        readonly property real room: Math.min(line.risen ? 440 : line.message ? 388 : time.width, line.width - 40)
 
         x: (line.width - room) / 2
         w: room
-        h: line.open === "happens" ? Math.min(happens.implicitHeight + 44, line.top - 10) : line.message ? card.height + 40 : line.news || Speech.busy ? 24 : 16
+        h: Desk.islandOnTop ? 0 : line.risen ? Math.min(happens.implicitHeight + 44, line.top - 10) : line.message ? card.height + 40 : line.news || Speech.busy ? 24 : 16
         foot: h < 40 ? 44 : 22
     }
 
@@ -238,10 +252,10 @@ PanelWindow {
             id: middleRoom
 
             swell: middle
-            up: line.open === "happens" || line.message !== null
+            up: line.risen || line.message !== null
 
             Flickable {
-                visible: line.open === "happens"
+                visible: line.risen
                 anchors.fill: parent
                 anchors.margins: 22
                 anchors.bottomMargin: 10
@@ -252,7 +266,7 @@ PanelWindow {
                     id: happens
 
                     width: parent.width
-                    up: line.open === "happens"
+                    up: line.risen
                     player: line.player
                     today: clock.date
                     onDone: line.open = ""
@@ -642,6 +656,7 @@ PanelWindow {
         Item {
             id: time
 
+            visible: !Desk.islandOnTop
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             width: Math.max(130, now.width + 32)

@@ -39,6 +39,11 @@ ShellRoot {
             name: "speak"
         }
 
+        Extras {
+            width: 400
+            name: "island"
+        }
+
         FingerPage {
             width: 400
             choosing: true

@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "island.js" as Islands
 
 Scope {
     id: shell
@@ -158,6 +159,19 @@ Scope {
 
         function side(on: bool): void {
             Desk.set("side", on);
+        }
+
+        function shape(name: string): void {
+            if (Islands.known(name))
+                Desk.set("island", name);
+        }
+
+        function size(to: real): void {
+            Desk.set("islandSize", to);
+        }
+
+        function island(): string {
+            return shell.lines[0]?.measure ?? "";
         }
 
         function gauges(): string {

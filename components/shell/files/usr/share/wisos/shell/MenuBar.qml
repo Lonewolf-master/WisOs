@@ -4,7 +4,8 @@ import Quickshell.Wayland
 
 // The bar on top: the PC's own menu, the menus of the program in front, and on the
 // right what runs in the background and the desktops. In Horizon it stands left and
-// right of the Island; in Waterline it is a strip of its own, when the user wants it.
+// right of the Island, and so in Waterline when the Island stands on top; otherwise it is
+// a strip of its own there, when the user wants it.
 PanelWindow {
     id: bar
 
@@ -13,7 +14,7 @@ PanelWindow {
     property real at: 0
     readonly property var front: Windows.front
     // The Island in the middle needs its room.
-    readonly property real room: (Theme.horizon ? width / 2 - 215 : width - endPart.width - 40) - 20
+    readonly property real room: (Desk.islandOnTop ? width / 2 - 215 : width - endPart.width - 40) - 20
 
     function drop(what: string, item: Item): void {
         if (open === what) {
@@ -32,15 +33,15 @@ PanelWindow {
     anchors.top: true
     anchors.left: true
     anchors.right: true
-    implicitHeight: Theme.horizon ? 54 : 30
+    implicitHeight: Desk.islandOnTop ? 54 : 30
     // The Island keeps this height free already.
     // No zone of our own here: setting one would undo "Ignore", and the bar would stand below the Island.
-    exclusionMode: Theme.horizon ? ExclusionMode.Ignore : ExclusionMode.Auto
+    exclusionMode: Desk.islandOnTop ? ExclusionMode.Ignore : ExclusionMode.Auto
     color: "transparent"
     WlrLayershell.namespace: "wisos-bar"
     WlrLayershell.layer: WlrLayer.Top
     mask: Region {
-        item: Theme.horizon ? startPart : strip
+        item: Desk.islandOnTop ? startPart : strip
 
         Region {
             item: endPart
@@ -87,7 +88,7 @@ PanelWindow {
     Rectangle {
         id: strip
 
-        visible: !Theme.horizon
+        visible: !Desk.islandOnTop
         anchors.fill: parent
         color: Theme.glass
 
@@ -102,14 +103,14 @@ PanelWindow {
     Rectangle {
         id: startPart
 
-        x: Theme.horizon ? 12 : 4
-        y: Theme.horizon ? 10 : 0
+        x: Desk.islandOnTop ? 12 : 4
+        y: Desk.islandOnTop ? 10 : 0
         width: names.width + 12
-        height: Theme.horizon ? 38 : 30
+        height: Desk.islandOnTop ? 38 : 30
         radius: 19
-        color: Theme.horizon ? Theme.glass : "transparent"
+        color: Desk.islandOnTop ? Theme.glass : "transparent"
         border.color: Theme.edge
-        border.width: Theme.horizon ? 1 : 0
+        border.width: Desk.islandOnTop ? 1 : 0
 
         Row {
             id: names
@@ -163,7 +164,7 @@ PanelWindow {
         id: endPart
 
         anchors.right: parent.right
-        anchors.rightMargin: Theme.horizon ? 12 : 4
+        anchors.rightMargin: Desk.islandOnTop ? 12 : 4
         y: startPart.y
         visible: signs.width > 0
         width: signs.width + 24

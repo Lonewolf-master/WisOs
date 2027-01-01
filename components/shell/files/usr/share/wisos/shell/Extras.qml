@@ -18,7 +18,8 @@ Column {
             desks: qsTr("Desktops and windows"),
             corners: qsTr("Hot corners"),
             side: qsTr("Tab at the side"),
-            speak: qsTr("Key for speaking")
+            speak: qsTr("Key for speaking"),
+            island: qsTr("Shape of the Island")
         })
 
     signal done
@@ -65,7 +66,8 @@ Column {
                 corners,
                 stack,
                 side,
-                speak
+                speak,
+                island
             })[extras.name] ?? null
     }
 
@@ -118,6 +120,12 @@ Column {
                 }
             }
         }
+    }
+
+    Component {
+        id: island
+
+        IslandShapes {}
     }
 
     Component {

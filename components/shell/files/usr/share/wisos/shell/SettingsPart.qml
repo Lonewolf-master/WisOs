@@ -55,9 +55,20 @@ Loader {
     Component {
         id: island
 
-        SettingsRow {
-            text: qsTr("What happens now: music, copying, messages")
-            onUsed: Actions.panel("happens")
+        Column {
+            spacing: 6
+
+            SettingsRow {
+                width: parent.width
+                text: qsTr("Shape and size of the Island")
+                onUsed: Actions.panel("island")
+            }
+
+            SettingsRow {
+                width: parent.width
+                text: qsTr("What happens now: music, copying, messages")
+                onUsed: Actions.panel("happens")
+            }
         }
     }
 

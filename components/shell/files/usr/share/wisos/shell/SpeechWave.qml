@@ -1,7 +1,6 @@
 import QtQuick
-import QtQuick.Shapes
 
-// In the Island while somebody speaks: a red dot, and a zigzag that follows the voice.
+// In the Island while somebody speaks: a red dot, and the bars of the music, which follow the voice.
 Row {
     id: wave
 
@@ -24,35 +23,11 @@ Row {
         scale: 1 + (Speech.levels[Speech.levels.length - 1] ?? 0) / 250
     }
 
-    Shape {
-        id: zigzag
-
-        readonly property int steps: 22
-
+    Bars {
         visible: Speech.phase === "listen"
         anchors.verticalCenter: parent.verticalCenter
-        width: (steps - 1) * 4
-        height: 22
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: wave.glow
-            strokeWidth: 2
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-
-            PathPolyline {
-                path: {
-                    const all = Speech.levels, empty = zigzag.steps - all.length, points = [];
-                    for (let i = 0; i < zigzag.steps; i++) {
-                        const high = i < empty ? 0 : Math.min(1, all[i - empty] / 70);
-                        points.push(Qt.point(i * 4, 11 + (i % 2 ? 1 : -1) * (0.5 + high * 9.5)));
-                    }
-                    return points;
-                }
-            }
-        }
+        glow: wave.glow
+        levels: Speech.levels.map(one => one / 70)
     }
 
     Words {

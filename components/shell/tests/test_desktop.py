@@ -122,6 +122,11 @@ class Designs(unittest.TestCase):
         done = subprocess.run(["node", Path(__file__).parent / "widgets_check.js", SHELL / "widgets.js"], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "needs node to draw")
+    def test_every_shape_of_the_island_is_whole(self):
+        done = subprocess.run(["node", Path(__file__).parent / "island_check.js", SHELL / "island.js"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_the_day_of_the_lake_is_complete(self):
         lake = SHELL.parent / "scenes/lake"
         self.assertEqual(sorted(one.name for one in lake.iterdir()), [f"{i:03}.webp" for i in range(144)])
