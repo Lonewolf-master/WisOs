@@ -450,6 +450,10 @@ if command -v ippeveprinter; then ippeveprinter -d /run WisOsPaper >/dev/null 2>
 settings choose sticks on; sleep 4; say sticks-open sh -c "runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/1000 busctl --user call org.kde.kded6 /kded org.kde.kded6 loadedModules | grep -q device_automounter"; settings choose sticks off
 echo "WISOS-INFO lately: $(cut -c1-120 /home/wisos/.local/state/wisos-lately.json)"; settings choose remember off; sleep 4; say lately-forgets grep -qx '{}' /home/wisos/.local/state/wisos-lately.json; settings choose remember on
 echo "WISOS-INFO drives: $(as_user /usr/lib/wisos/shell-drives)"; say drives-known sh -c "runuser -u wisos -- /usr/lib/wisos/shell-drives | grep -q '^\['"; say rights-known sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-rights get | grep -q '^\['"
+links() { as_user systemd-run --user --quiet --wait --pipe --collect /usr/lib/wisos/shell-links "$@"; }
+id="$(nmcli -t -f UUID,TYPE connection show --active | sed -n 's/:802-3-ethernet$//p' | head -n 1)"; echo "WISOS-INFO links: $(links get)"
+links fixed "$id" 10.0.2.77/24 10.0.2.2 10.0.2.3; say link-own-address sh -c "ip -4 address | grep -q 10.0.2.77/24"; settings page network; sleep 4; echo "WISOS-ASK picture settings-network-links"; sleep 4
+links given "$id"; sleep 3; say link-given-address sh -c "ip -4 address | grep -q 'inet 10.0.2.' && ! ip -4 address | grep -q 10.0.2.77"
 settings page storage; sleep 3; echo "WISOS-ASK picture settings-storage"; sleep 4
 settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sleep 4
 # The desktop has noted who sent something, and does what Settings says from now on.
@@ -524,7 +528,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 134
+CHECKS = 136
 
 
 def main():

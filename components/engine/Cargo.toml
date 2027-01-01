@@ -71,6 +71,10 @@ path = "src/drives.rs"
 name = "shell-rights"
 path = "src/rights.rs"
 
+[[bin]]
+name = "shell-links"
+path = "src/links.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 

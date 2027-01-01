@@ -47,6 +47,16 @@ pub fn higher(words: &[&str]) -> (bool, String) {
     wait(&all, Duration::from_secs(300))
 }
 
+/// nmcli puts a stroke before signs that would part the columns.
+pub fn bare(text: &str) -> String {
+    let mut signs = text.chars();
+    let mut out = String::new();
+    while let Some(sign) = signs.next() {
+        out.push(if sign == '\\' { signs.next().unwrap_or(sign) } else { sign });
+    }
+    out
+}
+
 pub fn variable(name: &str, instead: &str) -> String {
     env::var(name).ok().filter(|one| !one.is_empty()).unwrap_or_else(|| instead.to_owned())
 }

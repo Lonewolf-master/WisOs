@@ -141,6 +141,10 @@ Loader {
                 visible: Wifi.there
                 up: visible
             }
+
+            LinksPage {
+                width: parent.width
+            }
         }
     }
 

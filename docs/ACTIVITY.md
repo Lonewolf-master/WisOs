@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 17:08 UTC (1 Jan) | Settings, Network: every known network (`shell-links` in Rust, `LinksPage.qml`) | Connect by itself, forget, an address of one's own, and a private network from a file (WireGuard or OpenVPN), which stays off until the user switches it on |
 | 17:05 UTC (1 Jan) | Settings: health of drives (`shell-drives`) and what programs may do (`shell-rights`), both in Rust | Two more KDE pages gone. A right can be shut and given back, never widened. Without numbers a drive is "does not say", never "healthy" |
 | 17:02 UTC (1 Jan) | Founder had Docker removed from the PC | Its data is deleted: 49 GB free instead of 1. The programs themselves need the founder's password |
 | 17:01 UTC (1 Jan) | Settings: nine more KDE rows gone | Pointer, focus, hours of the night light, sticks, recent files, sticky and number keys are our own choices now. Icons follow the desktop style; "several desktops" has its own panel; the screen keyboard had no program behind it. Still KDE's: all connections, Thunderbolt, kinds of files, rights of programs, health of drives, printers that need a driver |

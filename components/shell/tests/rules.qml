@@ -32,6 +32,10 @@ ShellRoot {
 
         KeySign {}
 
+        LinksPage {
+            width: 400
+        }
+
         RightsPage {
             width: 400
         }

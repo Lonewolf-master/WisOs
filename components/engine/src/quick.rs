@@ -14,7 +14,7 @@ mod json;
 mod settings;
 
 use json::{Value, quoted};
-use settings::{read, run, setting, variable, wait, write};
+use settings::{bare, read, run, setting, variable, wait, write};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -70,16 +70,6 @@ fn set_airplane(on: bool) -> bool {
 }
 
 // Private networks
-
-/// nmcli puts a stroke before signs that would part the columns.
-fn bare(text: &str) -> String {
-    let mut signs = text.chars();
-    let mut out = String::new();
-    while let Some(sign) = signs.next() {
-        out.push(if sign == '\\' { signs.next().unwrap_or(sign) } else { sign });
-    }
-    out
-}
 
 fn vpns() -> String {
     let (_, text) = run(&["nmcli", "-t", "-f", "UUID,TYPE,ACTIVE,NAME", "connection", "show"]);
