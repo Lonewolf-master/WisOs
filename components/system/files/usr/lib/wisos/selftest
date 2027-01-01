@@ -590,6 +590,8 @@ keyboard_only() {
     local step=start before good=1 settings=/home/wisos/.config/klipperrc
     before="$(screen_size)"
     rm -f "$settings"
+    # "Keep this size?" waits 20 seconds, less than an emulated PC needs for the answer.
+    ((SLOW == 1)) || sed -i "s/^KEEP_SECONDS = 20$/KEEP_SECONDS = $((20 * SLOW))/" /usr/bin/wisos-welcome
     while :; do
         echo "WISOS-ASK keys meta_l pause s c r e e n spc s i z e pause ret" >/dev/ttyS0
         soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || break

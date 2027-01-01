@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:28 UTC (1 Jan) | Widgets for both designs | Prototype: 70 layouts in 14 groups, 7 looks, 11 colours. Founder's goal is about 5,000 designs |
+| 09:28 UTC (1 Jan) | One stick for both kinds of PC, on ARM64 (53112970661) | All checks passed but one: the answer to "Keep this size?" came after its 20 seconds, because ARM64 is emulated here. The test now gives more time. Started again |
+| 09:28 UTC (1 Jan) | New ARM64 image (53117260786) | Built. The test of one SSD for both kinds of PC runs again with it |
 | 09:22 UTC (1 Jan) | Island did not show other programs' activities | Most likely cause: Quickshell's command has a word "show" of its own and took ours. Functions renamed, and the command now finds either design. Test running |
 | 09:20 UTC (1 Jan) | "Horizon", second version | Redrawn after the founder's review: real-looking landscape moved by the clock, centred Dock, Island that splits in two, new launcher, Stillness. Prototype only |
 | 09:20 UTC (1 Jan) | Waterline on a real desktop (53116560541) | 10 of 11 checks passed; 135 MB, no work at rest. The sum failed: our test tool could not type digits. That was also why the sum failed in the run before. Corrected |
