@@ -81,6 +81,18 @@ class Files(unittest.TestCase):
             found = files.drives()
         self.assertEqual([(one["name"], one["url"], one["removable"]) for one in found], [("My stick", "file:///media/me/My%20stick", True), ("200 GB", "", False)])
 
+    def test_recent_leaves_out_what_is_gone(self):
+        (self.home / "new.pdf").touch()
+        (self.home / "old é.txt").touch()
+        rows = "".join(f'<bookmark href="{url}" visited="{when}"/>' for url, when in (
+            ((self.home / "old é.txt").as_uri(), "2026-01-01T00:00:00Z"), ((self.home / "gone").as_uri(), "2027-01-03T00:00:00Z"),
+            ("https://example.org/x", "2027-01-04T00:00:00Z"), ((self.home / "new.pdf").as_uri(), "2027-01-02T00:00:00Z")))
+        (self.home / "recently-used.xbel").write_text(f'<?xml version="1.0"?><xbel version="1.0">{rows}</xbel>')
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(self.home)}):
+            self.assertEqual([(one["name"], one["icon"]) for one in ask("recent")], [("new.pdf", "application-pdf"), ("old é.txt", "text-plain")])
+            (self.home / "recently-used.xbel").write_text("<broken")
+            self.assertEqual(ask("recent"), [])
+
     def test_odd_words_are_refused(self):
         with mock.patch.object(files, "run", side_effect=AssertionError):
             for words in ([], ["about", "http://x/y"], ["about", "file://other/y"], ["mount", "/etc/passwd"], ["eject", "/dev/../etc"], ["tag", "file:///x", "on", "a,b"], ["colour", "file:///x", "../y"]):

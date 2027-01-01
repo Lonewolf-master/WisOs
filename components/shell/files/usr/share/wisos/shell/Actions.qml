@@ -52,6 +52,17 @@ Singleton {
         prompt("promptLogout");
     }
 
+    // The screen is locked first, so that nobody can come back without a password.
+    function otherUser(): void {
+        lock();
+        Quickshell.execDetached(["sh", "-c", "sleep 1; exec busctl call org.freedesktop.DisplayManager \"${XDG_SEAT_PATH:-/org/freedesktop/DisplayManager/Seat0}\" org.freedesktop.DisplayManager.Seat SwitchToGreeter"]);
+    }
+
+    // Only when somebody chooses it: the words leave this PC.
+    function searchWeb(words: string): void {
+        Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(words)]);
+    }
+
     function sleep(): void {
         Quickshell.execDetached(["systemctl", "suspend"]);
     }

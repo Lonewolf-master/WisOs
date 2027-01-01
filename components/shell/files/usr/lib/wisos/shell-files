@@ -3,6 +3,7 @@
 done by KDE's engine, never here. This reads, and writes only labels and colours.
 
   shell-files places                 drives and the user's folders, as JSON
+  shell-files recent                 the last files that were opened, as JSON
   shell-files mount|eject DEVICE     for example /dev/sdb1
   shell-files about URL              what is known of one file, as JSON
   shell-files times URL              when each file of a folder was changed, as JSON
@@ -18,6 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
 LABEL = "user.xdg.tags"
 COLOURS = ("red", "orange", "yellow", "green", "cyan", "blue", "violet", "magenta", "brown", "grey")
@@ -78,6 +80,25 @@ def folders():
         if place != home and place.is_dir():
             found.append({"name": place.name, "url": place.as_uri(), "kind": name.lower()})
     return [{"name": "Home", "url": home.as_uri(), "kind": "home"}, *found]
+
+
+def recent(most=8):
+    """From the list all Linux programs write to. What is gone by now is left out."""
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    try:
+        rows = list(ElementTree.parse(data / "recently-used.xbel").getroot().iter("bookmark"))
+    except (OSError, ElementTree.ParseError):
+        return []
+    found = []
+    for one in sorted(rows, key=lambda row: row.get("visited") or row.get("modified") or "", reverse=True):
+        path = local(one.get("href") or "")
+        # On a network drive that is away, asking would take long, so only the PC itself counts.
+        if path and not str(path).startswith(("/tmp/", "/run/", "/mnt/", "/media/")) and path.is_file():
+            kind = mimetypes.guess_type(path.name)[0] or "text/plain"
+            found.append({"name": path.name, "url": path.as_uri(), "icon": kind.replace("/", "-")})
+        if len(found) >= most:
+            break
+    return found
 
 
 def labels(path):
@@ -164,6 +185,9 @@ def main(words):
     match words:
         case ["places"]:
             print(json.dumps({"folders": folders(), "drives": drives()}))
+            return 0
+        case ["recent"]:
+            print(json.dumps(recent()))
             return 0
         case ["mount", device] if re.fullmatch(r"/dev/[A-Za-z0-9/_-]+", device) and ".." not in device:
             worked = run("udisksctl", "mount", "--block-device", device, seconds=60)[0]

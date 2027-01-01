@@ -95,6 +95,10 @@ say windows-key test "$(line state)" = programs
 echo "WISOS-ASK keys equal 1 2 minus 5"; sleep 7
 echo "WISOS-ASK picture sum"; sleep 4
 line titles | head -n 3; say sum sh -c "echo '$(line titles | head -n 1)' | grep -qw 7"
+# Something that can be done by typing it, and the web below; then out again.
+echo "WISOS-ASK keys backspace backspace backspace backspace backspace d i s t u r b"; sleep 5; echo "WISOS-ASK picture typed-deed"; sleep 4; echo "WISOS-ASK keys ret"; sleep 2
+say typed-deed test "$(notices isQuiet)" = true; notices quiet false
+line rise programs; sleep 3; echo "WISOS-ASK picture programs-lately"; sleep 4
 echo "WISOS-ASK keys esc"; sleep 2
 say escape-closes test -z "$(line state)"
 echo "WISOS-ASK click 24 970"; sleep 2
@@ -391,7 +395,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 82
+CHECKS = 83
 
 
 def main():

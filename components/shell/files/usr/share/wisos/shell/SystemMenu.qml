@@ -63,6 +63,11 @@ Column {
     }
 
     Choice {
+        text: qsTr("Another user…")
+        act: () => Actions.otherUser()
+    }
+
+    Choice {
         text: qsTr("Sign out…")
         act: () => Actions.signOut()
     }

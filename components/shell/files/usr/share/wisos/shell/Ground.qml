@@ -183,6 +183,10 @@ Scope {
             Notices.quiet = on;
         }
 
+        function isQuiet(): bool {
+            return Notices.quiet;
+        }
+
         function focus(minutes: int): void {
             Notices.focus(Date.now() + minutes * 60000);
         }

@@ -14,6 +14,9 @@ Singleton {
     property bool night: false
     property bool day: true
     property real wanted: 0
+    // The light under the keys; only some laptops have it.
+    property bool keysThere: false
+    property real keys: 0
     readonly property string tool: "/usr/lib/wisos/shell-light"
     readonly property string text: there ? qsTr("Brightness %1 %").arg(Math.round(level * 100)) : qsTr("Brightness: not on this PC")
 
@@ -31,6 +34,11 @@ Singleton {
             soon.start();
     }
 
+    function setKeys(to: real): void {
+        keys = Math.max(0, Math.min(1, to));
+        keysSoon.restart();
+    }
+
     function toggleNight(): void {
         Quickshell.execDetached([tool, "night", night ? "off" : "on"]);
         later.restart();
@@ -42,15 +50,25 @@ Singleton {
         command: [light.tool, "state"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const [percent, night, part] = text.trim().split(" ");
+                const [percent, night, part, keys] = text.trim().split(" ");
                 light.there = Number(percent) >= 0;
                 if (light.there)
                     light.level = Number(percent) / 100;
                 light.nightThere = night === "on" || night === "off";
                 light.night = night === "on";
                 light.day = part === "day";
+                light.keysThere = Number(keys) >= 0;
+                if (light.keysThere)
+                    light.keys = Number(keys) / 100;
             }
         }
+    }
+
+    Timer {
+        id: keysSoon
+
+        interval: 120
+        onTriggered: Quickshell.execDetached([light.tool, "keys", String(Math.round(light.keys * 100))])
     }
 
     // While the slider moves, not more than one command in this time.

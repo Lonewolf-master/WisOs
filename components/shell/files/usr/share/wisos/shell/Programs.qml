@@ -25,11 +25,42 @@ Item {
         field.text = "";
         grid.currentIndex = 0;
         field.forceActiveFocus();
+        Lately.refresh();
+    }
+
+    // Things that can be done by typing them stand above the results.
+    readonly property var deeds: searching ? Lately.find(field.text) : []
+    property int deed: -1
+
+    function doDeed(one: var): void {
+        done();
+        one.act();
+    }
+
+    function accept(): void {
+        if (!searching)
+            start(all[grid.currentIndex]);
+        else if (deeds.length && (deed >= 0 || list.count === 0))
+            doDeed(deeds[Math.max(0, deed)]);
+        else
+            open(list.currentIndex);
+    }
+
+    function step(by: int): void {
+        if (!searching)
+            by > 0 ? grid.moveCurrentIndexDown() : grid.moveCurrentIndexUp();
+        else if (by < 0 && (deed >= 0 || list.currentIndex <= 0))
+            deed = deed < 0 ? deeds.length - 1 : Math.max(0, deed - 1);
+        else if (by > 0 && deed >= 0)
+            deed = deed + 1 < deeds.length ? deed + 1 : -1;
+        else
+            by > 0 ? list.incrementCurrentIndex() : list.decrementCurrentIndex();
     }
 
     function start(program): void {
         if (!program)
             return;
+        Lately.note(program.id);
         Actions.start(program.id);
         done();
     }
@@ -94,10 +125,11 @@ Item {
                 if (programs.searching)
                     engine.active = true;
                 list.currentIndex = 0;
+                programs.deed = -1;
             }
-            onAccepted: programs.searching ? programs.open(list.currentIndex) : programs.start(programs.all[grid.currentIndex])
-            Keys.onDownPressed: programs.searching ? list.incrementCurrentIndex() : grid.moveCurrentIndexDown()
-            Keys.onUpPressed: programs.searching ? list.decrementCurrentIndex() : grid.moveCurrentIndexUp()
+            onAccepted: programs.accept()
+            Keys.onDownPressed: programs.step(1)
+            Keys.onUpPressed: programs.step(-1)
             Keys.onLeftPressed: event => {
                 event.accepted = !programs.searching;
                 if (!programs.searching)
@@ -122,12 +154,96 @@ Item {
         }
     }
 
+    // One row of what was used lately: programs first, then files.
+    Row {
+        id: strip
+
+        readonly property var some: {
+            const files = Lately.files.slice(0, Math.floor(programs.columns / 2));
+            return [...Lately.programs.slice(0, programs.columns - files.length), ...files];
+        }
+
+        visible: !programs.searching && some.length > 0
+        anchors.top: box.bottom
+        anchors.topMargin: 10
+        width: parent.width
+        height: visible ? 92 : 0
+
+        Repeater {
+            model: strip.some
+
+            Item {
+                id: late
+
+                required property var modelData
+                readonly property bool file: modelData.url !== undefined
+
+                function use(): void {
+                    if (file) {
+                        programs.done();
+                        Actions.folder(modelData.url);
+                    } else {
+                        programs.start(modelData);
+                    }
+                }
+
+                width: strip.width / programs.columns
+                height: 84
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Lately: %1").arg(modelData.name)
+                Accessible.onPressAction: use()
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 12
+                    color: over.containsMouse ? Theme.dip : "transparent"
+                }
+
+                Kirigami.Icon {
+                    y: 8
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 40
+                    height: 40
+                    source: late.modelData.icon || "application-x-executable"
+                    fallback: late.file ? "text-plain" : "application-x-executable"
+                }
+
+                Words {
+                    y: 54
+                    x: 6
+                    width: parent.width - 12
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideMiddle
+                    text: late.modelData.name
+                    font.pixelSize: 13
+                }
+
+                MouseArea {
+                    id: over
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: late.use()
+                }
+            }
+        }
+
+        Rectangle {
+            parent: strip.parent
+            visible: strip.visible
+            y: strip.y + strip.height - 3
+            width: strip.width
+            height: 1
+            color: Theme.edge
+        }
+    }
+
     GridView {
         id: grid
 
         visible: !programs.searching
-        anchors.top: box.bottom
-        anchors.topMargin: 14
+        anchors.top: strip.bottom
+        anchors.topMargin: strip.visible ? 4 : 14
         anchors.bottom: parent.bottom
         width: parent.width
         cellWidth: Math.floor(width / programs.columns)
@@ -185,7 +301,7 @@ Item {
     }
 
     Words {
-        visible: programs.searching && list.count === 0
+        visible: programs.searching && list.count === 0 && programs.deeds.length === 0
         anchors.top: box.bottom
         anchors.topMargin: 20
         width: parent.width
@@ -194,13 +310,87 @@ Item {
         color: Theme.soft
     }
 
+    component Entry: Rectangle {
+        id: line
+
+        property alias text: what.text
+        property alias sign: picture.source
+        property bool chosen: false
+        signal used
+
+        width: programs.width
+        height: 40
+        radius: 12
+        color: chosen || at.containsMouse ? Theme.dip : "transparent"
+        Accessible.role: Accessible.Button
+        Accessible.name: text
+        Accessible.onPressAction: used()
+
+        Sign {
+            id: picture
+
+            x: 18
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Words {
+            id: what
+
+            x: 58
+            width: parent.width - 70
+            anchors.verticalCenter: parent.verticalCenter
+            font.pixelSize: 15
+        }
+
+        MouseArea {
+            id: at
+
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: line.used()
+        }
+    }
+
+    Column {
+        id: things
+
+        anchors.top: box.bottom
+        anchors.topMargin: 8
+
+        Repeater {
+            model: programs.deeds
+
+            Entry {
+                required property var modelData
+                required property int index
+
+                text: modelData.name
+                sign: modelData.sign
+                chosen: programs.deed === index
+                onUsed: programs.doDeed(modelData)
+            }
+        }
+    }
+
+    Entry {
+        id: web
+
+        visible: programs.searching
+        anchors.bottom: parent.bottom
+        text: qsTr("Search the web for “%1” (needs the internet)").arg(field.text.trim())
+        sign: "internet-services"
+        onUsed: {
+            programs.done();
+            Actions.searchWeb(field.text.trim());
+        }
+    }
+
     ListView {
         id: list
 
         visible: programs.searching
-        anchors.top: box.bottom
-        anchors.topMargin: 8
-        anchors.bottom: parent.bottom
+        anchors.top: things.bottom
+        anchors.bottom: web.top
         width: parent.width
         clip: true
         model: programs.results
@@ -210,7 +400,7 @@ Item {
         highlightMoveDuration: Theme.quick
         highlight: Rectangle {
             radius: 12
-            color: Theme.dip
+            color: programs.deed < 0 ? Theme.dip : "transparent"
         }
         section.property: "category"
         section.delegate: Words {

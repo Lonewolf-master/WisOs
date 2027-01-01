@@ -156,6 +156,14 @@ Column {
         onMoved: to => Light.set(to)
     }
 
+    LevelSlider {
+        visible: Light.keysThere
+        width: parent.width
+        text: qsTr("Light of the keyboard %1 %").arg(Math.round(Light.keys * 100))
+        level: Light.keys
+        onMoved: to => Light.setKeys(to)
+    }
+
     Tray {
         window: controls.window
     }
