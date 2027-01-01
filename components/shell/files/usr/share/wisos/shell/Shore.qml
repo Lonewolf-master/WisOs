@@ -412,8 +412,14 @@ PanelWindow {
                     Row {
                         id: signs
 
+                        // Above the button of the controls: a click on the layout changes only that.
+                        z: 1
                         anchors.centerIn: parent
                         spacing: 12
+
+                        KeySign {
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
 
                         Sign {
                             visible: Notices.quiet

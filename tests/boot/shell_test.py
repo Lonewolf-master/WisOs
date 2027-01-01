@@ -438,7 +438,7 @@ settings messages Letters none; sleep 2; before="$(notices count)"; letter dropp
 settings messages Letters quiet; sleep 2; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) 0"
 settings messages Letters show; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -ge 1; notices clear
 settings page keyboard; sleep 2; echo "WISOS-ASK picture settings-keyboard"; sleep 4
-as_user /usr/lib/wisos/shell-keys set us de; sleep 2; layouts="$(as_user busctl --user call org.kde.keyboard /Layouts org.kde.KeyboardLayouts getLayoutsList)"; echo "WISOS-INFO layouts: $layouts"
+as_user /usr/lib/wisos/shell-keys set us de; sleep 3; echo "WISOS-ASK picture two-layouts"; sleep 4; layouts="$(as_user busctl --user call org.kde.keyboard /Layouts org.kde.KeyboardLayouts getLayoutsList)"; echo "WISOS-INFO layouts: $layouts"
 say layouts-two sh -c "echo '$layouts' | grep -q '\"us\".*\"de\"'"; as_user /usr/lib/wisos/shell-keys set us
 settings page displays; sleep 3; echo "WISOS-ASK picture settings-displays"; sleep 4
 scale() { as_user kscreen-doctor -j | python3 -c 'import json, sys; print(next(one["scale"] for one in json.load(sys.stdin)["outputs"] if one["enabled"]))'; }

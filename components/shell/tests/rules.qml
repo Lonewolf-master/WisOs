@@ -30,6 +30,8 @@ ShellRoot {
             adding: true
         }
 
+        KeySign {}
+
         StartsPage {
             width: 400
             adding: true

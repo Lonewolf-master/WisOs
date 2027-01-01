@@ -150,6 +150,13 @@ Water {
         }
     }
 
+    // On its own: without this part the screen still has to open.
+    Loader {
+        x: 24
+        y: parent.height - height - 20
+        source: "KeyboardKey.qml"
+    }
+
     Row {
         x: parent.width - width - 24
         y: parent.height - height - 20

@@ -594,6 +594,8 @@ PanelWindow {
                 Row {
                     id: signs
 
+                    // Above the button of the controls: a click on the layout changes only that.
+                    z: 1
                     anchors.centerIn: parent
                     spacing: 14
 
@@ -602,6 +604,10 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Messages: %1").arg(Notices.all.length)
                         color: Theme.soft
+                    }
+
+                    KeySign {
+                        anchors.verticalCenter: parent.verticalCenter
                     }
 
                     Sign {
