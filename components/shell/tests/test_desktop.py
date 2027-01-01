@@ -62,6 +62,13 @@ class Designs(unittest.TestCase):
         for one in [*SHELL.glob("*.qml"), *SHELL.glob("*.js")]:
             self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(|\.(flatMap|flat|replaceAll|matchAll|toSorted|toReversed|findLast)\(|structuredClone", one.name)
 
+    def test_no_value_has_a_name_that_qt_keeps(self):
+        """An Item has these already and they cannot be replaced: the window then does not open at all."""
+        kept = "left|right|top|bottom|baseline|horizontalCenter|verticalCenter|data|children|state|states|parent|x|y|z|width|height|opacity|enabled|visible|clip|focus|scale|rotation|smooth|layer|anchors"
+        # A window and a plain object do not have them.
+        for one in set(SHELL.glob("*.qml")) - {SHELL / "Line.qml", SHELL / "Swell.qml"}:
+            self.assertNotRegex(one.read_text(), rf"(?m)^\s*(required |readonly )*property (alias |[\w<>]+ )({kept})\b", one.name)
+
     @unittest.skipUnless(shutil.which("node"), "needs node to draw")
     def test_every_widget_draws_in_every_look_and_colour(self):
         done = subprocess.run(["node", Path(__file__).parent / "widgets_check.js", SHELL / "widgets.js"], capture_output=True, text=True)

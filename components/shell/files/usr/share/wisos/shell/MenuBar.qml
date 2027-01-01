@@ -289,7 +289,7 @@ PanelWindow {
 
                     // The way into a menu inside a menu, and back.
                     property var way: []
-                    readonly property bool top: bar.open === "all" && !way.length
+                    readonly property bool first: bar.open === "all" && !way.length
 
                     Connections {
                         target: bar
@@ -311,7 +311,7 @@ PanelWindow {
                     }
 
                     Repeater {
-                        model: entries.top ? Menus.titles : Menus.page
+                        model: entries.first ? Menus.titles : Menus.page
 
                         Loader {
                             id: entry

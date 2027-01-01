@@ -274,7 +274,7 @@ ShellRoot {
                         id: timer
 
                         required property var modelData
-                        readonly property real left: modelData.end - window.now.getTime() / 1000
+                        readonly property real remains: modelData.end - window.now.getTime() / 1000
 
                         width: body.width
                         height: 64
@@ -286,14 +286,14 @@ ShellRoot {
                         Rectangle {
                             height: parent.height
                             radius: parent.radius
-                            width: parent.width * Math.max(0, Math.min(1, timer.left / timer.modelData.all))
+                            width: parent.width * Math.max(0, Math.min(1, timer.remains / timer.modelData.all))
                             color: Qt.alpha(Theme.accent, 0.3)
                         }
 
                         Words {
                             x: 16
                             anchors.verticalCenter: parent.verticalCenter
-                            text: window.length(timer.left)
+                            text: window.length(timer.remains)
                             font.pixelSize: 28
                         }
 
