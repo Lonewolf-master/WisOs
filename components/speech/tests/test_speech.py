@@ -83,7 +83,7 @@ class Speech(unittest.TestCase):
         self.assertEqual(self.start("listen").communicate("stop\n", timeout=20)[0], "trouble microphone\n")
         self.program("engine", "cat >/dev/null; exit 1")
         sound = self.home / "a.wav"
-        sound.write_bytes(b"RIFF")
+        sound.write_bytes(b"RIFF" + b"@" * 32000)
         self.assertEqual(self.start("hear", str(sound)).communicate(timeout=20)[0], "thinking\ntrouble engine\n")
         os.truncate(self.model, 5)
         self.assertEqual(self.start("listen").communicate("stop\n", timeout=20)[0], "trouble file\n")

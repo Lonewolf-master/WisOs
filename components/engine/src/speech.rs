@@ -34,8 +34,10 @@ const RATE: usize = 16_000;
 const STEP: usize = RATE / 12;
 /// Five minutes. Longer would fill the memory when a key is stuck.
 const MOST: usize = RATE * 300;
-/// Below this loudness nobody spoke; the engine would invent words.
+/// Below this loudness nobody spoke, and from silence the engine invents words such as "you".
 const SILENCE: u16 = 350;
+/// So many steps must be louder: a quarter of a second. One click of a key is shorter.
+const SPOKEN: usize = 3;
 
 type Answer = Result<(), &'static str>;
 
@@ -154,6 +156,22 @@ fn understand(sound: Vec<u8>) -> Answer {
     Ok(())
 }
 
+fn spoken(samples: &[i16]) -> bool {
+    samples.chunks(STEP).filter(|step| step.iter().any(|one| one.unsigned_abs() >= SILENCE)).count() >= SPOKEN
+}
+
+/// A recording that is there already. Its first 44 bytes say what it is.
+fn hear(path: &str) -> Answer {
+    prepared()?;
+    let sound = fs::read(path).map_err(|_| "file")?;
+    let samples: Vec<i16> = sound.get(44..).unwrap_or_default().chunks_exact(2).map(|one| i16::from_le_bytes([one[0], one[1]])).collect();
+    if spoken(&samples) {
+        return understand(sound);
+    }
+    say("nothing");
+    Ok(())
+}
+
 fn prepared() -> Answer {
     if !engine().is_file() {
         return Err("engine");
@@ -213,7 +231,7 @@ fn listen() -> Answer {
     if samples.is_empty() {
         return Err("microphone");
     }
-    if samples.iter().all(|one| one.unsigned_abs() < SILENCE) {
+    if !spoken(&samples) {
         say("nothing");
         return Ok(());
     }
@@ -251,7 +269,7 @@ fn main() -> ExitCode {
         }
         ["fetch"] => fetch(),
         ["listen"] => listen(),
-        ["hear", path] => prepared().and_then(|()| fs::read(path).map_err(|_| "file")).and_then(understand),
+        ["hear", path] => hear(path),
         ["keep", kind @ ("notes" | "text")] => keep(kind),
         ["forget"] => fs::remove_file(file()).map_err(|_| "disk"),
         _ => {
@@ -274,6 +292,17 @@ mod tests {
     fn what_is_no_speech() {
         assert_eq!(clean(" Hello there.\n [BLANK_AUDIO]\n (music)\n\n How are you?\n"), "Hello there. How are you?");
         assert_eq!(clean("[BLANK_AUDIO]\n*sighs*"), "");
+    }
+
+    #[test]
+    fn silence_and_a_click_are_no_speech() {
+        let mut sound = vec![0; RATE];
+        assert!(!spoken(&sound) && !spoken(&[]));
+        sound[STEP + 5] = 20_000;
+        sound[STEP * 2 + 5] = -20_000;
+        assert!(!spoken(&sound));
+        sound[STEP * 3] = i16::MIN;
+        assert!(spoken(&sound));
     }
 
     #[test]
