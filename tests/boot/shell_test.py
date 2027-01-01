@@ -160,6 +160,16 @@ echo "WISOS-ASK picture search-opened"; sleep 4
 pkill -u wisos "systemsettings|kcmshell6"; sleep 6
 echo "WISOS-INFO alone: $(pss $(as_user systemctl --user show -p MainPID --value wisos-shell)) MB"
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | grep -E 'WARN|ERROR' | tail -n 15
+# The Island shows what any program says it does.
+as_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
+echo "WISOS-ASK picture activity-pill"; sleep 4
+as_user wisos-activity film "<b>Saving</b> a film"; sleep 1
+echo "WISOS-ASK click 500 20"; sleep 2
+echo "WISOS-ASK picture activity-open"; sleep 4
+activities() { as_user quickshell ipc -p /usr/share/wisos/shell call activities list; }
+activities; say activities-two test "$(activities | grep -c .)" = 2
+as_user wisos-activity photos --end; as_user wisos-activity film --end; sleep 1
+say activities-end test -z "$(activities)"
 # The desktop: a file opens with two clicks, and the free place has KDE's menu.
 call toggle; sleep 1
 as_user sh -c 'echo hello >/home/wisos/Desktop/"A note.txt"'; sleep 3
@@ -184,7 +194,7 @@ say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 19
+CHECKS = 21
 
 
 def main():
@@ -210,7 +220,7 @@ def main():
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
-        install_test.watch(cmd, log, r"^WISOS-SHELL done", 480, work, out / "end.png", firmware="uefi")
+        install_test.watch(cmd, log, r"^WISOS-SHELL done", 510, work, out / "end.png", firmware="uefi")
     text = log.read_text(errors="replace")
     print(text)
     checks = dict(re.findall(r"^WISOS-SHELL (\S+) (pass|fail)\s*$", text, re.M))
