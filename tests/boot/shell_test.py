@@ -106,8 +106,11 @@ echo "WISOS-ASK picture windows"; sleep 4
 echo "WISOS-ASK click 65 970 right"; sleep 3
 say dock-menu test "$(line state)" = task
 line choices; echo "WISOS-ASK picture dock-menu"; sleep 4
-say dock-actions sh -c "test $(line choices | wc -l) -ge 4"
 echo "WISOS-ASK keys esc"; sleep 2
+line menu 1; sleep 2; line choices; say dock-actions sh -c "echo '$(line choices)' | grep -qi private"
+echo "WISOS-ASK keys esc"; sleep 2
+where() { echo "WISOS-INFO memory $1: $(awk '/^Pss/ {printf "%s %d MB, ", $1, $2 / 1024}' /proc/$(pgrep -o -u wisos -x quickshell)/smaps_rollup)"; }
+where "after the menus"
 echo "WISOS-ASK click 969 970"; sleep 3
 say opens-controls test "$(line state)" = controls
 echo "WISOS-ASK picture controls"; sleep 4
@@ -154,7 +157,7 @@ pid=$(as_user systemctl --user show -p MainPID --value plasma-plasmashell)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 memory=$(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup)
 echo "WISOS-INFO waterline: $memory MB, $(( (after - before) * 100 / 20 / $(getconf CLK_TCK) )) % of one core at rest"
-say memory test "$memory" -lt 140
+where "at the end"; say memory test "$memory" -lt 140
 say still-running test "$(as_user systemctl --user show -p NRestarts --value plasma-plasmashell)" = 0
 # After a crash it comes back, and no window is lost.
 before=$(pgrep -u wisos -x kcalc); pkill -KILL -u wisos -x quickshell; sleep 6
@@ -179,11 +182,15 @@ say clipboard-for-android test "$(as_user busctl --user call org.kde.klipper /kl
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-clipboard.service | tail -n 12
 # Wi-Fi with two pretend radios: one is the network, the other one of this PC.
 if modprobe mac80211_hwsim radios=2; then
-  sleep 4; rfkill unblock wifi; set -- $(ls /sys/class/net | grep ^wl)
+  sleep 4; set -- $(ls /sys/class/net | grep ^wl)
   nmcli connection add type wifi ifname "$2" con-name pretend ssid WisOsTest mode ap wifi-sec.key-mgmt wpa-psk wifi-sec.psk waterline1 ipv4.method manual ipv4.addresses 10.9.0.1/24 ipv6.method disabled
   nmcli --wait 20 connection up pretend; sleep 3
   line rise networks; sleep 12; echo "WISOS-ASK picture networks"; sleep 4
-  nmcli device wifi list ifname "$1" --rescan no
+  # There is no server for addresses, so "getting an address" is as far as it can come. Before that stands the password.
+  echo "WISOS-ASK click 786 828"; sleep 3; echo "WISOS-ASK keys w a t e r l i n e 1"; sleep 3; echo "WISOS-ASK picture wifi-password"; sleep 4
+  echo "WISOS-ASK keys ret"; sleep 12; nmcli -t -f DEVICE,STATE,CONNECTION device | cat
+  say wifi-connects sh -c "nmcli -t -g GENERAL.STATE device show '$1' | grep -qE '^(7|8|9|10)0'"
+  nmcli connection down pretend; nmcli connection delete WisOsTest
 fi
 echo "WISOS-ASK keys esc"; sleep 2
 line rise power; sleep 3; echo "WISOS-ASK picture power"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
@@ -249,7 +256,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 42
+CHECKS = 43
 
 
 def main():
@@ -277,7 +284,7 @@ def main():
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
-        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1180, work, out / "end.png", firmware="uefi")
+        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1500, work, out / "end.png", firmware="uefi")
     text = log.read_text(errors="replace")
     print(text)
     checks = dict(re.findall(r"^WISOS-SHELL (\S+) (pass|fail)\s*$", text, re.M))

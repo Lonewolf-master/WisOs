@@ -5,6 +5,7 @@ Column {
     id: menu
 
     property var about: null
+    property int index: -1
     readonly property var windows: about?.windows ?? []
     // For the tests.
     readonly property string choices: about ? [about.name, ...windows.map(one => one.title), ...about.actions.map(one => one.name), about.kept ? "kept" : "not kept"].join("\n") : ""
@@ -12,6 +13,7 @@ Column {
     signal done
 
     function begin(index: int): void {
+        menu.index = index;
         about = Windows.about(index);
     }
 
@@ -119,6 +121,16 @@ Column {
         visible: menu.windows.length > 0
     }
 
+    // Many programs bring this among their own actions.
+    Choice {
+        visible: menu.windows.length > 0 && !(menu.about?.actions ?? []).some(one => /new.window/i.test(one.id))
+        text: qsTr("New window")
+        onUsed: {
+            Windows.another(menu.index);
+            menu.done();
+        }
+    }
+
     Repeater {
         model: (menu.about?.actions ?? []).slice(0, 8)
 
@@ -134,7 +146,7 @@ Column {
     }
 
     Gap {
-        visible: (menu.about?.actions.length ?? 0) > 0
+        visible: menu.windows.length > 0 || (menu.about?.actions.length ?? 0) > 0
     }
 
     Choice {
