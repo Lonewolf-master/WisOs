@@ -101,7 +101,7 @@ def press(sock_path, names):
 
 def requests(log):
     """What the test inside the image asks us to do from outside."""
-    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+(?: twice| right)?|keys [a-z_ ]+?)\s*$", log, re.M)
+    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+(?: twice| right)?|keys [a-z0-9_ ]+?)\s*$", log, re.M)
 
 
 def fulfil(log, answered, sock_path, out, firmware):
