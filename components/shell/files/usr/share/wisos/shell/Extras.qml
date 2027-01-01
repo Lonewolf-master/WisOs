@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Bluetooth
 
 // The smaller panels behind the quick controls, one at a time.
 Column {
@@ -98,36 +97,7 @@ Column {
     Component {
         id: bluetooth
 
-        Column {
-            spacing: 4
-
-            Repeater {
-                id: known
-
-                model: Bluetooth.devices.values.filter(one => one.paired)
-
-                Choice {
-                    required property var modelData
-
-                    text: modelData.batteryAvailable && modelData.connected ? qsTr("%1, battery %2 %").arg(modelData.name).arg(Math.round(modelData.battery * 100)) : modelData.name
-                    chosen: modelData.connected
-                    onUsed: modelData.connected ? modelData.disconnect() : modelData.connect()
-                }
-            }
-
-            Note {
-                visible: known.count === 0
-                text: qsTr("No device is known yet.")
-            }
-
-            Choice {
-                text: qsTr("Add a device…")
-                onUsed: {
-                    extras.done();
-                    Actions.settingsPage("kcm_bluetooth");
-                }
-            }
-        }
+        Devices {}
     }
 
     Component {

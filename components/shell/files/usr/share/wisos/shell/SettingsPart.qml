@@ -10,6 +10,7 @@ Loader {
 
     sourceComponent: ({
             Pictures: pictures,
+            Hours: hours,
             Island: island,
             Gallery: gallery,
             Displays: displays,
@@ -22,6 +23,12 @@ Loader {
             Power: power,
             About: about
         })[name] ?? null
+
+    Component {
+        id: hours
+
+        HoursPage {}
+    }
 
     Component {
         id: pictures
@@ -132,15 +139,21 @@ Loader {
     Component {
         id: bluetooth
 
-        Switch {
-            readonly property var adapter: Bluetooth.defaultAdapter
+        Column {
+            spacing: 6
 
-            name: qsTr("Bluetooth")
-            sign: "network-bluetooth"
-            there: adapter !== null
-            on: adapter?.enabled ?? false
-            detail: adapter?.devices.values.filter(one => one.connected).map(one => one.name).join(", ") ?? ""
-            onUsed: adapter.enabled = !adapter.enabled
+            Switch {
+                readonly property var adapter: Bluetooth.defaultAdapter
+
+                name: qsTr("Bluetooth")
+                sign: "network-bluetooth"
+                there: adapter !== null
+                on: adapter?.enabled ?? false
+                detail: adapter?.devices.values.filter(one => one.connected).map(one => one.name).join(", ") ?? ""
+                onUsed: adapter.enabled = !adapter.enabled
+            }
+
+            Devices {}
         }
     }
 

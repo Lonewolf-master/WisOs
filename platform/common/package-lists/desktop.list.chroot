@@ -4,6 +4,7 @@ plasma-nm
 plasma-pa
 plasma-firewall
 bluedevil
+systemd-timesyncd
 powerdevil
 kscreen
 xdg-desktop-portal-kde

@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 15:03 UTC (1 Jan) | Settings: our own pages for date, time and time zone, and for finding and adding Bluetooth devices (also in the quick panel); `systemd-timesyncd` added so the clock sets itself | Two more of KDE's pages replaced. Not seen on a desktop yet; pairing needs a real PC. The window that asks for a pairing code is still KDE's |
+| 15:03 UTC (1 Jan) | Quick test of copied texts in C++ (run 53155393120) | Passed: 12 of 12, and every window opens |
 | 14:59 UTC (1 Jan) | Settings, Programs: our own page for what starts by itself and what opens what (`shell-programs` in Rust, `StartsPage.qml`) | Two more of KDE's pages replaced; 8 tests pass here. Not seen on a desktop yet |
 | 14:59 UTC (1 Jan) | Quick test of the C++ service for copied texts (run 53154805873) | Failed 1 of 11: a text longer than 65,536 signs was cut off. Fixed, with a test for a long text; every window still opens |
 | 14:54 UTC (1 Jan) | The service for copied texts written again in C++ (`components/engine/qt/clipboard.cpp`), the Python one removed | 11 tests on a bus of its own with stand-ins for the clipboard; they run in the loading test on GitHub, because this PC has no Qt to compile with. Not run yet |

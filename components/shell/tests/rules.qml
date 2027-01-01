@@ -5,6 +5,23 @@ import Quickshell
 import "sums.js" as Rules
 
 ShellRoot {
+    // Pages that a window only makes when somebody goes there.
+    Item {
+        HoursPage {
+            width: 400
+            choosing: true
+        }
+
+        StartsPage {
+            width: 400
+            adding: true
+        }
+
+        Devices {
+            width: 400
+        }
+    }
+
     Component.onCompleted: {
         const names = text => Lately.find(text).map(one => one.name).join("|");
         const all = [["disturb", "Do not disturb: on or off"], ["DIST mess", "Do not disturb: on or off"], ["timer 10 tea", "Start a timer: 10 minutes, tea"], ["reboot", "Restart…"], ["zzz", ""], ["di", ""]];

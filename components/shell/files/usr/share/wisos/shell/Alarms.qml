@@ -100,6 +100,11 @@ Singleton {
         return asked.length < 2 ? [] : zones.filter(one => one.toLowerCase().split("/").some(part => part.startsWith(asked))).slice(0, 6);
     }
 
+    function readZones(): void {
+        if (!zones.length)
+            naming.running = true;
+    }
+
     function cityName(zone: string): string {
         return zone.split("/").pop().replace(/_/g, " ");
     }
