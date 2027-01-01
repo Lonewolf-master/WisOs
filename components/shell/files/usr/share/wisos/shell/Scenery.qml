@@ -61,7 +61,7 @@ PanelWindow {
         Behavior on opacity {
             SequentialAnimation {
                 NumberAnimation {
-                    duration: Theme.moves ? 8000 : 0
+                    duration: Theme.strong ? 8000 : 0
                 }
                 ScriptAction {
                     script: (scenery.second ? one : two).source = ""

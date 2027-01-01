@@ -33,6 +33,14 @@ GridView {
         Component.onCompleted: files.viewAdapter = view
     }
 
+    // At a restart KDE's part can be asked before the places are known, and then
+    // keeps a general icon. So once more, shortly after.
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: files.refresh()
+    }
+
     // The free place of the desktop.
     MouseArea {
         anchors.fill: parent

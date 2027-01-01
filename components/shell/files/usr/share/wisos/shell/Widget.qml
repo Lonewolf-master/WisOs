@@ -14,7 +14,7 @@ Item {
     readonly property var about: Widgets.names.find(one => one.name === name)
     readonly property bool measures: live && visible && about?.needs === "p"
     readonly property string drawing: Drawings.svg(name, look, colour, clock.date, Values.all, {
-        surface: String(Theme.plain),
+        surface: String(Theme.water),
         ink: String(Theme.text),
         soft: String(Theme.soft),
         accent: String(Theme.accent),

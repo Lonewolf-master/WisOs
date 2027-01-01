@@ -2,5 +2,4 @@
 Type=Application
 Name=Programs and search
 Exec=/usr/lib/wisos/desktop-open programs
-NoDisplay=true
 X-KDE-Shortcuts=Meta

@@ -21,6 +21,7 @@ PanelWindow {
         sourceSize: Qt.size(width, height)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
+        cache: false
     }
 
     DesktopIcons {

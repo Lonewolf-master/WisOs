@@ -2,5 +2,4 @@
 Type=Application
 Name=Copied texts
 Exec=/usr/lib/wisos/desktop-open clipboard
-NoDisplay=true
 X-KDE-Shortcuts=Meta+V

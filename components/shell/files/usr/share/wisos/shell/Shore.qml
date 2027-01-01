@@ -218,7 +218,7 @@ PanelWindow {
 
                 DockKey {
                     name: qsTr("All windows")
-                    sign: "view-grid"
+                    sign: Qt.resolvedUrl("signs/windows.svg")
                     onUsed: {
                         shore.open = "";
                         Actions.allWindows();
@@ -227,19 +227,19 @@ PanelWindow {
 
                 DockKey {
                     name: qsTr("Widgets")
-                    sign: "preferences-desktop-plasma"
+                    sign: Qt.resolvedUrl("signs/widgets.svg")
                     onUsed: shore.show("widgets")
                 }
 
                 DockKey {
                     name: qsTr("Stillness")
-                    sign: "weather-clear-night"
+                    sign: Qt.resolvedUrl("signs/stillness.svg")
                     onUsed: shore.show("still")
                 }
 
                 DockKey {
                     name: qsTr("Bin")
-                    sign: "user-trash"
+                    sign: Qt.resolvedUrl("signs/bin.svg")
                     onUsed: {
                         shore.open = "";
                         Actions.bin();

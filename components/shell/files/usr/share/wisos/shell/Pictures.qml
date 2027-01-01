@@ -19,7 +19,8 @@ Column {
         spacing: 10
 
         Repeater {
-            model: Picture.all
+            // Nothing is kept in memory while it is closed.
+            model: pictures.visible ? Picture.all : []
 
             Rectangle {
                 id: one
@@ -46,6 +47,7 @@ Column {
                     sourceSize: Qt.size(160, 90)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                    cache: false
                 }
 
                 MouseArea {

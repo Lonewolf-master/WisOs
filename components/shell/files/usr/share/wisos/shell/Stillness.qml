@@ -26,7 +26,7 @@ PanelWindow {
     }
 
     Repeater {
-        model: Theme.moves ? 3 : 0
+        model: Theme.strong ? 3 : 0
 
         Rectangle {
             id: ring
@@ -81,7 +81,7 @@ PanelWindow {
 
             NumberAnimation on opacity {
                 to: 1
-                duration: Theme.moves ? 1200 : 0
+                duration: Theme.strong ? 1200 : 0
             }
 
             Words {

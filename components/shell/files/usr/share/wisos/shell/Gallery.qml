@@ -45,7 +45,7 @@ Item {
 
                     anchors.centerIn: parent
                     text: one.modelData
-                    color: one.used ? Theme.plain : Theme.text
+                    color: one.used ? Theme.water : Theme.text
                     font.pixelSize: 13
                 }
 

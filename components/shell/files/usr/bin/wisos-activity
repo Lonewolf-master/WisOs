@@ -11,8 +11,8 @@ if (($# < 2 || $# > 4)) || [[ -z "$1" || "$1" == -* || -z "$2" || ! "${3:-0}" =~
 fi
 tell() {
     local design
-    for design in shell/waterline.qml shell; do  # only one of them runs
-        if timeout 3 quickshell ipc -p "/usr/share/wisos/$design" call activities "$@" >/dev/null 2>&1; then return 0; fi
+    for design in waterline horizon; do  # only one of them runs
+        if timeout 3 quickshell ipc -p "/usr/share/wisos/shell/$design.qml" call activities "$@" >/dev/null 2>&1; then return 0; fi
     done
 }
 if [[ "$2" == --end ]]; then

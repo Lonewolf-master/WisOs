@@ -180,12 +180,12 @@ echo "WISOS-ASK picture horizon-programs"; sleep 4; echo "WISOS-ASK keys esc"; s
 say horizon-escape test -z "$(horizon line state)"
 horizon line rise controls; sleep 2; echo "WISOS-ASK picture horizon-controls"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 as_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
+say horizon-activity sh -c "echo '$(horizon activities titles)' | grep -q Copying"
 echo "WISOS-ASK picture horizon-two"; sleep 4
 echo "WISOS-ASK click 500 36"; sleep 3
 say horizon-island test "$(horizon line state)" = happens
-echo "WISOS-ASK picture horizon-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; as_user wisos-activity photos --end
-horizon line rise still; sleep 4; say horizon-still test "$(horizon line state)" = still
-echo "WISOS-ASK picture horizon-still"; sleep 4; echo "WISOS-ASK keys a"; sleep 3
+echo "WISOS-ASK picture horizon-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; horizon line rise still; sleep 9; say horizon-still test "$(horizon line state)" = still
+echo "WISOS-ASK picture horizon-still"; sleep 4; echo "WISOS-INFO still: $(horizon line state), windows away: $(as_user busctl --user get-property org.kde.KWin /KWin org.kde.KWin showingDesktop)"; as_user journalctl --user --no-pager -o cat -n 400 | grep -E "horizon|Shore|Stillness|Isle|Scenery" | grep -iE "warn|error" | sort -u | head; echo "WISOS-ASK keys a"; sleep 3
 say horizon-wakes test -z "$(horizon line state)"
 echo "WISOS-ASK picture horizon-awake"; sleep 4
 pid=$(pgrep -o -u wisos -x quickshell)
@@ -211,7 +211,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 32
+CHECKS = 33
 
 
 def main():
