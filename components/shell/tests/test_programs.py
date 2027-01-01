@@ -164,6 +164,37 @@ class Pictures(unittest.TestCase):
         self.assertEqual(len(list(self.home.iterdir())), 3)
 
 
+@unittest.skipUnless(shutil.which("cargo"), "needs Rust")
+class Media(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        subprocess.run([TOOLS.parents[4] / "engine/build.sh", folder.name], check=True)
+        cls.tool = Path(folder.name) / "usr/lib/wisos/shell-media"
+        cls.home = Path(folder.name) / "my music"
+        (cls.home / "B").mkdir(parents=True)
+        for name in ("B/10 end.mp3", "B/2 é#.OGG", "B/film.mkv", "B/cover.jpg", "B/.hidden.mp3", "text.txt", "odd"):
+            (cls.home / name).touch()
+        (cls.home / "B/round").symlink_to(cls.home)
+
+    def ask(self, *words):
+        return json.loads(subprocess.run([self.tool, *words], capture_output=True, text=True, check=True).stdout)
+
+    def test_list(self):
+        found = self.ask("list", self.home, "/nowhere")
+        self.assertEqual([(one["name"], one["film"]) for one in found], [("2 é#", False), ("10 end", False), ("film", True)])
+        self.assertTrue(found[0]["cover"].endswith("/my%20music/B/cover.jpg"))
+        self.assertEqual(self.ask("list", self.home.as_uri()), found)
+
+    def test_beside(self):
+        found = self.ask("beside", (self.home / "B/10 end.mp3").as_uri())
+        self.assertEqual(found["all"][found["at"]]["name"], "10 end")
+        found = self.ask("beside", self.home / "odd")
+        self.assertEqual(found["all"][found["at"]]["name"], "odd")
+        self.assertEqual(subprocess.run([self.tool, "beside", self.home / "gone"], check=False).returncode, 1)
+
+
 class Alarms(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

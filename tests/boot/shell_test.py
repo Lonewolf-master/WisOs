@@ -280,6 +280,25 @@ start sleep 500; start wisos-program monitor; sleep 12; program monitor state; s
 echo "WISOS-INFO monitor: $(ps -o %cpu=,rss= -C shell-tasks -C python3 -u wisos 2>/dev/null | head -n 2 | tr '\n' ' ')"; pkill -u wisos -f shell/monitor.qml
 as_user mkdir -p /home/wisos/Pictures; as_user cp /usr/share/wisos/styles/waterline.png "/home/wisos/Pictures/a b.png"; start wisos-program pictures "/home/wisos/Pictures/a b.png"; sleep 8; program pictures state; say pictures sh -c "echo '$(program pictures state)' | grep -q 'a b.png shown'"; echo "WISOS-ASK picture pictures"; sleep 4
 program pictures change x; sleep 3; echo "WISOS-ASK picture pictures-change"; sleep 4; program pictures save; sleep 5; say pictures-copy test -s "/home/wisos/Pictures/a b (changed).png"; pkill -u wisos -f shell/pictures.qml
+as_user python3 -c '
+import math, os, struct, wave
+os.makedirs("/home/wisos/Music/Band", exist_ok=True); os.makedirs("/home/wisos/Videos", exist_ok=True)
+for name, tone in (("1 First", 440), ("2 Second", 330)):
+    with wave.open(f"/home/wisos/Music/Band/{name}.wav", "wb") as out:
+        out.setparams((1, 2, 16000, 0, "NONE", ""))
+        out.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(i * tone * 6.283 / 16000))) for i in range(16000 * 60)))
+# ffmpeg looks inside, not at the name: this one is the simplest kind of film there is.
+with open("/home/wisos/Videos/Lake.mkv", "wb") as out:
+    out.write(b"YUV4MPEG2 W160 H120 F10:1 Ip A1:1 C420jpeg\n")
+    for i in range(300):
+        out.write(b"FRAME\n" + bytes((x + y + i * 3) % 256 for y in range(120) for x in range(160)) + bytes([90]) * 4800 + bytes([160]) * 4800)'
+start wisos-program player; sleep 9; program player play 0; sleep 4; program player state; say player-sound sh -c "echo '$(program player state)' | grep -qE '^2 1 plays sound [1-9][0-9]* heard 1 First'"; echo "WISOS-ASK picture player-list"; sleep 4
+keys() { as_user busctl --user "$@"; }
+say player-keys sh -c "echo '$(keys get-property org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus)' | grep -q Playing"; line rise happens; sleep 3; echo "WISOS-ASK picture player-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+keys call org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Next; sleep 3; program player show stage; sleep 2; echo "WISOS-ASK picture player-song"; sleep 4; say player-next sh -c "echo '$(program player state)' | grep -q '2 Second'"
+# A file opened from elsewhere goes to the player that is open.
+start wisos-program player /home/wisos/Videos/Lake.mkv; sleep 6; program player state; say player-film sh -c "echo '$(program player state)' | grep -qE 'plays film [1-9][0-9]* heard Lake'"; say player-one test "$(pgrep -cu wisos -f shell/player.qml)" = 1; echo "WISOS-ASK picture player-film"; sleep 4
+as_user journalctl --user --no-pager -o cat -n 300 | grep -iE "player|multimedia|ffmpeg" | sort -u | head -15; pkill -u wisos -f shell/player.qml
 start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock show timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
 start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
@@ -414,7 +433,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 97
+CHECKS = 102
 
 
 def main():

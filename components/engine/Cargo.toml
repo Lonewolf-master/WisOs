@@ -15,6 +15,10 @@ path = "src/tasks.rs"
 name = "shell-choices"
 path = "src/choices.rs"
 
+[[bin]]
+name = "shell-media"
+path = "src/media.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 

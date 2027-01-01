@@ -6,7 +6,14 @@ name="${1:-}"
 config="${WISOS_SHELLS:-/usr/share/wisos/shell}/$name.qml"
 if [[ ! "$name" =~ ^[a-z]+$ || ! -f "$config" ]]; then echo "Usage: wisos-program NAME, for example: wisos-program calculator" >&2; exit 2; fi
 design="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop" 2>/dev/null || cat /usr/share/wisos/desktop-default 2>/dev/null)"
-if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
+# A film cannot be drawn in the plain way, so the player always draws like a game.
+if [[ $name != player ]] && ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
+# There is one player: a second song goes to the one that is open.
+mine=(busctl --user --quiet call org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2)
+if [[ $name == player ]] && "${mine[@]}" org.mpris.MediaPlayer2 Raise 2>/dev/null; then
+    if [[ -n "${2:-}" ]]; then "${mine[@]}" org.mpris.MediaPlayer2.Player OpenUri s "$2"; fi
+    exit
+fi
 # A file to open, for the programs that show one.
 export WISOS_FILE="${2:-}" WISOS_DESIGN="$design"
 exec quickshell -p "$config"

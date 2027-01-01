@@ -22,6 +22,8 @@ class Updates(unittest.TestCase):
     def test_the_image_does_not_trust_a_practice_key(self):
         parts = re.search(r'packages\.sh" .*"\$VERSION" (.*)', (ROOT / "image/build.sh").read_text()).group(1)
         self.assertEqual(parts.split(), ["system", "engine", "themes"])
+        known = re.search(r"^        (.+)\) \"\$part\" ;;", (ROOT / "packaging/packages.sh").read_text(), re.M).group(1).split(" | ")
+        self.assertLessEqual(set(parts.split()), set(known), "packages.sh does not know this part")
 
 
 if __name__ == "__main__":

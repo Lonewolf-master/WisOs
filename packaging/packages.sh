@@ -2,7 +2,7 @@
 # Makes Debian packages of WisOs' own parts, so an installed WisOs can update them.
 # Usage: packages.sh OUTPUT_FOLDER VERSION PART...
 #   system   our programs, settings, WinPodX, umu and Wistoria
-#   engine   our programs in Rust, for the kind of processor this runs on
+#   engine   our programs in Rust and C++, for the kind of processor this runs on
 #   themes   icons and window looks: large, so with a number of their own
 #   source   where updates come from, and the public key that proves them.
 #            Needs WISOS_KEY, a file with the public key. Not in the image yet.
@@ -41,9 +41,10 @@ pack() { # name number description [more control lines]
 
 engine() {
     "$src/components/engine/build.sh" "$work/wisos-engine"
+    "$src/components/engine/build-qt.sh" "$work/wisos-engine"
     local kind
     kind="$(dpkg --print-architecture)"
-    pack wisos-engine "$number" "The parts of WisOs that run all the time, in Rust" "Depends: libc6, libgcc-s1"
+    pack wisos-engine "$number" "The compiled parts of WisOs, in Rust and C++" "Depends: libc6, libgcc-s1, libstdc++6, libqt6qml6, libqt6dbus6"
 }
 
 system() {
@@ -82,7 +83,7 @@ update_source() {
 
 for part in "$@"; do
     case "$part" in
-        system | themes) "$part" ;;
+        system | engine | themes) "$part" ;;
         source) update_source ;;
         *) echo "Unknown part: $part" >&2; exit 2 ;;
     esac

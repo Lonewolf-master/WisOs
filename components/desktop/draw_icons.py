@@ -74,6 +74,7 @@ def objects(face):
             fill("M4 28C14 28 17 28 23 26.500s12-1.500 18 0S50 28 60 28l-2 22q0 5-5 5H11q-5 0-5-5Z", "url(#g)"))),
         "archives": ("gold", fill("M8 20 14 8h36l6 12Z", tone["gold"][2]) + box(7, 19, 50, 38, 5, "url(#g)") + box(26, 8, 12, 26, 2, white) +
                      line("M32 12v2M32 18v2M32 24v2", tone["gold"][2], 3) + box(27, 29, 10, 11, 3, slate[1])),
+        "player": ("dusk", box(6, 10, 52, 44, 10, "url(#g)") + box(6, 42, 52, 12, 6, slate[1]) + fill("M26 18v20l17-10Z", white) + line("M13 48h38", "#8fa0ba", 3) + dot(29, 48, 4, sun)),
         "pictures": ("dusk", box(14, 6, 44, 38, 6, "#b9c6da", ' transform="rotate(8 36 25)"') + box(5, 14, 48, 42, 6, white) + fill("M10 19h38v28H10Z", "url(#g)") +
                      fill("m10 47 12-15 9 9 6-6 11 12Z", tone["dusk"][2]) + dot(38, 26, 4, white)),
         "documents": ("paper", sheet() + line("M19 17h14M19 25h26M19 33h26", tone["paper"][2], 3) + box(6, 39, 38, 17, 5, tone["coral"][1]) + line("M13 51v-7h3a2.500 2.500 0 0 1 0 5h-3M24 44v7h2a3.500 3.500 0 0 0 0-7zM37 44h-4v7M33 47.500h3", white, 2.4)),
@@ -130,6 +131,7 @@ def drawing(face, name):
 APPS = [
     ("files", "wisos-files system-file-manager org.kde.dolphin file-manager"),
     ("archives", "ark org.kde.ark"),
+    ("player", "wisos-player"),
     ("pictures", "wisos-pictures gwenview org.kde.gwenview"),
     ("documents", "okular org.kde.okular"),
     ("text", "kate org.kde.kate kwrite"),
