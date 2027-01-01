@@ -135,7 +135,7 @@ echo "WISOS-ASK picture activity-pill"; sleep 4
 as_user wisos-activity film "<b>Saving</b> a film"; sleep 1
 echo "WISOS-ASK click 500 20"; sleep 2
 echo "WISOS-ASK picture activity-open"; sleep 4
-activities() { as_user quickshell ipc -p /usr/share/wisos/shell call activities list; }
+activities() { as_user quickshell ipc -p /usr/share/wisos/shell call activities titles; }
 activities; say activities-two test "$(activities | grep -c .)" = 2
 as_user wisos-activity photos --end; as_user wisos-activity film --end; sleep 1
 say activities-end test -z "$(activities)"
@@ -238,6 +238,7 @@ echo "WISOS-ASK picture controls"; sleep 4
 echo "WISOS-ASK click 400 60"; sleep 3
 say click-beside-closes test -z "$(line state)"
 PLAYERas_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
+as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call activities titles | grep -q photos; say activity test $? = 0
 echo "WISOS-ASK picture wave"; sleep 4
 echo "WISOS-ASK click 500 965"; sleep 3
 say opens-now test "$(line state)" = happens
@@ -259,7 +260,7 @@ say still-running test "$(as_user systemctl --user show -p NRestarts --value wis
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-WATERLINE_CHECKS = 11
+WATERLINE_CHECKS = 12
 
 
 def main():

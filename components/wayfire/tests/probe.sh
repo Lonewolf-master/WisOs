@@ -64,7 +64,7 @@ shell=$!
 sleep 12
 say our-shell-runs kill -0 $shell
 shot waterline-on-wayfire
-quickshell ipc -p /usr/share/wisos/shell/waterline.qml call line show programs; sleep 4
+quickshell ipc -p /usr/share/wisos/shell/waterline.qml call line rise programs; sleep 4
 shot programs-on-wayfire
 say line-rises sh -c '[ "$(quickshell ipc -p /usr/share/wisos/shell/waterline.qml call line state)" = programs ]'
 echo "WISOS-INFO wayfire $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$way/smaps_rollup) MB, shell $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$shell/smaps_rollup) MB"

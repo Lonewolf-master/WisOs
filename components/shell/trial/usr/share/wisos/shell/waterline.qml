@@ -64,7 +64,8 @@ ShellRoot {
     IpcHandler {
         target: "line"
 
-        function show(what: string): void {
+        // Not "show": quickshell's own command would take that word.
+        function rise(what: string): void {
             if (["programs", "happens", "controls"].includes(what))
                 shell.lines[0]?.show(what);
         }

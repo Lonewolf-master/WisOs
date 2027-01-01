@@ -73,7 +73,8 @@ Singleton {
     IpcHandler {
         target: "activities"
 
-        function show(name: string, title: string, detail: string, percent: int): void {
+        // Not "show" or "list": quickshell's own command would take those words.
+        function put(name: string, title: string, detail: string, percent: int): void {
             activities.show(name, title, detail, percent);
         }
 
@@ -81,7 +82,7 @@ Singleton {
             activities.end(name);
         }
 
-        function list(): string {
+        function titles(): string {
             return activities.all.map(one => `${one.name}\t${one.percent}\t${one.title}`).join("\n");
         }
     }
