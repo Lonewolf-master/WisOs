@@ -94,6 +94,14 @@ class Designs(unittest.TestCase):
             for number, line in enumerate(file.read_text().split("\n"), 1):
                 self.assertNotRegex(line.split("//")[0], r'(?<![.\w"])(left|right|top|bottom|baseline)\.(?!\w*:|(left|right|top|bottom)\b)[a-z]', f"{file.name}:{number}")
 
+    def test_every_part_has_its_own_name(self):
+        """Two parts with one name in a file: then the desktop does not open."""
+        for file in SHELL.glob("*.qml"):
+            names = re.findall(r"^\s*id: (\w+)$", file.read_text(), re.M)
+            # Each of these stands in a list of its own, where Qt allows it.
+            fine = {"Gallery.qml": ["one"], "Programs.qml": ["picture"]}.get(file.name, [])
+            self.assertEqual(sorted({one for one in names if names.count(one) > 1}), fine, file.name)
+
     def test_the_lock_screen_draws_from_files(self):
         """KDE's program for it blocks drawings that stand in the code, so the buttons were empty."""
         folder = SHELL.parents[6] / "components/desktop/files/usr/share/plasma/shells/org.wisos.lock/contents/lockscreen"
