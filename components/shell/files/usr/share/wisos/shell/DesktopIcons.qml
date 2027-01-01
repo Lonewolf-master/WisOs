@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import org.kde.kirigami as Kirigami
 import org.kde.private.desktopcontainment.folder as Folder
 
@@ -31,14 +32,6 @@ GridView {
         adapterIconSize: 52
         adapterVisibleArea: Qt.rect(icons.contentX, icons.contentY, icons.width, icons.height)
         Component.onCompleted: files.viewAdapter = view
-    }
-
-    // At a restart KDE's part can be asked before the places are known, and then
-    // keeps a general icon. So once more, shortly after.
-    Timer {
-        interval: 1500
-        running: true
-        onTriggered: files.refresh()
     }
 
     // The free place of the desktop.
@@ -74,7 +67,8 @@ GridView {
             y: 8
             width: 52
             height: 52
-            source: file.model.decoration
+            // After a restart KDE's part keeps a general icon for programs, so theirs is looked up.
+            source: (String(file.model.fileName).endsWith(".desktop") ? DesktopEntries.byId(file.model.fileName.slice(0, -8))?.icon : "") || file.model.decoration
         }
 
         Text {

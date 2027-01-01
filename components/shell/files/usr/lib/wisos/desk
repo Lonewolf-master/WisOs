@@ -1,0 +1,15 @@
+#!/bin/bash
+# desk clear   puts all windows away, so the desktop can be seen
+# desk back    brings them back
+# KWin has a call for this, but takes it back as soon as the caller ends. Its own
+# shortcut stays. It goes back and forth, so first look how things are.
+set -u
+case "${1:-}" in
+    clear) want=true ;;
+    back) want=false ;;
+    *) echo "Usage: desk clear|back" >&2; exit 2 ;;
+esac
+now="$(busctl --user get-property org.kde.KWin /KWin org.kde.KWin showingDesktop)" || exit 1
+if [[ "$now" != "b $want" ]]; then
+    exec busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "Show Desktop"
+fi
