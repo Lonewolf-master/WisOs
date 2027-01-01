@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 21:49 UTC (1 Jan) | Window test 3090251: the Island's ten shapes, the choice of them and the speaking bars open in both designs | Passed. Not yet seen on a desktop |
 | 21:44 UTC (1 Jan) | Ten shapes of the Island in both designs, Pebble first, with a choice of shape and size (founder's decision); the music's bars also for speaking (founder's wish) | Written, quick checks passed. Not yet seen on a desktop |
 | 21:44 UTC (1 Jan) | Full build 16aac47 stopped in the image's setup, right after the check of the wallet | Cause not known yet; a small test runs (`image/names_test.sh`) |
 | 20:55 UTC (1 Jan) | Fingerprint page in Settings, on fprintd (founder's wish) | Written. Needs a PC with a reader |

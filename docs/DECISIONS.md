@@ -2,6 +2,19 @@
 
 Each design choice, the options and why. Newest first.
 
+## 55. Ten shapes of the Island, Pebble first (founder, 1 January 2027)
+**Need (founder):** several Islands to choose from, one as the default, and the user can change it.
+
+| Option | For | Against |
+|---|---|---|
+| One shape for each design, as before | Least to test | No choice |
+| A file of its own for each shape | Each can differ in everything | Ten times the code; every new function must be built ten times |
+| **One Island, ten outlines** (`island.js`) | Every function works in every shape at once; both designs share it | A shape cannot behave completely differently |
+
+**Decided:** all ten, in both designs; each design remembers its own. Pebble is the default in both. Only Wave in Waterline rises from the line at the bottom; the others stand on top. While speaking, the bars of the music show instead of a zigzag.
+
+**Limit:** the desktop is not told how loud a song is, so the bars show only that music plays. For speaking they follow the real voice.
+
 ## 54. News widgets: which sites (1 January 2027)
 **Need (founder):** news by category instead of the weather, "from Google and others like Hugging Face".
 
