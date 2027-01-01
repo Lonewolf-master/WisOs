@@ -15,6 +15,8 @@ The founder asked to add Wayfire, and gave the design of Classic WisOs to the ag
 | Hyprland | More users, rich animations | Only in Debian's backports, changes quickly |
 | KWin again | Everything we have works at once | Window animations are harder to write |
 
+**Two designs for Classic (founder, same day):** the agent may make two. "Waterline" is accepted. Users will be able to choose between several designs.
+
 **What Wayfire does not change:** the Dynamic Island is drawn by Quickshell, not by KWin or Wayfire. It can move the same way on both. Wayfire gives freedom for the *windows*: how they open, bend, and fly into the Dock or Island.
 
 **Main risk:** our Dock, program name and workspaces use KDE's list of windows, which Wayfire does not offer. Snap layouts, night light, brightness and the Android and Windows windows also rest on KWin. Each needs a second way, and each doubles a test. So: first a small trial that lists what fails, then building.

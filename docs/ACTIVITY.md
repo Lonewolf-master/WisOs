@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:07 UTC (1 Jan) | One SSD for both kinds of PC (53111629175) | AMD64 part passed and ARM64 was added. Then the disk password was asked as plain text, also on the serial port, and the test stopped. Option for Plymouth added; needs a new ARM64 image |
+| 09:07 UTC (1 Jan) | First Wayfire trial (53116672089) | Wayfire did not start: it must be told which graphics device to use. Corrected, started again |
+| 09:07 UTC (1 Jan) | Second design for Classic WisOs, "Horizon" | Founder allowed two designs and accepted "Waterline". Clickable prototype made; not in WisOs |
 | 09:01 UTC (1 Jan) | Classic WisOs in the "Waterline" design, first version in our shell | Written: one line at the bottom, everything rises out of it. First run on a virtual desktop started. Not in WisOs |
 | 09:00 UTC (1 Jan) | Full build 53111629261 and merge to `main` (pull request 18) | All nine jobs passed, pictures looked at. Merged. Next full build started with the file list and PackageKit corrections |
 | 09:00 UTC (1 Jan) | Our own shell: search (53114370255) | Found Bluetooth and opened its page; KDE took over when the shell could not start. The sum failed: the test had left the message panel open. Test corrected |

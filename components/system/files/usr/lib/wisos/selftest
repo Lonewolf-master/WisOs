@@ -660,9 +660,12 @@ installer_features() {
     # Live: the page was written by the hardware check. Installed: the answer
     # was saved (the install test answers yes under UEFI and no under BIOS).
     if [[ -d /run/live/medium ]]; then
-        python3 -c 'import json; json.load(open("/etc/calamares/modules/features.conf"))' &&
-            [[ "$(as_user kreadconfig6 --file kscreenlockerrc --group Daemon --key Autolock)" == false ]] &&
-            runuser -u nobody -- timeout $((10 * SLOW)) su wisos -s /bin/true </dev/null  # no password before installing
+        local wrong=""
+        python3 -c 'import json; json.load(open("/etc/calamares/modules/features.conf"))' || wrong+=" page"
+        [[ "$(as_user kreadconfig6 --file kscreenlockerrc --group Daemon --key Autolock)" == false ]] || wrong+=" screen-lock"
+        # no password before installing
+        runuser -u nobody -- timeout $((10 * SLOW)) su wisos -s /bin/true </dev/null || wrong+=" password"
+        [[ -z "$wrong" ]] || { echo "WISOS-INFO installer features, wrong:$wrong" >/dev/ttyS0; return 1; }
     elif [[ -d /sys/firmware/efi ]]; then
         [[ -e /var/lib/wisos/choices/android-yes ]]
     else

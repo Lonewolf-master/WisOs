@@ -312,7 +312,7 @@ def add_repair(root, medium=Path("/run/live/medium")):
         run("umount", place)
     number = run("blkid", "-p", "-s", "UUID", "-o", "value", device)
     # As in /etc/default/grub.d/wisos-screen.cfg: ask on the screen, not on a serial port.
-    screen = " console=tty0" if os.uname().machine == "aarch64" else ""
+    screen = " console=tty0 plymouth.ignore-serial-consoles" if os.uname().machine == "aarch64" else ""
     entry = Path(root) / "etc/grub.d/42_wisos_repair"
     entry.write_text(f"""#!/bin/sh
 cat <<'MENU'

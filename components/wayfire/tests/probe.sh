@@ -30,9 +30,15 @@ cat >/run/inside.sh <<'END'
 # Runs as the user, with a message channel of its own.
 say() { if "${@:2}"; then echo "WISOS-WAYFIRE $1 pass"; else echo "WISOS-WAYFIRE $1 fail"; fi; }
 export XDG_RUNTIME_DIR=/run/tester XDG_CURRENT_DESKTOP=Wayfire WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER_ALLOW_SOFTWARE=1
-wayfire -c ~/wayfire.ini >~/wayfire.log 2>&1 &
-way=$!
-for ((i = 0; i < 20; i++)); do [[ -S /run/tester/wayland-1 ]] && break; sleep 1; done
+# Without a real graphics card it must be told which device to draw with.
+for device in /dev/dri/renderD* /dev/dri/card*; do
+    [[ -e "$device" ]] || continue
+    WLR_RENDER_DRM_DEVICE=$device wayfire -c ~/wayfire.ini >~/wayfire.log 2>&1 &
+    way=$!
+    for ((i = 0; i < 15; i++)); do [[ -S /run/tester/wayland-1 ]] && break 2; kill -0 $way 2>/dev/null || break; sleep 1; done
+    echo "WISOS-INFO $device did not work"; tail -n 12 ~/wayfire.log
+    kill $way 2>/dev/null || true
+done
 say starts test -S /run/tester/wayland-1
 if [[ ! -S /run/tester/wayland-1 ]]; then tail -n 40 ~/wayfire.log; exit 0; fi
 export WAYLAND_DISPLAY=wayland-1 QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
