@@ -13,7 +13,7 @@ PanelWindow {
     property real at: 0
     readonly property var front: Windows.front
     // The Island in the middle needs its room.
-    readonly property real room: (Theme.horizon ? width / 2 - 215 : width - signs.width - 40) - 20
+    readonly property real room: (Theme.horizon ? width / 2 - 215 : width - endPart.width - 40) - 20
 
     function drop(what: string, item: Item): void {
         if (open === what) {
@@ -40,10 +40,10 @@ PanelWindow {
     WlrLayershell.namespace: "wisos-bar"
     WlrLayershell.layer: WlrLayer.Top
     mask: Region {
-        item: Theme.horizon ? left : strip
+        item: Theme.horizon ? startPart : strip
 
         Region {
-            item: right
+            item: endPart
         }
     }
 
@@ -100,7 +100,7 @@ PanelWindow {
     }
 
     Rectangle {
-        id: words
+        id: startPart
 
         x: Theme.horizon ? 12 : 4
         y: Theme.horizon ? 10 : 0
@@ -160,18 +160,18 @@ PanelWindow {
     }
 
     Rectangle {
-        id: signs
+        id: endPart
 
         anchors.right: parent.right
         anchors.rightMargin: Theme.horizon ? 12 : 4
-        y: words.y
+        y: startPart.y
         visible: signs.width > 0
         width: signs.width + 24
-        height: words.height
+        height: startPart.height
         radius: 19
-        color: words.color
+        color: startPart.color
         border.color: Theme.edge
-        border.width: words.border.width
+        border.width: startPart.border.width
 
         Row {
             id: signs
