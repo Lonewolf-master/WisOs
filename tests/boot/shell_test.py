@@ -274,6 +274,7 @@ start wisos-program notes; sleep 7; program notes create; sleep 3; program notes
 say notes-saved sh -c "grep -rqx -- '- \\[ \\] Buy milk' /home/wisos/Documents/Notes"; program notes todo; sleep 2; echo "WISOS-ASK picture notes-todo"; sleep 4; pkill -u wisos -f shell/notes.qml
 start sleep 500; start wisos-program monitor; sleep 12; program monitor state; say monitor sh -c "echo '$(program monitor state)' | grep -qE '^[1-9]'"; echo "WISOS-ASK picture monitor"; sleep 4
 echo "WISOS-INFO monitor: $(ps -o %cpu=,rss= -C shell-tasks -C python3 -u wisos 2>/dev/null | head -n 2 | tr '\n' ' ')"; pkill -u wisos -f shell/monitor.qml
+start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock show timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
 start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
 nmcli connection add type wireguard ifname wgtest con-name "Work" autoconnect no wireguard.private-key "$(head -c 32 /dev/urandom | base64)" ipv4.method manual ipv4.addresses 10.8.0.2/32 ipv6.method disabled
@@ -407,7 +408,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 90
+CHECKS = 91
 
 
 def main():

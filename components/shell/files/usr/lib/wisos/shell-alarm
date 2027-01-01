@@ -1,0 +1,175 @@
+#!/usr/bin/python3
+"""Alarms, timers and the time elsewhere, for Wis Clock.
+
+  shell-alarm list                          {"alarms": [...], "timers": [...]}
+  shell-alarm add HH:MM DAYS [NAME]         DAYS: "once", or days such as Mon,Tue
+  shell-alarm on|off|remove ID
+  shell-alarm timer SECONDS [NAME]          rings after that time
+  shell-alarm stop ID                       ends a timer that still runs
+  shell-alarm zones [NAME...]               minutes from UTC now; without names, which there are
+  shell-alarm ring ID                       started by systemd
+
+Linux's own timekeeper, systemd, wakes this up, so it rings with the window closed and
+after a restart. It cannot ring while the PC sleeps or is off."""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import uuid
+import zoneinfo
+from datetime import datetime
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+FILE = CONFIG / "wisos-alarms.json"
+UNITS = CONFIG / "systemd/user"
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+SOUND = "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"
+
+
+def load():
+    try:
+        all_ = json.loads(FILE.read_text())
+        return {"alarms": list(all_["alarms"]), "timers": [one for one in all_["timers"] if one["end"] > time.time() - 5]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"alarms": [], "timers": []}
+
+
+def save(all_):
+    FILE.parent.mkdir(parents=True, exist_ok=True)
+    beside = FILE.with_suffix(f".{os.getpid()}")
+    beside.write_text(json.dumps(all_, ensure_ascii=False) + "\n")
+    beside.replace(FILE)
+
+
+def systemctl(*words):
+    return subprocess.run(["systemctl", "--user", *words], capture_output=True, text=True, check=False).returncode
+
+
+def unit(ident):
+    return UNITS / f"wisos-alarm-{ident}.timer"
+
+
+def when(alarm):
+    if alarm["days"]:
+        return f"{','.join(alarm['days'])} *-*-* {alarm['time']}:00"
+    # Once: the next time the clock shows this.
+    hour, minute = map(int, alarm["time"].split(":"))
+    now = datetime.now()
+    day = now.date() if (hour, minute) > (now.hour, now.minute) else datetime.fromtimestamp(time.time() + 86400).date()
+    return f"{day} {alarm['time']}:00"
+
+
+def switch(alarm, on):
+    alarm["on"] = on
+    path = unit(alarm["id"])
+    if not on:
+        systemctl("disable", "--now", path.name)
+        path.unlink(missing_ok=True)
+        systemctl("daemon-reload")
+        return 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"[Unit]\nDescription=Alarm of Wis Clock\n[Timer]\nOnCalendar={when(alarm)}\nAccuracySec=1s\nUnit=wisos-alarm@{alarm['id']}.service\n[Install]\nWantedBy=timers.target\n")
+    systemctl("daemon-reload")
+    return systemctl("enable", "--now", path.name)
+
+
+def words_of(name):
+    # It stands in a message and in a file of ours, never in a command.
+    return re.sub(r"[\x00-\x1f]", " ", name).strip()[:80]
+
+
+def ring(ident):
+    all_ = load()
+    alarm = next((one for one in all_["alarms"] + all_["timers"] if one["id"] == ident), None)
+    if not alarm:
+        return 1
+    timer = "end" in alarm
+    title = alarm["name"] or ("The time is up" if timer else alarm["time"])
+    if timer:
+        all_["timers"].remove(alarm)
+        save(all_)
+    elif not alarm["days"]:
+        switch(alarm, False)
+        save(all_)
+    message = subprocess.Popen(["notify-send", "--app-name=Clock", "--icon=wisos-clock", "--urgency=critical", "--wait", "--action=stop=Stop", "--action=later=5 minutes more",
+                                title, "Timer" if timer else f"Alarm, {alarm['time']}"], stdout=subprocess.PIPE, text=True)
+    until = time.monotonic() + float(os.environ.get("WISOS_RING", "180"))
+    while message.poll() is None and time.monotonic() < until:
+        if subprocess.run(["pw-play", SOUND], capture_output=True, check=False).returncode:
+            time.sleep(1)
+    if message.poll() is None:
+        # Nobody was there. The message stays in the list; only the sound ends.
+        message.terminate()
+        return 0
+    if message.stdout.read().strip() == "later":
+        return start_timer(300, title)
+    return 0
+
+
+def start_timer(seconds, name):
+    ident = uuid.uuid4().hex[:8]
+    all_ = load()
+    all_["timers"].append({"id": ident, "name": words_of(name), "end": time.time() + seconds, "all": seconds})
+    save(all_)
+    return subprocess.run(["systemd-run", "--user", "--quiet", "--collect", f"--unit=wisos-timer-{ident}", f"--on-active={seconds}", "--timer-property=AccuracySec=200ms",
+                           os.path.abspath(__file__), "ring", ident], check=False).returncode
+
+
+def zones(names):
+    if not names:
+        # "Region/City"; what has no region is an old name.
+        return sorted(one for one in zoneinfo.available_timezones() if "/" in one and not one.startswith(("Etc/", "SystemV/", "US/", "posix", "right")))
+    found = {}
+    for name in names:
+        try:
+            found[name] = int(datetime.now(zoneinfo.ZoneInfo(name)).utcoffset().total_seconds() // 60)
+        except (ValueError, OSError, zoneinfo.ZoneInfoNotFoundError):
+            continue
+    return found
+
+
+def main(words):
+    match words:
+        case ["list"]:
+            print(json.dumps(load()))
+        case ["zones", *names]:
+            print(json.dumps(zones(names)))
+        case ["add", at, days, *name] if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at) and (days == "once" or all(one in DAYS for one in days.split(","))) and len(name) < 2:
+            all_ = load()
+            chosen = [] if days == "once" else [one for one in DAYS if one in days.split(",")]
+            alarm = {"id": uuid.uuid4().hex[:8], "time": at, "days": chosen, "name": words_of(name[0]) if name else "", "on": True}
+            all_["alarms"].append(alarm)
+            all_["alarms"].sort(key=lambda one: one["time"])
+            code = switch(alarm, True)
+            save(all_)
+            return code
+        case [("on" | "off" | "remove") as what, ident]:
+            all_ = load()
+            alarm = next((one for one in all_["alarms"] if one["id"] == ident), None)
+            if not alarm:
+                return 1
+            code = switch(alarm, what == "on")
+            if what == "remove":
+                all_["alarms"].remove(alarm)
+            save(all_)
+            return code
+        case ["timer", seconds, *name] if seconds.isdigit() and 0 < int(seconds) <= 359999 and len(name) < 2:
+            return start_timer(int(seconds), name[0] if name else "")
+        case ["stop", ident] if re.fullmatch(r"[0-9a-f]{8}", ident):
+            all_ = load()
+            all_["timers"] = [one for one in all_["timers"] if one["id"] != ident]
+            save(all_)
+            return systemctl("stop", f"wisos-timer-{ident}.timer")
+        case ["ring", ident]:
+            return ring(ident)
+        case _:
+            print(__doc__, file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

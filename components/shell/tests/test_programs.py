@@ -109,6 +109,60 @@ class Notes(unittest.TestCase):
             self.assertEqual(self.run_tool("new", name).returncode, 2, name)
 
 
+class Alarms(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        for name, text in {"systemctl": "", "systemd-run": "", "pw-play": "sleep 0.1", "notify-send": "sleep 0.2; echo ${ANSWER:-stop}"}.items():
+            (self.home / name).write_text(f'#!/bin/bash\necho "{name} $*" >>"$CALLS"\n{text}\n')
+            (self.home / name).chmod(0o755)
+
+    def run_tool(self, *words, answer="stop"):
+        calls = self.home / "calls"
+        calls.write_text("")
+        done = subprocess.run([TOOLS / "shell-alarm", *words], capture_output=True, text=True, check=False, env={
+            "PATH": f"{self.home}:{os.environ['PATH']}", "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home), "CALLS": str(calls), "ANSWER": answer, "WISOS_RING": "5"})
+        return done, calls.read_text()
+
+    def all(self):
+        return json.loads(self.run_tool("list")[0].stdout)
+
+    def test_an_alarm_on_days_rings_and_stays(self):
+        self.assertEqual(self.run_tool("add", "07:30", "Fri,Mon", "Work; $(id)")[0].returncode, 0)
+        alarm = self.all()["alarms"][0]
+        unit = self.home / f"systemd/user/wisos-alarm-{alarm['id']}.timer"
+        self.assertIn("OnCalendar=Mon,Fri *-*-* 07:30:00", unit.read_text())
+        self.assertIn("Work; $(id)", self.run_tool("ring", alarm["id"])[1])
+        self.assertTrue(self.all()["alarms"][0]["on"])
+        self.run_tool("off", alarm["id"])
+        self.assertFalse(unit.exists())
+        self.run_tool("remove", alarm["id"])
+        self.assertEqual(self.all()["alarms"], [])
+
+    def test_once_is_off_afterwards(self):
+        self.run_tool("add", "00:00", "once")
+        alarm = self.all()["alarms"][0]
+        self.assertRegex((self.home / f"systemd/user/wisos-alarm-{alarm['id']}.timer").read_text(), r"OnCalendar=\d{4}-\d\d-\d\d 00:00:00")
+        self.run_tool("ring", alarm["id"])
+        self.assertFalse(self.all()["alarms"][0]["on"])
+
+    def test_a_timer_and_five_minutes_more(self):
+        self.assertIn("--on-active=90", self.run_tool("timer", "90", "tea")[1])
+        timer = self.all()["timers"][0]
+        self.assertIn("--on-active=300", self.run_tool("ring", timer["id"], answer="later")[1])
+        self.assertEqual([one["name"] for one in self.all()["timers"]], ["tea"])
+        self.run_tool("stop", self.all()["timers"][0]["id"])
+        self.assertEqual(self.all()["timers"], [])
+
+    def test_zones_and_odd_words(self):
+        zones = json.loads(self.run_tool("zones", "Asia/Tokyo", "Nowhere/X", "../etc/passwd")[0].stdout)
+        self.assertEqual(zones, {"Asia/Tokyo": 540})
+        self.assertIn("Africa/Lagos", json.loads(self.run_tool("zones")[0].stdout))
+        for words in (("add", "24:00", "once"), ("add", "7:30", "once"), ("add", "07:30", "Foo"), ("timer", "0"), ("timer", "x"), ("stop", "a;b"), ()):
+            self.assertEqual(self.run_tool(*words)[0].returncode, 2, words)
+
+
 @unittest.skipUnless(shutil.which("cargo"), "needs Rust")
 class Tasks(unittest.TestCase):
     @classmethod
