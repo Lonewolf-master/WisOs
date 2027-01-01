@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 17:43 UTC (1 Jan) | Island: charging animation with a sound of our own for each design | Stands beside the time until the cable is out, and never takes the place of music or work. Moves once a second, to cost little. Sounds are made by `components/shell/draw_sounds.py`. Not tried on a real laptop |
 | 17:34 UTC (1 Jan) | Settings: our own page for updates | apt does the work as a service of its own, so closing the window never stops it halfway. It never removes a program. Security repairs by themselves can be switched off. Programs from the store still update in Discover |
 | 17:32 UTC (1 Jan) | Long desktop test of e961b1c: 124 of 127 passed | Memory 141 MB (limit 168; it was 170), so the allocator setting works. Failed: program-menus, menu-filled, message-only-listed. Two were mistakes of the test: Dolphin hides its menus, and a timer's message was still shown. Likely cause for Calculator's menus: the bar checked a value that was still the old one; changed, not proven yet. Pictures showed message buttons too narrow, a cut-off row in the controls and Horizon's bar below the Island; all changed |
 | 17:24 UTC (1 Jan) | Settings, Appearance: light and dark by the time of day | Light from 6:15 to 18:15, as Horizon's sun. The desktop's own clock says when; nothing runs for it in between |

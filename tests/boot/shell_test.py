@@ -496,6 +496,9 @@ style horizon; sleep 12
 horizon() { as_user quickshell ipc -p /usr/share/wisos/shell/horizon.qml call "$@"; }
 say horizon-starts horizon line state
 echo "WISOS-ASK picture horizon"; sleep 4
+horizon charging pretend 63; sleep 2; say charging-shows sh -c "echo '$(horizon charging state)' | grep -qx 'true 63 true'"; echo "WISOS-ASK picture horizon-charging"; sleep 6
+say charging-calms sh -c "echo '$(horizon charging state)' | grep -qx 'true 63 false'"; echo "WISOS-INFO while charging: $(horizon activities titles)"
+horizon charging pretend -1; sleep 1; say charging-ends sh -c "echo '$(horizon charging state)' | grep -q '^false'"
 horizon windows away; sleep 3; echo "WISOS-ASK picture horizon-desk"; sleep 4; horizon windows back; sleep 2
 horizon line rise programs; sleep 3; say horizon-programs test "$(horizon line state)" = programs
 echo "WISOS-ASK picture horizon-programs"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
@@ -539,7 +542,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 140
+CHECKS = 143
 
 
 def main():

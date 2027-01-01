@@ -32,6 +32,8 @@ Singleton {
             clear: Number(/^Clear=([\d.]+)$/m.exec(part)?.[1] ?? 0)
         };
     }
+    // The sounds of the system, as chosen in Settings.
+    readonly property bool sounds: !/^Enable=false$/m.test(/^\[Sounds\]$([^[]*)/m.exec(look.text())?.[1] ?? "")
     // Each: on a light surface, on a dark one.
     readonly property var accents: ({
             blue: ["#0b62bb", "#7fc0ff"],

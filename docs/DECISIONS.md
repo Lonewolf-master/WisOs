@@ -2,6 +2,21 @@
 
 Each design choice, the options and why. Newest first.
 
+## 53. Five new parts from the founder's pictures (1 January 2027)
+The founder gave four pictures as ideas and asked for these. Only the ideas are used: no picture, name or logo of others ships.
+
+| Part | What was asked | How |
+|---|---|---|
+| Folders | A second, thick folder style; the user switches in Settings | One more set beside ours, drawn by `draw_icons.py` |
+| Music | A widget in the shape of a folder | A new look in the gallery; real song from any player |
+| Side tab | Values of the PC at the edge; the user chooses which | Hides when not wanted; values from `Values.qml` |
+| Speaking | Hold Ctrl for 5 seconds: the Island records, a wave follows the voice, and after letting go the words can be opened in a program | KWin tells only that Ctrl is held, so no typing is read. Words are made on this PC, without internet |
+| Charging | Animation and sound until the cable is out, without disturbing the Island | Beside the time, one step a second |
+
+**What could fail**
+- *Ctrl is held for other reasons, such as choosing many files:* the Island shows a countdown, and any sound is thrown away unless the user keeps the words.
+- *The speech model is large:* it is not in the image; the user downloads it once.
+
 ## 52. The engine of the Wis Player (1 January 2027)
 **Question:** the founder wants a media player, shown in the Island. What plays?
 

@@ -665,6 +665,10 @@ PanelWindow {
                     font.bold: true
                 }
 
+                Charge {
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
                 // How far the only piece of work is.
                 Rectangle {
                     readonly property int percent: !Activities.brief && Activities.all.length === 1 ? Activities.all[0].percent : -1

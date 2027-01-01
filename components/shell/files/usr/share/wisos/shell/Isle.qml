@@ -143,9 +143,16 @@ PanelWindow {
                 font.bold: true
             }
 
+            // On the black of the Island, in light and dark.
+            Charge {
+                anchors.verticalCenter: parent.verticalCenter
+                ink: "white"
+                glow: "#7fc0ff"
+            }
+
             Words {
                 visible: text
-                width: Math.min(230, implicitWidth)
+                width: Math.min(Charging.on ? 150 : 230, implicitWidth)
                 text: isle.work || isle.music
                 color: "#b9c4d8"
                 font.pixelSize: 15

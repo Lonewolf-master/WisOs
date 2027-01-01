@@ -91,7 +91,9 @@ Singleton {
             if (!battery?.isLaptopBattery)
                 return;
             const level = Math.round(battery.percentage * 100);
-            activities.tell(UPower.onBattery ? qsTr("On battery, %1 %").arg(level) : qsTr("Charging, %1 %").arg(level));
+            // Plugged in is shown beside the time; see Charging.
+            if (UPower.onBattery)
+                activities.tell(qsTr("On battery, %1 %").arg(level));
         }
 
         target: UPower
