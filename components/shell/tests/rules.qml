@@ -48,6 +48,10 @@ ShellRoot {
             width: 400
         }
 
+        UpdatesPage {
+            width: 400
+        }
+
         SoundPage {
             width: 400
         }

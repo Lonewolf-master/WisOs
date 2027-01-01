@@ -78,6 +78,10 @@ path = "src/links.rs"
 [lints.rust]
 unsafe_code = "forbid"
 
+[[bin]]
+name = "shell-updates"
+path = "src/updates.rs"
+
 [profile.release]
 opt-level = "s"
 lto = true

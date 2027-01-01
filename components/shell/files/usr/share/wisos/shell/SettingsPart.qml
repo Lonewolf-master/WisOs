@@ -23,6 +23,7 @@ Loader {
             Ease: ease,
             Printers: printers,
             Wall: wall,
+            Updates: updates,
             Layouts: layouts,
             People: people,
             About: about
@@ -242,6 +243,14 @@ Loader {
             ShortcutsPage {
                 width: parent.width
             }
+        }
+    }
+
+    Component {
+        id: updates
+
+        UpdatesPage {
+            width: parent?.width ?? 0
         }
     }
 

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN" "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<policyconfig>
+  <vendor>WisOs</vendor>
+  <!-- Looking is free for somebody who sits at this PC; every change needs an administrator. -->
+  <action id="org.wisos.updates.look">
+    <description>Look for updates</description>
+    <message>To look for updates, a password is needed.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/wisos/shell-updates</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">look</annotate>
+  </action>
+  <action id="org.wisos.updates.change">
+    <description>Install updates, or change how they come</description>
+    <message>To install updates or change how they come, a password is needed.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/wisos/shell-updates</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">change</annotate>
+  </action>
+</policyconfig>

@@ -461,6 +461,10 @@ settings choose dark auto; sleep 6; hour=$(date +%-H); echo "WISOS-INFO by the t
 if [ "$hour" -ge 7 ] && [ "$hour" -lt 18 ]; then want=BreezeLight; else want=BreezeDark; fi; say follows-the-day grep -q "ColorScheme=$want" /home/wisos/.config/kdeglobals; settings choose dark light; sleep 3
 settings choose accent violet; settings choose clear clear; sleep 4; settings page appearance; sleep 2; echo "WISOS-ASK picture settings-violet"; sleep 4
 say accent-kept sh -c "grep -A3 '^.WisOs.$' /home/wisos/.config/kdeglobals | grep -qx Accent=violet"; settings choose accent design; settings choose clear solid
+settings page updates; sleep 9; echo "WISOS-ASK picture settings-updates"; sleep 4
+echo "WISOS-INFO updates: $(as_user /usr/lib/wisos/shell-updates state | cut -c1-300)"
+/usr/lib/wisos/shell-updates change auto-; say updates-by-hand sh -c "runuser -u wisos -- /usr/lib/wisos/shell-updates state | grep -q '\"auto\":false'"
+/usr/lib/wisos/shell-updates change auto; say updates-by-themselves sh -c "runuser -u wisos -- /usr/lib/wisos/shell-updates state | grep -q '\"auto\":true'"
 settings page storage; sleep 3; echo "WISOS-ASK picture settings-storage"; sleep 4
 settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sleep 4
 # The desktop has noted who sent something, and does what Settings says from now on.
@@ -535,7 +539,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 138
+CHECKS = 140
 
 
 def main():
