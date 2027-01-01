@@ -23,8 +23,8 @@ PanelWindow {
 
     DesktopIcons {
         anchors.fill: parent
-        anchors.topMargin: 44
-        anchors.bottomMargin: 90
+        anchors.topMargin: 12
+        anchors.bottomMargin: Theme.line + 30
         anchors.leftMargin: 12
     }
 }

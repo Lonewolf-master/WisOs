@@ -8,6 +8,11 @@ Package: freerdp3-x11 freerdp-x11 libfreerdp* libwinpr*
 Pin: version /[+]wisos/
 Pin-Priority: 990
 
+Explanation: Draws our own desktop. Debian 13 itself does not have it.
+Package: quickshell libcpptrace1
+Pin: release n=trixie-backports
+Pin-Priority: 990
+
 Explanation: Rarely used widths and weights, 220 MB. Every script stays readable without them.
 Package: fonts-noto-extra fonts-noto-ui-extra fonts-noto-cjk-extra
 Pin: release *

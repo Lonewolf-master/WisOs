@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parent.parent / "trial/usr/bin/wisos-activity"
+TOOL = Path(__file__).resolve().parent.parent / "files/usr/bin/wisos-activity"
 
 
 class Activity(unittest.TestCase):

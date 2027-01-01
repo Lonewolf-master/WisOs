@@ -24,7 +24,7 @@ check() {
 desktop_up() {
     local end=$((SECONDS + WAIT))
     while ((SECONDS < end)); do
-        pgrep -x plasmashell && return 0
+        pgrep -x 'plasmashell|quickshell' && return 0
         sleep 2
     done
     return 1
@@ -33,6 +33,7 @@ desktop_up() {
 style_applied() {
     # The layout is written at first login, so it proves our style was used.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 60 * SLOW))
+    if [[ "$(default_style)" == waterline ]]; then wait_for_style waterline; return; fi
     until grep -q '^icon=wisos-start' "$layout" && grep -q 'wallpapers/WisOs' "$layout"; do
         ((SECONDS < end)) || return 1
         sleep 2
@@ -44,11 +45,16 @@ style_applied() {
 style_now() {
     # Each layout leaves its own mark in the saved panel settings.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc
+    if pgrep -u wisos -x quickshell >/dev/null; then
+        # It answers, so it is not only there but has drawn itself.
+        if waterline line state >/dev/null; then echo waterline; fi
+        return
+    fi
     grep -q '^icon=wisos-start' "$layout" || return 1
     if grep -q '^plugin=org.kde.plasma.appmenu' "$layout"; then echo dock
     elif grep -q '^plugin=org.kde.plasma.panelspacer' "$layout"; then echo centred
     elif grep -q '^location=5' "$layout"; then echo side
-    else echo classic; fi
+    else echo emergency; fi
 }
 
 wait_for_style() {
@@ -65,6 +71,8 @@ as_user() {
         XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 \
         XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg "$@"
 }
+
+waterline() { as_user timeout 10 quickshell ipc -p /usr/share/wisos/shell/waterline.qml call "$@"; }
 
 theme_files_exist() {
     # Every icon set and window frame a style names must be in the image.
@@ -86,7 +94,7 @@ switch_style() {
 
 default_style() {
     case "$(sed -n 's/^LookAndFeelPackage=//p' /usr/share/wisos/xdg/kdeglobals)" in
-        org.wisos.desktop) echo classic ;;
+        org.wisos.desktop) echo waterline ;;
         org.wisos.wisos) echo side ;;
         org.wisos.*) sed -n 's/^LookAndFeelPackage=org.wisos.//p' /usr/share/wisos/xdg/kdeglobals ;;
         *) return 1 ;;
@@ -96,7 +104,7 @@ default_style() {
 styles_switch() {
     local first style
     first="$(default_style)" || return 1
-    for style in classic centred dock side "$first"; do
+    for style in waterline centred dock side "$first"; do
         switch_style "$style" || { echo "WISOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; return 1; }
     done
     # Finish on another layout in one live test, so the screenshots show more styles.
@@ -144,7 +152,7 @@ island_works() {
     # Pretends to copy files, so the island has progress to show. The job ends
     # by itself when this small program stops.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc
-    grep -q '^plugin=org.wisos.island' "$layout" || return 1
+    [[ "$(style_now)" == waterline ]] || grep -q '^plugin=org.wisos.island' "$layout" || return 1
     as_user systemd-run --user --collect --unit=wisos-fake-copy python3 -c '
 import dbus, time
 bus = dbus.SessionBus()
@@ -160,6 +168,9 @@ time.sleep(120)
     local active
     active="$(active_window 2>&1 | tail -n 1)"
     if [[ "$active" != *dolphin* ]]; then echo "WISOS-INFO the keyboard went to: $active" >/dev/ttyS0; return 1; fi
+    if [[ "$(style_now)" == waterline ]]; then
+        waterline activities titles | grep -q $'kde\t62\t' || { echo "WISOS-INFO the line does not show the copying" >/dev/ttyS0; return 1; }
+    fi
     # A widget with a mistake still leaves the panel running, so read its log.
     if journalctl -b --no-pager -o cat | grep -m3 'org.wisos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
 }

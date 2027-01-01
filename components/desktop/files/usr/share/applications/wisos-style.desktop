@@ -2,7 +2,7 @@
 Type=Application
 Version=1.0
 Name=Change desktop style
-Comment=Choose between the Classic, Centred, Dock and Side styles
+Comment=Choose between the Waterline, Centred, Dock and Side styles
 Exec=wisos-style
 Icon=preferences-desktop-theme-global
 Terminal=false

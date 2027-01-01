@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Programs and search
+Exec=/usr/lib/wisos/desktop-programs
+NoDisplay=true
+X-KDE-Shortcuts=Meta

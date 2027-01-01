@@ -92,7 +92,7 @@ class ImageConfig(unittest.TestCase):
 
     def test_every_style_is_offered_everywhere(self):
         share = FILES / "usr/share"
-        styles = {"classic", "centred", "dock", "side"}
+        styles = {"waterline", "centred", "dock", "side"}
         modules = FILES / "etc/calamares/modules"
         self.assertEqual(set(re.findall(r"- id: (\w+)", (modules / "style.conf").read_text())), styles)
         self.assertEqual(set(re.findall(r"--default (\w+)", (modules / "setstyle.conf").read_text())), styles)
@@ -111,13 +111,15 @@ class ImageConfig(unittest.TestCase):
         import tempfile
         tool = FILES / "usr/bin/wisos-style"
         with tempfile.NamedTemporaryFile("r") as f:
-            env = {**os.environ, "WISOS_DEFAULTS": f.name}
-            for style, package in (("classic", "desktop"), ("centred", "centred"), ("dock", "dock"), ("side", "wisos")):
+            env = {**os.environ, "WISOS_DEFAULTS": f.name, "WISOS_DEFAULT_DESKTOP": f.name + ".desktop"}
+            for style, package in (("waterline", "desktop"), ("centred", "centred"), ("dock", "dock"), ("side", "wisos")):
                 subprocess.run([tool, "--default", style], env=env, check=True)
                 self.assertIn(f"LookAndFeelPackage=org.wisos.{package}\n", Path(f.name).read_text())
+                self.assertEqual(Path(f.name + ".desktop").read_text(), style + "\n")
             before = Path(f.name).read_text()
             self.assertNotEqual(subprocess.run([tool, "--default", "bad"], env=env, capture_output=True).returncode, 0)
             self.assertEqual(Path(f.name).read_text(), before)
+            Path(f.name + ".desktop").unlink()
 
     def test_android_is_locked_until_the_hardware_check_passes(self):
         hook = (ROOT / "image/hooks/normal/0500-wisos.hook.chroot").read_text()
@@ -188,7 +190,8 @@ class ImageConfig(unittest.TestCase):
         for folder in ("usr/share/applications", "usr/local/share/applications", "etc/xdg/autostart"):
             for entry in (FILES / folder).glob("wisos-*.desktop"):
                 program = re.search(r"(?m)^Exec=(\S+)", entry.read_text()).group(1)
-                if program == "systemsettings":  # KDE's; the self-test looks for it and for the page
+                # Debian's packages; the self-test looks for them.
+                if program in ("systemsettings", "/usr/bin/quickshell"):
                     continue
                 self.assertTrue((FILES / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
 

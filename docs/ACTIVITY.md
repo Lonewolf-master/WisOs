@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:41 UTC (1 Jan) | Waterline becomes the default desktop | Asked by the founder. KDE's own service now starts it, the installer and style chooser offer it, and the old Classic is no longer offered. Quick checks pass; the test with a true sign-in is started |
 | 09:35 UTC (1 Jan) | Horizon with any wallpaper | Found by the founder. The prototype now has three scenes, one own photo with a soft light, or two photos for day and night |
 | 09:35 UTC (1 Jan) | Our shell on a real desktop (53118753187) | First trial: all 22 checks passed, with Debian's Quickshell and activities in the Island. Waterline: 11 of 12; it used 145 MB, more than our limit of 140. Its search now goes out of memory after use |
 | 09:28 UTC (1 Jan) | Widgets for both designs | Prototype: 70 layouts in 14 groups, 7 looks, 11 colours. Founder's goal is about 5,000 designs |

@@ -13,10 +13,10 @@ What is finished, what is being tested and what comes next. Read this first when
 | Encrypted WisOs on an external SSD, step 1 | WOS-FR-007 to 011 | Built. Passed on three virtual PCs, one with Secure Boot; the full build and real PCs are still to come |
 | No writes to the host disk | WOS-FR-010 | Boot-tested in live mode only |
 | Windows-familiar desktop | WOS-FR-003 | Boot-tested |
-| Four desktop styles: Classic, Centred, Dock, Side | WOS-FR-003, 036 | Boot-tested |
+| Desktop styles: Waterline (default), Centred, Dock, Side | WOS-FR-003, 036 | Waterline built and in test; it replaces Classic. The other three are boot-tested |
 | Look-alike icons and window buttons | WOS-FR-003, 036 | Boot-tested |
 | Island: music and copy progress in a small pill, top centre | WOS-FR-003, 036 | Boot-tested; clicking it open and real music are not |
-| Our own shell (founder's component list): Quickshell on KWin, Dock first | WOS-FR-003, 036 | Trial being built. Not in WisOs. Specification: `docs/architecture/shell/DOCK.md` |
+| Our own shell, Quickshell on KWin: Waterline, then Horizon | WOS-FR-003, 036 | Waterline is in the image files, not yet through a full build. Horizon is a prototype |
 | Full likeness, step 1: Start menus and Launchpad-style app grid | WOS-FR-003, 036 | Later, once everything works |
 | Full likeness, step 2: fonts, spacing, icon positions, right-click menus | WOS-FR-003, 036 | Later |
 | Full likeness, step 3: quick settings and notifications panel | WOS-FR-003, 036 | Later |

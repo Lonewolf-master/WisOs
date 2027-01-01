@@ -27,3 +27,7 @@ libkscreen-bin
 # Runs our own windows, which are written in QML
 qml-qt6
 qml6-module-org-kde-plasma-plasma5support
+# Our own desktop, Waterline: what draws it, its letters, and KDE's search
+quickshell
+fonts-atkinson-hyperlegible
+milou

@@ -122,7 +122,7 @@ def show(result):
 
 def installer_page(result):
     """Settings for the installer's "Features" page. JSON is also valid YAML."""
-    picture = "/usr/share/wisos/styles/classic.png"
+    picture = "/usr/share/wisos/styles/waterline.png"
     # Locked features are not mentioned, so the page promises nothing.
     rows = [r for r in result["features"] if r["id"] != "os" and r["state"] != "locked"]
     blocked = [f"{r['name']}: {'; '.join(r['reasons'])}." for r in rows if r["verdict"] == "blocked"]

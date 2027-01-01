@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parent.parent / "trial/usr/lib/wisos/shell-light"
+TOOL = Path(__file__).resolve().parent.parent / "files/usr/lib/wisos/shell-light"
 BUS = r"""#!/bin/bash
 echo "$@" >>"$CALLS"
 case "$*" in

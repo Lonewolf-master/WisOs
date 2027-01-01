@@ -17,7 +17,7 @@ useradd -m tester
 usermod -aG video,render tester 2>/dev/null || true
 chmod a+rw /dev/dri/* 2>/dev/null || true
 mkdir -p /run/tester && chown tester /run/tester && chmod 700 /run/tester
-cp -r "$here/components/shell/trial/usr/." /usr/
+cp -r "$here/components/shell/files/usr/." /usr/
 cat >/home/tester/wayfire.ini <<'END'
 [core]
 plugins = animate autostart blur cube decoration expo fast-switcher foreign-toplevel grid idle ipc ipc-rules move place resize scale session-lock simple-tile stipc switcher vswitch wayfire-shell window-rules wm-actions wobbly xdg-activation

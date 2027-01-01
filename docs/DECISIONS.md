@@ -2,6 +2,20 @@
 
 Each design choice, the options and why. Newest first.
 
+## 45. Waterline is the default desktop (founder, 1 January 2027)
+The founder asked to put both designs into the system, with Waterline as the default, and to remove the old default look. Horizon follows as the second design.
+
+| How it starts | For | Against |
+|---|---|---|
+| **Inside KDE's own service for the desktop (chosen)** | Starts, ends and returns after a crash at the same moments as KDE's; nothing else in KDE changes | We replace a few lines of KDE's service |
+| A second service beside it | Separate | Both could run, or none |
+| A sign-in session of its own | Clean | A second session to keep up to date |
+
+- **Never an empty screen:** after four crashes within a minute, or when a part is missing, KDE's plain desktop comes instead.
+- The style "Classic" is gone from the choice. Its layout stays hidden in the image, only for that emergency.
+- Centred, Dock and Side remain as choices.
+- **Main risk:** KDE's desktop also does unseen work, such as the volume keys, the clipboard history and the progress of copying. The test checks what we know of; the clipboard history is not replaced yet.
+
 ## 44. Wayfire for the second desktop, and who designs which (founder, 1 January 2027)
 The founder asked to add Wayfire, and gave the design of Classic WisOs to the agent. The founder designs the other desktop later.
 

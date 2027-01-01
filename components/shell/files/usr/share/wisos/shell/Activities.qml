@@ -7,13 +7,26 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
+import org.kde.notificationmanager as Kde
 
 Singleton {
     id: activities
 
     readonly property int most: 4
     readonly property int silence: 120000
-    property var all: []
+    property var told: []
+    // KDE's programs report copying and the like in their own way.
+    readonly property int work: jobs.activeJobsCount > 0 ? Math.max(0, Math.min(100, jobs.jobsPercentage)) : -1
+    readonly property string workName: work >= 0 ? jobs.data(jobs.index(0, 0), Kde.Notifications.SummaryRole) || qsTr("Working") : ""
+    readonly property var all: work < 0 ? told : [
+        {
+            name: "kde",
+            title: workName,
+            detail: "",
+            percent: work
+        },
+        ...told
+    ]
     // Shows for some seconds, then goes by itself.
     property string brief: ""
 
@@ -28,20 +41,30 @@ Singleton {
             percent: percent < 0 || percent > 100 ? -1 : percent,
             seen: Date.now()
         };
-        const place = all.findIndex(other => other.name === one.name);
+        const place = told.findIndex(other => other.name === one.name);
         if (place >= 0)
-            all = all.map((other, i) => i === place ? one : other);
-        else if (all.length < most)
-            all = [...all, one];
+            told = told.map((other, i) => i === place ? one : other);
+        else if (told.length < most)
+            told = [...told, one];
     }
 
     function end(name: string): void {
-        all = all.filter(one => one.name !== name);
+        told = told.filter(one => one.name !== name);
     }
 
     function tell(text: string): void {
         brief = text;
         gone.restart();
+    }
+
+    Kde.Notifications {
+        id: jobs
+
+        showNotifications: false
+        showJobs: true
+        showExpired: false
+        showDismissed: true
+        groupMode: Kde.Notifications.GroupDisabled
     }
 
     Timer {
@@ -54,8 +77,8 @@ Singleton {
     Timer {
         interval: 10000
         repeat: true
-        running: activities.all.length > 0
-        onTriggered: activities.all = activities.all.filter(one => Date.now() - one.seen < activities.silence)
+        running: activities.told.length > 0
+        onTriggered: activities.told = activities.told.filter(one => Date.now() - one.seen < activities.silence)
     }
 
     Connections {
