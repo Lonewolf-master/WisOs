@@ -15,6 +15,7 @@ Column {
     signal wallpaper
     signal clipboard
     signal widgets
+    signal networks
 
     spacing: 2
 
@@ -23,8 +24,10 @@ Column {
         sign: "network-wireless"
         there: controls.wifi !== null && Networking.wifiHardwareEnabled
         on: Networking.wifiEnabled
-        detail: controls.wifi?.connected ? qsTr("Connected") : qsTr("Not connected")
+        detail: controls.wifi?.networks.values.find(one => one.connected)?.name ?? qsTr("Not connected")
+        more: true
         onUsed: Networking.wifiEnabled = !Networking.wifiEnabled
+        onOpened: controls.networks()
     }
 
     Switch {

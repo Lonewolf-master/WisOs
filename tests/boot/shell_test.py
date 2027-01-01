@@ -163,6 +163,15 @@ echo "WISOS-ASK keys 2"; sleep 3
 say clipboard-used test "$(as_user timeout 5 wl-paste --no-newline)" = first
 say clipboard-for-android test "$(as_user busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper getClipboardContents)" = 's "first"'
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-clipboard.service | tail -n 12
+# Wi-Fi with two pretend radios: one is the network, the other one of this PC.
+if modprobe mac80211_hwsim radios=2; then
+  sleep 4; rfkill unblock wifi; set -- $(ls /sys/class/net | grep ^wl)
+  nmcli connection add type wifi ifname "$2" con-name pretend ssid WisOsTest mode ap wifi-sec.key-mgmt wpa-psk wifi-sec.psk waterline1 ipv4.method manual ipv4.addresses 10.9.0.1/24 ipv6.method disabled
+  nmcli --wait 20 connection up pretend; sleep 3
+  line rise networks; sleep 12; echo "WISOS-ASK picture networks"; sleep 4
+  nmcli device wifi list ifname "$1" --rescan no
+fi
+echo "WISOS-ASK keys esc"; sleep 2
 # Widgets: the gallery, and four on the desktop. With real values, and quiet.
 line rise widgets; sleep 5; echo "WISOS-ASK picture widgets"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 as_user sh -c "cat >/home/wisos/.config/wisos-widgets.json" <<'END'

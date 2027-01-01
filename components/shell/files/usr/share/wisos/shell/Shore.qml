@@ -126,16 +126,16 @@ PanelWindow {
         }
 
         Sheet {
-            up: ["controls", "wallpaper", "clipboard"].includes(shore.open)
+            up: ["controls", "wallpaper", "clipboard", "networks"].includes(shore.open)
             x: Math.min(parent.width - width - 16, dock.x + dock.width - width)
             width: 348
-            height: (shore.open === "wallpaper" ? pictures.implicitHeight : shore.open === "clipboard" ? clips.implicitHeight : controls.implicitHeight) + 40
+            height: (shore.open === "wallpaper" ? pictures.implicitHeight : shore.open === "clipboard" ? clips.implicitHeight : shore.open === "networks" ? networks.implicitHeight : controls.implicitHeight) + 40
             floor: dock.y
 
             Controls {
                 id: controls
 
-                visible: shore.open !== "wallpaper" && shore.open !== "clipboard"
+                visible: !["wallpaper", "clipboard", "networks"].includes(shore.open)
                 x: 22
                 y: 20
                 width: parent.width - 44
@@ -144,6 +144,7 @@ PanelWindow {
                 onWallpaper: shore.open = "wallpaper"
                 onClipboard: shore.show("clipboard")
                 onWidgets: shore.open = "widgets"
+                onNetworks: shore.open = "networks"
             }
 
             Pictures {
@@ -160,6 +161,17 @@ PanelWindow {
                 id: clips
 
                 visible: shore.open === "clipboard"
+                x: 22
+                y: 20
+                width: parent.width - 44
+                onDone: shore.open = ""
+            }
+
+            Networks {
+                id: networks
+
+                visible: shore.open === "networks"
+                up: visible
                 x: 22
                 y: 20
                 width: parent.width - 44

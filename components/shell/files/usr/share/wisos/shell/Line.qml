@@ -129,7 +129,7 @@ PanelWindow {
 
         x: line.width - w - 20
         w: 348
-        h: line.open === "controls" ? controls.implicitHeight + 36 : line.open === "wallpaper" ? pictures.implicitHeight + 40 : line.open === "clipboard" ? clips.implicitHeight + 40 : 0
+        h: line.open === "controls" ? controls.implicitHeight + 36 : line.open === "wallpaper" ? pictures.implicitHeight + 40 : line.open === "clipboard" ? clips.implicitHeight + 40 : line.open === "networks" ? networks.implicitHeight + 40 : 0
     }
 
     SystemClock {
@@ -254,12 +254,12 @@ PanelWindow {
 
         Room {
             swell: right
-            up: ["controls", "wallpaper", "clipboard"].includes(line.open)
+            up: ["controls", "wallpaper", "clipboard", "networks"].includes(line.open)
 
             Controls {
                 id: controls
 
-                visible: line.open !== "wallpaper" && line.open !== "clipboard"
+                visible: !["wallpaper", "clipboard", "networks"].includes(line.open)
                 x: 22
                 y: 18
                 width: parent.width - 44
@@ -268,6 +268,7 @@ PanelWindow {
                 onWallpaper: line.open = "wallpaper"
                 onClipboard: line.show("clipboard")
                 onWidgets: line.open = "widgets"
+                onNetworks: line.open = "networks"
             }
 
             Pictures {
@@ -284,6 +285,17 @@ PanelWindow {
                 id: clips
 
                 visible: line.open === "clipboard"
+                x: 22
+                y: 20
+                width: parent.width - 44
+                onDone: line.open = ""
+            }
+
+            Networks {
+                id: networks
+
+                visible: line.open === "networks"
+                up: visible
                 x: 22
                 y: 20
                 width: parent.width - 44

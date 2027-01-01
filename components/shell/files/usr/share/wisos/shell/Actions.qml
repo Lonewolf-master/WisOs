@@ -15,6 +15,10 @@ Singleton {
         start("systemsettings");
     }
 
+    function networkSettings(): void {
+        Quickshell.execDetached(["kstart", "systemsettings", "kcm_networkmanagement"]);
+    }
+
     function bin(): void {
         Quickshell.execDetached(["kstart", "dolphin", "trash:/"]);
     }

@@ -66,7 +66,7 @@ Scope {
 
         // Not "show": quickshell's own command would take that word.
         function rise(what: string): void {
-            if (["programs", "happens", "controls", "wallpaper", "clipboard", "widgets", "still"].includes(what))
+            if (["programs", "happens", "controls", "wallpaper", "clipboard", "widgets", "networks", "still"].includes(what))
                 shell.lines[0]?.show(what);
         }
 

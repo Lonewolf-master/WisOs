@@ -9,7 +9,10 @@ Item {
     property string detail: ""
     property bool on: false
     property bool there: true
+    // With "more" only the switch switches; the rest of the line opens something.
+    property bool more: false
     signal used
+    signal opened
 
     width: parent?.width ?? 0
     height: 46
@@ -19,7 +22,7 @@ Item {
     Accessible.description: state.text
     Accessible.checked: on
     Accessible.onPressAction: if (there)
-        used()
+        more ? opened() : used()
 
     Sign {
         id: picture
@@ -32,7 +35,7 @@ Item {
         anchors.left: picture.right
         anchors.leftMargin: 14
         anchors.right: rail.left
-        anchors.rightMargin: 10
+        anchors.rightMargin: one.more ? 30 : 10
         anchors.verticalCenter: parent.verticalCenter
 
         Words {
@@ -50,6 +53,16 @@ Item {
             color: Theme.soft
             font.pixelSize: 12
         }
+    }
+
+    Words {
+        visible: one.more && one.there
+        anchors.right: rail.left
+        anchors.rightMargin: 14
+        anchors.verticalCenter: parent.verticalCenter
+        text: "›"
+        color: Theme.soft
+        font.pixelSize: 20
     }
 
     Rectangle {
@@ -81,6 +94,6 @@ Item {
     MouseArea {
         anchors.fill: parent
         enabled: one.there
-        onClicked: one.used()
+        onClicked: mouse => one.more && mouse.x < rail.x - 8 ? one.opened() : one.used()
     }
 }
