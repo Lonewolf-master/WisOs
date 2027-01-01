@@ -149,11 +149,12 @@ say comes-back line state
 say window-kept test "$before" = "$(pgrep -u wisos -x kcalc)"
 # Copied text: remembered, secrets not, and still there after its program closed.
 cat >/run/clip.sh <<'END'
-printf first | wl-copy; sleep 2; printf second | wl-copy; sleep 2
+printf untyped | wl-copy; sleep 2; echo "WISOS-INFO without a type: $(wl-paste --list-types | tr '\n' ' ')"; wisos-clipboard forget; sleep 1
+printf first | wl-copy --type text/plain; sleep 2; echo "WISOS-INFO after one: $(wl-paste --list-types | tr '\n' ' ') $(wisos-clipboard list)"; printf second | wl-copy --type text/plain; sleep 2
 printf geheim | wl-copy --type x-kde-passwordManagerHint; sleep 2
-wl-copy --clear; sleep 1; printf second | wl-copy; sleep 2; pkill wl-copy; sleep 3
+wl-copy --clear; sleep 1; printf second | wl-copy --type text/plain; sleep 2; pkill wl-copy; sleep 3
 END
-as_user sh /run/clip.sh
+as_user sh /run/clip.sh; as_user systemctl --user --no-pager status wisos-clipboard.service | head -n 20
 echo "WISOS-INFO copied: $(as_user wisos-clipboard list), to paste: $(as_user wl-paste)"
 say clipboard-remembers test "$(as_user wisos-clipboard list)" = '["second", "first"]'
 say clipboard-stays test "$(as_user timeout 5 wl-paste --no-newline)" = second
@@ -201,7 +202,7 @@ echo "WISOS-ASK picture horizon-two"; sleep 4
 echo "WISOS-ASK click 500 36"; sleep 3
 say horizon-island test "$(horizon line state)" = happens
 echo "WISOS-ASK picture horizon-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; horizon line rise still; sleep 9; say horizon-still test "$(horizon line state)" = still
-echo "WISOS-ASK picture horizon-still"; sleep 4; echo "WISOS-INFO still: $(horizon line state), windows away: $(as_user busctl --user get-property org.kde.KWin /KWin org.kde.KWin showingDesktop)"; as_user journalctl --user --no-pager -o cat -n 400 | grep -E "horizon|Shore|Stillness|Isle|Scenery" | grep -iE "warn|error" | sort -u | head; echo "WISOS-ASK keys a"; sleep 3
+echo "WISOS-ASK picture horizon-still"; sleep 4; echo "WISOS-INFO still: $(horizon line state), windows away: $(as_user busctl --user get-property org.kde.KWin /KWin org.kde.KWin showingDesktop)"; say horizon-stays-still test "$(horizon line state)" = still; as_user journalctl --user --no-pager -o cat -n 400 | grep -E "horizon|Shore|Stillness|Isle|Scenery" | grep -iE "warn|error" | sort -u | head; echo "WISOS-ASK keys a"; sleep 3
 say horizon-wakes test -z "$(horizon line state)"
 echo "WISOS-ASK picture horizon-awake"; sleep 4
 pid=$(pgrep -o -u wisos -x quickshell)
@@ -227,7 +228,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 36
+CHECKS = 37
 
 
 def main():

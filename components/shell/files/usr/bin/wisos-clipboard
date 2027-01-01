@@ -113,12 +113,21 @@ def serve():
     bus = dbus.SessionBus()
     name = dbus.service.BusName(NAME, bus, do_not_queue=True)
     service = Service(name, PLACE)
-    watch = subprocess.Popen(["wl-paste", "--type", "text", "--watch", sys.executable, os.path.abspath(__file__), "tell"])
-    loop = GLib.MainLoop()
-    GLib.child_watch_add(GLib.PRIORITY_DEFAULT, watch.pid, lambda *_: loop.quit())
-    loop.run()
+
+    def watch():
+        one = subprocess.Popen(["wl-paste", "--type", "text", "--watch", sys.executable, os.path.abspath(__file__), "tell"])
+        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, one.pid, ended)
+        return False
+
+    def ended(_, status):
+        # Only the watching starts again. What is remembered stays.
+        print(f"The watching ended ({status}) and starts again.", file=sys.stderr, flush=True)
+        GLib.timeout_add_seconds(1, watch)
+
+    watch()
+    GLib.MainLoop().run()
     del service
-    return 1  # The watching ended: systemd starts both again.
+    return 0
 
 
 def call(method, *values, face=FACE):

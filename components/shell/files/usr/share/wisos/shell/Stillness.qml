@@ -72,7 +72,11 @@ PanelWindow {
     Item {
         anchors.fill: parent
         focus: true
-        Keys.onPressed: still.done()
+        // Shift and its like alone are no wish to go on: they also take a picture of the screen.
+        Keys.onPressed: event => {
+            if (![Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_Meta].includes(event.key))
+                still.done();
+        }
 
         Column {
             anchors.centerIn: parent

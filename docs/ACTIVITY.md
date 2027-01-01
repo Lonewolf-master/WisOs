@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:27 UTC (1 Jan) | One SSD for both kinds of PC (53118824417) | Passed: made on AMD64, ARM64 added to it |
+| 10:27 UTC (1 Jan) | Third desktop test of our designs (53123752226) | 29 checks passed, 4 failed. The Windows key works, Waterline uses 132 MB, Horizon 113 MB, five widgets a thousandth of one core. All four failures are in copied texts; likely the test copied without naming the type, which our service leaves out. Not proven yet, so the next run logs the type. Also: the service keeps its memory when its watching ends, and Stillness no longer ends with Shift, which the test presses before every picture |
 | 10:21 UTC (1 Jan) | Horizon's landscape finished | 144 pictures for one day, one every ten minutes, 9.7 MB together, drawn by our own program on this PC. All open without errors; 16 of them looked at, from night to night. Not seen on a desktop yet |
 | 10:13 UTC (1 Jan) | Choosing a Wi-Fi network, for both designs | Our own panel on Quickshell's network part: list, password, wrong password, disconnect. It looks for networks only while it is open. Company and school networks go to KDE's settings. The desktop test gets a pretend network for a picture; connecting is not checked yet. Not run on a desktop yet |
 | 10:11 UTC (1 Jan) | Right-click menu of the Dock, for both designs | One shared menu: a program's windows, its own actions, keep in or take out of the Dock, close. The user's Dock is kept in `~/.config/wisos-dock.json`. Four checks added to the desktop test. Not run on a desktop yet; previews of windows are not in it |
