@@ -91,8 +91,16 @@ echo "WISOS-ASK click 937 20"; sleep 4
 echo "WISOS-ASK picture control"; sleep 4
 echo "WISOS-ASK click 797 199"; sleep 3
 say saves-power test "$(powerprofilesctl get)" = power-saver
-echo "WISOS-ASK click 859 293"; sleep 3
+echo "WISOS-ASK click 859 383"; sleep 3
 say sound-half as_user sh -c 'pactl get-sink-volume @DEFAULT_SINK@ | grep -qE " (49|50|51)%"'
+echo "WISOS-INFO light: $(as_user /usr/lib/wisos/shell-light state)"
+echo "WISOS-ASK click 797 289"; sleep 3
+night="$(as_user /usr/lib/wisos/shell-light state)"; echo "WISOS-INFO light after the click: $night"
+# A virtual PC may not be able to change its colours; then the switch must be grey.
+say night-light sh -c "echo '$night' | grep -qE ' (on|none) '"
+echo "WISOS-ASK click 921 289"; sleep 2
+echo "WISOS-ASK click 859 453"; sleep 3
+echo "WISOS-INFO light after the slider: $(as_user /usr/lib/wisos/shell-light state)"
 echo "WISOS-ASK picture control-changed"; sleep 4
 # What do others see? The slider once showed 50 % while the system said 100 %.
 as_user wpctl status | sed -n '/Audio/,/Video/p' | head -n 25; as_user wpctl get-volume @DEFAULT_AUDIO_SINK@; as_user pactl get-default-sink; as_user pactl list sinks | grep -E 'Name|Volume'
@@ -176,7 +184,7 @@ say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 18
+CHECKS = 19
 
 
 def main():

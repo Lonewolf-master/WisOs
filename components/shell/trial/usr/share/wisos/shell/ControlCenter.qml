@@ -18,6 +18,8 @@ PanelWindow {
     }
 
     visible: false
+    onVisibleChanged: if (visible)
+        Light.refresh()
     anchors.top: true
     anchors.bottom: true
     anchors.left: true
@@ -41,7 +43,7 @@ PanelWindow {
         anchors.topMargin: 40
         anchors.rightMargin: 10
         width: 340
-        height: 292
+        height: 416
         radius: Theme.radius
         color: Theme.dark ? "#f0141821" : "#f0f4f6fb"
         border.color: Theme.edge
@@ -86,55 +88,43 @@ PanelWindow {
                 on: Sound.muted
                 onUsed: Sound.toggleMute()
             }
+
+            ControlTile {
+                name: qsTr("Night light")
+                there: Light.nightThere
+                on: Light.night
+                detail: Light.day ? qsTr("In the evening") : ""
+                onUsed: Light.toggleNight()
+            }
+
+            ControlTile {
+                name: qsTr("Do Not Disturb")
+                on: Notices.quiet
+                onUsed: Notices.quiet = !Notices.quiet
+            }
         }
 
-        Text {
+        LevelSlider {
             x: 16
-            y: 162
+            y: 234
             text: Sound.text
-            color: Theme.text
-            font.pixelSize: 12
+            there: Sound.there
+            level: Sound.volume
+            onMoved: to => Sound.set(to)
         }
 
-        Item {
-            id: slider
-
+        LevelSlider {
             x: 16
-            y: 180
-            width: 308
-            height: 28
-            opacity: Sound.there ? 1 : 0.4
-            Accessible.role: Accessible.Slider
-            Accessible.name: Sound.text
-            Accessible.onIncreaseAction: Sound.set(Sound.volume + 0.05)
-            Accessible.onDecreaseAction: Sound.set(Sound.volume - 0.05)
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 8
-                radius: 4
-                color: Theme.dark ? "#3a4150" : "#d4d9e4"
-
-                Rectangle {
-                    width: parent.width * Math.min(1, Sound.volume)
-                    height: parent.height
-                    radius: 4
-                    color: Theme.accent
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                enabled: Sound.there
-                onPressed: mouse => Sound.set(mouse.x / width)
-                onPositionChanged: mouse => Sound.set(mouse.x / width)
-            }
+            y: 290
+            text: Light.text
+            there: Light.there
+            level: Light.level
+            onMoved: to => Light.set(to)
         }
 
         Row {
             x: 16
-            y: 228
+            y: 352
             spacing: 10
 
             IslandButton {
