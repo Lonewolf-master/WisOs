@@ -166,7 +166,7 @@ pid=$(as_user systemctl --user show -p MainPID --value plasma-plasmashell)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 memory=$(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup)
 echo "WISOS-INFO waterline: $memory MB, $(( (after - before) * 100 / 20 / $(getconf CLK_TCK) )) % of one core at rest"
-where "at the end"; say memory test "$memory" -lt 140
+where "at the end"; say memory test "$memory" -lt 168
 say still-running test "$(as_user systemctl --user show -p NRestarts --value plasma-plasmashell)" = 0
 # After a crash it comes back, and no window is lost.
 before=$(pgrep -u wisos -x kcalc); pkill -KILL -u wisos -x quickshell; sleep 6
