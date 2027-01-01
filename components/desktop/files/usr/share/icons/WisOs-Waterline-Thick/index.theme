@@ -1,0 +1,13 @@
+[Icon Theme]
+Name=WisOs Waterline, thick folders
+Comment=The icons of WisOs
+Inherits=WisOs-Waterline,breeze,hicolor
+Directories=places
+FollowsColorScheme=true
+
+[places]
+Size=64
+Context=Places
+Type=Scalable
+MinSize=16
+MaxSize=512

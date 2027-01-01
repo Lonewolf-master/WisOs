@@ -203,6 +203,26 @@ def folder(face, name):
     return plain.replace("</svg>", f'<g transform="translate(13 20.500) scale(.6)">{symbol(name, "#ffffff")}</g></svg>')
 
 
+# The colours that Files offers for a folder: light, deep, dark.
+COLOURS = {
+    "red": ("#ff9a8f", "#d8392f", "#8f1f1a"), "orange": ("#ffbf80", "#ee7f1f", "#9a4a08"), "yellow": ("#ffe17a", "#eab022", "#96690a"),
+    "green": ("#a8e58c", "#3a9f4f", "#1d6430"), "cyan": ("#8de6ea", "#1a9fae", "#0c626d"), "blue": ("#8cc8ff", "#2a74d8", "#174a94"),
+    "violet": ("#b9a6ff", "#6a4bd3", "#402a8c"), "magenta": ("#ffa3d2", "#cf3d8c", "#84205a"), "brown": ("#d9b694", "#8f6241", "#573822"), "grey": ("#d3dae2", "#7f8b99", "#4b5561"),
+}
+
+
+def thick(tone, name):
+    """The second kind of folder: one soft, heavy piece with a sheet of paper in it."""
+    light, deep, dark = tone
+    body = (f'<path d="M6 20q0-8 8-8h10q4 0 6.500 2.500T37 17h13q8 0 8 8v12H6Z" fill="{dark}"/>'
+            '<path d="M9 27q0-6 6-6h35q5 0 5 5v12H9Z" fill="#ffffff"/>'
+            '<path d="M4 36q0-7 7-7h11q4 0 6.500-2.500T35 24h18q7 0 7 7v17q0 9-9 9H13q-9 0-9-9Z" fill="url(#g)"/>'
+            f'<path d="M4 44v4q0 9 9 9h38q9 0 9-9v-4q0 9-9 9H13q-9 0-9-9Z" fill="{dark}" opacity=".45"/>'
+            '<path d="M7 35q1-4 5-4h11q4 0 6.500-2.500T36 26h17q4 0 5 4" fill="none" stroke="#ffffff" stroke-width="1.500" stroke-linecap="round" opacity=".55"/>')
+    sign = f'<g transform="translate(13.500 21.500) scale(.58)">{symbol(name, "#ffffff")}</g>' if name else ""
+    return svg(f'<linearGradient id="g" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="{light}"/><stop offset=".55" stop-color="{deep}"/></linearGradient>', body + sign)
+
+
 def bin_(face, full):
     light, deep, dark = ("#e8eef7", "#9fb0c9", "#64748f") if face == "horizon" else ("#e9f4ef", "#9dc0b6", "#3f6f6c")
     paper = '<path d="M19 15l5-9 9 4 8-6 5 11z" fill="#ffffff" stroke="#b6c3d6"/>' if full else ""
@@ -229,20 +249,39 @@ def family(root, title, face, below):
         save("places", names, folder(face, name))
     save("places", "user-trash trash-empty", bin_(face, False))
     save("places", "user-trash-full trash-full", bin_(face, True))
-    (root / "index.theme").write_text(f"""[Icon Theme]
-Name={title}
-Comment=The icons of WisOs
-Inherits={below},breeze,hicolor
-Directories=apps,places
-FollowsColorScheme=true
+    describe(root, title, f"{below},breeze,hicolor", "apps,places")
 
+
+def second_folders(root, title, tone, below):
+    """Only folders; everything else comes from the family."""
+    shutil.rmtree(root, ignore_errors=True)
+    (root / "places").mkdir(parents=True)
+    for name, names in PLACES:
+        first, *others = names.split()
+        (root / "places" / f"{first}.svg").write_text(thick(tone, name))
+        for other in others:
+            (root / "places" / f"{other}.svg").symlink_to(f"{first}.svg")
+    for colour, tone in COLOURS.items():
+        (root / "places" / f"folder-{colour}.svg").write_text(thick(tone, None))
+    describe(root, title, f"{below},breeze,hicolor", "places")
+
+
+def describe(root, title, below, folders):
+    apps = """
 [apps]
 Size=64
 Context=Applications
 Type=Scalable
 MinSize=16
 MaxSize=512
-
+""" if "apps" in folders else ""
+    (root / "index.theme").write_text(f"""[Icon Theme]
+Name={title}
+Comment=The icons of WisOs
+Inherits={below}
+Directories={folders}
+FollowsColorScheme=true
+{apps}
 [places]
 Size=64
 Context=Places
@@ -267,3 +306,7 @@ if __name__ == "__main__":
             if one.startswith("wisos-"):
                 (out / "hicolor/scalable/apps" / f"{one}.svg").write_text(drawing("waterline", name))
     family(out / "WisOs-Horizon", "WisOs Horizon", "horizon", "Fluent-yellow-light")
+    for face in ("waterline", "horizon"):
+        name = f"WisOs-{face.title()}"
+        second_folders(out / f"{name}-Thick", f"WisOs {face.title()}, thick folders", TONES[face]["blue"], name)
+        second_folders(out / f"{name}-Yellow", f"WisOs {face.title()}, thick yellow folders", COLOURS["yellow"], name)

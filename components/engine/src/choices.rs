@@ -57,6 +57,12 @@ fn property(device: &str, name: &str) -> String {
     if good { text.split_whitespace().last().unwrap_or("").to_owned() } else { String::new() }
 }
 
+/// KDE's own helper also tells every open program. Its folder carries the kind of processor.
+fn changer() -> String {
+    let found = fs::read_dir("/usr/lib").into_iter().flatten().flatten().map(|one| one.path().join("libexec/plasma-changeicons")).find(|one| one.exists());
+    variable("WISOS_CHANGEICONS", &found.map_or_else(|| "plasma-changeicons".to_owned(), |one| one.display().to_string()))
+}
+
 fn paint(look: &str) -> bool {
     run(&["plasma-apply-colorscheme", if look == "dark" { "BreezeDark" } else { "BreezeLight" }]).0
 }
@@ -168,6 +174,19 @@ fn change(name: &str, option: &str) -> Option<bool> {
         "pointer-colour" => {
             let size = setting(&read("kcminputrc"), "Mouse", "cursorSize").unwrap_or("24").to_owned();
             return Some(run(&["plasma-apply-cursortheme", to.at(2).at(0).text(), "--size", &size]).0);
+        }
+        // Each design has its own colours, so the second kind of folder stands beside each.
+        "folders" => {
+            let all = read("kdeglobals");
+            let now = setting(&all, "Icons", "Theme").unwrap_or("");
+            let base = now.strip_suffix("-Thick").or_else(|| now.strip_suffix("-Yellow")).unwrap_or(now);
+            let base = if base.starts_with("WisOs-") { base } else { "WisOs-Waterline" };
+            let wanted = match option {
+                "thick" => format!("{base}-Thick"),
+                "yellow" => format!("{base}-Yellow"),
+                _ => base.to_owned(),
+            };
+            return Some(run(&[&changer(), &wanted]).0);
         }
         // Other programs have one colour for light and dark, which stands beside the option.
         "accent" => {

@@ -18,12 +18,23 @@ class Icons(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "hicolor/scalable/apps").mkdir(parents=True)
             subprocess.run(["python3", HERE / "draw_icons.py", tmp], check=True)
-            for face in ("WisOs-Waterline", "WisOs-Horizon"):
-                for kind in ("apps", "places"):
+            for face, kinds in (("WisOs-Waterline", ("apps", "places")), ("WisOs-Horizon", ("apps", "places")), ("WisOs-Waterline-Thick", ("places",)), ("WisOs-Horizon-Thick", ("places",)), ("WisOs-Waterline-Yellow", ("places",)), ("WisOs-Horizon-Yellow", ("places",))):
+                self.assertEqual((Path(tmp) / face / "index.theme").read_text(), (ICONS / face / "index.theme").read_text())
+                for kind in kinds:
                     new, old = Path(tmp) / face / kind, ICONS / face / kind
                     names = sorted(one.name for one in new.iterdir())
                     self.assertEqual(names, sorted(one.name for one in old.iterdir()))
                     self.assertEqual(filecmp.cmpfiles(new, old, names, shallow=False)[1:], ([], []))
+
+    def test_thick_folders_stand_for_every_folder(self):
+        for face, kind in ((face, kind) for face in ("WisOs-Waterline", "WisOs-Horizon") for kind in ("Thick", "Yellow")):
+            usual = {one.name for one in (ICONS / face / "places").iterdir() if "trash" not in one.name}
+            second = {one.name for one in (ICONS / f"{face}-{kind}/places").iterdir()}
+            self.assertEqual(usual - second, set())
+            self.assertIn(f"Inherits={face},", (ICONS / f"{face}-{kind}/index.theme").read_text())
+            source = (HERE.parent / "engine/src/files.rs").read_text()
+            for colour in re.findall(r'"(\w+)"', re.search(r"const COLOURS[^=]*= \[([^]]*)", source)[1]):
+                self.assertIn(f"folder-{colour}.svg", second)
 
     def test_both_families_have_the_same_names_and_are_good_svg(self):
         water, sky = ({str(one.relative_to(ICONS / face)) for one in (ICONS / face).rglob("*.svg")} for face in ("WisOs-Waterline", "WisOs-Horizon"))

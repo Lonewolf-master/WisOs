@@ -21,7 +21,7 @@ case "$*" in
 *get-property*) echo "b true" ;;
 esac
 """
-TOOLS = {"busctl": BUS, **{name: f'#!/bin/bash\necho "{name} $*" >>"$CALLS"\n' for name in ("kwriteconfig6", "plasma-apply-colorscheme", "plasma-apply-cursortheme")}}
+TOOLS = {"busctl": BUS, **{name: f'#!/bin/bash\necho "{name} $*" >>"$CALLS"\n' for name in ("kwriteconfig6", "plasma-apply-colorscheme", "plasma-apply-cursortheme", "plasma-changeicons")}}
 
 
 @unittest.skipUnless(shutil.which("cargo"), "needs Rust")
@@ -47,7 +47,7 @@ class Choices(unittest.TestCase):
         calls.write_text("")
         done = subprocess.run([self.tool, *words], capture_output=True, text=True, check=False, env={
             "PATH": f"{self.home}:{os.environ['PATH']}", "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home), "XDG_CONFIG_DIRS": str(self.home / "xdg"),
-            "CALLS": str(calls), "WISOS_CHOICES": str(TABLE), "WISOS_POWER": str(self.home / "power")})
+            "CALLS": str(calls), "WISOS_CHANGEICONS": str(self.home / "plasma-changeicons"), "WISOS_CHOICES": str(TABLE), "WISOS_POWER": str(self.home / "power")})
         return done, calls.read_text()
 
     def now(self):
@@ -105,6 +105,11 @@ class Choices(unittest.TestCase):
         self.assertIn("BreezeDark", self.run_tool("follow", "dark")[1])
         self.assertNotIn("colorscheme", self.run_tool("follow", "light")[1])  # it is light already
         self.assertEqual(self.run_tool("follow", "red")[0].returncode, 2)
+
+    def test_folders_keep_the_colours_of_the_design(self):
+        for now, option, wanted in (("WisOs-Horizon", "thick", "WisOs-Horizon-Thick"), ("WisOs-Horizon-Thick", "thick", "WisOs-Horizon-Thick"), ("WisOs-Waterline-Thick", "slim", "WisOs-Waterline"), ("breeze", "thick", "WisOs-Waterline-Thick"), ("WisOs-Horizon-Thick", "yellow", "WisOs-Horizon-Yellow"), ("WisOs-Horizon-Yellow", "slim", "WisOs-Horizon")):
+            (self.home / "kdeglobals").write_text(f"[Icons]\nTheme={now}\n")
+            self.assertIn(f"plasma-changeicons {wanted}\n", self.run_tool("set", "folders", option)[1])
 
     def test_every_accent_can_be_read(self):
         theme = (TABLE.parent / "Theme.qml").read_text()

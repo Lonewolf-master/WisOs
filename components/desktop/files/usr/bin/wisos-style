@@ -48,7 +48,13 @@ esac
 # A wanted change is not a crash.
 rm -f "${XDG_RUNTIME_DIR:-/nowhere}/wisos-desktop-starts"
 systemctl --user restart plasma-plasmashell.service
-if [[ "$choice" == waterline || "$choice" == horizon ]]; then exec plasma-apply-lookandfeel --apply "$package"; fi
+if [[ "$choice" == waterline || "$choice" == horizon ]]; then
+    plasma-apply-lookandfeel --apply "$package"
+    # The new design brings its own icons; the kind of folder the user chose stays.
+    folders="$(kreadconfig6 --file kdeglobals --group WisOs --key Folders 2>/dev/null || true)"
+    if [[ "$folders" == thick || "$folders" == yellow ]]; then /usr/lib/wisos/shell-choices set folders "$folders"; fi
+    exit 0
+fi
 # KDE's desktop must be there before it can be given another layout.
 for _ in {1..60}; do
     if busctl --user status org.kde.plasmashell >/dev/null 2>&1; then break; fi
