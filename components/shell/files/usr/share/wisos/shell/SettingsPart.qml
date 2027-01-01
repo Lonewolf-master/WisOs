@@ -229,7 +229,17 @@ Loader {
     Component {
         id: people
 
-        PeoplePage {}
+        Column {
+            spacing: 12
+
+            PeoplePage {
+                width: parent.width
+            }
+
+            FingerPage {
+                width: parent.width
+            }
+        }
     }
 
     Component {

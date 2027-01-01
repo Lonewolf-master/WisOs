@@ -14,13 +14,14 @@ read -ra flags <<<"$(pkg-config --cflags --libs Qt6Quick Qt6DBus)"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/combos.h" "${headers[@]}" -o "$work/combos.cpp"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/radio.h" "${headers[@]}" -o "$work/radio.cpp"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/pressed.h" "${headers[@]}" -o "$work/pressed.cpp"
+"$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/fingers.h" "${headers[@]}" -o "$work/fingers.cpp"
 # How to ask KDE's window manager about Ctrl, made from KDE's own description (LGPL-2.1+).
 wayland-scanner client-header "$here/qt/keystate.xml" "$work/keystate.h"
 wayland-scanner private-code "$here/qt/keystate.xml" "$work/keystate.c"
 gcc -O2 -fPIC -c "$work/keystate.c" -o "$work/keystate.o"
 "$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/held.h" "${headers[@]}" -o "$work/held.cpp"
 g++ "${safe[@]}" -fPIC -shared \
-    -I"$work" -I"$here/qt" "$here/qt/engine.cpp" "$work/people.cpp" "$work/radio.cpp" "$work/combos.cpp" "$work/held.cpp" "$work/pressed.cpp" "$work/keystate.o" -o "$work/libwisosengine.so" "${flags[@]}" -lcrypt -lwayland-client
+    -I"$work" -I"$here/qt" "$here/qt/engine.cpp" "$work/people.cpp" "$work/radio.cpp" "$work/combos.cpp" "$work/held.cpp" "$work/pressed.cpp" "$work/fingers.cpp" "$work/keystate.o" -o "$work/libwisosengine.so" "${flags[@]}" -lcrypt -lwayland-client
 read -ra plain <<<"$(pkg-config --cflags --libs Qt6Core Qt6DBus)"
 g++ "${safe[@]}" -fPIC -pie "$here/qt/clipboard.cpp" -o "$work/wisos-clipboard" "${plain[@]}"
 strip "$work/libwisosengine.so" "$work/wisos-clipboard"

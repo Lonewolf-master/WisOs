@@ -3,6 +3,7 @@
 //   import org.wisos.engine
 //   PlayKeys { playing: ...; title: ...; onAskNext: ... }
 #include "combos.h"
+#include "fingers.h"
 #include "held.h"
 #include "people.h"
 #include "pressed.h"
@@ -214,6 +215,7 @@ class Plugin : public QQmlExtensionPlugin {
 public:
     void registerTypes(const char *uri) override {
         qmlRegisterType<Combos>(uri, 1, 0, "Combos");
+        qmlRegisterType<Fingers>(uri, 1, 0, "Fingers");
         qmlRegisterType<HeldKey>(uri, 1, 0, "HeldKey");
         qmlRegisterType<PressedKey>(uri, 1, 0, "PressedKey");
         qmlRegisterType<PlayKeys>(uri, 1, 0, "PlayKeys");

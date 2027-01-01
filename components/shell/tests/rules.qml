@@ -39,6 +39,11 @@ ShellRoot {
             name: "speak"
         }
 
+        FingerPage {
+            width: 400
+            choosing: true
+        }
+
         TonguePage {
             width: 400
             choosing: "country"
