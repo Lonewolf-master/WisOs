@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Settings
+Comment=Everything that can be changed in WisOs
+Exec=wisos-settings
+Icon=systemsettings
+Terminal=false
+Categories=Settings;
+Keywords=control;panel;options;preferences;wifi;sound;screen;
+StartupWMClass=wisos-settings

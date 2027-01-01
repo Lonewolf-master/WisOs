@@ -228,6 +228,32 @@ part=$(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) ))
 echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core"
 say widgets-quiet test "$part" -lt 20
 windows back; sleep 3; say desk-back test "$(windows shown)" = "$shown"
+# Our own Settings: every page opens, and what it leads to exists.
+as_user systemd-run --user --collect --unit=settings-test --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-settings sound; sleep 8
+settings() { as_user quickshell ipc -p /usr/share/wisos/shell/settings.qml call settings "$@"; }
+say settings-opens test "$(settings state)" = "sound 20 good"; echo "WISOS-ASK picture settings"; sleep 4
+broken=""
+for page in $(python3 -c 'import json; print(*(one["id"] for one in json.load(open("/usr/share/wisos/shell/settings.json"))))'); do
+  as_user wisos-settings "$page"; sleep 1; [ "$(settings state)" = "$page 20 good" ] || broken="$broken $page:$(settings state)"
+  case $page in appearance | desktop | network | storage | about) sleep 2; echo "WISOS-ASK picture settings-$page"; sleep 4 ;; esac
+done
+echo "WISOS-INFO settings pages that fail: ${broken:-none}"; say settings-pages test -z "$broken"
+settings find "screen large"; sleep 1; echo "WISOS-INFO settings found: $(settings state)"; say settings-search test "$(settings state | cut -d' ' -f1)" = access
+as_user kcmshell6 --list >/run/kcms 2>/dev/null
+lost="$(python3 - <<'END'
+import json, pathlib
+known = {line.split()[0] for line in open("/run/kcms") if line.strip()}
+for page in json.load(open("/usr/share/wisos/shell/settings.json")):
+    for row in page["rows"]:
+        file = row.get("app", "") + ".desktop"
+        if row.get("kcm", next(iter(known), "")) not in known or "app" in row and not any((pathlib.Path(p) / file).exists() for p in ("/usr/share/applications", "/usr/local/share/applications")):
+            print(row.get("kcm") or row["app"], end=" ")
+END
+)"
+echo "WISOS-INFO settings leads to what is not there: ${lost:-nothing}"; say settings-leads test -z "$lost"
+pid="$(pgrep -f 'shell/settings.qml' -u wisos | head -1)"; echo "WISOS-INFO settings: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB"
+as_user journalctl --user --no-pager -o cat _SYSTEMD_USER_UNIT=settings-test.service | grep -iE "warn|error" | sort | uniq -c | head -12
+as_user systemctl --user stop settings-test.service; sleep 1
 # Horizon: the other design, with the same functions behind it.
 style horizon; sleep 12
 horizon() { as_user quickshell ipc -p /usr/share/wisos/shell/horizon.qml call "$@"; }
@@ -271,7 +297,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 48
+CHECKS = 52
 
 
 def main():

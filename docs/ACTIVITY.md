@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:32 UTC (1 Jan) | Our own Settings, first version | One window with a search and the 20 sections of the component list. Drawn by us so far: wallpaper, brightness and night light, sound, Wi-Fi, Bluetooth, free space, power, about. The other 30 or so lines open KDE's page or one of our programs. KDE's Settings stays, as "All settings". Four checks added; small tests pass; not seen on a desktop yet |
 | 11:28 UTC (1 Jan) | Pictures of the two Android failures compared with the run that passed | In both, the screen froze and went black right after choosing "A little larger (125%)" while Android was open. Treated as a fault of WisOs, as it could happen to a user. The self-test now writes down what the desktop was waiting for. Cause not known yet |
 | 11:27 UTC (1 Jan) | Sixth desktop test (53130067337, f2798e5) | 42 of 47 checks passed. The lock screen was not tested: the test's command to lock had a wrong option, so three checks failed and one passed without meaning anything. Dock actions and memory (150 MB) failed as before; their changes were not in this test |
 | 11:27 UTC (1 Jan) | Android test on main, second try | Failed at the same step with the same image; the test's code is the same as in the run that passed. Cause still not known. The next full build has a time limit there and writes down what the desktop said |

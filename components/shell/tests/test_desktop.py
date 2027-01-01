@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -66,10 +67,23 @@ class Designs(unittest.TestCase):
         self.assertEqual(sorted(one.name for one in lake.iterdir()), [f"{i:03}.webp" for i in range(144)])
 
     def test_every_design_answers_the_same_commands(self):
-        designs = sorted(one.stem for one in SHELL.glob("[a-z]*.qml"))
+        designs = sorted(one.stem for one in SHELL.glob("[a-z]*.qml") if one.stem != "settings")
         self.assertEqual(designs, ["horizon", "waterline"])
         for one in designs:
             self.assertIn("Ground {", (SHELL / f"{one}.qml").read_text())
+
+    def test_settings_has_every_section_of_the_specification(self):
+        pages = json.loads((SHELL / "settings.json").read_text())
+        self.assertEqual(len(pages), 20)
+        self.assertEqual(len({page["id"] for page in pages}), 20)
+        parts = (SHELL / "SettingsPart.qml").read_text()
+        for page in pages:
+            self.assertTrue(page["own"] or page["rows"], page["id"])
+            if page["own"]:
+                self.assertIn(f"            {page['own']}: ", parts)
+            for row in page["rows"]:
+                self.assertNotRegex(row["name"], r"(?i)kde|plasma|debian|linux")
+                self.assertRegex(row.get("kcm") or row["app"], r"^[A-Za-z0-9_.-]+$")
 
 
 if __name__ == "__main__":

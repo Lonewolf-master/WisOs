@@ -15,6 +15,11 @@ Singleton {
         start("systemsettings");
     }
 
+    // Opens a part of the desktop that runs, also from another program such as Settings.
+    function panel(what: string): void {
+        Quickshell.execDetached(["/usr/lib/wisos/desktop-open", what]);
+    }
+
     function networkSettings(): void {
         Quickshell.execDetached(["kstart", "systemsettings", "kcm_networkmanagement"]);
     }
