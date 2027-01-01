@@ -20,7 +20,6 @@ done
 git checkout -q FETCH_HEAD
 if ! { cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON \
     -DGGML_CPU_ALL_VARIANTS=ON -DGGML_OPENMP=OFF -DGGML_CCACHE=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF \
-    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$PWD/done" -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$PWD/done" \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH="\$ORIGIN" &&
     cmake --build build --target whisper-cli -j "$(nproc)"; } >"$work/log" 2>&1; then
     grep -nE 'error|Error' "$work/log" | head -20
@@ -29,6 +28,8 @@ if ! { cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_N
 fi
 folder="$target/usr/lib/wisos/speech"
 mkdir -p "$folder"
-cp -a done/whisper-cli done/*.so* "$folder/"
+find build \( -name whisper-cli -o -name '*.so' -o -name '*.so.*' \) \( -type f -o -type l \) -exec cp -a {} "$folder/" \;
+# The engine, and at least the plainest part for the processor.
+[[ -x "$folder/whisper-cli" ]] && compgen -G "$folder/libggml-cpu-*.so" >/dev/null
 find "$folder" -type f -exec strip --strip-unneeded {} +
 install -D -m 0644 LICENSE "$target/usr/share/doc/wisos-speech/copyright"
