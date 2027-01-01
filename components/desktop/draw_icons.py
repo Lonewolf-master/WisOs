@@ -23,6 +23,9 @@ SYMBOLS = {
     "people": ["S M27 20a5 5 0 1 0 .1 0z", "S M18 45c0-12 18-12 18 0", "S M38 21.500a4.500 4.500 0 0 1 0 8.500M41 35c3 1 5 4 5 9"],
     "music": ["S M26 42V22l17-3v20", "F M22 38a4 4 0 1 0 .1 0zM39 35a4 4 0 1 0 .1 0z"],
     "videos": ["S M18 22h28v20H18z", "F M28 27l10 5-10 5z"],
+    "about": ["S M32 18a14 14 0 1 0 .1 0z", "S M32 31v8", "F M32 23a2.500 2.500 0 1 0 .1 0z"],
+    "printer": ["S M24 27v-9h16v9", "S M24 39h-6V27h28v12h-6", "S M24 35h16v11H24z"],
+    "widgets": ["S M18 18h12v12H18z", "S M34 34h12v12H34z", "S M40 18a6 6 0 1 0 .1 0z", "S M18 34h12v12H18z"],
     "w": ["S M18 22l7 20 7-13 7 13 7-20"],
 }
 
@@ -244,6 +247,12 @@ MaxSize=512
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])
+    # One-coloured signs for lists; the shell paints them in the colour of the text.
+    signs = out / "hicolor/scalable/actions"
+    signs.mkdir(parents=True, exist_ok=True)
+    for name in ("pictures", "style", "people", "computer", "about", "printer", "widgets"):
+        body = f'<g transform="translate(-34 -34) scale(2.06)">{symbol(name, "#232629")}</g>'
+        (signs / f"wisos-sign-{name}.svg").write_text(svg("", body).replace("<defs></defs>", ""))
     family(out / "WisOs-Waterline", "WisOs Waterline", "waterline", "Fluent-yellow-light")
     # The names only we use must be found in every style.
     for name, names in APPS:

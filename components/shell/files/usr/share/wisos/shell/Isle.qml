@@ -20,7 +20,8 @@ PanelWindow {
     anchors.top: true
     implicitWidth: 520
     implicitHeight: Math.min(660, (screen?.height ?? 800) - 110)
-    exclusionMode: ExclusionMode.Ignore
+    // Windows begin below the Island, so that it never covers their titles.
+    exclusiveZone: 54
     color: "transparent"
     WlrLayershell.namespace: "wisos-island"
     // Above the surface that closes things with a click beside them.

@@ -69,7 +69,13 @@ GridView {
             height: 52
             // After a restart KDE's part keeps a general icon for programs, so theirs is looked up.
             // The list of programs is read a moment later than this; its length makes this look again.
-            readonly property string own: DesktopEntries.applications.values.length && String(file.model.fileName).endsWith(".desktop") ? DesktopEntries.byId(file.model.fileName.slice(0, -8))?.icon ?? "" : ""
+            // A copy on the desktop can have another file name, so its title counts too.
+            readonly property string own: {
+                const all = DesktopEntries.applications.values;
+                if (!String(file.model.fileName).endsWith(".desktop"))
+                    return "";
+                return (DesktopEntries.byId(file.model.fileName.slice(0, -8)) ?? all.find(one => one.name === file.model.display))?.icon ?? "";
+            }
             source: own || file.model.decoration
         }
 
