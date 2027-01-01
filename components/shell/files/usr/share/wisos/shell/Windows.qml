@@ -46,7 +46,8 @@ Singleton {
                         title: tasks.data(one, Qt.DisplayRole) || "",
                         closable: tasks.data(one, role.IsClosable) === true
                     })),
-            actions: [...(DesktopEntries.byId(tasks.data(place, role.AppId) ?? "")?.actions ?? [])]
+            // KDE says "chromium.desktop", Quickshell knows it as "chromium".
+            actions: [...(DesktopEntries.byId(String(tasks.data(place, role.AppId) ?? "").replace(/\.desktop$/, ""))?.actions ?? [])]
         };
     }
 

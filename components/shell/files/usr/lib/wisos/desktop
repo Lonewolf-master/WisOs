@@ -35,6 +35,9 @@ if [[ "$chosen" =~ ^[a-z]+$ && -e "$folder/$chosen.qml" ]] && command -v quicksh
         # Without a graphics card a simple way of drawing needs a third of the memory.
         if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
         systemctl --user --no-block start wisos-clipboard.service >/dev/null 2>&1
+        # Memory of closed panels goes back to the system instead of being kept in
+        # many small stocks, one for each thread.
+        export MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072
         export WISOS_ALONE=1 WISOS_DESIGN="$chosen"
         exec quickshell -p "$folder/$chosen.qml"
     fi
