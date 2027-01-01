@@ -9,14 +9,14 @@ Singleton {
     id: menus
 
     readonly property var front: Windows.front
-    readonly property bool there: Desk.bar && (front?.service ?? "") !== "" && (front?.path ?? "") !== ""
     // File, Edit and so on; and what is in the one that is open.
     property var titles: []
     property var page: []
     property var asked: null
 
     function tell(what: string, id: int): void {
-        if (reader.running && there)
+        // Asked from the window itself: a property made from it can still be the old one here.
+        if (reader.running && front?.service && front?.path)
             reader.write(JSON.stringify({
                 [what]: [front.service, front.path, id]
             }) + "\n");

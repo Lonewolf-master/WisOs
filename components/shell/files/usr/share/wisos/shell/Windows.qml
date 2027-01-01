@@ -112,7 +112,7 @@ Singleton {
                     app: String(data(role.AppId)),
                     minimized: data(role.IsMinimized) === true,
                     icon: data(Qt.DecorationRole),
-                    title: clean(data(Qt.DisplayRole)),
+                    title: titled(data(Qt.DisplayRole), String(data(role.AppId)), data(role.AppName)),
                     here: data(role.IsOnAllVirtualDesktops) === true || (data(role.VirtualDesktops) ?? []).includes(Desk.current),
                     movable: data(role.IsMinimizable) === true
                 })).filter(one => one.here && one.movable);
@@ -161,6 +161,12 @@ Singleton {
     }
 
     // "Home — Dolphin": the program is known already, and by another name.
+    // A window that is only called like its program gets the name that we gave the program.
+    function titled(title: var, app: string, name: var): string {
+        const plain = clean(title);
+        return name && plain.toLowerCase() === app.replace(/\.desktop$/, "").split(".").pop().toLowerCase() ? name : plain;
+    }
+
     function clean(title: var): string {
         return String(title || "").replace(/ [—–] [^—–]+$/, "");
     }

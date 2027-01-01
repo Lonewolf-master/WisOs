@@ -234,17 +234,20 @@ as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-
 say hot-corner sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-desk state | grep -q '\"bottomright\": \"windows\"'"
 # Programs give their menus away only when they start after the bar came.
 desk bar true; sleep 4
-as_user systemd-run --user --collect dolphin /home/wisos; sleep 9; echo "WISOS-ASK click 625 750"; sleep 3
+as_user systemd-run --user --collect dolphin /home/wisos; sleep 9
+# Dolphin keeps its own menus hidden, so Calculator is asked.
+as_user systemd-run --user --collect --unit=menus kcalc; sleep 7
 # Where a menu gets lost: in the program, in KWin, or in our bar.
 echo 'for (const one of workspace.windowList()) if (one.normalWindow) print("WISOS-KWIN " + one.resourceClass + " in front " + one.active + " menu " + one.hasApplicationMenu)' >/run/front.js; chmod 644 /run/front.js
 menus_of() { number=$(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss /run/front.js "front$1" | cut -d" " -f2); as_user busctl --user call org.kde.KWin "/Scripting/Script$number" org.kde.kwin.Script run; sleep 1; journalctl -b --no-pager -o cat | grep "WISOS-KWIN" | tail -n 6; }
-menus_of 1; echo "WISOS-INFO in front: $(desk front)"; as_user busctl --user list --no-legend | grep -i -E "menu|registrar" | cut -c1-120; desk menus; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
+menus_of 1; echo "WISOS-INFO in front: $(desk front)"; as_user busctl --user list --no-legend | grep -i -E "menu|registrar" | cut -c1-120
+order="$(desk front | python3 -c 'import json,sys; one=json.load(sys.stdin); print(json.dumps({"read": [one["service"], one["path"], 0]}))')"
+echo "WISOS-INFO the helper itself: $( (echo "$order"; sleep 4) | as_user timeout 8 /usr/lib/wisos/shell-menu 2>&1 | head -c 600)"
+echo "WISOS-INFO titles in the bar: $(desk menus)"; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
 echo "WISOS-ASK picture menu-bar"; sleep 4
 desk open "$(desk menus | cut -d' ' -f1)"; sleep 3; echo "WISOS-INFO in the first menu: $(desk page)"; say menu-filled test -n "$(desk page)"
 echo "WISOS-ASK picture menu-open"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 desk open window; sleep 2; echo "WISOS-ASK picture menu-window"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
-as_user systemd-run --user --collect --unit=menus --setenv=WAYLAND_DEBUG=1 kcalc; sleep 7; menus_of 2; echo "WISOS-INFO kcalc in front: $(desk front)"; desk menus
-journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=menus.service | grep -i appmenu | head -n 8 | cut -c1-200
 desk stage true; sleep 4; say stage-aside test "$(desk aside)" -ge 1
 echo "WISOS-ASK picture stage"; sleep 4
 desk stage false; sleep 3; say stage-ends test "$(as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows shown)" -ge 2
@@ -463,8 +466,8 @@ settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sle
 # The desktop has noted who sent something, and does what Settings says from now on.
 letter() { as_user notify-send --app-name=Letters "$1"; sleep 2; }
 settings messages Letters none; sleep 2; before="$(notices count)"; letter dropped; echo "WISOS-INFO rules: $(cat /home/wisos/.config/wisos-messages.json)"; say message-none test "$(notices count)" = "$before"
-settings messages Letters quiet; sleep 2; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) 0"
-settings messages Letters show; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -ge 1; notices clear
+settings messages Letters quiet; sleep 2; seen="$(notices showing)"; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) $seen"
+settings messages Letters show; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -gt "$seen"; notices clear
 settings page keyboard; sleep 2; echo "WISOS-ASK picture settings-keyboard"; sleep 4
 keys_of() { as_user busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel shortcut as 4 kwin "Show Desktop" "" ""; }
 settings press kwin "Show Desktop"; sleep 2; echo "WISOS-ASK keys meta_l+f9"; sleep 3; echo "WISOS-INFO combination: $(keys_of)"; say combination-new sh -c "echo '$(keys_of)' | grep -qx 'ai 1 285212728'"; echo "WISOS-ASK picture settings-keys"; sleep 4

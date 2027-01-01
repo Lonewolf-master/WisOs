@@ -111,6 +111,53 @@ class Menus(unittest.TestCase):
         self.assertTrue(found[2]["ticked"] and not found[2]["on"] and found[3]["more"])
 
 
+PROGRAM = """
+import dbus, dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+DBusGMainLoop(set_as_default=True)
+bus = dbus.SessionBus()
+class Menu(dbus.service.Object):
+    @dbus.service.method("com.canonical.dbusmenu", in_signature="i", out_signature="b")
+    def AboutToShow(self, number):
+        return False
+    @dbus.service.method("com.canonical.dbusmenu", in_signature="iias", out_signature="u(ia{sv}av)")
+    def GetLayout(self, number, depth, names):
+        words = ["&File", "&Edit"] if number == 0 else ["New"]
+        words = [word.replace("&", "_") for word in words]
+        empty = dbus.Array([], signature="v")
+        nodes = [dbus.Struct((dbus.Int32(number * 10 + i + 1), dbus.Dictionary({"label": word}, signature="sv"), empty), signature="ia{sv}av") for i, word in enumerate(words)]
+        return dbus.UInt32(1), (number, dbus.Dictionary({}, signature="sv"), dbus.Array(nodes, signature="v"))
+menu = Menu(bus, "/MenuBar/2")
+print(bus.get_unique_name(), flush=True)
+GLib.MainLoop().run()
+"""
+
+
+def has_dbus():
+    return shutil.which("dbus-run-session") and subprocess.run(["/usr/bin/python3", "-c", "import dbus, gi"], capture_output=True).returncode == 0
+
+
+class RealBus(unittest.TestCase):
+    """The helper against a program that hands over its menus, on a bus of its own."""
+
+    @unittest.skipUnless(has_dbus(), "needs dbus")
+    def test_menus_come_over_the_bus(self):
+        inside = """
+import json, subprocess, sys
+program = subprocess.Popen(["/usr/bin/python3", "-c", sys.argv[1]], stdout=subprocess.PIPE, text=True)
+name = program.stdout.readline().strip()
+helper = subprocess.Popen(["/usr/bin/python3", sys.argv[2]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+for number in (0, 1):
+    helper.stdin.write(json.dumps({"read": [name, "/MenuBar/2", number]}) + "\\n")
+    helper.stdin.flush()
+    print([one["text"] for one in json.loads(helper.stdout.readline())["entries"]])
+helper.stdin.close(); helper.wait(5); program.kill()
+"""
+        done = subprocess.run(["dbus-run-session", "--", "/usr/bin/python3", "-c", inside, PROGRAM, FILES / "usr/lib/wisos/shell-menu"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.stdout.splitlines(), ["['File', 'Edit']", "['New']"], done.stderr)
+
+
 class Rules(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "needs node")
     def test_stage_stacks_and_full_screen(self):

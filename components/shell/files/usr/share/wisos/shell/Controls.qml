@@ -166,7 +166,9 @@ Column {
         window: controls.window
     }
 
-    Row {
+    // Takes another line when the words of a language are longer.
+    Flow {
+        width: parent.width
         spacing: 2
 
         TextKey {
@@ -183,10 +185,6 @@ Column {
             text: qsTr("Widgets…")
             onUsed: controls.widgets()
         }
-    }
-
-    Row {
-        spacing: 2
 
         TextKey {
             text: qsTr("Settings")

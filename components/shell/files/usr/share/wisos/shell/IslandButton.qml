@@ -6,7 +6,7 @@ Rectangle {
     property alias text: label.text
     signal used
 
-    width: 84
+    width: Math.max(84, label.implicitWidth + 28)
     height: 32
     radius: 16
     opacity: enabled ? 1 : 0.4

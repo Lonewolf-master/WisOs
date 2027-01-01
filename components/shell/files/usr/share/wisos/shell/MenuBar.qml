@@ -34,8 +34,8 @@ PanelWindow {
     anchors.right: true
     implicitHeight: Theme.horizon ? 54 : 30
     // The Island keeps this height free already.
-    exclusionMode: Theme.horizon ? ExclusionMode.Ignore : ExclusionMode.Normal
-    exclusiveZone: Theme.horizon ? 0 : 30
+    // No zone of our own here: setting one would undo "Ignore", and the bar would stand below the Island.
+    exclusionMode: Theme.horizon ? ExclusionMode.Ignore : ExclusionMode.Auto
     color: "transparent"
     WlrLayershell.namespace: "wisos-bar"
     WlrLayershell.layer: WlrLayer.Top

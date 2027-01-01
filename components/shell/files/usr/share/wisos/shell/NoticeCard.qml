@@ -53,7 +53,8 @@ Rectangle {
             font.pixelSize: 12
         }
 
-        Row {
+        Flow {
+            width: parent.width
             visible: (card.notice?.actions.length ?? 0) > 0
             topPadding: 6
             spacing: 8
@@ -64,7 +65,6 @@ Rectangle {
                 IslandButton {
                     required property var modelData
 
-                    width: 92
                     height: 28
                     text: modelData.text
                     onUsed: modelData.invoke()
