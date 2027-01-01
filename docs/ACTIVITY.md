@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 19:03 UTC (1 Jan) | Long desktop test 929236b: 141 of 144 passed | Thick folders, charging, updates and open program menus work, seen in the pictures. Waterline 136 MB, Horizon 122 MB. The 3 failures were in the test: no cable in the virtual PC (2), and the word "show", which Quickshell keeps for itself. Corrected |
+| 19:03 UTC (1 Jan) | Second test with real speech: the engine ran but gave no words | It writes nothing when it hears through a pipe, unless told to. Corrected; 11 seconds of speech took 2.7 s and 202 MB, on the oldest kind of processor 23 s |
 | 18:53 UTC (1 Jan) | Quick Look plays films and music | Plays at once, with pause and a bar. On a PC without a graphics card only the sound; the player shows the film |
 | 18:37 UTC (1 Jan) | First test with real speech failed | The engine compiled, but our script looked for it in the wrong folder. Corrected; the second run is on |
 | 18:37 UTC (1 Jan) | Component map compared with the code again | It was from before our own shell. Test branch for speech no longer starts the Android tests |

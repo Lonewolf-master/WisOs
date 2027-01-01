@@ -306,6 +306,8 @@ with open("/home/wisos/Videos/Lake.mkv", "wb") as out:
     out.write(b"YUV4MPEG2 W160 H120 F10:1 Ip A1:1 C420jpeg\n")
     for i in range(300):
         out.write(b"FRAME\n" + bytes((x + y + i * 3) % 256 for y in range(120) for x in range(160)) + bytes([90]) * 4800 + bytes([160]) * 4800)'
+start wisos-files /home/wisos/Music/Band; sleep 8; ours go file:///home/wisos/Music/Band; sleep 3; ours choose "1 First.wav"; ours peek; sleep 5; echo "WISOS-ASK picture files-peek-music"; sleep 4
+say files-peek-plays sh -c "runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/1000 pw-dump | grep -q Stream/Output/Audio"; pkill -u wisos -f shell/files.qml; sleep 1
 start wisos-program player; sleep 9; program player play 0; sleep 4; program player state; say player-sound sh -c "echo '$(program player state)' | grep -qE '^2 1 plays sound [1-9][0-9]* heard 1 First'"; echo "WISOS-ASK picture player-list"; sleep 4
 keys() { as_user busctl --user "$@"; }
 say player-keys sh -c "echo '$(keys get-property org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus)' | grep -q Playing"; line rise happens; sleep 3; echo "WISOS-ASK picture player-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
@@ -458,12 +460,14 @@ settings choose sticks on; sleep 4; say sticks-open sh -c "runuser -u wisos -- e
 echo "WISOS-INFO lately: $(cut -c1-120 /home/wisos/.local/state/wisos-lately.json)"; settings choose remember off; sleep 4; say lately-forgets grep -qx '{}' /home/wisos/.local/state/wisos-lately.json; settings choose remember on
 echo "WISOS-INFO drives: $(as_user /usr/lib/wisos/shell-drives)"; say drives-known sh -c "runuser -u wisos -- /usr/lib/wisos/shell-drives | grep -q '^\['"; say rights-known sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-rights get | grep -q '^\['"
 links() { as_user systemd-run --user --quiet --wait --pipe --collect /usr/lib/wisos/shell-links "$@"; }
-# The stick leaves the cable to Debian's older network program; here NetworkManager takes it.
-echo "WISOS-INFO devices: $(nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device | tr '\n' ' ')"; cable="$(nmcli -t -f DEVICE,TYPE device | sed -n 's/:ethernet$//p' | grep -v hwsim | head -n 1)"
-nmcli device set "$cable" managed yes; sleep 2; nmcli --wait 20 device connect "$cable"; sleep 2
-id="$(nmcli -t -f UUID,TYPE connection show --active | sed -n 's/:802-3-ethernet$//p' | head -n 1)"; echo "WISOS-INFO links: $(links get)"
-links fixed "$id" 10.0.2.77/24 10.0.2.2 10.0.2.3; say link-own-address sh -c "ip -4 address | grep -q 10.0.2.77/24"; settings page network; sleep 4; echo "WISOS-ASK picture settings-network-links"; sleep 4
-links given "$id"; sleep 3; say link-given-address sh -c "ip -4 address | grep -q 'inet 10.0.2.' && ! ip -4 address | grep -q 10.0.2.77"
+# This virtual PC has no cable at all, so one with two ends is made; only one end counts.
+ip link add cable0 type veth peer name cable1; ip link set cable1 up; nmcli device set cable0 managed yes
+nmcli connection add type ethernet ifname cable0 con-name Cable ipv4.method manual ipv4.addresses 10.0.2.15/24 ipv6.method disabled; nmcli --wait 10 connection up Cable
+echo "WISOS-INFO devices: $(nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device | tr '\n' ' ')"
+id="$(nmcli -g connection.uuid connection show Cable)"; echo "WISOS-INFO links: $(links get)"
+links fixed "$id" 10.0.2.77/24 10.0.2.2 10.0.2.3; say link-own-address sh -c "ip -4 address show cable0 | grep -q 10.0.2.77/24"; settings page network; sleep 4; echo "WISOS-ASK picture settings-network-links"; sleep 4
+# Nobody gives out addresses at the other end, so only the question for one can be seen.
+links given "$id" & sleep 6; say link-given-address sh -c "test $(nmcli -g ipv4.method connection show Cable) = auto && ! ip -4 address | grep -q 10.0.2.77"
 settings choose dark auto; sleep 6; hour=$((10#$(date +%H%M))); echo "WISOS-INFO by the time of day: $hour, $(grep -m1 ColorScheme= /home/wisos/.config/kdeglobals)"
 if [ "$hour" -ge 616 ] && [ "$hour" -lt 1815 ]; then want=BreezeLight; else want=BreezeDark; fi; say follows-the-day grep -q "ColorScheme=$want" /home/wisos/.config/kdeglobals; settings choose dark light; sleep 3
 settings choose folders thick; sleep 4; say folders-thick sh -c "grep -qx 'Theme=WisOs-Waterline-Thick' /home/wisos/.config/kdeglobals"; as_user systemd-run --user --collect --unit=thick wisos-files /home/wisos; sleep 7; echo "WISOS-ASK picture folders-thick"; sleep 4; as_user systemctl --user stop thick.service
@@ -480,7 +484,7 @@ settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sle
 letter() { as_user notify-send --app-name=Letters "$1"; sleep 2; }
 settings messages Letters none; notices clear; sleep 2; before="$(notices count)"; letter dropped; echo "WISOS-INFO rules: $(cat /home/wisos/.config/wisos-messages.json)"; say message-none test "$(notices count)" = "$before"
 settings messages Letters quiet; sleep 2; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) 0"
-settings messages Letters show; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -ge 1; notices clear
+settings messages Letters shown; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -ge 1; notices clear
 settings page keyboard; sleep 2; echo "WISOS-ASK picture settings-keyboard"; sleep 4
 keys_of() { as_user busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel shortcut as 4 kwin "Show Desktop" "" ""; }
 settings press kwin "Show Desktop"; sleep 2; echo "WISOS-ASK keys meta_l+f9"; sleep 3; echo "WISOS-INFO combination: $(keys_of)"; say combination-new sh -c "echo '$(keys_of)' | grep -qx 'ai 1 285212728'"; echo "WISOS-ASK picture settings-keys"; sleep 4
@@ -553,7 +557,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 147
+CHECKS = 148
 
 
 def main():

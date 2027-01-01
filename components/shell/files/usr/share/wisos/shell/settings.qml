@@ -205,7 +205,8 @@ ShellRoot {
             }
 
             function messages(program: string, how: string): void {
-                Senders.set(program, how);
+                // Quickshell's own command takes the word "show".
+                Senders.set(program, how === "shown" ? "show" : how);
             }
 
             function press(part: string, what: string): void {

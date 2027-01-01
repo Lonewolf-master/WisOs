@@ -127,9 +127,10 @@ fn clean(heard: &str) -> String {
 
 fn understand(sound: Vec<u8>) -> Answer {
     say("thinking");
+    // What comes in through a pipe is only written out with --output-txt.
     let cores = thread::available_parallelism().map_or(2, usize::from).clamp(1, 4).to_string();
     let mut child = Command::new(engine()).arg("--model").arg(file())
-        .args(["--language", "auto", "--no-timestamps", "--no-prints", "--suppress-nst", "--threads", &cores, "--file", "-"])
+        .args(["--language", "auto", "--no-timestamps", "--no-prints", "--suppress-nst", "--output-txt", "--threads", &cores, "--file", "-"])
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|_| "engine")?;
     let (mut words, mut heard) = (child.stdin.take().ok_or("engine")?, child.stdout.take().ok_or("engine")?);
     thread::spawn(move || words.write_all(&sound));
