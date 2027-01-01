@@ -44,7 +44,8 @@ Singleton {
             windows: places.map(one => ({
                         // A window is known by this, as its place in the list can change.
                         id: String(tasks.data(one, role.WinIdList)),
-                        title: tasks.data(one, Qt.DisplayRole) || "",
+                        // "Home — Dolphin": the program is known already, and by another name.
+                        title: String(tasks.data(one, Qt.DisplayRole) || "").replace(/ [—–] [^—–]+$/, ""),
                         closable: tasks.data(one, role.IsClosable) === true
                     })),
             // KDE says "chromium.desktop", Quickshell knows it as "chromium".
