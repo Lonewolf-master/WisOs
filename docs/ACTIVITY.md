@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 17:24 UTC (1 Jan) | Settings, Appearance: light and dark by the time of day | Light from 6:15 to 18:15, as Horizon's sun. The desktop's own clock says when; nothing runs for it in between |
 | 17:18 UTC (1 Jan) | Settings, Appearance: own accent colour and how clear the bar is | Six colours, each measured to be readable (4.5 to 1) on all four surfaces. At most a quarter clear. There is no blur behind it yet; whether Quickshell can ask KWin for that is not checked |
 | 17:12 UTC (1 Jan) | Settings, Programs: which program opens any other ending | Takes the place of KDE's "Kinds of files". Left of KDE in Settings: Thunderbolt, and printers that need a driver |
 | 17:08 UTC (1 Jan) | Settings, Network: every known network (`shell-links` in Rust, `LinksPage.qml`) | Connect by itself, forget, an address of one's own, and a private network from a file (WireGuard or OpenVPN), which stays off until the user switches it on |

@@ -28,6 +28,7 @@ Singleton {
         const part = /^\[WisOs\]$([^[]*)/m.exec(look.text())?.[1] ?? "";
         return {
             accent: /^Accent=(\w+)$/m.exec(part)?.[1] ?? "",
+            auto: /^Look=auto$/m.test(part),
             clear: Number(/^Clear=([\d.]+)$/m.exec(part)?.[1] ?? 0)
         };
     }

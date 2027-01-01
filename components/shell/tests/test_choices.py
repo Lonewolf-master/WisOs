@@ -97,6 +97,15 @@ class Choices(unittest.TestCase):
         (self.home / "kcminputrc").write_text("[Mouse]\ncursorSize=48\n")
         self.assertIn("Breeze_Light --size 48", self.run_tool("set", "pointer-colour", "light")[1])
 
+    def test_light_and_dark_follow_the_day_only_when_wanted(self):
+        self.assertNotIn("colorscheme", self.run_tool("follow", "dark")[1])
+        self.assertNotIn("colorscheme", self.run_tool("set", "dark", "auto")[1])
+        (self.home / "kdeglobals").write_text("[WisOs]\nLook=auto\n")
+        self.assertEqual(self.now()["dark"], "auto")
+        self.assertIn("BreezeDark", self.run_tool("follow", "dark")[1])
+        self.assertNotIn("colorscheme", self.run_tool("follow", "light")[1])  # it is light already
+        self.assertEqual(self.run_tool("follow", "red")[0].returncode, 2)
+
     def test_every_accent_can_be_read(self):
         theme = (TABLE.parent / "Theme.qml").read_text()
         light = lambda colour: sum(part * (one / 12.92 if one <= 0.03928 else ((one + 0.055) / 1.055) ** 2.4) for part, one in zip((0.2126, 0.7152, 0.0722), (int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))))

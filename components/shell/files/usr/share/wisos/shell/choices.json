@@ -1,5 +1,5 @@
 [
-    {"id": "dark", "page": "appearance", "name": "Light or dark", "special": "dark", "options": [["light", "Light"], ["dark", "Dark"]], "words": "theme night"},
+    {"id": "dark", "page": "appearance", "name": "Light or dark", "special": "dark", "options": [["light", "Light"], ["dark", "Dark"], ["auto", "By the time of day"]], "words": "theme night automatic"},
     {"id": "letters", "page": "appearance", "name": "Size of the letters", "special": "letters", "options": [["9", "Small"], ["10", "Usual"], ["12", "Large"], ["14", "Larger"], ["17", "Largest"]], "words": "font text bigger", "hint": "Programs that are open take it when they start again."},
     {"id": "motion", "page": "appearance", "name": "Movement", "keys": [["kdeglobals", "KDE", "AnimationDurationFactor"]], "options": [["none", "None", ["0"]], ["quick", "Quick", ["0.5"]], ["usual", "Usual", ["1"]], ["calm", "Calm", ["1.5"]]], "default": "usual", "words": "animation speed motion", "hint": "None is calmer for some people, and saves power."},
     {"id": "round", "page": "desktop", "name": "After the last desktop comes the first", "keys": [["kwinrc", "Windows", "RollOverDesktops"]], "options": [["on", "", ["true"]], ["off", "", ["false"]]], "default": "off", "after": "kwin", "words": "virtual workspace spaces"},

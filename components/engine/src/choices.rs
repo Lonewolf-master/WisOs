@@ -2,6 +2,7 @@
 //!
 //!   shell-choices get             all choices of this PC and what is chosen, as JSON
 //!   shell-choices set ID OPTION   only what stands in that file can be set
+//!   shell-choices follow light|dark   the time of day changed; counts only when the user wants that
 //!
 //! KDE and Linux keep the settings; "after" says who has to be told that one changed.
 //! Written are files of the user only: no administrator, no password.
@@ -54,6 +55,14 @@ fn devices(what: &str) -> Vec<String> {
 fn property(device: &str, name: &str) -> String {
     let (good, text) = run(&["busctl", "--user", "get-property", "org.kde.KWin", &place(device), DEVICE, name]);
     if good { text.split_whitespace().last().unwrap_or("").to_owned() } else { String::new() }
+}
+
+fn paint(look: &str) -> bool {
+    run(&["plasma-apply-colorscheme", if look == "dark" { "BreezeDark" } else { "BreezeLight" }]).0
+}
+
+fn is_auto() -> bool {
+    setting(&read("kdeglobals"), "WisOs", "Look") == Some("auto")
 }
 
 fn is_dark() -> &'static str {
@@ -111,7 +120,7 @@ fn everything() -> String {
                 }
                 options.iter().find(|one| same(one.at(0).text(), &now)).map_or("", |one| one.at(0).text()).to_owned()
             }
-            "dark" => is_dark().to_owned(),
+            "dark" => if is_auto() { "auto" } else { is_dark() }.to_owned(),
             "letters" => letters(),
             _ => chosen(choice, &mut files).to_owned(),
         };
@@ -140,7 +149,8 @@ fn change(name: &str, option: &str) -> Option<bool> {
             let told: Vec<bool> = found.iter().map(|one| run(&["busctl", "--user", "set-property", "org.kde.KWin", &place(one), DEVICE, property, shape, option]).0).collect();
             return Some(!told.is_empty() && told.iter().all(|one| *one));
         }
-        "dark" => return Some(run(&["plasma-apply-colorscheme", if option == "dark" { "BreezeDark" } else { "BreezeLight" }]).0),
+        // With "auto" the desktop says when, because it has the clock.
+        "dark" => return Some(write(&["--notify"], "kdeglobals", "WisOs", "Look", option) && (option == "auto" || paint(option))),
         "letters" => return Some(set_letters(option)),
         _ => {}
     }
@@ -195,13 +205,19 @@ fn main() -> ExitCode {
     let words: Vec<String> = env::args().skip(1).collect();
     match words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["get"] => println!("{}", everything()),
+        // From the desktop, in the morning and in the evening.
+        ["follow", now @ ("light" | "dark")] => {
+            if is_auto() && is_dark() != now && !paint(now) {
+                return ExitCode::FAILURE;
+            }
+        }
         ["set", name, option] => match change(name, option) {
             Some(true) => {}
             Some(false) => return ExitCode::FAILURE,
             None => return ExitCode::from(2),
         },
         _ => {
-            eprintln!("Usage: shell-choices get | set ID OPTION");
+            eprintln!("Usage: shell-choices get | set ID OPTION | follow light|dark");
             return ExitCode::from(2);
         }
     }

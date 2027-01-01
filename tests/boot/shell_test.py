@@ -454,6 +454,8 @@ links() { as_user systemd-run --user --quiet --wait --pipe --collect /usr/lib/wi
 id="$(nmcli -t -f UUID,TYPE connection show --active | sed -n 's/:802-3-ethernet$//p' | head -n 1)"; echo "WISOS-INFO links: $(links get)"
 links fixed "$id" 10.0.2.77/24 10.0.2.2 10.0.2.3; say link-own-address sh -c "ip -4 address | grep -q 10.0.2.77/24"; settings page network; sleep 4; echo "WISOS-ASK picture settings-network-links"; sleep 4
 links given "$id"; sleep 3; say link-given-address sh -c "ip -4 address | grep -q 'inet 10.0.2.' && ! ip -4 address | grep -q 10.0.2.77"
+settings choose dark auto; sleep 6; hour=$(date +%-H); echo "WISOS-INFO by the time of day: $hour o'clock, $(grep -m1 ColorScheme= /home/wisos/.config/kdeglobals)"
+if [ "$hour" -ge 7 ] && [ "$hour" -lt 18 ]; then want=BreezeLight; else want=BreezeDark; fi; say follows-the-day grep -q "ColorScheme=$want" /home/wisos/.config/kdeglobals; settings choose dark light; sleep 3
 settings choose accent violet; settings choose clear clear; sleep 4; settings page appearance; sleep 2; echo "WISOS-ASK picture settings-violet"; sleep 4
 say accent-kept sh -c "grep -A3 '^.WisOs.$' /home/wisos/.config/kdeglobals | grep -qx Accent=violet"; settings choose accent design; settings choose clear solid
 settings page storage; sleep 3; echo "WISOS-ASK picture settings-storage"; sleep 4
@@ -530,7 +532,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 137
+CHECKS = 138
 
 
 def main():

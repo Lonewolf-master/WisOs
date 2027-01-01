@@ -15,6 +15,21 @@ Scope {
     property var lines: []
     readonly property var openLine: lines.find(one => one.open !== "") ?? null
 
+    // Only the desktop itself does this, not each of our windows.
+    Component.onCompleted: Light.follow()
+
+    Connections {
+        target: Theme
+
+        function onSunUpChanged(): void {
+            Light.follow();
+        }
+
+        function onChosenChanged(): void {
+            Light.follow();
+        }
+    }
+
     Variants {
         // KDE's desktop draws its own. "wisos-shell --alone" says that it does not run.
         model: Quickshell.env("WISOS_ALONE") ? Quickshell.screens : []

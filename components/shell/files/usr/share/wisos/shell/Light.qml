@@ -39,6 +39,12 @@ Singleton {
         keysSoon.restart();
     }
 
+    // Light by day and dark by night, when the user chose that.
+    function follow(): void {
+        if (Theme.chosen.auto)
+            Quickshell.execDetached(["/usr/lib/wisos/shell-choices", "follow", Theme.sunUp ? "light" : "dark"]);
+    }
+
     function toggleNight(): void {
         Quickshell.execDetached([tool, "night", night ? "off" : "on"]);
         later.restart();
