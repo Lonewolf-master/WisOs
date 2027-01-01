@@ -8,6 +8,13 @@ ShellRoot {
     SideTab {}
 
     Item {
+        PeekMedia {
+            width: 400
+            height: 300
+        }
+    }
+
+    Item {
         SpeechWave {}
 
         SpeechCard {

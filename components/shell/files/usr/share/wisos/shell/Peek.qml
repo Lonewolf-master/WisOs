@@ -9,6 +9,8 @@ Rectangle {
     property var model: null
     readonly property var about: Places.about
     readonly property bool photo: /^image\/(png|jpe?g|gif|webp|svg|avif|bmp)/.test(about?.kind ?? "")
+    readonly property bool sound: /^audio\//.test(about?.kind ?? "")
+    readonly property bool film: /^video\//.test(about?.kind ?? "")
     signal done
     signal step(int by)
 
@@ -106,8 +108,25 @@ Rectangle {
             }
         }
 
+        // Made only for a film or a song: the player takes memory. Another file gets a new one.
+        Loader {
+            id: media
+
+            readonly property string wanted: peek.visible && (peek.sound || peek.film) ? peek.url : ""
+
+            anchors.fill: parent
+            onWantedChanged: {
+                source = "";
+                if (wanted)
+                    setSource(Qt.resolvedUrl("PeekMedia.qml"), {
+                        url: wanted,
+                        film: peek.film
+                    });
+            }
+        }
+
         Kirigami.Icon {
-            visible: !photo.visible && !text.text
+            visible: !photo.visible && !text.text && !(media.item?.drawn ?? false)
             anchors.centerIn: parent
             width: Math.min(256, parent.height)
             height: width

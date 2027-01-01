@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 18:53 UTC (1 Jan) | Quick Look plays films and music | Plays at once, with pause and a bar. On a PC without a graphics card only the sound; the player shows the film |
+| 18:37 UTC (1 Jan) | First test with real speech failed | The engine compiled, but our script looked for it in the wrong folder. Corrected; the second run is on |
 | 18:37 UTC (1 Jan) | Component map compared with the code again | It was from before our own shell. Test branch for speech no longer starts the Android tests |
 | 18:35 UTC (1 Jan) | Speech to text: hold Ctrl for five seconds and speak | Engine whisper.cpp 1.9.6 (MIT, commit 96ec4d9), model base q5_1 (MIT, 59.7 MB, fetched once, sum checked). Recording only in memory, ends with the desktop, not at a locked screen. Ctrl is asked of KDE's window manager, which tells nothing about typing. Not seen on a desktop yet |
 | 18:25 UTC (1 Jan) | Tab at the side with values of the PC | Six to choose from: battery, processor, memory, disk, sound, brightness. Starts off. Stands below windows, so it covers no scroll bar; measures only while it is there |
