@@ -117,6 +117,16 @@ Column {
         }
     }
 
+    Choice {
+        visible: menu.windows.length > 1
+        text: qsTr("Show them side by side")
+        onUsed: {
+            const first = menu.windows[0].id;
+            menu.done();
+            Windows.spread(first);
+        }
+    }
+
     Gap {
         visible: menu.windows.length > 0
     }

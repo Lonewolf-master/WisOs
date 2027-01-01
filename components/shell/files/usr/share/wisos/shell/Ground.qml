@@ -53,6 +53,28 @@ Scope {
         delegate: shell.line
     }
 
+    Variants {
+        id: bars
+
+        model: Desk.bar ? Quickshell.screens : []
+
+        MenuBar {
+            required property var modelData
+
+            screen: modelData
+        }
+    }
+
+    Variants {
+        model: Desk.stage ? Quickshell.screens.slice(0, 1) : []
+
+        Stage {
+            required property var modelData
+
+            screen: modelData
+        }
+    }
+
     function add(one): void {
         lines = [...lines, one];
     }
@@ -66,7 +88,7 @@ Scope {
 
         // Not "show": quickshell's own command would take that word.
         function rise(what: string): void {
-            if (["programs", "happens", "controls", "wallpaper", "clipboard", "widgets", "networks", "power", "focus", "still", ...Quick.panels].includes(what))
+            if (["programs", "happens", "controls", "wallpaper", "clipboard", "widgets", "networks", "power", "focus", "still", "system", ...Quick.panels].includes(what))
                 shell.lines[0]?.show(what);
         }
 
@@ -84,6 +106,53 @@ Scope {
 
         function titles(): string {
             return shell.openLine?.titles ?? "";
+        }
+    }
+
+    // For the tests: the same functions the switches call.
+    IpcHandler {
+        target: "desk"
+
+        function bar(on: bool): void {
+            Desk.set("bar", on);
+        }
+
+        function stage(on: bool): void {
+            Desk.set("stage", on);
+        }
+
+        function tidy(on: bool): void {
+            Desk.set("tidy", on);
+        }
+
+        function add(): void {
+            Desk.add();
+        }
+
+        function remove(): void {
+            Desk.remove(Desk.desktops.length - 1);
+        }
+
+        function count(): int {
+            return Desk.desktops.length;
+        }
+
+        function aside(): int {
+            return Windows.aside.length;
+        }
+
+        function menus(): string {
+            return Menus.titles.map(one => one.text).join(" ");
+        }
+
+        function open(what: string): void {
+            const bar = bars.instances[0];
+            const one = Menus.titles.find(one => one.text === what);
+            bar?.drop(one ? String(one.id) : what, bar.contentItem);
+        }
+
+        function page(): string {
+            return Menus.page.filter(one => !one.line).map(one => one.text).join("|");
         }
     }
 

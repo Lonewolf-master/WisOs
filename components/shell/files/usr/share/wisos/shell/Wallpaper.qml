@@ -26,9 +26,9 @@ PanelWindow {
 
     DesktopIcons {
         anchors.fill: parent
-        anchors.topMargin: 12
+        anchors.topMargin: Desk.bar ? 42 : 12
         anchors.bottomMargin: Theme.line + 30
-        anchors.leftMargin: 12
+        anchors.leftMargin: Desk.stage ? 136 : 12
     }
 
     WidgetDesk {

@@ -199,6 +199,11 @@ Column {
         }
 
         TextKey {
+            text: qsTr("Desktops…")
+            onUsed: controls.panel("desks")
+        }
+
+        TextKey {
             text: qsTr("Arrange…")
             onUsed: controls.panel("arrange")
         }

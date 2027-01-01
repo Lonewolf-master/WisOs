@@ -206,6 +206,38 @@ if modprobe mac80211_hwsim radios=2; then
 fi
 echo "WISOS-ASK keys esc"; sleep 2
 line rise power; sleep 3; echo "WISOS-ASK picture power"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+# Desktops, corners, the stage, the menu bar and stacks.
+desk() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call desk "$@"; }
+for what in system desks corners stack; do
+  line rise $what; sleep 4; say panel-$what test "$(line state)" = $what
+  echo "WISOS-ASK picture desk-$what"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+done
+was="$(desk count)"; desk add; sleep 2; say desktop-added test "$(desk count)" = $((was + 1))
+desk remove; sleep 2; say desktop-removed test "$(desk count)" = "$was"
+as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-desk corner bottomright windows
+say hot-corner sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-desk state | grep -q '\"bottomright\": \"windows\"'"
+# Programs give their menus away only when they start after the bar came.
+desk bar true; sleep 4
+as_user systemd-run --user --collect dolphin /home/wisos; sleep 9
+desk menus; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
+echo "WISOS-ASK picture menu-bar"; sleep 4
+desk open "$(desk menus | cut -d' ' -f1)"; sleep 3; echo "WISOS-INFO in the first menu: $(desk page)"; say menu-filled test -n "$(desk page)"
+echo "WISOS-ASK picture menu-open"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+desk open window; sleep 2; echo "WISOS-ASK picture menu-window"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
+as_user systemd-run --user --collect kcalc; sleep 7
+desk stage true; sleep 4; say stage-aside test "$(desk aside)" -ge 1
+echo "WISOS-ASK picture stage"; sleep 4
+desk stage false; sleep 3; say stage-ends test "$(as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows shown)" -ge 2
+desk bar false
+for one in a.png b.png c.pdf d.pdf e.mp3; do as_user touch "/home/wisos/Desktop/$one"; done
+desk tidy true; sleep 4; as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows away; sleep 3; echo "WISOS-ASK picture stacks"; sleep 4
+desk tidy false; rm -f /home/wisos/Desktop/{a,b}.png /home/wisos/Desktop/{c,d}.pdf /home/wisos/Desktop/e.mp3
+# A full-screen window gets a desktop of its own, and the desktop goes with it.
+as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-desk fullscreen on; sleep 3
+as_user systemd-run --user --collect --unit=filling konsole --fullscreen; sleep 8; say full-screen-desktop test "$(desk count)" = $((was + 1))
+as_user systemctl --user stop filling; sleep 4; say full-screen-ends test "$(desk count)" = "$was"
+as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-desk fullscreen off
+pkill -u wisos -x kcalc; pkill -u wisos -x dolphin; sleep 2
 # The panels behind the quick controls.
 nmcli connection add type wireguard ifname wgtest con-name "Work" autoconnect no wireguard.private-key "$(head -c 32 /dev/urandom | base64)" ipv4.method manual ipv4.addresses 10.8.0.2/32 ipv6.method disabled
 missing=0
@@ -335,7 +367,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 61
+CHECKS = 74
 
 
 def main():

@@ -40,7 +40,48 @@ Singleton {
         Quickshell.execDetached(["busctl", "--user", "call", "org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt", "promptAll"]);
     }
 
+    function prompt(what: string): void {
+        Quickshell.execDetached(["busctl", "--user", "call", "org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt", what]);
+    }
+
+    function restart(): void {
+        prompt("promptReboot");
+    }
+
+    function signOut(): void {
+        prompt("promptLogout");
+    }
+
+    function sleep(): void {
+        Quickshell.execDetached(["systemctl", "suspend"]);
+    }
+
+    // Something that KDE's window manager does on a key.
+    function windowManager(what: string): void {
+        Quickshell.execDetached(["busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component", "invokeShortcut", "s", what]);
+    }
+
     function allWindows(): void {
-        Quickshell.execDetached(["busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component", "invokeShortcut", "s", "Overview"]);
+        windowManager("Overview");
+    }
+
+    function allDesktops(): void {
+        windowManager("Grid View");
+    }
+
+    function programWindows(): void {
+        windowManager("ExposeClass");
+    }
+
+    function endProgram(): void {
+        windowManager("Kill Window");
+    }
+
+    function ourSettings(page: string): void {
+        Quickshell.execDetached(["wisos-settings", ...(page ? [page] : [])]);
+    }
+
+    function folder(url: string): void {
+        Quickshell.execDetached(["xdg-open", url]);
     }
 }

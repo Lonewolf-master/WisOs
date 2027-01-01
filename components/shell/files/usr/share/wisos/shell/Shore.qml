@@ -28,6 +28,8 @@ PanelWindow {
         open = open === what ? "" : what;
         if (open === "programs")
             programs.begin();
+        if (open === "system")
+            taskAt = start.mapToItem(everything, start.width / 2, 0).x;
         if (open === "controls")
             Light.refresh();
         if (open === "clipboard") {
@@ -218,6 +220,7 @@ PanelWindow {
                 sourceComponent: Extras {
                     name: extras.what
                     onDone: shore.open = ""
+                    onPanel: what => shore.open = what
                 }
 
                 Connections {
@@ -244,15 +247,28 @@ PanelWindow {
         }
 
         Sheet {
-            up: shore.open === "task"
+            up: shore.open === "task" || shore.open === "system"
             x: Math.max(16, Math.min(parent.width - width - 16, shore.taskAt - width / 2))
             width: 300
-            height: task.implicitHeight + 24
+            height: (shore.open === "system" ? system.height : task.implicitHeight) + 24
             floor: dock.y
+
+            Drawer {
+                id: system
+
+                shown: shore.open === "system"
+                x: 12
+                y: 12
+                width: parent.width - 24
+                sourceComponent: SystemMenu {
+                    onDone: shore.open = ""
+                }
+            }
 
             TaskMenu {
                 id: task
 
+                visible: shore.open !== "system"
                 x: 12
                 y: 12
                 width: parent.width - 24
@@ -292,11 +308,14 @@ PanelWindow {
                 spacing: 2
 
                 DockKey {
+                    id: start
+
                     name: qsTr("Programs")
                     sign: "wisos-start"
                     running: shore.open === "programs"
                     active: running
                     onUsed: shore.show("programs")
+                    onMenu: shore.show("system")
                 }
 
                 Repeater {
@@ -323,6 +342,24 @@ PanelWindow {
                 }
 
                 DockGap {}
+
+                Repeater {
+                    model: Desk.folders
+
+                    DockKey {
+                        required property string modelData
+
+                        name: Desk.folderName(modelData)
+                        sign: /download/i.test(modelData) ? "folder-download" : "folder"
+                        running: shore.open === "stack" && Desk.folder === modelData
+                        active: running
+                        onUsed: {
+                            const same = running;
+                            Desk.folder = modelData;
+                            shore.open = same ? "" : "stack";
+                        }
+                    }
+                }
 
                 DockKey {
                     name: qsTr("All windows")

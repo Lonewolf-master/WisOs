@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import org.kde.taskmanager as TaskManager
+import "desk.js" as Rules
 
 Singleton {
     id: windows
@@ -12,6 +13,12 @@ Singleton {
     readonly property alias all: tasks
     property bool ready: false
     property var away: []
+    // The window in front. While one of our own panels has the keyboard, it stays the same.
+    property var front: null
+    // The stage: which windows belong together, and the groups that wait at the side.
+    property var groups: []
+    property var aside: []
+    property var sent: []
 
     // Brings it to the front, starts it, or puts it away when it is in front.
     function use(index: int, active: bool): void {
@@ -44,8 +51,7 @@ Singleton {
             windows: places.map(one => ({
                         // A window is known by this, as its place in the list can change.
                         id: String(tasks.data(one, role.WinIdList)),
-                        // "Home — Dolphin": the program is known already, and by another name.
-                        title: String(tasks.data(one, Qt.DisplayRole) || "").replace(/ [—–] [^—–]+$/, ""),
+                        title: clean(tasks.data(one, Qt.DisplayRole)),
                         closable: tasks.data(one, role.IsClosable) === true
                     })),
             // KDE says "chromium.desktop", Quickshell knows it as "chromium".
@@ -65,6 +71,133 @@ Singleton {
             }
         }
         return null;
+    }
+
+    // All windows with what is asked about each.
+    function each(tell: var): var {
+        const role = TaskManager.AbstractTasksModel;
+        const found = [];
+        for (let row = 0; row < tasks.count; row++) {
+            const place = tasks.makeModelIndex(row);
+            const count = tasks.rowCount(place);
+            for (let child = count ? 0 : -1; child < count; child++) {
+                const one = tasks.makeModelIndex(row, child);
+                if (tasks.data(one, role.IsWindow))
+                    found.push(tell(what => tasks.data(one, what), role));
+            }
+        }
+        return found;
+    }
+
+    function look(): void {
+        const all = each((data, role) => ({
+                    id: String(data(role.WinIdList)),
+                    name: data(role.AppName) || "",
+                    service: data(role.ApplicationMenuServiceName) || "",
+                    path: data(role.ApplicationMenuObjectPath) || "",
+                    active: data(role.IsActive) === true
+                }));
+        const now = all.find(one => one.active) ?? all.find(one => one.id === front?.id) ?? null;
+        if (JSON.stringify(now) !== JSON.stringify(front))
+            front = now;
+        if (Desk.stage)
+            arrange(all.find(one => one.active)?.id ?? "");
+    }
+
+    property string before: ""
+
+    function arrange(active: string): void {
+        const all = each((data, role) => ({
+                    id: String(data(role.WinIdList)),
+                    app: String(data(role.AppId)),
+                    minimized: data(role.IsMinimized) === true,
+                    icon: data(Qt.DecorationRole),
+                    title: clean(data(Qt.DisplayRole)),
+                    here: data(role.IsOnAllVirtualDesktops) === true || (data(role.VirtualDesktops) ?? []).includes(Desk.current),
+                    movable: data(role.IsMinimizable) === true
+                })).filter(one => one.here && one.movable);
+        const next = Rules.stage(groups, all, active, before);
+        groups = next.groups;
+        if (next.now) {
+            before = active;
+            sent = [...new Set([...sent, ...next.hide])].filter(id => !next.now.includes(id));
+            for (const id of [...next.hide, ...next.show])
+                tasks.requestToggleMinimized(find(id));
+        }
+        const now = groups.find(group => group.includes(before));
+        aside = groups.filter(group => group !== now).map(group => {
+            const members = group.map(id => all.find(one => one.id === id));
+            return {
+                ids: group,
+                icons: members.map(one => one.icon),
+                title: members[0].title
+            };
+        });
+    }
+
+    function join(id: string): void {
+        groups = Rules.together(groups, id, before);
+        // Its windows are put away; being in the group does not open them by itself.
+        show(id);
+    }
+
+    function alone(id: string): void {
+        groups = Rules.apart(groups, id);
+        before = "";
+        soon.restart();
+    }
+
+    // Only what the stage put away comes back.
+    function endStage(): void {
+        for (const id of sent) {
+            const one = find(id);
+            if (one && tasks.data(one, TaskManager.AbstractTasksModel.IsMinimized))
+                tasks.requestToggleMinimized(one);
+        }
+        sent = [];
+        groups = [];
+        aside = [];
+        before = "";
+    }
+
+    // "Home — Dolphin": the program is known already, and by another name.
+    function clean(title: var): string {
+        return String(title || "").replace(/ [—–] [^—–]+$/, "");
+    }
+
+    function state(id: string): var {
+        const one = find(id);
+        const role = TaskManager.AbstractTasksModel;
+        return one ? {
+            large: tasks.data(one, role.IsMaximized) === true,
+            full: tasks.data(one, role.IsFullScreen) === true,
+            above: tasks.data(one, role.IsKeepAbove) === true
+        } : null;
+    }
+
+    function act(id: string, what: string): void {
+        const one = find(id);
+        if (!one)
+            return;
+        ({
+                minimize: () => tasks.requestToggleMinimized(one),
+                maximize: () => tasks.requestToggleMaximized(one),
+                fullscreen: () => tasks.requestToggleFullScreen(one),
+                above: () => tasks.requestToggleKeepAbove(one),
+                close: () => tasks.requestClose(one)
+            })[what]?.();
+    }
+
+    function moveTo(id: string, desktop: var): void {
+        const one = find(id);
+        if (one)
+            tasks.requestVirtualDesktops(one, [desktop]);
+    }
+
+    // All windows of one program side by side. KWin takes the program in front.
+    function spread(id: string): void {
+        show(id);
+        spreading.restart();
     }
 
     // The windows that can be seen, the lowest first.
@@ -136,6 +269,49 @@ Singleton {
             // Nothing chosen yet: the four below stay.
         }
         ready = true;
+    }
+
+    Connections {
+        target: tasks
+
+        function onDataChanged(): void {
+            soon.start();
+        }
+
+        function onRowsInserted(): void {
+            soon.start();
+        }
+
+        function onRowsRemoved(): void {
+            soon.start();
+        }
+    }
+
+    Connections {
+        target: Desk
+
+        function onStageChanged(): void {
+            if (Desk.stage)
+                soon.start();
+            else
+                windows.endStage();
+        }
+    }
+
+    // A change comes in many small pieces; they are looked at together.
+    Timer {
+        id: soon
+
+        interval: 80
+        running: true
+        onTriggered: windows.look()
+    }
+
+    Timer {
+        id: spreading
+
+        interval: 250
+        onTriggered: Actions.programWindows()
     }
 
     FileView {

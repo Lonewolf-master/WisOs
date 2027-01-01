@@ -1,0 +1,94 @@
+#!/usr/bin/python3
+"""The menus of other programs, for our menu bar. Runs only while the bar is on.
+
+Programs hand over their menus when somebody on the desktop can show them. This
+says so to KDE, reads a menu when it is opened, and passes on what was chosen.
+
+One order for each line, as JSON:
+  {"read": [service, path, number]}   the entries below that number (0: the titles)
+  {"use":  [service, path, number]}   the entry was chosen
+One answer for each "read": {"service", "path", "id", "entries": [...]}
+"""
+import json
+import sys
+
+FACE = "com.canonical.dbusmenu"
+WANTED = ["type", "label", "enabled", "visible", "toggle-type", "toggle-state", "children-display", "shortcut"]
+
+
+def plain(label):
+    """"_File" is "File"; two lines in a row stand for a real one."""
+    return str(label).replace("__", "\0").replace("_", "").replace("\0", "_")
+
+
+def keys(shortcut):
+    names = {"Control": "Ctrl", "Super": "Meta"}
+    return "+".join(names.get(str(key), str(key)) for key in shortcut[0]) if shortcut else ""
+
+
+def entry(node):
+    number, about, children = node
+    if not about.get("visible", True):
+        return None
+    if about.get("type") == "separator":
+        return {"id": int(number), "line": True}
+    return {"id": int(number), "line": False, "text": plain(about.get("label", "")), "on": bool(about.get("enabled", True)),
+            "more": about.get("children-display") == "submenu" or len(children) > 0,
+            "ticked": bool(about.get("toggle-type")) and int(about.get("toggle-state", 0)) == 1, "keys": keys(about.get("shortcut"))}
+
+
+def entries(nodes):
+    """Without hidden ones, and without lines at the ends or two in a row."""
+    found = []
+    for one in map(entry, nodes):
+        if one and (not one["line"] or (found and not found[-1]["line"])):
+            found.append(one)
+    return found[:-1] if found and found[-1]["line"] else found
+
+
+def main():
+    import dbus
+    from dbus.mainloop.glib import DBusGMainLoop
+    from gi.repository import GLib
+
+    DBusGMainLoop(set_as_default=True)
+    bus, loop = dbus.SessionBus(), GLib.MainLoop()
+    # KDE asks programs for their menus only while somebody has this name.
+    name = dbus.service.BusName("org.kde.kappmenuview", bus, do_not_queue=True)
+
+    def say(service, path, number, found):
+        print(json.dumps({"service": service, "path": path, "id": number, "entries": found}), flush=True)
+
+    def read(service, path, number):
+        menu = dbus.Interface(bus.get_object(service, path, introspect=False), FACE)
+        failed = lambda *_: say(service, path, number, [])
+        # Many programs fill a menu only when it is about to be shown.
+        ask = lambda *_: menu.GetLayout(number, 1, WANTED, timeout=3, reply_handler=lambda _, top: say(service, path, number, entries(top[2])), error_handler=failed)
+        menu.AboutToShow(number, timeout=3, reply_handler=ask, error_handler=ask)
+
+    def use(service, path, number):
+        menu = dbus.Interface(bus.get_object(service, path, introspect=False), FACE)
+        menu.Event(number, "clicked", dbus.Int32(0, variant_level=1), dbus.UInt32(0), reply_handler=lambda: None, error_handler=lambda *_: None)
+
+    def order(source, _):
+        line = source.readline()
+        if not line:
+            loop.quit()
+            return False
+        try:
+            (what, (service, path, number)), = json.loads(line).items()
+            {"read": read, "use": use}[what](str(service), str(path), int(number))
+        except (ValueError, KeyError, TypeError, dbus.DBusException) as error:
+            print(f"order not understood: {error}", file=sys.stderr)
+        return True
+
+    # Unbuffered, or a second order could wait unseen behind the first.
+    GLib.io_add_watch(sys.stdin.fileno(), GLib.IO_IN | GLib.IO_HUP, lambda *_: order(source, None))
+    source = open(sys.stdin.fileno(), "rb", buffering=0, closefd=False)
+    loop.run()
+    del name
+
+
+if __name__ == "__main__":
+    import dbus.service
+    main()

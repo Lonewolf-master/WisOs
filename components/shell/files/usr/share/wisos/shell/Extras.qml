@@ -15,10 +15,13 @@ Column {
             speakers: qsTr("Where the sound comes out"),
             vpn: qsTr("Private network"),
             night: qsTr("Night light"),
-            arrange: qsTr("Arrange the controls")
+            arrange: qsTr("Arrange the controls"),
+            desks: qsTr("Desktops and windows"),
+            corners: qsTr("Hot corners")
         })
 
     signal done
+    signal panel(string what)
 
     component Choice: TextKey {
         width: parent?.width ?? 0
@@ -40,6 +43,7 @@ Column {
     }
 
     Words {
+        visible: text
         text: extras.titles[extras.name] ?? ""
         font.pixelSize: 19
         font.bold: true
@@ -55,7 +59,10 @@ Column {
                 speakers,
                 vpn,
                 night,
-                arrange
+                arrange,
+                desks,
+                corners,
+                stack
             })[extras.name] ?? null
     }
 
@@ -63,6 +70,29 @@ Column {
         visible: text
         text: Quick.trouble
         color: Theme.sun
+    }
+
+    Component {
+        id: desks
+
+        Desks {
+            onPanel: what => extras.panel(what)
+        }
+    }
+
+    Component {
+        id: corners
+
+        Corners {}
+    }
+
+    Component {
+        id: stack
+
+        Stack {
+            folder: Desk.folder
+            onDone: extras.done()
+        }
     }
 
     Component {

@@ -110,7 +110,7 @@ PanelWindow {
 
         x: tab ? tabs.x + tab.x + 8 : 80
         w: tab ? tab.width - 16 : 60
-        h: tab && !["programs", "widgets", "task"].includes(line.open) ? 8 : 0
+        h: tab && !["programs", "widgets", "task", "system"].includes(line.open) ? 8 : 0
         foot: 16
     }
 
@@ -118,8 +118,8 @@ PanelWindow {
         id: left
 
         x: line.open === "task" ? line.taskAt : 20
-        w: line.open === "task" ? 300 : Math.min(560, line.width - 40)
-        h: line.open === "programs" ? programs.implicitHeight + 40 : line.open === "widgets" ? gallery.implicitHeight + 40 : line.open === "task" ? task.implicitHeight + 34 : 0
+        w: ["task", "system"].includes(line.open) ? 300 : Math.min(560, line.width - 40)
+        h: line.open === "programs" ? programs.implicitHeight + 40 : line.open === "widgets" ? gallery.implicitHeight + 40 : line.open === "task" ? task.implicitHeight + 34 : line.open === "system" ? system.height + 34 : 0
     }
 
     Swell {
@@ -181,12 +181,12 @@ PanelWindow {
 
         Room {
             swell: left
-            up: ["programs", "widgets", "task"].includes(line.open)
+            up: ["programs", "widgets", "task", "system"].includes(line.open)
 
             Programs {
                 id: programs
 
-                visible: line.open !== "widgets" && line.open !== "task"
+                visible: !["widgets", "task", "system"].includes(line.open)
                 up: line.open === "programs"
                 x: 24
                 y: 22
@@ -205,6 +205,18 @@ PanelWindow {
                 height: implicitHeight
                 sourceComponent: Gallery {
                     up: gallery.shown
+                    onDone: line.open = ""
+                }
+            }
+
+            Drawer {
+                id: system
+
+                shown: line.open === "system"
+                x: 12
+                y: 14
+                width: parent.width - 24
+                sourceComponent: SystemMenu {
                     onDone: line.open = ""
                 }
             }
@@ -342,6 +354,7 @@ PanelWindow {
                 sourceComponent: Extras {
                     name: extras.what
                     onDone: line.open = ""
+                    onPanel: what => line.open = what
                 }
 
                 Connections {
@@ -409,9 +422,12 @@ PanelWindow {
                     }
                 }
 
+                // The right button: what concerns the whole PC.
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: line.show("programs")
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: mouse => line.show(mouse.button === Qt.RightButton ? "system" : "programs")
+                    onPressAndHold: line.show("system")
                 }
             }
 
@@ -515,6 +531,45 @@ PanelWindow {
                                 else
                                     tab.use();
                             }
+                        }
+                    }
+                }
+            }
+
+            Row {
+                anchors.right: state.left
+                height: parent.height
+
+                Repeater {
+                    model: Desk.folders
+
+                    Item {
+                        id: pile
+
+                        required property string modelData
+
+                        function use(): void {
+                            const same = line.open === "stack" && Desk.folder === modelData;
+                            Desk.folder = modelData;
+                            line.open = same ? "" : "stack";
+                        }
+
+                        width: 38
+                        height: parent.height
+                        Accessible.role: Accessible.Button
+                        Accessible.name: Desk.folderName(modelData)
+                        Accessible.onPressAction: use()
+
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            width: 22
+                            height: 22
+                            source: /download/i.test(pile.modelData) ? "folder-download" : "folder"
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: pile.use()
                         }
                     }
                 }

@@ -81,7 +81,7 @@ PanelWindow {
         anchors.fill: parent
         anchors.topMargin: 56
         anchors.bottomMargin: 100
-        anchors.leftMargin: 12
+        anchors.leftMargin: Desk.stage ? 136 : 12
     }
 
     WidgetDesk {
