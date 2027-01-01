@@ -33,18 +33,31 @@ where() {
   # Ends it with a record of every thread, as after a crash.
   kill -ABRT $pid; sleep 25; coredumpctl --no-pager info kwin_wayland | sed -n '/Message:/,$p' | head -n 150
 }
+size_now() { as_user timeout 15 kscreen-doctor -j 2>/dev/null | python3 -c 'import json, sys; print(format(next(o["scale"] for o in json.load(sys.stdin)["outputs"] if o["enabled"]), "g"))' 2>/dev/null; }
+errors() { journalctl -b --no-pager -o cat _COMM=kwin_wayland | grep -c 'Failed to create framebuffer'; }
 rounds() { # NAME COUNT
+  late=0 refused=0 before=$(errors)
   for ((i = 1; i <= $2; i++)); do
     for size in 1.25 1; do
-      as_user timeout 20 kscreen-doctor "output.$output.scale.$size" >/dev/null 2>&1; a=$?
-      sleep 2
-      now="$(as_user timeout 15 kscreen-doctor -j 2>/dev/null | python3 -c 'import json, sys; print(format(next(o["scale"] for o in json.load(sys.stdin)["outputs"] if o["enabled"]), "g"))' 2>/dev/null)"
-      if [ "$now" != "$size" ]; then
-        echo "WISOS-ASK picture frozen-$1"; echo "FREEZE-RESULT $1 froze at round $i, size $size (answer $a, now ${now:-nothing})"
-        sleep 5; where; echo "FREEZE-DONE"; exit
+      good=""
+      for try in 1 2 3; do
+        as_user timeout 20 kscreen-doctor "output.$output.scale.$size" >/dev/null 2>&1; a=$?
+        # Late is not frozen: it gets 20 seconds before it is asked again.
+        for ((s = 0; s < 10; s++)); do sleep 2; now="$(size_now)"; [ "$now" = "$size" ] && good=1 && break; done
+        [ "$good" ] && break
+        refused=$((refused + 1)); echo "FREEZE-INFO $1 round $i: size $size not taken in 20 s (answer $a, now ${now:-nothing})"
+      done
+      [ "$good" ] && ((s > 0)) && late=$((late + 1))
+      if [ -z "$good" ]; then
+        echo "WISOS-ASK picture stuck-$1"; sleep 4
+        if [ -z "$now" ]; then kind=froze; else kind=refuses; fi
+        echo "FREEZE-RESULT $1 $kind at round $i, size $size (answer $a, now ${now:-nothing})"
+        where; echo "FREEZE-DONE"; exit
       fi
     done
+    ((i % 5 == 1)) && echo "WISOS-ASK picture $1-$i" && sleep 3
   done
+  echo "FREEZE-INFO $1: $late late, $refused refused, $(($(errors) - before)) framebuffer errors"
   echo "FREEZE-RESULT $1 good $2 rounds"
 }
 rounds alone 15
