@@ -351,8 +351,8 @@ quick sticky off
 quick warmth 3000; say warmth test "$(as_user kreadconfig6 --file kwinrc --group NightColor --key NightTemperature)" = 3000
 # This PC has one screen: it must refuse to switch that one off.
 quick screens other; say one-screen-stays test $? = 1
-# All shapes of the Island, and one of them opened.
-wrong=""
+# All shapes of the Island, and one of them opened. No message may lie over them.
+notices clear; sleep 1; wrong=""
 for shape in wave pebble notch pearls dial sunrise leaf facet ribbon thread; do desk_of waterline desk shape $shape; sleep 2; echo "WISOS-INFO shape $(desk_of waterline desk island)"; echo "WISOS-ASK picture shape-$shape"; sleep 3; desk_of waterline desk island | grep -q "^$shape [1-9]" || wrong="$wrong $shape"; done
 say island-shapes test -z "$wrong"
 desk_of waterline desk shape dial; sleep 1; line rise happens; sleep 3; echo "WISOS-ASK picture shape-dial-open"; sleep 3; say island-opens-in-shape sh -c "echo '$(desk_of waterline desk island)' | grep -qE '^dial 4[0-9][0-9]x[1-9][0-9][0-9]'"; echo "WISOS-ASK keys esc"; sleep 2

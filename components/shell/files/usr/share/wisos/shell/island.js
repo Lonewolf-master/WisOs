@@ -43,11 +43,18 @@ function outline(name, room, w, h, up, circle) {
     case "dial": {
         // The words stand in a band behind the clock; opened, both become one panel.
         const c = circle || 58, band = (c - 18) * (1 - up) + h * up, top = y + (h - band) / 2;
-        return up > 0.35 || w < c + 12 ? pill(l, y, w, h, 29) : pill(l, y, c, h, c / 2) + pill(l + c - 14, top, w - c + 14, band, 20);
+        if (up > 0.35 || w < c + 12)
+            return pill(l, y, w, h, 29);
+        // One line around both: where they overlap there must be neither a hole nor an edge.
+        const half = h / 2, b = Math.min(band, h) / 2, mid = top + band / 2, k = Math.min(20, b), from = l + half + Math.sqrt(Math.max(0, half * half - b * b));
+        return `M${from} ${mid - b}L${r - k} ${mid - b}A${k} ${k} 0 0 1 ${r} ${mid - b + k}L${r} ${mid + b - k}A${k} ${k} 0 0 1 ${r - k} ${mid + b}L${from} ${mid + b}A${half} ${half} 0 1 1 ${from} ${mid - b}Z`;
     }
     case "sunrise": {
-        const a = w / 2 + 14 * (1 - up);
-        return `M${m - a} 0C${m - a + 4 * up} ${h * (0.72 + 0.28 * up)} ${m - a * (0.55 + 0.33 * up)} ${h} ${m} ${h}C${m + a * (0.55 + 0.33 * up)} ${h} ${m + a - 4 * up} ${h * (0.72 + 0.28 * up)} ${m + a} 0Z`;
+        // Closed half a sun; the more it opens, the straighter its sides, so that the corners
+        // of what stands in it stay inside.
+        const a = w / 2 + 14 * (1 - up), s = up * Math.max(0, h - 50), e = up * Math.max(0, a - 50);
+        const down = s + (h - s) * 0.72, in_ = e + (a - e) * 0.55;
+        return `M${m - a} 0L${m - a} ${s}C${m - a} ${down} ${m - in_} ${h} ${m - e} ${h}L${m + e} ${h}C${m + in_} ${h} ${m + a} ${down} ${m + a} ${s}L${m + a} 0Z`;
     }
     case "leaf":
         return box(l, y, w, h, 4, 26, 4, 26);
