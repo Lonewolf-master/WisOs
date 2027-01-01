@@ -440,9 +440,9 @@ install_question() {
     local good=0
     as_user systemd-run --user --collect --unit=wisos-question --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-install || return 1
     soon window_of "kdialog|calamares-install" || good=1
-    sleep $((2 * SLOW))
+    sleep 2
     echo "WISOS-ASK picture install-question" >/dev/ttyS0
-    sleep $((4 * SLOW))
+    sleep 4
     as_user systemctl --user stop wisos-question.service
     return $good
 }
@@ -575,6 +575,15 @@ else:
 }
 size_is() { [[ "$(screen_size)" == "$1" ]]; }
 
+places() {
+    # The file manager's list must have the user's folders, also at the first sign-in.
+    local list=/home/wisos/.local/share/user-places.xbel name missing=""
+    for name in Desktop Documents Downloads Music Pictures Videos; do
+        grep -q "href=\"file:///home/wisos/$name\"" "$list" || missing+=" $name"
+    done
+    [[ -z "$missing" ]] || { echo "WISOS-INFO places missing:$missing" >/dev/ttyS0; return 1; }
+}
+
 keyboard_only() {
     # Without a mouse: find "Screen size and privacy" in the Start menu, choose
     # a larger size, keep it, and answer the question about privacy.
@@ -584,17 +593,17 @@ keyboard_only() {
     while :; do
         echo "WISOS-ASK keys meta_l pause s c r e e n spc s i z e pause ret" >/dev/ttyS0
         soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || break
-        step=size; sleep $((3 * SLOW))
+        step=size; sleep 3
         echo "WISOS-ASK keys a pause" >/dev/ttyS0
         echo "WISOS-ASK picture keyboard-size" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
         soon size_is 1.25 || break
         soon pgrep -f 'kdialog --title Welcome to WisOs .*Keep this size' || break
-        step=keep; sleep $((3 * SLOW))
+        step=keep; sleep 3
         echo "WISOS-ASK picture keyboard-keep" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
         soon pgrep -f 'kdialog --title Welcome to WisOs .*What may WisOs remember' || break
-        step=privacy; sleep $((3 * SLOW))
+        step=privacy; sleep 3
         echo "WISOS-ASK picture keyboard-privacy" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
         soon grep -qx 'KeepClipboardContents=false' "$settings" || break
@@ -617,13 +626,13 @@ our_windows() {
         # shellcheck disable=SC2086  # a program and its words
         as_user systemd-run --user --collect --unit=wisos-look --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || missing+=" $name"
         if soon window_of "kdialog|systemsettings|wisos|waydroid|polkit"; then
-            sleep $((2 * SLOW))
+            sleep 2
         else
             missing+=" $name"
             echo "WISOS-INFO $name: $(journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-look.service | tail -n 4 | tr '\n' ' ')" >/dev/ttyS0
         fi
         echo "WISOS-ASK picture window-$name" >/dev/ttyS0
-        sleep $((3 * SLOW))
+        sleep 3
         as_user systemctl --user stop wisos-look.service
         pkill -u wisos -x kdialog
         sleep 1
@@ -852,6 +861,7 @@ fi
 echo "WISOS-ASK picture before-crashes" >/dev/ttyS0
 sleep 4
 check our-windows our_windows
+check places places
 check keyboard-only keyboard_only
 check crashes crashes_stay_small
 echo "WISOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"

@@ -6,6 +6,14 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:50 UTC (1 Jan) | Founder: add Wayfire; the agent designs Classic WisOs, the founder designs the other desktop later | Decision 44. Wayfire 0.9 is in Debian 13 for both kinds of processor. Found on the way: Quickshell 0.3.0 is now in Debian's backports, so we may not need to build it ourselves |
+| 08:48 UTC (1 Jan) | Portable SSD moves to Debian 14's preview, with an early power cut (53112970654) | Passed, failed before. The normal move still runs |
+| 08:42 UTC (1 Jan) | Looked at the 48 pictures of the full build's start tests | Good. Found: under BIOS the file manager's list had no Documents, Downloads and so on. KDE writes that list once, and the folders were sometimes made later. They are now made before KDE starts, with a check in the self-test |
+| 08:41 UTC (1 Jan) | Our own shell: search for programs, files, settings and sums; brightness, night light and Do Not Disturb | Written, small tests pass. The search is in the quick test. A trial, not in WisOs |
+| 08:25 UTC (1 Jan) | Move to Debian 14's preview on a portable SSD (52899671960): normal move and early cut | **Failed, and a real fault of WisOs.** PackageKit, which Discover uses, deleted our mark "move at the next start", so the PC just opened the desktop. Read in PackageKit 1.3.1's source. The mark is now in `/etc`, which systemd also reads and PackageKit does not touch. The test now provokes this on purpose; runs again |
+| 08:25 UTC (1 Jan) | One stick for both kinds of PC, on ARM64 (52902825208) | Time over after 4 hours, during the keyboard check; all checks before it passed. Our self-test waited 64 times longer instead of 8 in seven places. Corrected, runs again |
+| 08:14 UTC (1 Jan) | Looked for passed work that was never merged | None left out: only the 12 newest commits of `proton`, now in a full build (53111629261) |
+| 05:35 UTC (31 Dec) | Our own shell: takeover by KDE, tray and desktop icons (52907522115) | Passed. A trial, not in WisOs |
 | 05:21 UTC (31 Dec) | One SSD on two kinds of PC, step 2 (52886880178) | ARM64 was installed beside AMD64. Its start stopped: the disk password was asked on the serial port, the screen stayed black. Corrected for all installed ARM64 systems; needs a new ARM64 image |
 | 05:17 UTC (31 Dec) | Desktop icons, right-click menu, takeover by KDE | Icons and menu work with KDE's own part; whole shell 109 MB. Takeover failed: KDE's desktop was started and stopped after every crash until it gave up. Corrected, runs again |
 | 05:17 UTC (31 Dec) | Move to Debian 14's preview on a portable SSD, power cut right after the change (52899671960) | Passed. Normal move and early cut still running |
