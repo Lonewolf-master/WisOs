@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Does the desktop freeze when the size of text changes while Android is open?
+
+Twice the Android test ended with a black screen at that step. This changes the
+size again and again, first without Android and then with it. If the desktop stops
+answering, it writes down where it hangs.
+
+    python3 tests/boot/freeze_test.py out/wisos-amd64.iso android-files
+"""
+import argparse
+import base64
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import boot_test
+import install_test
+
+SCRIPT = r"""
+exec >/dev/ttyS0 2>&1
+as_user() { runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/$(id -u wisos) WAYLAND_DISPLAY=wayland-0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u wisos)/bus XDG_CURRENT_DESKTOP=KDE "$@"; }
+until pgrep -u wisos -x plasmashell >/dev/null; do sleep 2; done; sleep 15
+output="$(as_user timeout 10 kscreen-doctor -j | python3 -c 'import json, sys; print(next(o["name"] for o in json.load(sys.stdin)["outputs"] if o["enabled"]))')"
+echo "FREEZE-INFO screen $output, $(dpkg-query -W -f '${Package} ${Version}; ' kwin-wayland waydroid libkscreen-bin)"
+where() {
+  pid=$(pgrep -o -x kwin_wayland)
+  echo "FREEZE-INFO processes: $(ps -C kwin_wayland,Xwayland,plasmashell,kscreen-doctor -o comm=,stat=,pcpu=,wchan= | tr '\n' ';')"
+  cat /proc/$pid/task/*/stack | grep -vE 'do_syscall|entry_SYSCALL' | sort | uniq -c | sort -rn | head -12
+  dmesg | tail -n 12
+  journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 15
+  # Ends it with a record of every thread, as after a crash.
+  kill -ABRT $pid; sleep 25; coredumpctl --no-pager info kwin_wayland | sed -n '/Message:/,$p' | head -n 150
+}
+rounds() { # NAME COUNT
+  for ((i = 1; i <= $2; i++)); do
+    for size in 1.25 1; do
+      as_user timeout 20 kscreen-doctor "output.$output.scale.$size" >/dev/null 2>&1; a=$?
+      sleep 2
+      now="$(as_user timeout 15 kscreen-doctor -j 2>/dev/null | python3 -c 'import json, sys; print(format(next(o["scale"] for o in json.load(sys.stdin)["outputs"] if o["enabled"]), "g"))' 2>/dev/null)"
+      if [ "$now" != "$size" ]; then
+        echo "WISOS-ASK picture frozen-$1"; echo "FREEZE-RESULT $1 froze at round $i, size $size (answer $a, now ${now:-nothing})"
+        sleep 5; where; echo "FREEZE-DONE"; exit
+      fi
+    done
+  done
+  echo "FREEZE-RESULT $1 good $2 rounds"
+}
+rounds alone 15
+mkdir -p /run/android-files; mount -o ro /dev/disk/by-label/ANDROIDFILES /run/android-files
+/usr/lib/wisos/android-setup /run/android-files >/run/setup.log 2>&1 || { tail /run/setup.log; echo "FREEZE-RESULT android did not start"; echo "FREEZE-DONE"; exit; }
+as_user systemd-run --user --collect --unit=wisos-android --setenv=WAYLAND_DISPLAY waydroid session start
+for ((i = 0; i < 130; i++)); do [ "$(as_user waydroid prop get sys.boot_completed)" = 1 ] && break; sleep 3; done
+as_user waydroid app launch com.android.settings; sleep 20
+echo "WISOS-ASK picture android"; sleep 4
+rounds android 25
+echo "FREEZE-DONE"
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("iso", type=Path)
+    parser.add_argument("android", type=Path)
+    parser.add_argument("--out", type=Path, default=Path("boot-results"))
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    log = out / "freeze.log"
+    log.write_text("")
+    encoded = base64.b64encode(SCRIPT.encode()).decode()
+    unit = ("[Unit]\nDescription=WisOs freeze test\nAfter=display-manager.service\n[Service]\n"
+            f"ExecStart=/bin/bash -c 'echo {encoded} | base64 -d >/run/freeze; bash /run/freeze'\n")
+    quiet = "type=11,value=io.systemd.credential:systemd.unit-dropin.wisos-selftest.service=[Unit]\nConditionPathExists=/never\n"
+    with tempfile.TemporaryDirectory(prefix="wisos-freeze-", dir=out) as tmp:
+        work = Path(tmp)
+        disk, disc = work / "host.img", work / "disc.iso"
+        boot_test.make_host_disk(disk)
+        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "ANDROIDFILES", "-o", disc, *args.android.resolve().glob("*.zip")], check=True)
+        cmd = boot_test.command(args.iso.resolve(), "bios", work, disk, log, 12288, [
+            "-drive", f"file={disc},format=raw,if=virtio,readonly=on", "-smbios", quiet, *install_test.start_unit(unit)])
+        install_test.watch(cmd, log, r"^FREEZE-DONE", 1500, work, out / "end.png", firmware="bios")
+    text = log.read_text(errors="replace")
+    print(text)
+    good = re.findall(r"^FREEZE-RESULT (\S+) good", text, re.M)
+    print("PASS" if good == ["alone", "android"] else "FAIL: see FREEZE-RESULT")
+    return 0 if good == ["alone", "android"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
