@@ -535,7 +535,7 @@ pid=$(pgrep -o -u wisos -x quickshell)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 15; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 echo "WISOS-INFO horizon: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $(( (after - before) * 100 / 15 / $(getconf CLK_TCK) )) % of one core at rest"
 # For the style chooser: no windows, no song.
-pkill -f /run/player.py; pkill -u wisos -x kcalc; as_user wisos-activity photos --end; sleep 5; echo "WISOS-ASK picture horizon-installer"; sleep 4
+pkill -f /run/player.py; pkill -u wisos -x kcalc; as_user wisos-activity photos --end; echo "WISOS-ASK click 560 560"; sleep 5; echo "WISOS-ASK picture horizon-installer"; sleep 4
 # Another style and back.
 style side; sleep 10
 echo "WISOS-ASK keys meta_l"; sleep 4; echo "WISOS-ASK picture side-programs"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
