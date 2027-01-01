@@ -54,6 +54,9 @@ else
 fi
 if command -v cargo >/dev/null; then
     export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/wisos-engine}"
+    # The same code without the last step that makes it small: seconds instead of a minute.
+    # The image and the tests on a real desktop get the small one.
+    export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
     start engine bash -c 'cd components/engine && cargo test --quiet --offline --locked && if cargo clippy --version >/dev/null 2>&1; then cargo clippy --quiet --offline --locked -- -D warnings; fi'
 fi
 for test in tests/test_*.py components/*/tests/test_*.py packaging/tests/test_*.py; do
