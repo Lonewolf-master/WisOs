@@ -68,7 +68,9 @@ GridView {
             width: 52
             height: 52
             // After a restart KDE's part keeps a general icon for programs, so theirs is looked up.
-            source: (String(file.model.fileName).endsWith(".desktop") ? DesktopEntries.byId(file.model.fileName.slice(0, -8))?.icon : "") || file.model.decoration
+            // The list of programs is read a moment later than this; its length makes this look again.
+            readonly property string own: DesktopEntries.applications.values.length && String(file.model.fileName).endsWith(".desktop") ? DesktopEntries.byId(file.model.fileName.slice(0, -8))?.icon ?? "" : ""
+            source: own || file.model.decoration
         }
 
         Text {

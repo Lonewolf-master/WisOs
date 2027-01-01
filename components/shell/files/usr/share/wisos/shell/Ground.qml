@@ -88,6 +88,22 @@ Scope {
     }
 
     IpcHandler {
+        target: "windows"
+
+        function shown(): int {
+            return Windows.shown().length;
+        }
+
+        function away(): void {
+            Windows.putAway();
+        }
+
+        function back(): void {
+            Windows.bringBack();
+        }
+    }
+
+    IpcHandler {
         target: "notices"
 
         function count(): int {

@@ -41,7 +41,7 @@ lb config \
     --image-name wisos \
     --iso-application WisOs \
     --iso-volume WISOS \
-    --bootappend-live "boot=live components quiet splash username=wisos hostname=wisos"
+    --bootappend-live "boot=live components quiet splash username=wisos user-fullname=WisOs hostname=wisos"
 
 cp -a "$SRC"/platform/common/. "$SRC/platform/$ARCH/." "$SRC/image/hooks" config/
 # Our own parts go in as packages, so that updates can replace them. Only the

@@ -320,7 +320,7 @@ menuentry 'Repair WisOs' --id wisos-repair {{
     insmod part_gpt
     insmod ext2
     search --no-floppy --fs-uuid --set=root {number}
-    linux /{REPAIR}/{kernel.name} boot=live live-media-path=/{REPAIR} components quiet splash username=wisos hostname=wisos{screen}
+    linux /{REPAIR}/{kernel.name} boot=live live-media-path=/{REPAIR} components quiet splash username=wisos user-fullname=WisOs hostname=wisos{screen}
     initrd /{REPAIR}/{start.name}
 }}
 MENU

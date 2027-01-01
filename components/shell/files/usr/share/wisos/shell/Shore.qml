@@ -72,7 +72,7 @@ PanelWindow {
 
         property bool still: false
 
-        onStillChanged: Actions.clearDesk(still)
+        onStillChanged: still ? Windows.putAway() : Windows.bringBack()
     }
 
     LazyLoader {

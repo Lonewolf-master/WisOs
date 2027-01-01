@@ -34,9 +34,4 @@ Singleton {
     function allWindows(): void {
         Quickshell.execDetached(["busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component", "invokeShortcut", "s", "Overview"]);
     }
-
-    // Puts all windows out of sight, or brings them back.
-    function clearDesk(away: bool): void {
-        Quickshell.execDetached(["/usr/lib/wisos/desk", away ? "clear" : "back"]);
-    }
 }

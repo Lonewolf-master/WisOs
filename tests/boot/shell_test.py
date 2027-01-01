@@ -217,20 +217,23 @@ line rise widgets; sleep 5; echo "WISOS-ASK picture widgets"; sleep 4; echo "WIS
 as_user sh -c "cat >/home/wisos/.config/wisos-widgets.json" <<'END'
 [{"id":1,"name":"Hands","look":"Surface","colour":"Own","right":24,"top":40},{"id":2,"name":"Month","look":"Paper","colour":"Coral","right":204,"top":40},{"id":3,"name":"Memory","look":"Colour","colour":"Violet","right":24,"top":220},{"id":4,"name":"Moon","look":"Night","colour":"Own","right":204,"top":220},{"id":5,"name":"Processor","look":"Clear","colour":"Sun","right":24,"top":400}]
 END
-sleep 14; as_user /usr/lib/wisos/desk clear; sleep 3
-say desk-clear as_user sh -c 'busctl --user get-property org.kde.KWin /KWin org.kde.KWin showingDesktop | grep -q true'
+windows() { as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows "$@"; }
+before="$(windows shown)"; sleep 14; windows away; sleep 3
+say desk-clear test "$before:$(windows shown)" = "${before/#0/none}:0"
+shown=$before
 echo "WISOS-ASK picture widgets-desk"; sleep 4
 pid=$(pgrep -o -u wisos -x quickshell)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 part=$(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) ))
 echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core"
 say widgets-quiet test "$part" -lt 20
-as_user /usr/lib/wisos/desk back; sleep 2
+windows back; sleep 3; say desk-back test "$(windows shown)" = "$shown"
 # Horizon: the other design, with the same functions behind it.
 style horizon; sleep 12
 horizon() { as_user quickshell ipc -p /usr/share/wisos/shell/horizon.qml call "$@"; }
 say horizon-starts horizon line state
 echo "WISOS-ASK picture horizon"; sleep 4
+horizon windows away; sleep 3; echo "WISOS-ASK picture horizon-desk"; sleep 4; horizon windows back; sleep 2
 horizon line rise programs; sleep 3; say horizon-programs test "$(horizon line state)" = programs
 echo "WISOS-ASK picture horizon-programs"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 say horizon-escape test -z "$(horizon line state)"
@@ -242,7 +245,7 @@ echo "WISOS-ASK picture horizon-two"; sleep 4
 echo "WISOS-ASK click 500 36"; sleep 3
 say horizon-island test "$(horizon line state)" = happens
 echo "WISOS-ASK picture horizon-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; horizon line rise still; sleep 9; say horizon-still test "$(horizon line state)" = still
-echo "WISOS-ASK picture horizon-still"; sleep 4; echo "WISOS-INFO still: $(horizon line state), windows away: $(as_user busctl --user get-property org.kde.KWin /KWin org.kde.KWin showingDesktop)"; say horizon-stays-still test "$(horizon line state)" = still; as_user journalctl --user --no-pager -o cat -n 400 | grep -E "horizon|Shore|Stillness|Isle|Scenery" | grep -iE "warn|error" | sort -u | head; echo "WISOS-ASK keys a"; sleep 3
+echo "WISOS-ASK picture horizon-still"; sleep 4; echo "WISOS-INFO still: $(horizon line state), windows to be seen: $(horizon windows shown)"; say horizon-stays-still test "$(horizon line state):$(horizon windows shown)" = still:0; as_user journalctl --user --no-pager -o cat -n 400 | grep -E "horizon|Shore|Stillness|Isle|Scenery" | grep -iE "warn|error" | sort -u | head; echo "WISOS-ASK keys a"; sleep 3
 say horizon-wakes test -z "$(horizon line state)"
 echo "WISOS-ASK picture horizon-awake"; sleep 4
 pid=$(pgrep -o -u wisos -x quickshell)
@@ -268,7 +271,7 @@ echo "WISOS-ASK picture kde-instead"; sleep 4
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 47
+CHECKS = 48
 
 
 def main():

@@ -11,6 +11,7 @@ Singleton {
 
     readonly property alias all: tasks
     property bool ready: false
+    property var away: []
 
     // Brings it to the front, starts it, or puts it away when it is in front.
     function use(index: int, active: bool): void {
@@ -63,6 +64,44 @@ Singleton {
             }
         }
         return null;
+    }
+
+    // The windows that can be seen, the lowest first.
+    function shown(): var {
+        const role = TaskManager.AbstractTasksModel;
+        const found = [];
+        for (let row = 0; row < tasks.count; row++) {
+            const place = tasks.makeModelIndex(row);
+            const count = tasks.rowCount(place);
+            for (let child = count ? 0 : -1; child < count; child++) {
+                const one = tasks.makeModelIndex(row, child);
+                if (tasks.data(one, role.IsWindow) && !tasks.data(one, role.IsMinimized) && tasks.data(one, role.IsMinimizable))
+                    found.push({
+                        id: String(tasks.data(one, role.WinIdList)),
+                        height: tasks.data(one, role.StackingOrder) ?? 0
+                    });
+            }
+        }
+        return found.sort((a, b) => a.height - b.height).map(one => one.id);
+    }
+
+    // KWin has "show desktop" for this, but ends it as soon as anything else opens.
+    function putAway(): void {
+        const ids = shown();
+        away = [...away, ...ids];
+        for (const id of ids)
+            tasks.requestToggleMinimized(find(id));
+    }
+
+    // Only those that were put away, and in the same order, so the same one is in front.
+    function bringBack(): void {
+        const ids = away;
+        away = [];
+        for (const id of ids) {
+            const one = find(id);
+            if (one && tasks.data(one, TaskManager.AbstractTasksModel.IsMinimized))
+                tasks.requestToggleMinimized(one);
+        }
     }
 
     function show(id: string): void {
