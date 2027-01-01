@@ -89,7 +89,7 @@ PanelWindow {
 
         visible: !Theme.horizon
         anchors.fill: parent
-        color: Theme.water
+        color: Theme.glass
 
         Rectangle {
             anchors.bottom: parent.bottom
@@ -107,7 +107,7 @@ PanelWindow {
         width: names.width + 12
         height: Theme.horizon ? 38 : 30
         radius: 19
-        color: Theme.horizon ? Theme.water : "transparent"
+        color: Theme.horizon ? Theme.glass : "transparent"
         border.color: Theme.edge
         border.width: Theme.horizon ? 1 : 0
 

@@ -286,7 +286,7 @@ PanelWindow {
             width: row.width + 20
             height: 72
             radius: 24
-            color: Theme.water
+            color: Theme.glass
             border.color: Theme.edge
             border.width: 1
 

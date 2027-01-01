@@ -96,7 +96,7 @@ PanelWindow {
         height: isle.open ? Math.min(happens.implicitHeight + 44, isle.height - 20) : isle.message ? card.height + 36 : 38
         radius: isle.open || isle.message ? 30 : 19
         // Opened it is a panel like the others, so everything in it can be read.
-        color: isle.open || isle.message ? Theme.water : "#05070c"
+        color: isle.open || isle.message ? Theme.glass : "#05070c"
         border.color: Theme.edge
         border.width: isle.open || isle.message ? 1 : 0
         clip: true

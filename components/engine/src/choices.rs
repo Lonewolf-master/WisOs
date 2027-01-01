@@ -159,6 +159,15 @@ fn change(name: &str, option: &str) -> Option<bool> {
             let size = setting(&read("kcminputrc"), "Mouse", "cursorSize").unwrap_or("24").to_owned();
             return Some(run(&["plasma-apply-cursortheme", to.at(2).at(0).text(), "--size", &size]).0);
         }
+        // Other programs have one colour for light and dark, which stands beside the option.
+        "accent" => {
+            let colour = to.at(3).text();
+            return Some(if colour.is_empty() {
+                run(&["kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "General", "--key", "AccentColor", "--delete", ""]).0
+            } else {
+                run(&["plasma-apply-colorscheme", "--accent-color", colour]).0
+            });
+        }
         // KDE's helper for sticks reads its file only when it starts, and ends itself when it is off.
         "sticks" => {
             let on = option == "on";

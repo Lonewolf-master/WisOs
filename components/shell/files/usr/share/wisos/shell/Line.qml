@@ -171,7 +171,7 @@ PanelWindow {
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
-                fillColor: Theme.water
+                fillColor: Theme.glass
                 strokeColor: Theme.edge
                 strokeWidth: 1
 

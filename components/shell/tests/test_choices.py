@@ -2,6 +2,7 @@
 """The simple choices of Settings, with pretend KDE tools."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -95,6 +96,19 @@ class Choices(unittest.TestCase):
         self.assertNotIn(" loadModule", self.run_tool("set", "sticks", "off")[1])
         (self.home / "kcminputrc").write_text("[Mouse]\ncursorSize=48\n")
         self.assertIn("Breeze_Light --size 48", self.run_tool("set", "pointer-colour", "light")[1])
+
+    def test_every_accent_can_be_read(self):
+        theme = (TABLE.parent / "Theme.qml").read_text()
+        light = lambda colour: sum(part * (one / 12.92 if one <= 0.03928 else ((one + 0.055) / 1.055) ** 2.4) for part, one in zip((0.2126, 0.7152, 0.0722), (int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))))
+        contrast = lambda one, other: (max(light(one), light(other)) + 0.05) / (min(light(one), light(other)) + 0.05)
+        found = dict((name, (day, night)) for name, day, night in re.findall(r'(\w+): \["(#\w{6})", "(#\w{6})"\]', theme))
+        options = next(one for one in json.loads(TABLE.read_text()) if one["id"] == "accent")["options"]
+        self.assertEqual({one[0] for one in options} - {"design"}, set(found))
+        for name, (day, night) in found.items():
+            for surface, colour in (("#eaf2ec", day), ("#f6f8fc", day), ("#0d3138", night), ("#161d2e", night)):
+                self.assertGreaterEqual(contrast(surface, colour), 4.5, (name, surface))
+        self.assertIn("--accent-color #8f6fe0", self.run_tool("set", "accent", "violet")[1])
+        self.assertIn("--key AccentColor --delete", self.run_tool("set", "accent", "design")[1])
 
     def test_mouse_and_touchpad_are_told_apart(self):
         self.assertEqual(self.now()["touchpad-pointerAcceleration"], "0.5")
