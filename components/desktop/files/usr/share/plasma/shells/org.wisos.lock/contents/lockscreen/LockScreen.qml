@@ -98,7 +98,7 @@ Water {
         key: Qt.Key_CapsLock
     }
 
-    WaterClock {
+    WaterDate {
         line: root.line
     }
 
@@ -150,7 +150,21 @@ Water {
         }
     }
 
-    // On its own: without this part the screen still has to open.
+    // Each on its own: without these parts the screen still has to open.
+    Loader {
+        anchors.horizontalCenter: parent.horizontalCenter
+        // Only where it does not cover the password.
+        visible: y > root.line + 180
+        y: Math.min(root.line + 210, parent.height - 94)
+        source: "SongCard.qml"
+    }
+
+    Loader {
+        x: parent.width - width - 28
+        y: 24
+        source: "PowerSign.qml"
+    }
+
     Loader {
         x: 24
         y: parent.height - height - 20

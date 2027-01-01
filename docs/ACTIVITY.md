@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 19:33 UTC (1 Jan) | Founder: the number with the line for the lock screen, the others for the desktop; music and other widgets on the lock screen | Lock and sign-in screen show the number date. Lock screen: song with its buttons, and the battery, each loaded on its own so that a fault cannot keep the PC shut. Waterline starts with Tide date, Horizon with Large date |
 | 19:29 UTC (1 Jan) | Founder: the large date can look better. Redrawn in three designs | Finer letters, a word half under water, and a big number. A soft shadow keeps them readable on any picture; looked at on both wallpapers with the real fonts |
 | 19:29 UTC (1 Jan) | Calendar, news and first large date: quick test passed | Every window opens in both designs |
 | 19:23 UTC (1 Jan) | News widgets written: 7 categories in 3 shapes | Sites: Global Voices (CC BY), The Conversation (CC BY-ND), NASA, Hugging Face's blog, Hacker News. Google News is left out: its feed says personal, non-commercial use only. Users can add up to 6 feeds of their own. Headline, site and link only; asked once an hour while such a widget is shown |

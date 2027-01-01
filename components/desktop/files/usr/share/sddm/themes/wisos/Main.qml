@@ -39,7 +39,7 @@ Water {
         target: sddm
     }
 
-    WaterClock {
+    WaterDate {
         line: root.line
     }
 

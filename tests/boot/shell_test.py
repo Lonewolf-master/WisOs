@@ -352,6 +352,10 @@ echo "wisos:blue1water" | chpasswd
 locked() { as_user busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | grep -q "$1"; }
 as_user busctl --user --expect-reply=no call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock; sleep 8
 say locks locked true; echo "WISOS-ASK picture locked"; sleep 4
+# The song can be stopped and started again; the PC stays locked.
+was="$(cat /tmp/player-state)"; echo "WISOS-ASK click 758 632"; sleep 4; now="$(cat /tmp/player-state)"; echo "WISOS-INFO song while locked: $was, then $now"
+say lock-song test -n "$now" -a "$was" != "$now"; echo "WISOS-ASK click 758 632"; sleep 4
+say lock-parts sh -c "! journalctl -b --no-pager -o cat | grep -E 'SongCard|PowerSign|KeyboardKey|WaterDate'"
 echo "WISOS-ASK keys w r o n g"; sleep 2; echo "WISOS-ASK keys ret"; sleep 3; echo "WISOS-ASK picture locked-wrong"; sleep 5
 say lock-holds locked true
 echo "WISOS-ASK keys b l u e 1 w a t e r"; sleep 3; echo "WISOS-ASK keys ret"; sleep 6
@@ -568,7 +572,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 152
+CHECKS = 154
 
 
 def main():

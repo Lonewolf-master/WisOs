@@ -17,7 +17,7 @@ Singleton {
     readonly property var first: [
         {
             id: 1,
-            name: "Large date",
+            name: Theme.horizon ? "Large date" : "Tide date",
             look: "Clear",
             colour: "Own",
             middle: true,
