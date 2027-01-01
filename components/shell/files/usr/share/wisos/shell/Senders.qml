@@ -18,6 +18,7 @@ Singleton {
 
     // A program that sends its first message from now on stands in Settings.
     function meet(name: string): void {
+        fresh();
         if (name && name.length <= 80 && !programs.some(one => one.name === name) && programs.length < 100)
             keep([...programs, {
                     name,
@@ -26,14 +27,29 @@ Singleton {
     }
 
     function set(name: string, how: string): void {
-        keep(programs.map(one => one.name === name ? {
-                name,
-                how
-            } : one));
+        fresh();
+        if (programs.some(one => one.name === name))
+            keep(programs.map(one => one.name === name ? {
+                    name,
+                    how
+                } : one));
+        else
+            keep([...programs, {
+                    name,
+                    how
+                }]);
     }
 
     function forget(name: string): void {
+        fresh();
         keep(programs.filter(one => one.name !== name));
+    }
+
+    // The other program may have written since, and a write must never undo that.
+    function fresh(): void {
+        file.reload();
+        file.waitForJob();
+        take(file.text());
     }
 
     function keep(all: var): void {
@@ -59,11 +75,15 @@ Singleton {
         }
     }
 
+    // The first message after a start must find the choices, not an empty list.
+    Component.onCompleted: take(file.text())
+
     FileView {
         id: file
 
         path: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/wisos-messages.json`
         blockLoading: true
+        blockWrites: true
         printErrors: false
         watchChanges: true
         onFileChanged: reload()

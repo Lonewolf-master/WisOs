@@ -38,6 +38,8 @@ if [[ "$chosen" =~ ^[a-z]+$ && -e "$folder/$chosen.qml" ]] && command -v quicksh
         # Memory of closed panels goes back to the system instead of being kept in
         # many small stocks, one for each thread.
         export MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072
+        # Quickshell brings its own memory keeper (jemalloc), which listens only to this.
+        export MALLOC_CONF=background_thread:true,narenas:2,dirty_decay_ms:2000,muzzy_decay_ms:0
         export WISOS_ALONE=1 WISOS_DESIGN="$chosen"
         # After a crash this comes back by itself; a window about it would help nobody.
         if [[ -z "${WISOS_CRASHES:-}" ]]; then export QS_DISABLE_CRASH_HANDLER=1; fi

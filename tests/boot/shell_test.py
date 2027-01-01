@@ -121,10 +121,10 @@ where() { echo "WISOS-INFO memory $1: $(awk '/^Pss/ {printf "%s %d MB, ", $1, $2
 where "after the menus"
 echo "WISOS-ASK click 969 970"; sleep 3
 say opens-controls test "$(line state)" = controls
-echo "WISOS-ASK picture controls"; sleep 4
+echo "WISOS-ASK picture controls"; sleep 4; where "after the controls"
 echo "WISOS-ASK click 400 60"; sleep 3
 line rise wallpaper; sleep 3
-echo "WISOS-ASK picture wallpaper"; sleep 4
+echo "WISOS-ASK picture wallpaper"; sleep 4; where "after the wallpapers"
 echo "WISOS-ASK keys esc"; sleep 2
 say click-beside-closes test -z "$(line state)"
 PLAYERas_user wisos-activity photos "Copying photos" 40 "12 of 30"; sleep 2
@@ -137,7 +137,7 @@ echo "WISOS-ASK picture now"; sleep 4
 echo "WISOS-ASK keys equal 1 2 minus 5"; sleep 7; echo "WISOS-ASK picture island-search"; sleep 4; say island-search sh -c "echo '$(line titles | head -n 1)' | grep -qw 7"
 echo "WISOS-ASK keys backspace backspace backspace backspace backspace t i m e r spc 9 ret"; sleep 5; say island-timer grep -qE '"all": ?540' /home/wisos/.config/wisos-alarms.json; echo "WISOS-ASK picture island-timer"; sleep 4
 line rise happens; sleep 3; echo "WISOS-ASK picture island-open"; sleep 4; rm -f /home/wisos/.config/wisos-alarms.json; as_user systemctl --user stop 'wisos-timer-*.timer'
-echo "WISOS-ASK keys esc"; sleep 2; as_user wisos-activity photos --end
+echo "WISOS-ASK keys esc"; sleep 2; as_user wisos-activity photos --end; where "after the Island"
 # The sign-in and the loading screen, each in a window over everything.
 as_user timeout 14 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/wisos >/run/greeter.log 2>&1 &
 sleep 7; echo "WISOS-ASK picture sign-in"; sleep 8
@@ -234,15 +234,17 @@ as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-
 say hot-corner sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-desk state | grep -q '\"bottomright\": \"windows\"'"
 # Programs give their menus away only when they start after the bar came.
 desk bar true; sleep 4
-as_user systemd-run --user --collect dolphin /home/wisos; sleep 9
-echo 'print("WISOS-KWIN in front: " + (workspace.activeWindow ? workspace.activeWindow.caption + " " + workspace.activeWindow.resourceClass : "nothing"))' >/run/front.js; chmod 644 /run/front.js
-number=$(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss /run/front.js front | cut -d" " -f2); as_user busctl --user call org.kde.KWin "/Scripting/Script$number" org.kde.kwin.Script run; sleep 1
-journalctl -b --no-pager -o cat | grep -m1 "WISOS-KWIN"; echo "WISOS-INFO in front: $(desk front)"; as_user busctl --user list --no-legend | grep -i -E "menu|registrar" | cut -c1-120; desk menus; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
+as_user systemd-run --user --collect dolphin /home/wisos; sleep 9; echo "WISOS-ASK click 625 750"; sleep 3
+# Where a menu gets lost: in the program, in KWin, or in our bar.
+echo 'for (const one of workspace.windowList()) if (one.normalWindow) print("WISOS-KWIN " + one.resourceClass + " in front " + one.active + " menu " + one.hasApplicationMenu)' >/run/front.js; chmod 644 /run/front.js
+menus_of() { number=$(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss /run/front.js "front$1" | cut -d" " -f2); as_user busctl --user call org.kde.KWin "/Scripting/Script$number" org.kde.kwin.Script run; sleep 1; journalctl -b --no-pager -o cat | grep "WISOS-KWIN" | tail -n 6; }
+menus_of 1; echo "WISOS-INFO in front: $(desk front)"; as_user busctl --user list --no-legend | grep -i -E "menu|registrar" | cut -c1-120; desk menus; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
 echo "WISOS-ASK picture menu-bar"; sleep 4
 desk open "$(desk menus | cut -d' ' -f1)"; sleep 3; echo "WISOS-INFO in the first menu: $(desk page)"; say menu-filled test -n "$(desk page)"
 echo "WISOS-ASK picture menu-open"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 desk open window; sleep 2; echo "WISOS-ASK picture menu-window"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
-as_user systemd-run --user --collect kcalc; sleep 7
+as_user systemd-run --user --collect --unit=menus --setenv=WAYLAND_DEBUG=1 kcalc; sleep 7; menus_of 2; echo "WISOS-INFO kcalc in front: $(desk front)"; desk menus
+journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=menus.service | grep -i appmenu | head -n 8 | cut -c1-200
 desk stage true; sleep 4; say stage-aside test "$(desk aside)" -ge 1
 echo "WISOS-ASK picture stage"; sleep 4
 desk stage false; sleep 3; say stage-ends test "$(as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows shown)" -ge 2

@@ -6,6 +6,10 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 16:53 UTC (1 Jan) | Long desktop test of 3f9cf44: 118 of 124 passed | Our Wi-Fi part, adding desktops, the player and full-screen desktops now pass. Failed: memory (170 MB, limit 168), program menus (2), message choices (2), clock |
+| 16:53 UTC (1 Jan) | Found: the first message after a start overwrote all message choices before they were read | `Senders.qml` reads the file first, every time, and waits until it is written |
+| 16:53 UTC (1 Jan) | Found: our memory setting was for the wrong allocator; Quickshell uses jemalloc | `MALLOC_CONF` set as well. Effect not measured yet |
+| 16:53 UTC (1 Jan) | Clock check: the test's older image has no time service | Added to the test; the next image has it from its package list |
 | 16:49 UTC (1 Jan) | Settings, Privacy: our own page for the firewall (`shell-wall` in Rust, `Wall.qml`) | On or off, and four named openings. The part with all rights knows only those names; every change asks for a password. The phone's opening was nowhere in WisOs before, so "Connect my phone" may not have found the PC |
 | 15:57 UTC (1 Jan) | Settings, Sound: our own page (`SoundPage.qml`): loudspeaker, microphone, a level for each program that plays, and a test sound | Replaces two KDE pages. Not seen on a desktop yet |
 | 15:57 UTC (1 Jan) | Founder had Docker's build cache (15.4 GB) and volumes deleted | Cache and 11 volumes gone. 4 volumes are in use by Docker Desktop's Kubernetes. The PC gets the space back only when Docker's disk file shrinks |
