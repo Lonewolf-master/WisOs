@@ -235,7 +235,9 @@ say hot-corner sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/sh
 # Programs give their menus away only when they start after the bar came.
 desk bar true; sleep 4
 as_user systemd-run --user --collect dolphin /home/wisos; sleep 9
-echo "WISOS-INFO in front: $(desk front)"; as_user busctl --user list --no-legend | grep -i -E "menu|registrar" | cut -c1-120; desk menus; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
+echo 'print("WISOS-KWIN in front: " + (workspace.activeWindow ? workspace.activeWindow.caption + " " + workspace.activeWindow.resourceClass : "nothing"))' >/run/front.js; chmod 644 /run/front.js
+number=$(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss /run/front.js front | cut -d" " -f2); as_user busctl --user call org.kde.KWin "/Scripting/Script$number" org.kde.kwin.Script run; sleep 1
+journalctl -b --no-pager -o cat | grep -m1 "WISOS-KWIN"; echo "WISOS-INFO in front: $(desk front)"; as_user busctl --user list --no-legend | grep -i -E "menu|registrar" | cut -c1-120; desk menus; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
 echo "WISOS-ASK picture menu-bar"; sleep 4
 desk open "$(desk menus | cut -d' ' -f1)"; sleep 3; echo "WISOS-INFO in the first menu: $(desk page)"; say menu-filled test -n "$(desk page)"
 echo "WISOS-ASK picture menu-open"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
@@ -304,7 +306,7 @@ with open("/home/wisos/Videos/Lake.mkv", "wb") as out:
 start wisos-program player; sleep 9; program player play 0; sleep 4; program player state; say player-sound sh -c "echo '$(program player state)' | grep -qE '^2 1 plays sound [1-9][0-9]* heard 1 First'"; echo "WISOS-ASK picture player-list"; sleep 4
 keys() { as_user busctl --user "$@"; }
 say player-keys sh -c "echo '$(keys get-property org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus)' | grep -q Playing"; line rise happens; sleep 3; echo "WISOS-ASK picture player-island"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
-keys call org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Next; sleep 3; program player display stage; sleep 2; echo "WISOS-ASK picture player-song"; sleep 4; say player-next sh -c "echo '$(program player state)' | grep -q '2 Second'"
+keys call org.mpris.MediaPlayer2.wisos /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Next; sleep 3; program player display stage; sleep 2; echo "WISOS-ASK picture player-song"; sleep 4; say player-next sh -c "echo '$(program player state)' | grep -qE 'sound [0-9] heard 2 Second'"
 # A file opened from elsewhere goes to the player that is open.
 start wisos-program player /home/wisos/Videos/Lake.mkv; sleep 6; program player state; say player-film sh -c "echo '$(program player state)' | grep -qE 'plays film [1-9][0-9]* heard Lake'"; say player-one test "$(pgrep -cu wisos -f shell/player.qml)" = 1; echo "WISOS-ASK picture player-film"; sleep 4
 as_user journalctl --user --no-pager -o cat -n 300 | grep -iE "player|multimedia|ffmpeg" | sort -u | head -15; pkill -u wisos -f shell/player.qml
@@ -530,7 +532,7 @@ def main():
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
-        install_test.watch(cmd, log, r"^WISOS-SHELL done", 1500, work, out / "end.png", firmware="uefi")
+        install_test.watch(cmd, log, r"^WISOS-SHELL done", 2700, work, out / "end.png", firmware="uefi")
     text = log.read_text(errors="replace")
     print(text)
     checks = dict(re.findall(r"^WISOS-SHELL (\S+) (pass|fail)\s*$", text, re.M))

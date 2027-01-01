@@ -95,6 +95,14 @@ Singleton {
     ]
 
     // Often and lately: each week without it halves what it counts.
+    // Qt has no function of its own for this.
+    function gather(pairs: var): var {
+        const all = {};
+        for (const [name, what] of pairs)
+            all[name] = what;
+        return all;
+    }
+
     function worth(one: var): real {
         return one.times * Math.pow(0.5, (Date.now() - one.last) / 604800000);
     }
@@ -106,7 +114,7 @@ Singleton {
             last: Date.now()
         };
         // The forty that count most are enough.
-        used = Object.fromEntries(Object.entries(all).sort((a, b) => worth(b[1]) - worth(a[1])).slice(0, 40));
+        used = gather(Object.entries(all).sort((a, b) => worth(b[1]) - worth(a[1])).slice(0, 40));
         saved.setText(JSON.stringify(used) + "\n");
     }
 
@@ -141,7 +149,7 @@ Singleton {
 
     Component.onCompleted: {
         try {
-            used = Object.fromEntries(Object.entries(JSON.parse(saved.text())).filter(one => one[1]?.times > 0 && one[1]?.last > 0));
+            used = gather(Object.entries(JSON.parse(saved.text())).filter(one => one[1]?.times > 0 && one[1]?.last > 0));
         } catch (error) {
             // Nothing used yet.
         }

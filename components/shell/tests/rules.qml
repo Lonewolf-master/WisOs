@@ -62,6 +62,10 @@ ShellRoot {
         for (const [asked, wanted] of sums)
             if (Rules.prepare(asked).words?.slice(-1)[0].replace(/ ?\/ ?/g, "/") !== wanted)
                 console.error(`the sum "${asked}" becomes "${Rules.prepare(asked).words}"`);
+        Jukebox.leave("file:///long", 60000, 700000);
+        Jukebox.leave("file:///song", 60000, 200000);
+        if (JSON.stringify(Jukebox.marks) !== '{"file:///long":60000}')
+            console.error(`the player remembers ${JSON.stringify(Jukebox.marks)}`);
         if (Rules.prepare("12/0").trouble !== "zero" || Rules.prepare("rm -rf").trouble !== "words")
             console.error("what is no sum is taken for one");
     }

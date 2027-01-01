@@ -101,7 +101,9 @@ Singleton {
         // Songs start from the beginning, and so does a film that was seen to its end.
         if (length > 600000 && at > 30000 && at < length * 0.95)
             all[url] = Math.round(at);
-        marks = Object.fromEntries(Object.entries(all).slice(-50));
+        for (const old of Object.keys(all).slice(0, -50))
+            delete all[old];
+        marks = all;
         saved.setText(JSON.stringify(marks) + "\n");
     }
 

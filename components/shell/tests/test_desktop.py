@@ -67,7 +67,7 @@ class Designs(unittest.TestCase):
     def test_nothing_qt_cannot_read(self):
         """Qt 6 does not know "flatMap" and its like, stops at "??=" and crashes at "list[name]?.()"; either one keeps the desktop from starting."""
         for one in [*SHELL.glob("*.qml"), *SHELL.glob("*.js")]:
-            self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(|\.(flatMap|flat|replaceAll|matchAll|toSorted|toReversed|findLast)\(|structuredClone|\\p\{", one.name)
+            self.assertNotRegex(one.read_text(), r"\?\?=|\|\|=|&&=|\]\?\.\(|\.(flatMap|flat|replaceAll|matchAll|toSorted|toReversed|findLast)\(|structuredClone|fromEntries|\\p\{", one.name)
 
     def test_wifi_goes_through_our_own_engine(self):
         """Quickshell 0.3.0 reads an access point after it is gone: a network out of reach then ends the whole desktop."""
