@@ -44,7 +44,7 @@ engine() {
     "$src/components/engine/build-qt.sh" "$work/wisos-engine"
     local kind
     kind="$(dpkg --print-architecture)"
-    pack wisos-engine "$number" "The compiled parts of WisOs, in Rust and C++" "Depends: libc6, libgcc-s1, libstdc++6, libqt6qml6, libqt6dbus6"
+    pack wisos-engine "$number" "The compiled parts of WisOs, in Rust and C++" "Depends: libc6, libgcc-s1, libstdc++6, libqt6qml6, libqt6quick6, libqt6dbus6"
 }
 
 system() {

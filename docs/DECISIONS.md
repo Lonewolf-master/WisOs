@@ -11,7 +11,7 @@ Each design choice, the options and why. Newest first.
 | **Qt's own player engine (Qt Multimedia)** | Draws inside our window in both designs; uses the FFmpeg libraries that are in WisOs already; 2.4 MB | No play keys, so that part is ours; fewer special formats than mpv |
 | Our own on GStreamer or FFmpeg | Full control | Years of work that others did |
 
-**Decision:** the second. The missing part, telling the desktop what plays (MPRIS), is a small C++ module of ours, `org.wisos.media`. The list of songs and films comes from a Rust helper. The player opens files of this PC only.
+**Decision:** the second. The missing part, telling the desktop what plays (MPRIS), is a small C++ module of ours, `org.wisos.engine`. The list of songs and films comes from a Rust helper. The player opens files of this PC only.
 
 ## 51. Compiled code wherever it can do the whole job (founder, 1 January 2027)
 **Question:** decision 50 moved only the parts that run all the time to Rust. The founder: when C, C++ or Rust can do the job 100%, prefer it over Python, because a fast system is better.
