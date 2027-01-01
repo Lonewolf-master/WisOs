@@ -8,14 +8,16 @@
 //! Ends with 3 when somebody else changed the file meanwhile, 5 when it is no text,
 //! 6 when it is too large, 4 when the disk or the rights say no.
 mod json;
+mod saving;
 
 use json::{Value, quoted};
+use saving::{save, stamp};
 use std::fs::{self, OpenOptions};
-use std::io::{self, Read as _, Seek as _, Write as _};
-use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _, OpenOptionsExt as _};
+use std::io::{self, Read as _, Write as _};
+use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
-use std::{env, process};
+use std::env;
+use std::process::ExitCode;
 
 /// The window holds the whole text; more than this makes it slow.
 const MOST: u64 = 16 << 20;
@@ -31,11 +33,6 @@ impl From<io::Error> for Trouble {
     fn from(error: io::Error) -> Self {
         Self::Disk(error)
     }
-}
-
-/// Changes with every change of the file; "0" when there is none.
-fn stamp(path: &Path) -> String {
-    fs::metadata(path).map_or("0".into(), |one| format!("{}.{}.{}", one.mtime(), one.mtime_nsec(), one.size()))
 }
 
 fn decode(bytes: &[u8]) -> Option<(String, &'static str)> {
@@ -97,48 +94,6 @@ fn read(path: &Path) -> Result<String, Trouble> {
     Ok(format!("{{\"path\":{},\"text\":{},\"stamp\":{},\"coding\":\"{coding}\",\"ends\":\"{ends}\",\"locked\":{locked}}}", quoted(&path.to_string_lossy()), quoted(&text), quoted(&seen)))
 }
 
-/// Into a new file that then takes the place of the old one: a full disk or a power cut
-/// leaves the old one whole. Nothing when that would lose its owner or its other names.
-fn swap(path: &Path, bytes: &[u8]) -> Option<io::Result<()>> {
-    let mut name = std::ffi::OsString::from(format!(".writing-{}-", process::id()));
-    name.push(path.file_name()?.to_string_lossy().chars().take(40).collect::<String>());
-    let beside = path.with_file_name(name);
-    if let Ok(old) = fs::metadata(path) {
-        // Rights, labels and everything else that hangs on the file.
-        let copied = Command::new("cp").args(["--attributes-only", "--preserve=all", "--"]).args([path, &beside]).stderr(process::Stdio::null()).status();
-        let same = fs::metadata(&beside).is_ok_and(|new| (new.uid(), new.gid(), new.mode()) == (old.uid(), old.gid(), old.mode()));
-        if old.nlink() > 1 || !same || !copied.is_ok_and(|done| done.success()) {
-            let _ = fs::remove_file(&beside);
-            return None;
-        }
-    }
-    let done = (|| {
-        let mut file = OpenOptions::new().write(true).create(true).truncate(true).open(&beside)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        fs::rename(&beside, path)
-    })();
-    if done.is_err() {
-        let _ = fs::remove_file(&beside);
-    }
-    Some(done)
-}
-
-/// Into the file itself; what stood there comes back when it fails.
-fn over(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let old = fs::read(path)?;
-    let mut file = OpenOptions::new().write(true).open(path)?;
-    let mut put = |all: &[u8]| {
-        file.rewind()?;
-        file.write_all(all)?;
-        file.set_len(all.len() as u64)?;
-        file.sync_all()
-    };
-    put(bytes).inspect_err(|_| {
-        let _ = put(&old);
-    })
-}
-
 fn write(path: &Path, seen: &str, coding: &str, ends: &str, text: &str) -> Result<String, Trouble> {
     // Through a link to the file itself, so the link stays one.
     let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
@@ -152,10 +107,7 @@ fn write(path: &Path, seen: &str, coding: &str, ends: &str, text: &str) -> Resul
         // A folder one may write in does not make every file in it one's own.
         OpenOptions::new().write(true).open(&path)?;
     }
-    match swap(&path, &bytes) {
-        Some(done) => done?,
-        None => over(&path, &bytes)?,
-    }
+    save(&path, &bytes)?;
     Ok(format!("{{\"path\":{},\"stamp\":{},\"coding\":\"{coding}\"}}", quoted(&path.to_string_lossy()), quoted(&stamp(&path))))
 }
 

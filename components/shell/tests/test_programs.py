@@ -43,7 +43,15 @@ class Sums(unittest.TestCase):
         self.assertEqual(self.ask("12/0.5")["result"], "24")
 
 
+@unittest.skipUnless(shutil.which("cargo"), "needs Rust")
 class Notes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        subprocess.run([TOOLS.parents[4] / "engine/build.sh", folder.name], check=True)
+        cls.tool = Path(folder.name) / "usr/lib/wisos/shell-notes"
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -51,7 +59,7 @@ class Notes(unittest.TestCase):
         self.notes = self.home / "Notes"
 
     def run_tool(self, *words, text="", **more):
-        return subprocess.run([TOOLS / "shell-notes", *words], input=text, capture_output=True, text=True, check=False,
+        return subprocess.run([self.tool, *words], input=text, capture_output=True, text=True, check=False,
                               env={**os.environ, "WISOS_NOTES": str(self.notes), "XDG_DATA_HOME": str(self.home)}, **more)
 
     def ask(self, *words, text=""):

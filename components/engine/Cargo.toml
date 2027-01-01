@@ -23,6 +23,10 @@ path = "src/media.rs"
 name = "shell-text"
 path = "src/text.rs"
 
+[[bin]]
+name = "shell-notes"
+path = "src/notes.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 
