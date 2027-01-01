@@ -2,6 +2,23 @@
 
 Each design choice, the options and why. Newest first.
 
+## 44. Wayfire for the second desktop, and who designs which (founder, 1 January 2027)
+The founder asked to add Wayfire, and gave the design of Classic WisOs to the agent. The founder designs the other desktop later.
+
+- **Classic WisOs:** KDE's services and KWin, with our own shell in Quickshell. Design by the agent.
+- **The founder's desktop:** Wayfire with Quickshell, as a second session chosen when signing in. Wayfire takes the place that Hyprland had in decision 42.
+- Only one of them can run at a time: KWin and Wayfire both draw the whole screen, so they cannot be mixed in one session.
+
+| For the second desktop | Good | Bad |
+|---|---|---|
+| **Wayfire (chosen)** | In Debian 13 itself, for AMD64 and ARM64; MIT licence; wobbly windows, cube, blur and own plug-ins | Smaller project; Debian has 0.9, the newest is 0.11 |
+| Hyprland | More users, rich animations | Only in Debian's backports, changes quickly |
+| KWin again | Everything we have works at once | Window animations are harder to write |
+
+**What Wayfire does not change:** the Dynamic Island is drawn by Quickshell, not by KWin or Wayfire. It can move the same way on both. Wayfire gives freedom for the *windows*: how they open, bend, and fly into the Dock or Island.
+
+**Main risk:** our Dock, program name and workspaces use KDE's list of windows, which Wayfire does not offer. Snap layouts, night light, brightness and the Android and Windows windows also rest on KWin. Each needs a second way, and each doubles a test. So: first a small trial that lists what fails, then building.
+
 ## 43. A new main version is installed in a copy (31 December 2026)
 **Need:** the move to the next Debian must survive a power cut at any moment. A test showed that ours did not.
 

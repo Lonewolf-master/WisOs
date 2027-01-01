@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:50 UTC (1 Jan) | Founder: add Wayfire; the agent designs Classic WisOs, the founder designs the other desktop later | Decision 44. Wayfire 0.9 is in Debian 13 for both kinds of processor. Found on the way: Quickshell 0.3.0 is now in Debian's backports, so we may not need to build it ourselves |
+| 08:48 UTC (1 Jan) | Portable SSD moves to Debian 14's preview, with an early power cut (53112970654) | Passed, failed before. The normal move still runs |
 | 08:42 UTC (1 Jan) | Looked at the 48 pictures of the full build's start tests | Good. Found: under BIOS the file manager's list had no Documents, Downloads and so on. KDE writes that list once, and the folders were sometimes made later. They are now made before KDE starts, with a check in the self-test |
 | 08:41 UTC (1 Jan) | Our own shell: search for programs, files, settings and sums; brightness, night light and Do Not Disturb | Written, small tests pass. The search is in the quick test. A trial, not in WisOs |
 | 08:25 UTC (1 Jan) | Move to Debian 14's preview on a portable SSD (52899671960): normal move and early cut | **Failed, and a real fault of WisOs.** PackageKit, which Discover uses, deleted our mark "move at the next start", so the PC just opened the desktop. Read in PackageKit 1.3.1's source. The mark is now in `/etc`, which systemd also reads and PackageKit does not touch. The test now provokes this on purpose; runs again |
