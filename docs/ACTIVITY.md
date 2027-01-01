@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 20:48 UTC (1 Jan) | Key for speaking can be chosen (founder's wish): Ctrl, Alt, Shift, or another key such as F9 | Quick checks passed; sent to the window test. Real key presses come with the next long desktop test |
+| 20:48 UTC (1 Jan) | Wis Screenshot 8e4903b: window test passed in both designs | Not yet used on a desktop |
 | 20:21 UTC (1 Jan) | Long desktop test 5dfd7bf: 145 of 148 passed | Music widget, side tab, music in Quick Look and the cable checks seen on a desktop. Waterline 136 MB, Horizon 105 MB. The 3 failures were in the test: clicks in pixels instead of thousandths, and a message of the pretend cable over the Island. Corrected |
 | 20:21 UTC (1 Jan) | Three designs of the large date: quick test passed | |
 | 19:33 UTC (1 Jan) | Founder: the number with the line for the lock screen, the others for the desktop; music and other widgets on the lock screen | Lock and sign-in screen show the number date. Lock screen: song with its buttons, and the battery, each loaded on its own so that a fault cannot keep the PC shut. Waterline starts with Tide date, Horizon with Large date |
