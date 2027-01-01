@@ -1,17 +1,19 @@
 #!/bin/bash
 # Questions in the look of WisOs. Programs keep asking with the words of KDE's small helper,
-# which stays underneath: it still shows what ours has not, such as choosing a file, and it
+# which stays underneath: it still shows what ours has not, such as choosing a colour, and it
 # takes over when our window cannot start.
 set -u
 theirs="${WISOS_THEIR_KDIALOG:-/usr/bin/kdialog}"
-config="${WISOS_SHELLS:-/usr/share/wisos/shell}/ask.qml"
+window=ask
 kind=""
 for word in "$@"; do
     case "$word" in
         --msgbox | --error | --sorry | --yesno | --warningyesno | --warningcontinuecancel | --yesnocancel | --inputbox | --password | --menu | --checklist | --textbox) kind="$word"; break ;;
+        --getopenfilename | --getsavefilename | --getexistingdirectory) kind="$word"; window=pick; break ;;
     esac
 done
 if [[ -z "$kind" || $EUID == 0 || -z "${WAYLAND_DISPLAY:-}" || ! -d "${XDG_RUNTIME_DIR:-/nowhere}" ]] || ! command -v quickshell >/dev/null; then exec "$theirs" "$@"; fi
+config="${WISOS_SHELLS:-/usr/share/wisos/shell}/$window.qml"
 # The answer may be a password: it only ever stands in memory, where nobody else can read.
 place="$(mktemp -d "$XDG_RUNTIME_DIR/wisos-ask.XXXXXX")" || exec "$theirs" "$@"
 trap 'rm -rf "$place"' EXIT

@@ -15,9 +15,10 @@ useradd -m wisos
 status=0
 # The service for copied texts is compiled too, so it is tried here.
 python3 -B /w/components/shell/tests/test_clipboard.py >/tmp/copied 2>&1 || status=1
+python3 -B /w/components/shell/tests/test_ways.py >/tmp/ways 2>&1 || status=1
 # Left out is not passed.
-if grep -q skipped /tmp/copied; then status=1; fi
-tail -n 40 /tmp/copied
+if grep -q skipped /tmp/copied /tmp/ways; then status=1; fi
+tail -n 40 /tmp/copied /tmp/ways
 for one in /usr/share/wisos/shell/*.qml /usr/share/wisos/shell/*.js; do
     /usr/lib/qt6/libexec/qmlcachegen --only-bytecode -o /tmp/read "$one" || { echo "FAIL  Qt cannot read $one"; status=1; }
 done

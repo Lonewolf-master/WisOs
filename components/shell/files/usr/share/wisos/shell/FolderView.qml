@@ -19,6 +19,9 @@ FocusScope {
     property int renaming: -1
     property int chosen: 0
     readonly property alias count: rows.count
+    // Only choosing: nothing is opened, moved or thrown away. What does not fit is pale.
+    property bool picking: false
+    property var fits: null
     readonly property string error: files.errorString
     readonly property bool reading: files.status === Folder.FolderModel.Listing
     readonly property bool list: shape === "list" || shape === "column"
@@ -29,6 +32,11 @@ FocusScope {
     signal looked(string url, var model)
     signal peek
     signal touched
+    signal picked
+
+    function suits(model: var): bool {
+        return !fits || fits(model);
+    }
 
     function urlAt(row: int): string {
         return String(rows.objectAt(row)?.model.url ?? "");
@@ -41,6 +49,11 @@ FocusScope {
     function select(row: int, modifiers: int): void {
         if (row < 0 || row >= count)
             return;
+        if (picking && !suits(modelAt(row))) {
+            clear();
+            current = row;
+            return;
+        }
         if (modifiers & Qt.ShiftModifier && anchor >= 0) {
             files.clearSelection();
             files.setRangeSelected(Math.min(anchor, row), Math.max(anchor, row));
@@ -81,12 +94,16 @@ FocusScope {
             return;
         if (one.isDir)
             enter(String(one.linkDestinationUrl || one.url));
-        else
+        else if (!picking)
             files.run(row);
+        else if (suits(one))
+            picked();
     }
 
     // The engine's own actions know what is allowed here, so they are asked first.
     function act(name: string): void {
+        if (picking)
+            return;
         files.updateActions();
         const action = files.action(name);
         if (action?.enabled)
@@ -99,11 +116,15 @@ FocusScope {
     }
 
     function cut(): void {
+        if (picking)
+            return;
         files.updateActions();
         files.cut();
     }
 
     function paste(): void {
+        if (picking)
+            return;
         files.updateActions();
         files.paste();
     }
@@ -152,10 +173,10 @@ FocusScope {
         else if (event.key === Qt.Key_End)
             select(count - 1, event.modifiers & Qt.ShiftModifier);
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-            files.hasSelection() && !modelAt(current)?.isDir ? files.runSelected() : openRow(current);
+            !picking && files.hasSelection() && !modelAt(current)?.isDir ? files.runSelected() : openRow(current);
         else if (event.key === Qt.Key_Space)
             peek();
-        else if (event.key === Qt.Key_F2)
+        else if (event.key === Qt.Key_F2 && !picking)
             rename(current);
         else if (event.key === Qt.Key_Delete)
             act(event.modifiers & Qt.ShiftModifier ? "del" : "trash");
@@ -165,7 +186,7 @@ FocusScope {
             cut();
         else if (event.matches(StandardKey.Paste))
             paste();
-        else if (event.matches(StandardKey.Undo))
+        else if (event.matches(StandardKey.Undo) && !picking)
             files.undo();
         else if (event.matches(StandardKey.SelectAll))
             selectAll();
@@ -241,6 +262,7 @@ FocusScope {
         id: drop
 
         anchors.fill: parent
+        enabled: !view.picking
         onDrop: event => files.drop(drop, event, -1)
     }
 
@@ -251,7 +273,7 @@ FocusScope {
             view.forceActiveFocus();
             view.touched();
             view.clear();
-            if (mouse.button === Qt.RightButton)
+            if (mouse.button === Qt.RightButton && !view.picking)
                 files.openContextMenu(null, mouse.modifiers);
         }
     }
@@ -263,7 +285,7 @@ FocusScope {
         required property var model
         property bool over: false
 
-        enabled: model.isDir
+        enabled: model.isDir && !view.picking
         onDragEnter: over = true
         onDragLeave: over = false
         onDrop: event => {
@@ -288,7 +310,7 @@ FocusScope {
             width: view.shape === "gallery" ? 84 : view.list ? 24 : 64
             height: width
             source: spot.model.decoration
-            opacity: spot.model.isHidden ? 0.5 : 1
+            opacity: !view.suits(spot.model) ? 0.35 : spot.model.isHidden ? 0.5 : 1
         }
 
         Words {
@@ -303,6 +325,7 @@ FocusScope {
             maximumLineCount: view.list ? 1 : 2
             elide: Text.ElideMiddle
             text: spot.model.display
+            opacity: view.suits(spot.model) ? 1 : 0.5
             font.pixelSize: view.list ? 14 : 13
         }
 
@@ -358,7 +381,7 @@ FocusScope {
                     view.select(spot.index, event.modifiers);
                 else
                     view.current = spot.index;
-                if (event.button === Qt.RightButton)
+                if (event.button === Qt.RightButton && !view.picking)
                     files.openContextMenu(null, event.modifiers);
             }
             onReleased: event => {
@@ -374,7 +397,7 @@ FocusScope {
                     view.openRow(spot.index);
             }
             onPositionChanged: event => {
-                if (pressedButtons & Qt.LeftButton && Math.hypot(event.x - from.x, event.y - from.y) > 12 && files.hasSelection())
+                if (pressedButtons & Qt.LeftButton && Math.hypot(event.x - from.x, event.y - from.y) > 12 && files.hasSelection() && !view.picking)
                     files.dragSelected(event.x, event.y);
             }
         }

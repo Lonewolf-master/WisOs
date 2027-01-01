@@ -16,7 +16,8 @@ const fs = require("fs"), made = { exports: {} };
 new Function("module", fs.readFileSync(process.argv[1], "utf8").replace(".pragma library", ""))(made);
 const A = made.exports, asked = A.read(process.argv.slice(2).map(one => one + "\\x1f").join(""));
 console.log(JSON.stringify({ asked, first: A.first(asked), next: A.next(asked, 0, "b"), none: A.next(asked, 0, ""),
-    said: A.said(asked, 1, asked.rows.map(one => one.on), "typed words") }));
+    fits: ["a.PNG", "b.jpg", "c.txt", "png"].filter(one => A.fits(asked.filter, A.endings("#x\\n50:image/png:*.png\\n50:image/jpeg:*.jpg\\n50:text/plain:*.txt"), one)),
+    paths: A.paths(asked, ["/a", "/b c"]), said: A.said(asked, 1, asked.rows.map(one => one.on), "typed words") }));
 """
 
 
@@ -36,6 +37,17 @@ class Words(unittest.TestCase):
         rows = ("a", "One", "on", "b", "Two", "off", "c", "Three", "on")
         self.assertEqual(self.read("--separate-output", "--checklist", "Which?", *rows)["said"], "a\nc\n")
         self.assertEqual(self.read("--checklist", "Which?", *rows)["said"], '"a" "c"\n')
+
+    def test_files(self):
+        got = self.read("--title=Open it", "--multiple", "--getopenfilename", "/home/me/", "image/jpeg *.png")
+        self.assertEqual((got["asked"]["title"], got["asked"]["folder"], got["asked"]["several"], got["fits"], got["paths"]), ("Open it", "/home/me", True, ["a.PNG", "b.jpg"], "/a /b c\n"))
+        self.assertEqual(self.read("--separate-output", "--multiple", "--getopenfilename", "/", "*.png *.jpg|Pictures\n*|All")["fits"], ["a.PNG", "b.jpg", "c.txt", "png"])
+        self.assertEqual(self.read("--getopenfilename", "/", "image/*")["fits"], ["a.PNG", "b.jpg"])
+        self.assertEqual(self.read("--getopenfilename", "/")["fits"], ["a.PNG", "b.jpg", "c.txt", "png"])
+        got = self.read("--getsavefilename", "/home/me/My text.txt")["asked"]
+        self.assertEqual((got["folder"], got["name"]), ("/home/me", "My text.txt"))
+        got = self.read("--getsavefilename", "/x.txt")["asked"]
+        self.assertEqual((got["folder"], got["name"]), ("/", "x.txt"))
 
     def test_lines_to_write(self):
         self.assertEqual(self.read("--inputbox", "Name?", "start")["asked"]["start"], "start")
@@ -73,8 +85,14 @@ class Way(unittest.TestCase):
 
     def test_what_ours_has_not_goes_to_theirs(self):
         self.tool("quickshell", 'echo 0 >"$WISOS_ANSWER"')
-        self.assertEqual(self.ask("--getopenfilename", "/"), (0, "theirs --getopenfilename /\n"))
+        self.assertEqual(self.ask("--getcolor"), (0, "theirs --getcolor\n"))
         self.assertEqual(self.ask("--yesno", "Sure?", WAYLAND_DISPLAY="")[1], "theirs --yesno Sure?\n")
+
+    def test_files_have_a_window_of_their_own(self):
+        self.tool("quickshell", r'''printf '0\n%s\n' "${2##*/}" >"$WISOS_ANSWER"''')
+        for kind in ("--getopenfilename", "--getsavefilename", "--getexistingdirectory"):
+            self.assertEqual(self.ask("--title", "x", kind, "/"), (0, "pick.qml\n"))
+        self.assertEqual(self.ask("--msgbox", "x"), (0, "ask.qml\n"))
 
     def test_a_window_that_cannot_start(self):
         self.tool("quickshell", "exit 255")
