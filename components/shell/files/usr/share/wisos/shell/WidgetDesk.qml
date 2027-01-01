@@ -17,7 +17,7 @@ Item {
             colour: modelData.colour
             // In the middle of the screen, also when the tab at the side takes room.
             x: modelData.middle ? (desk.width + desk.anchors.rightMargin - width) / 2 : Math.max(8, Math.min(desk.width - width - 8, desk.width - width - modelData.right))
-            y: modelData.middle ? desk.height * 0.24 : Math.max(8, Math.min(desk.height - height - 8, modelData.top))
+            y: modelData.middle ? desk.height * 0.2 : Math.max(8, Math.min(desk.height - height - 8, modelData.top))
 
             MouseArea {
                 anchors.fill: parent

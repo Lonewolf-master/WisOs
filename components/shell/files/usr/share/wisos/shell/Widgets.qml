@@ -48,7 +48,8 @@ Singleton {
                 name,
                 look,
                 colour,
-                middle: name === "Large date",
+                // Large ones belong in the middle.
+                middle: Drawings.size(Drawings.find(name))[0] > 340,
                 // From the right edge, so they stay there on another screen.
                 right: 24 + (place % 2) * 180,
                 top: 70 + (Math.floor(place / 2) % 4) * 180
