@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""The message after a crash: plain words, no helpers, not twice."""
+import json
+import os
+import socket
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[1] / "files/usr/lib/wisos/crashed"
+
+
+class Crashed(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        programs, tools = self.home / "data/applications", self.home / "bin"
+        programs.mkdir(parents=True)
+        tools.mkdir()
+        (programs / "org.kde.kate.desktop").write_text("[Desktop Entry]\nName=Text\nExec=kate -b %U\n[Desktop Action new]\nName=New\n")
+        (programs / "helper.desktop").write_text("[Desktop Entry]\nName=Helper\nExec=helper\nNoDisplay=true\n")
+        for name, answer in (("notify-send", "echo open"), ("kstart", ":")):
+            (tools / name).write_text(f'#!/bin/sh\necho "{name} $*" >>{self.home}/log\n{answer}\n')
+            (tools / name).chmod(0o755)
+
+    def crash(self, **about):
+        here, there = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        data = json.dumps(about).encode()
+        for start in range(0, len(data), 20):  # it arrives in pieces
+            here.send(data[start:start + 20])
+        here.close()
+        env = {"HOME": str(self.home), "XDG_RUNTIME_DIR": str(self.home), "XDG_DATA_HOME": str(self.home / "data"),
+               "XDG_DATA_DIRS": "/nowhere", "PATH": f"{self.home}/bin:{os.environ['PATH']}"}
+        command = ["sh", "-c", f'exec 3<&0 0</dev/null; exec python3 "{TOOL}"']
+        done = subprocess.run(command, stdin=there, env=env, capture_output=True, text=True, timeout=20)
+        there.close()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        log = self.home / "log"
+        return log.read_text() if log.exists() else ""
+
+    def test_a_program_by_its_plain_name_and_open_again(self):
+        text = self.crash(COREDUMP_EXE="/usr/bin/kate", COREDUMP_PID="12")
+        self.assertIn("Text stopped by itself", text)
+        self.assertIn("kstart --application org.kde.kate", text)
+        self.assertNotIn("KDE ", text)
+
+    def test_found_by_its_unit(self):
+        self.assertIn("Text stopped", self.crash(COREDUMP_EXE="/usr/bin/other", COREDUMP_USER_UNIT="app-org.kde.kate@77.service"))
+
+    def test_not_twice_in_a_minute(self):
+        self.crash(COREDUMP_EXE="/usr/bin/kate")
+        self.assertEqual(self.crash(COREDUMP_EXE="/usr/bin/kate").count("stopped by itself"), 1)
+
+    def test_helpers_are_quiet(self):
+        self.assertEqual(self.crash(COREDUMP_EXE="/usr/bin/helper") + self.crash(COREDUMP_EXE="/usr/libexec/unknown"), "")
+
+    def test_old_notes_go(self):
+        notes = self.home / ".cache/kcrash-metadata"
+        notes.mkdir(parents=True)
+        (notes / "kate.boot.12.ini").touch()
+        (notes / "kate.boot.13.ini").touch()
+        self.crash(COREDUMP_EXE="/usr/bin/kate", COREDUMP_PID="12")
+        self.assertEqual([one.name for one in notes.iterdir()], ["kate.boot.13.ini"])
+
+
+if __name__ == "__main__":
+    unittest.main()

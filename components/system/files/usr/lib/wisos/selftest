@@ -519,6 +519,23 @@ backup_restores() {
     return $good
 }
 
+crash_message() {
+    # A program that stops by itself is reported in our words, not in KDE's window.
+    local good=1
+    as_user systemd-run --user --collect --unit=wisos-crash-two --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP kate --block || return 1
+    if soon window_of kate; then
+        sleep 2
+        kill -SEGV "$(as_user systemctl --user show -p MainPID --value wisos-crash-two.service)"
+        if soon pgrep -u wisos -f 'notify-send --app-name=WisOs .*stopped by itself'; then good=0; fi
+        echo "WISOS-ASK picture crash-message" >/dev/ttyS0
+        sleep 3
+    fi
+    if pgrep -u wisos -x drkonqi; then good=1; fi
+    ((good == 0)) || echo "WISOS-INFO crash message: $(as_user journalctl --user -b --no-pager -o cat -u 'drkonqi-coredump-launcher@*' | tail -n 5 | tr '\n' ';')" >/dev/ttyS0
+    pkill -u wisos -x notify-send
+    return $good
+}
+
 crashes_stay_small() {
     # One part after the other is killed. It must come back, and the user's open
     # window must survive, even when the part that draws all windows is gone.
@@ -573,12 +590,16 @@ screen_size() { # Prints the size in use. With a number: sets it.
     # shellcheck disable=SC2016  # python, not shell
     as_user python3 -c '
 import json, subprocess, sys
-found = [o for o in json.loads(subprocess.check_output(["kscreen-doctor", "-j"], timeout=10))["outputs"] if o["enabled"]]
-if sys.argv[1:]:
-    subprocess.run(["kscreen-doctor", *("output." + o["name"] + ".scale." + sys.argv[1] for o in found)], check=False, timeout=20)
-else:
-    print(format(found[0]["scale"], "g"))
-' "$@"
+try:
+    found = [o for o in json.loads(subprocess.check_output(["kscreen-doctor", "-j"], timeout=10))["outputs"] if o["enabled"]]
+    if sys.argv[1:]:
+        subprocess.run(["kscreen-doctor", *("output." + o["name"] + ".scale." + sys.argv[1] for o in found)], check=False, timeout=20)
+    else:
+        print(format(found[0]["scale"], "g"))
+except subprocess.TimeoutExpired as late:
+    # Once this waited for ever and looked like a frozen desktop.
+    sys.exit(f"WISOS-INFO the screen gave no answer in {late.timeout:g} s to: {late.cmd[1]}")
+' "$@" 2>/dev/ttyS0
 }
 size_is() { [[ "$(screen_size)" == "$1" ]]; }
 
@@ -890,5 +911,6 @@ check our-windows our_windows
 check places places
 check keyboard-only keyboard_only
 check crashes crashes_stay_small
+check crash-message crash_message
 echo "WISOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISOS-RESULT $result"

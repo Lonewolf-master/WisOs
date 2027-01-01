@@ -1,0 +1,97 @@
+#!/usr/bin/python3
+"""Tells the user, in plain words, that a program stopped by itself.
+
+systemd starts this for every crash of this user and passes what is known about it
+through a socket, as JSON. Nothing is sent anywhere.
+"""
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+# The parts that draw the desktop come back by themselves.
+DESKTOP = {"kwin_wayland", "plasmashell", "quickshell"}
+QUIET = 60  # seconds in which the same program is not reported again
+
+
+def read(connection):
+    """Everything until the other side closes. It comes in pieces."""
+    parts = []
+    while part := connection.recv(1 << 20):
+        parts.append(part)
+    return json.loads(b"".join(parts))
+
+
+def program_folders():
+    home = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
+    shared = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    return [Path(one) / "applications" for one in (home, *shared.split(":")) if str(one)]
+
+
+def program(exe, unit=""):
+    """Name and file of the program in the list of programs, or None."""
+    # Programs run in a unit that carries their name: app-org.kde.kate@1234.service
+    named = re.match(r"app-(?:[a-z]+-)?(.+?)(?:@[^@]*)?\.(?:service|scope)$", unit.replace(r"\x2d", "-"))
+    wanted, seen = named[1] if named else "", set()
+    found = None
+    for folder in program_folders():
+        for file in sorted(folder.glob("*.desktop")):
+            if file.name in seen:
+                continue
+            seen.add(file.name)
+            text = file.read_text(errors="replace").split("\n[", 1)[0]
+            value = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+            command = re.sub(r"^env(\s+\S+=\S*)*\s+", "", value.get("Exec", "")).split(" ")[0].strip('"')
+            if value.get("NoDisplay") == "true" or not value.get("Name"):
+                continue
+            if file.stem == wanted:
+                return value["Name"], file.stem
+            if found is None and command and Path(command).name == Path(exe).name:
+                found = value["Name"], file.stem
+    return found
+
+
+def is_new(name):
+    """False when the same program was reported just now."""
+    mark = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / f"wisos-crashed-{re.sub(r'[^A-Za-z0-9._-]', '_', name)}"
+    new = not mark.exists() or time.time() - mark.stat().st_mtime > QUIET
+    mark.touch()
+    return new
+
+
+def message(name, file):
+    if file is None:
+        return ["The desktop stopped and started again", "Your open programs should still be there.", "--action=report=Make a report"]
+    return [f"{name} stopped by itself", "Work that was not saved in it may be lost.", "--action=open=Open again", "--action=report=Make a report"]
+
+
+def main():
+    with socket.socket(fileno=3) as connection:
+        crash = read(connection)
+    exe = str(crash.get("COREDUMP_EXE", ""))
+    part, number = Path(exe).name, str(crash.get("COREDUMP_PID", ""))
+    if number.isdigit():
+        # Notes the program left for KDE's own window.
+        for left in (Path.home() / ".cache/kcrash-metadata").glob(f"*.{number}.ini"):
+            left.unlink(missing_ok=True)
+    found = (None, None) if part in DESKTOP else program(exe, str(crash.get("COREDUMP_USER_UNIT", "")))
+    # Helpers in the background have no name that would mean anything to the user.
+    if not found or not is_new(part):
+        return 0
+    if part in DESKTOP:
+        time.sleep(5)  # until there is a desktop again that can show it
+    answer = subprocess.run(["notify-send", "--app-name=WisOs", "--icon=dialog-warning", "--wait", "--expire-time=60000", *message(*found)],
+                            stdout=subprocess.PIPE, text=True, check=False).stdout.strip()
+    if answer == "open":
+        subprocess.run(["kstart", "--application", found[1]], check=False)
+    elif answer == "report":
+        subprocess.run(["kstart", "--application", "wisos-report"], check=False)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

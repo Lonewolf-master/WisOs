@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 11:52 UTC (1 Jan) | Full Android test six times on the failed image (53132921756) | The size step passed 6 of 6, now that the self-test has time limits. They end red only for our-name, style and style-switch, which that older image cannot have. Likely cause of the two long waits: `kscreen-doctor` sometimes never answers, and the old self-test waited for ever; not proven, so every such silence is now written down |
+| 11:52 UTC (1 Jan) | Our own message after a crash, in place of KDE's window (founder's rule: no KDE on any screen) | `/usr/lib/wisos/crashed`: KDE's service still notices the crash, ours tells it in plain words, with "Open again" and "Make a report". Nothing is sent. Five small tests pass; not seen on a desktop yet |
 | 11:44 UTC (1 Jan) | Icons drawn again, in the style of the first Horizon design (founder's choice) | 42 objects with their own outline instead of symbols on equal tiles; Horizon in the colours of the sky, Waterline in those of the water. Looked at on light and dark; dark parts made lighter, because they vanished on a dark desktop |
 | 11:44 UTC (1 Jan) | Freeze test, first PC (53132921756) | **Not the fault we look for.** 15 rounds without Android were good. With Android the test said "froze" after 2 seconds, but the picture shows a whole, living desktop that had not taken the new size yet. The test now waits, asks again, and tells late, refused and frozen apart |
 | 11:44 UTC (1 Jan) | Seventh desktop test (53131958907) | Lock screen works: locks, holds, opens, and is ours. Only memory failed: Waterline 161 MB, limit 140 |
