@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Files
+Comment=Folders and files, in the look of WisOs
+Exec=wisos-files %u
+Icon=wisos-files
+Terminal=false
+Categories=System;FileManager;
+Keywords=folder;file;explorer;finder;documents;usb;
+StartupWMClass=wisos-files

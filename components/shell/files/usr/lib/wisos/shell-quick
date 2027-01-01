@@ -9,7 +9,7 @@
   shell-quick sticky on|off             keys such as Shift stay pressed
   shell-quick press reader|larger|smaller|normal|invert
   shell-quick near                      devices nearby that can take files, as JSON
-  shell-quick send ID                   asks for files and sends them there
+  shell-quick send ID [FILE...]         sends these files there; without any it asks for them
 """
 import json
 import os
@@ -185,12 +185,13 @@ def near():
     return found
 
 
-def send(ident):
-    asked = subprocess.run(["kdialog", "--title", "Send files", "--icon", "document-send", "--multiple", "--separate-output",
-                            "--getopenfilename", str(Path.home())], stdout=subprocess.PIPE, text=True, check=False)
-    files = [line for line in asked.stdout.splitlines() if line]
-    if asked.returncode or not files:
-        return True
+def send(ident, files=()):
+    if not files:
+        asked = subprocess.run(["kdialog", "--title", "Send files", "--icon", "document-send", "--multiple", "--separate-output",
+                                "--getopenfilename", str(Path.home())], stdout=subprocess.PIPE, text=True, check=False)
+        files = [line for line in asked.stdout.splitlines() if line]
+        if asked.returncode or not files:
+            return True
     name = next((one["name"] for one in near() if one["id"] == ident), "the other device")
     missed = [file for file in files if not run("kdeconnect-cli", "--device", ident, "--share", file, seconds=30)[0]]
     text = f"{len(files) - len(missed)} of {len(files)} files are on their way to {name}." if missed else f"On the way to {name}: {len(files)}"
@@ -230,8 +231,8 @@ def main(words):
         case ["press", name] if name in PRESS:
             part, key = PRESS[name]
             worked = run("busctl", "--user", "call", "org.kde.kglobalaccel", f"/component/{part}", "org.kde.kglobalaccel.Component", "invokeShortcut", "s", key)[0]
-        case ["send", ident] if re.fullmatch(r"[A-Za-z0-9_-]{8,}", ident):
-            worked = send(ident)
+        case ["send", ident, *files] if re.fullmatch(r"[A-Za-z0-9_-]{8,}", ident) and not any(one.startswith("-") for one in files):
+            worked = send(ident, files)
         case _:
             print(__doc__, file=sys.stderr)
             return 2

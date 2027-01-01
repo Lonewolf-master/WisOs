@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 13:26 UTC (1 Jan) | Sections 4.2 to 7 of the component list arrived; 4.2, Files, begun | Own window on KDE's engine (decision 47): the engine does all copying, moving, binning and undoing. Eight checks added to the desktop test (82), among them a full disk, equal names and a closed folder; not run yet. Founder: whatever heading a component stands under in the list, it is shared by all designs |
 | 13:16 UTC (1 Jan) | Section 4.1 of the component list: desktop and global shell | Written for both designs: menu bar, system menu, desktops, hot corners, stage, full screen on its own desktop, folders in the Dock, stacks on the desktop. 13 checks added to the desktop test (74), not run yet |
 | 13:16 UTC (1 Jan) | Why the installer's icon turned red | Our code asked KDE's part for a file name it does not give, so our own look-up never ran. It uses the address now |
 | 13:16 UTC (1 Jan) | Tenth desktop test (53141630901) | 53 of 54, only memory. Waterline: 125 MB after the menus, then level at 156 to 158 MB after 30 openings of panels, so nothing leaks. KDE's own desktop, just started: 336 MB. The limit of 140 MB was a guess; it is now 168 MB, half of KDE's |

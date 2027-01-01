@@ -238,6 +238,30 @@ as_user systemd-run --user --collect --unit=filling konsole --fullscreen; sleep 
 as_user systemctl --user stop filling; sleep 4; say full-screen-ends test "$(desk count)" = "$was"
 as_user systemd-run --user --wait --pipe --collect --quiet /usr/lib/wisos/shell-desk fullscreen off
 pkill -u wisos -x kcalc; pkill -u wisos -x dolphin; sleep 2
+# Our Files. A file must never get lost: not on a full disk, not with equal names.
+ours() { as_user quickshell ipc -p /usr/share/wisos/shell/files.qml call files "$@"; }
+T=/home/wisos/Trial; as_user mkdir -p $T/Inner "$T/A & B #1"; echo one | as_user tee $T/note.txt >/dev/null; echo other | as_user tee $T/Inner/same.txt >/dev/null; echo mine | as_user tee $T/same.txt >/dev/null
+as_user cp /usr/share/wisos/styles/waterline.png $T/photo.png; as_user head -c 6000000 /dev/urandom | as_user tee $T/big.bin >/dev/null; before="$(sha256sum <$T/big.bin)"
+as_user systemd-run --user --collect wisos-files $T; sleep 9; ours state
+say files-opens sh -c "echo '$(ours state)' | grep -q '^file://$T grid 6 .* good$'"
+for what in grid list columns gallery; do ours show $what; ours choose photo.png; sleep 3; echo "WISOS-ASK picture files-$what"; sleep 4; done
+ours show grid; ours choose note.txt; ours details; sleep 1; ours peek; sleep 3; echo "WISOS-ASK picture files-peek"; sleep 4
+say files-peek sh -c "echo '$(ours state)' | grep -q ' peek '"; echo "WISOS-ASK keys esc"; sleep 2
+ours choose note.txt; ours act copy; sleep 1; ours go "file://$T/Inner"; sleep 2; ours act paste; sleep 4; say files-copy cmp $T/note.txt $T/Inner/note.txt
+# The same name: it must ask, and until then both stay as they are.
+ours go "file://$T"; sleep 2; ours choose same.txt; ours act copy; sleep 1; ours go "file://$T/Inner"; sleep 2; ours act paste; sleep 4; echo "WISOS-ASK picture files-same-name"; sleep 4
+say files-same-name sh -c "grep -qx other $T/Inner/same.txt && grep -qx mine $T/same.txt"; echo "WISOS-ASK keys esc"; sleep 2
+# A disk of 3 MB, and a file of 6 MB that is moved there.
+truncate -s 3M /run/small.img; mkfs.ext4 -q /run/small.img; mkdir -p /mnt/small; mount -o loop /run/small.img /mnt/small; chown wisos /mnt/small
+ours go "file://$T"; sleep 2; ours choose big.bin; ours act cut; sleep 1; ours go file:///mnt/small; sleep 2; ours act paste; sleep 6; echo "WISOS-ASK picture files-full-disk"; sleep 4
+say files-full-disk test "$(sha256sum <$T/big.bin)" = "$before"; echo "WISOS-ASK keys esc"; sleep 2
+# A folder that may not be read says so.
+mkdir -p /mnt/shut; chmod 700 /mnt/shut; ours go file:///mnt/shut; sleep 3; ours state; say files-closed sh -c "! echo '$(ours state)' | grep -q ' good$'"
+ours go "file://$T"; sleep 2; ours choose note.txt; ours act bin; sleep 4; say files-bin sh -c "! test -e $T/note.txt && test -e /home/wisos/.local/share/Trash/files/note.txt"
+ours go "filenamesearch:/?search=same&url=file%3A%2F%2F%2Fhome%2Fwisos%2FTrial&title=same"; sleep 6; ours state; say files-search sh -c "echo '$(ours state)' | grep -qE ' grid [1-9]'"
+echo "WISOS-INFO files: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$(pgrep -f -o -u wisos 'quickshell -p .*files.qml')/smaps_rollup) MB"
+journalctl -b --no-pager -o cat | grep -E "files.qml|FilesWindow|FolderView|Places.qml|Peek.qml|FileDetails" | sort -u | head -n 20
+pkill -u wisos -f files.qml; umount /mnt/small; sleep 2
 # The panels behind the quick controls.
 nmcli connection add type wireguard ifname wgtest con-name "Work" autoconnect no wireguard.private-key "$(head -c 32 /dev/urandom | base64)" ipv4.method manual ipv4.addresses 10.8.0.2/32 ipv6.method disabled
 missing=0
@@ -367,7 +391,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 74
+CHECKS = 82
 
 
 def main():

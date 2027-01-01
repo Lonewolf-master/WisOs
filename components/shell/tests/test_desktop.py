@@ -67,7 +67,7 @@ class Designs(unittest.TestCase):
         self.assertEqual(sorted(one.name for one in lake.iterdir()), [f"{i:03}.webp" for i in range(144)])
 
     def test_every_design_answers_the_same_commands(self):
-        designs = sorted(one.stem for one in SHELL.glob("[a-z]*.qml") if one.stem != "settings")
+        designs = sorted(one.stem for one in SHELL.glob("[a-z]*.qml") if one.stem not in ("settings", "files"))
         self.assertEqual(designs, ["horizon", "waterline"])
         for one in designs:
             self.assertIn("Ground {", (SHELL / f"{one}.qml").read_text())
