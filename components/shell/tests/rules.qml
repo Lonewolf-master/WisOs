@@ -25,6 +25,11 @@ ShellRoot {
             width: 400
         }
 
+        LayoutsPage {
+            width: 400
+            adding: true
+        }
+
         StartsPage {
             width: 400
             adding: true

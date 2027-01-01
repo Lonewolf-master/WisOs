@@ -51,6 +51,10 @@ path = "src/programs.rs"
 name = "shell-language"
 path = "src/language.rs"
 
+[[bin]]
+name = "shell-keys"
+path = "src/keys.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 

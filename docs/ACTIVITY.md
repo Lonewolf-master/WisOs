@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 15:23 UTC (1 Jan) | Settings, Keyboard: our own page for keyboard layouts (`shell-keys` in Rust, `LayoutsPage.qml`) | Up to four, changed at once; the last one cannot be removed. One check added to the desktop test. Still missing: a sign in the bar for the layout in use |
 | 15:19 UTC (1 Jan) | Settings, Messages: each program may show its messages, only list them, or send nothing (`Senders.qml`, `SendersPage.qml`) | KDE's page changed nothing in our desktop, because ours shows the messages itself. Names of programs are kept, never what a message says. Three checks added to the desktop test |
 | 15:16 UTC (1 Jan) | Settings, Displays: our own page for scale, size, rate and turning of each screen, and for two screens | Every change goes back after 15 seconds without an answer. Found and fixed: a turned screen was not turned back. Two checks added to the desktop test |
 | 15:12 UTC (1 Jan) | Settings, General: our own page for the language of programs and the country for dates, numbers and money (`shell-language` in Rust) | 6 tests pass here; one check added to the desktop test. Found: our own screens have no translations, and the page says so. Helpers and the calculator now read numbers the same way in every country |
