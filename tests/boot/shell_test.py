@@ -135,6 +135,21 @@ echo "WISOS-ASK picture notice-center"; sleep 4
 say notices-two test "$(call count)" = 2
 call clear; sleep 1
 say notices-cleared test "$(call count)" = 0
+# Search: a sum, then a settings page opened with the keyboard alone.
+search() { as_user quickshell ipc -p /usr/share/wisos/shell call search "$@"; }
+search toggle; sleep 3
+echo "WISOS-ASK keys equal 1 2 minus 5"; sleep 6
+echo "WISOS-ASK picture search-sum"; sleep 4
+search titles; say search-sum sh -c "echo '$(search titles | head -n 1)' | grep -qw 7"
+echo "WISOS-ASK keys esc"; sleep 3
+search toggle; sleep 3
+echo "WISOS-ASK keys b l u e t o o t h"; sleep 6
+echo "WISOS-ASK picture search-settings"; sleep 4
+search titles | head -n 8
+echo "WISOS-ASK keys ret"; sleep 8
+say search-opens pgrep -u wisos "systemsettings|kcmshell6"
+echo "WISOS-ASK picture search-opened"; sleep 4
+pkill -u wisos "systemsettings|kcmshell6"; sleep 6
 echo "WISOS-INFO alone: $(pss $(as_user systemctl --user show -p MainPID --value wisos-shell)) MB"
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | grep -E 'WARN|ERROR' | tail -n 15
 # The desktop: a file opens with two clicks, and the free place has KDE's menu.
@@ -161,7 +176,7 @@ say memory test "$memory" -lt 120
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=wisos-shell.service | tail -n 40
 echo "WISOS-SHELL done"
 """
-CHECKS = 16
+CHECKS = 18
 
 
 def main():
@@ -187,7 +202,7 @@ def main():
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
-        install_test.watch(cmd, log, r"^WISOS-SHELL done", 420, work, out / "end.png", firmware="uefi")
+        install_test.watch(cmd, log, r"^WISOS-SHELL done", 480, work, out / "end.png", firmware="uefi")
     text = log.read_text(errors="replace")
     print(text)
     checks = dict(re.findall(r"^WISOS-SHELL (\S+) (pass|fail)\s*$", text, re.M))

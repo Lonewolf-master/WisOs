@@ -8,6 +8,7 @@ PanelWindow {
     id: bar
 
     signal markClicked
+    signal searchClicked
     signal stateClicked
     signal noticesClicked
 
@@ -59,6 +60,21 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: -8
                 onClicked: bar.markClicked()
+            }
+        }
+
+        Text {
+            text: qsTr("Search")
+            color: Theme.text
+            font.pixelSize: 13
+            Accessible.role: Accessible.Button
+            Accessible.name: text
+            Accessible.onPressAction: bar.searchClicked()
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -6
+                onClicked: bar.searchClicked()
             }
         }
 
