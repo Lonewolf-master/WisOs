@@ -575,6 +575,15 @@ else:
 }
 size_is() { [[ "$(screen_size)" == "$1" ]]; }
 
+places() {
+    # The file manager's list must have the user's folders, also at the first sign-in.
+    local list=/home/wisos/.local/share/user-places.xbel name missing=""
+    for name in Desktop Documents Downloads Music Pictures Videos; do
+        grep -q "href=\"file:///home/wisos/$name\"" "$list" || missing+=" $name"
+    done
+    [[ -z "$missing" ]] || { echo "WISOS-INFO places missing:$missing" >/dev/ttyS0; return 1; }
+}
+
 keyboard_only() {
     # Without a mouse: find "Screen size and privacy" in the Start menu, choose
     # a larger size, keep it, and answer the question about privacy.
@@ -852,6 +861,7 @@ fi
 echo "WISOS-ASK picture before-crashes" >/dev/ttyS0
 sleep 4
 check our-windows our_windows
+check places places
 check keyboard-only keyboard_only
 check crashes crashes_stay_small
 echo "WISOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"

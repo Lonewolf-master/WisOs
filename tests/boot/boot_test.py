@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import tree
 
 REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
-            "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question", "guest", "help-tools", "backup", "crashes", "our-windows", "keyboard-only",
+            "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question", "guest", "help-tools", "backup", "crashes", "our-windows", "places", "keyboard-only",
             "document-fonts", "all-letters", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
             "settings-pages", "system-tools", "works-offline", "accounts", "browser"}
 OVMF = Path("/usr/share/OVMF")
