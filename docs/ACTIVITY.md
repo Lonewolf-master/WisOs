@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 18:15 UTC (1 Jan) | Long desktop test of 045872a: 133 of 138 passed | Program menus show in the bar now. Waterline 140 MB, Horizon 124 MB. Failed: menu-filled (opening a menu made the bar think the window in front had changed; fixed), follows-the-day and message-shown-again (mistakes of the test), link-own-address and link-given-address (the test found no cable connection) |
 | 18:05 UTC (1 Jan) | Settings, Appearance: a second, thick kind of folder | Drawn by us for both designs and all ten folder colours, or yellow for all. Stays when the user switches the design |
 | 17:43 UTC (1 Jan) | Island: charging animation with a sound of our own for each design | Stands beside the time until the cable is out, and never takes the place of music or work. Moves once a second, to cost little. Sounds are made by `components/shell/draw_sounds.py`. Not tried on a real laptop |
 | 17:34 UTC (1 Jan) | Settings: our own page for updates | apt does the work as a service of its own, so closing the window never stops it halfway. It never removes a program. Security repairs by themselves can be switched off. Programs from the store still update in Discover |

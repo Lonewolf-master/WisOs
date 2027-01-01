@@ -98,7 +98,8 @@ Singleton {
                     active: data(role.IsActive) === true
                 }));
         const now = all.find(one => one.active) ?? all.find(one => one.id === front?.id) ?? null;
-        if (JSON.stringify(now) !== JSON.stringify(front))
+        // Not whether it is active: that changes when one of our menus opens, and would empty that menu.
+        if (["id", "name", "service", "path"].some(what => now?.[what] !== front?.[what]))
             front = now;
         if (Desk.stage)
             arrange(all.find(one => one.active)?.id ?? "");

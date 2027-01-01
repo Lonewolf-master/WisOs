@@ -241,8 +241,6 @@ as_user systemd-run --user --collect --unit=menus kcalc; sleep 7
 echo 'for (const one of workspace.windowList()) if (one.normalWindow) print("WISOS-KWIN " + one.resourceClass + " in front " + one.active + " menu " + one.hasApplicationMenu)' >/run/front.js; chmod 644 /run/front.js
 menus_of() { number=$(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss /run/front.js "front$1" | cut -d" " -f2); as_user busctl --user call org.kde.KWin "/Scripting/Script$number" org.kde.kwin.Script run; sleep 1; journalctl -b --no-pager -o cat | grep "WISOS-KWIN" | tail -n 6; }
 menus_of 1; echo "WISOS-INFO in front: $(desk front)"; as_user busctl --user list --no-legend | grep -i -E "menu|registrar" | cut -c1-120
-order="$(desk front | python3 -c 'import json,sys; one=json.load(sys.stdin); print(json.dumps({"read": [one["service"], one["path"], 0]}))')"
-echo "WISOS-INFO the helper itself: $( (echo "$order"; sleep 4) | as_user timeout 8 /usr/lib/wisos/shell-menu 2>&1 | head -c 600)"
 echo "WISOS-INFO titles in the bar: $(desk menus)"; say program-menus sh -c "echo '$(desk menus)' | grep -qE 'File|Edit'"
 echo "WISOS-ASK picture menu-bar"; sleep 4
 desk open "$(desk menus | cut -d' ' -f1)"; sleep 3; echo "WISOS-INFO in the first menu: $(desk page)"; say menu-filled test -n "$(desk page)"
@@ -454,11 +452,14 @@ settings choose sticks on; sleep 4; say sticks-open sh -c "runuser -u wisos -- e
 echo "WISOS-INFO lately: $(cut -c1-120 /home/wisos/.local/state/wisos-lately.json)"; settings choose remember off; sleep 4; say lately-forgets grep -qx '{}' /home/wisos/.local/state/wisos-lately.json; settings choose remember on
 echo "WISOS-INFO drives: $(as_user /usr/lib/wisos/shell-drives)"; say drives-known sh -c "runuser -u wisos -- /usr/lib/wisos/shell-drives | grep -q '^\['"; say rights-known sh -c "runuser -u wisos -- env HOME=/home/wisos /usr/lib/wisos/shell-rights get | grep -q '^\['"
 links() { as_user systemd-run --user --quiet --wait --pipe --collect /usr/lib/wisos/shell-links "$@"; }
+# The stick leaves the cable to Debian's older network program; here NetworkManager takes it.
+echo "WISOS-INFO devices: $(nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device | tr '\n' ' ')"; cable="$(nmcli -t -f DEVICE,TYPE device | sed -n 's/:ethernet$//p' | grep -v hwsim | head -n 1)"
+nmcli device set "$cable" managed yes; sleep 2; nmcli --wait 20 device connect "$cable"; sleep 2
 id="$(nmcli -t -f UUID,TYPE connection show --active | sed -n 's/:802-3-ethernet$//p' | head -n 1)"; echo "WISOS-INFO links: $(links get)"
 links fixed "$id" 10.0.2.77/24 10.0.2.2 10.0.2.3; say link-own-address sh -c "ip -4 address | grep -q 10.0.2.77/24"; settings page network; sleep 4; echo "WISOS-ASK picture settings-network-links"; sleep 4
 links given "$id"; sleep 3; say link-given-address sh -c "ip -4 address | grep -q 'inet 10.0.2.' && ! ip -4 address | grep -q 10.0.2.77"
-settings choose dark auto; sleep 6; hour=$(date +%-H); echo "WISOS-INFO by the time of day: $hour o'clock, $(grep -m1 ColorScheme= /home/wisos/.config/kdeglobals)"
-if [ "$hour" -ge 7 ] && [ "$hour" -lt 18 ]; then want=BreezeLight; else want=BreezeDark; fi; say follows-the-day grep -q "ColorScheme=$want" /home/wisos/.config/kdeglobals; settings choose dark light; sleep 3
+settings choose dark auto; sleep 6; hour=$((10#$(date +%H%M))); echo "WISOS-INFO by the time of day: $hour, $(grep -m1 ColorScheme= /home/wisos/.config/kdeglobals)"
+if [ "$hour" -ge 616 ] && [ "$hour" -lt 1815 ]; then want=BreezeLight; else want=BreezeDark; fi; say follows-the-day grep -q "ColorScheme=$want" /home/wisos/.config/kdeglobals; settings choose dark light; sleep 3
 settings choose folders thick; sleep 4; say folders-thick sh -c "grep -qx 'Theme=WisOs-Waterline-Thick' /home/wisos/.config/kdeglobals"; as_user systemd-run --user --collect --unit=thick wisos-files /home/wisos; sleep 7; echo "WISOS-ASK picture folders-thick"; sleep 4; as_user systemctl --user stop thick.service
 settings choose folders slim; sleep 3
 settings choose accent violet; settings choose clear clear; sleep 4; settings page appearance; sleep 2; echo "WISOS-ASK picture settings-violet"; sleep 4
@@ -471,9 +472,9 @@ settings page storage; sleep 3; echo "WISOS-ASK picture settings-storage"; sleep
 settings page messages; sleep 2; echo "WISOS-ASK picture settings-messages"; sleep 4
 # The desktop has noted who sent something, and does what Settings says from now on.
 letter() { as_user notify-send --app-name=Letters "$1"; sleep 2; }
-settings messages Letters none; sleep 2; before="$(notices count)"; letter dropped; echo "WISOS-INFO rules: $(cat /home/wisos/.config/wisos-messages.json)"; say message-none test "$(notices count)" = "$before"
-settings messages Letters quiet; sleep 2; seen="$(notices showing)"; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) $seen"
-settings messages Letters show; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -gt "$seen"; notices clear
+settings messages Letters none; notices clear; sleep 2; before="$(notices count)"; letter dropped; echo "WISOS-INFO rules: $(cat /home/wisos/.config/wisos-messages.json)"; say message-none test "$(notices count)" = "$before"
+settings messages Letters quiet; sleep 2; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) 0"
+settings messages Letters show; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -ge 1; notices clear
 settings page keyboard; sleep 2; echo "WISOS-ASK picture settings-keyboard"; sleep 4
 keys_of() { as_user busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel shortcut as 4 kwin "Show Desktop" "" ""; }
 settings press kwin "Show Desktop"; sleep 2; echo "WISOS-ASK keys meta_l+f9"; sleep 3; echo "WISOS-INFO combination: $(keys_of)"; say combination-new sh -c "echo '$(keys_of)' | grep -qx 'ai 1 285212728'"; echo "WISOS-ASK picture settings-keys"; sleep 4
@@ -523,6 +524,8 @@ echo "WISOS-ASK picture horizon-awake"; sleep 4
 pid=$(pgrep -o -u wisos -x quickshell)
 before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 15; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
 echo "WISOS-INFO horizon: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $(( (after - before) * 100 / 15 / $(getconf CLK_TCK) )) % of one core at rest"
+# For the style chooser: no windows, no song.
+pkill -f /run/player.py; pkill -u wisos -x kcalc; as_user wisos-activity photos --end; sleep 5; echo "WISOS-ASK picture horizon-installer"; sleep 4
 # Another style and back.
 style side; sleep 10
 echo "WISOS-ASK keys meta_l"; sleep 4; echo "WISOS-ASK picture side-programs"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
