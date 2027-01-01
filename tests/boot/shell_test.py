@@ -367,6 +367,10 @@ before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print
 part=$(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) ))
 echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core"
 say widgets-quiet test "$part" -lt 20
+# The music widget is no picture only: its button reaches the player.
+as_user sed -i 's/^\[/[{"id":9,"name":"Music folder","look":"Surface","colour":"Own","right":24,"top":560},/' /home/wisos/.config/wisos-widgets.json; sleep 4; echo "WISOS-ASK picture widget-music"; sleep 4
+was="$(cat /tmp/player-state)"; echo "WISOS-ASK click 1086 696"; sleep 4; now="$(cat /tmp/player-state)"; echo "WISOS-INFO song: $was, then $now"; say widget-plays test -n "$now" -a "$was" != "$now"
+echo "WISOS-ASK click 1086 696"; sleep 4
 windows back; sleep 3; echo "WISOS-INFO windows: before $shown, back $(windows shown)"; say desk-back test "$(windows shown)" = "$shown"
 say desktop-no-crash test "$(mine)" = "$upright"; crashes
 # The Terminal and the icons of this design.
@@ -547,7 +551,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 144
+CHECKS = 145
 
 
 def main():

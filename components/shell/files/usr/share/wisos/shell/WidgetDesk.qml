@@ -30,7 +30,11 @@ Item {
                     const near = at => Math.round(at / 20) * 20;
                     Widgets.move(one.modelData.id, near(desk.width - one.width - one.x), near(one.y));
                 }
-                onClicked: mouse => away.visible = mouse.button === Qt.RightButton
+                onClicked: mouse => {
+                    away.visible = mouse.button === Qt.RightButton;
+                    if (mouse.button === Qt.LeftButton)
+                        one.press(mouse.x, mouse.y);
+                }
                 onExited: away.visible = false
                 hoverEnabled: true
 

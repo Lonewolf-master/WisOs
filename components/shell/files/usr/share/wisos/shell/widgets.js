@@ -28,7 +28,9 @@ const sky={sun:(x,y,s)=>C(x,y,s*.5,'fill="#ffb52e"')+Array.from({length:8},(_,i)
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
 const cut=(t,n)=>esc(t.length>n?t.slice(0,n-1)+'…':t),last=l=>l.length?l[l.length-1]:0
 const none=(t,x=80)=>T(x,86,16,t,`${mid} ${Q}`)
-// [category, name, wide?, draw(now, values), what it needs: s each second, b battery, p processor and so on, m music]
+const clock=s=>Math.floor(s/60)+':'+d2(Math.floor(s%60))
+// [category, name, wide?, draw(now, values), what it needs: s each second, b battery, p processor and so on, m music,
+//  t how far the song is, more: "bare" has a shape of its own, "keys" are places to click, "cover" is where the picture goes]
 const list=[
 ['Clocks','Digits',0,t=>T(80,98,58,hm(t),`${mid} ${bold} letter-spacing="-3"`)],
 ['Clocks','Stacked',0,t=>T(80,78,74,d2(t.getHours()),`${mid} ${bold}`)+T(80,142,74,d2(t.getMinutes()),`${mid} ${bold} ${A}`)],
@@ -62,6 +64,13 @@ const list=[
 ['This PC','Everything',1,(t,V)=>[['Processor',last(V.cpu)/100],['Memory',V.used/(V.memory||1)],['Disk',1-V.free/(V.disk||1)]].map(([n,p],i)=>ring(62+i*108,68,36,p,10)+T(62+i*108,75,19,Math.round(p*100),`${mid} ${bold}`)+T(62+i*108,134,15,n,`${mid} ${Q}`)).join(''),'p'],
 ['Music','Now playing',1,(t,V)=>V.title?`<rect x="18" y="38" width="84" height="84" rx="14" ${A}/>`+L('M50 62v36l30-18Z','fill="var(--wb)"')+T(118,76,20,cut(V.title,20),bold)+T(118,102,15,cut(V.artist,26),Q):none('Nothing playing',170),'m'],
 ['Music','Record',0,(t,V)=>C(80,80,64,'fill="#15181f"')+[54,44,34].map(r=>C(80,80,r,`${F} stroke="#3a404e" stroke-width="1.5"`)).join('')+C(80,80,23,A)+(V.playing?L('M74 70v20l16-10Z','fill="#ffffff"'):C(80,80,4,'fill="#ffffff"')),'m'],
+['Music','Music folder',1,(t,V)=>{const on=!!V.title,g=V.length>0?Math.min(1,V.at/V.length):0;return L('M196 50V24q0-20 20-20h86q20 0 20 20v26Z',A)+T(268,24,15,hm(t),`${mid} ${bold} fill="var(--wb)"`)
++L('M2 26Q2 4 24 4H150q14 0 22 11l6 9q7 10 19 10H316q22 0 22 22V136q0 22-22 22H24Q2 158 2 136Z','fill="var(--wb)" stroke="var(--we)" stroke-width="2"')
++T(20,29,15,cut(V.player||'Music',18),`${bold} ${A}`)+`<rect x="18" y="42" width="56" height="56" rx="12" fill="var(--wd)"/>`+L('M40 84V60l16-4v22',`${F} ${S} stroke-width="3.5" ${R} stroke-linejoin="round"`)+C(36,84,4.5,A)+C(52,78,4.5,A)
++T(88,66,19,on?cut(V.title,23):'Nothing playing',bold)+T(88,88,15,on?cut(V.artist,30):'Start a song in any player',Q)+bar(18,107,304,g,6)
++T(18,142,13,V.length>0?clock(V.at):'',Q)+T(322,142,13,V.length>0?clock(V.length):'',`text-anchor="end" ${Q}`)
++`<g opacity="${on?1:.35}">`+C(170,136,17,A)+(V.playing?L('M164.500 129v14M175.500 129v14',`stroke="var(--wb)" stroke-width="4.500" ${R}`):L('M165 127.500v17l14-8.500Z','fill="var(--wb)"'))
++L('M128 128v16l-13-8ZM111 128h3.500v16h-3.500Z','fill="var(--wi)"')+L('M212 128v16l13-8ZM225.500 128h3.500v16h-3.500Z','fill="var(--wi)"')+'</g>'},'t',{bare:1,cover:[18,42,56],keys:[['play',150,116,40,40,'Play or pause'],['previous',100,116,44,40,'Song before'],['next',198,116,44,40,'Next song'],['seek',18,100,304,15,'Go to a place in the song']]}],
 ]
 
 const looks=['Surface','Clear','Night','Colour','Tint','Frame','Paper']
@@ -85,7 +94,7 @@ const width=one=>one[2]?340:160
 function svg(name,look,colour,now,values,own){
  const one=find(name);if(!one)return''
  W_=width(one);const p=paint(look,colour,own)
- const back=look==='Clear'?'':`<rect x="1.5" y="1.5" width="${W_-3}" height="157" rx="23" fill="${p.b}"${look==='Frame'?` stroke="${p.a}" stroke-width="3"`:''}/>`
- return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W_} 160" font-family="${esc(own.font)}" fill="${p.i}">${back}${one[3](now,values)}</svg>`.replace(/var\(--w([biqda])\)/g,(_,k)=>p[k])
+ const back=look==='Clear'||one[5]?.bare?'':`<rect x="1.5" y="1.5" width="${W_-3}" height="157" rx="23" fill="${p.b}"${look==='Frame'?` stroke="${p.a}" stroke-width="3"`:''}/>`
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W_} 160" font-family="${esc(own.font)}" fill="${p.i}">${back}${one[3](now,values)}</svg>`.replace(/var\(--w([biqdae])\)/g,(_,k)=>k==='e'?(look==='Frame'?p.a:p.d):p[k])
 }
-const names=()=>list.map(one=>({name:one[1],group:one[0],wide:!!one[2],needs:one[4]||''}))
+const names=()=>list.map(one=>({name:one[1],group:one[0],wide:!!one[2],needs:one[4]||'',keys:one[5]?.keys||[],cover:one[5]?.cover||null}))
