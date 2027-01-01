@@ -1,0 +1,112 @@
+import QtQuick
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Networking
+import Quickshell.Services.UPower
+
+Column {
+    id: controls
+
+    required property var window
+    readonly property var wifi: Networking.devices.values.find(one => one.type === DeviceType.Wifi) ?? null
+    readonly property var bluetooth: Bluetooth.defaultAdapter
+
+    signal done
+
+    function run(words): void {
+        done();
+        Quickshell.execDetached(words);
+    }
+
+    spacing: 2
+
+    Switch {
+        name: qsTr("Wi-Fi")
+        sign: "network-wireless"
+        there: controls.wifi !== null && Networking.wifiHardwareEnabled
+        on: Networking.wifiEnabled
+        detail: controls.wifi?.connected ? qsTr("Connected") : qsTr("Not connected")
+        onUsed: Networking.wifiEnabled = !Networking.wifiEnabled
+    }
+
+    Switch {
+        name: qsTr("Bluetooth")
+        sign: "network-bluetooth"
+        there: controls.bluetooth !== null
+        on: controls.bluetooth?.enabled ?? false
+        detail: controls.bluetooth?.devices.values.find(one => one.connected)?.name ?? ""
+        onUsed: controls.bluetooth.enabled = !controls.bluetooth.enabled
+    }
+
+    Switch {
+        name: qsTr("Save power")
+        sign: "battery-profile-powersave"
+        on: PowerProfiles.profile === PowerProfile.PowerSaver
+        onUsed: PowerProfiles.profile = on ? PowerProfile.Balanced : PowerProfile.PowerSaver
+    }
+
+    Switch {
+        name: qsTr("Do not disturb")
+        sign: "notifications-disabled"
+        on: Notices.quiet
+        onUsed: Notices.quiet = !Notices.quiet
+    }
+
+    Switch {
+        name: qsTr("Night light")
+        sign: "redshift-status-on"
+        there: Light.nightThere
+        on: Light.night
+        detail: Light.day ? qsTr("In the evening") : ""
+        onUsed: Light.toggleNight()
+    }
+
+    Item {
+        width: 1
+        height: 8
+    }
+
+    LevelSlider {
+        width: parent.width
+        text: Sound.text
+        there: Sound.there
+        level: Sound.muted ? 0 : Sound.volume
+        onMoved: to => Sound.set(to)
+    }
+
+    LevelSlider {
+        width: parent.width
+        text: Light.text
+        there: Light.there
+        level: Light.level
+        onMoved: to => Light.set(to)
+    }
+
+    Item {
+        width: 1
+        height: 8
+    }
+
+    Tray {
+        window: controls.window
+    }
+
+    Row {
+        spacing: 2
+
+        TextKey {
+            text: qsTr("Settings")
+            onUsed: controls.run(["kstart", "--application", "systemsettings"])
+        }
+
+        TextKey {
+            text: qsTr("Lock")
+            onUsed: controls.run(["loginctl", "lock-session"])
+        }
+
+        TextKey {
+            text: qsTr("Turn off…")
+            onUsed: controls.run(["busctl", "--user", "call", "org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt", "promptAll"])
+        }
+    }
+}

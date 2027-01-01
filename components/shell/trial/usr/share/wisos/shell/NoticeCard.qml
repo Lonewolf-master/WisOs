@@ -8,7 +8,7 @@ Rectangle {
     width: 340
     height: words.implicitHeight + 28
     radius: 18
-    color: Theme.dark ? "#f01c212c" : "#f8ffffff"
+    color: Theme.dip
     border.color: Theme.edge
     border.width: 1
     Accessible.role: Accessible.AlertMessage

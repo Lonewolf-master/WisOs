@@ -4,5 +4,14 @@
 set -euo pipefail
 if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
 # --alone: instead of KDE's desktop, not beside it.
-if [[ "${1:-}" == --alone ]]; then shift; export WISOS_ALONE=1; fi
-exec quickshell -p /usr/share/wisos/shell "$@"
+# --waterline: the new design of Classic WisOs.
+design=/usr/share/wisos/shell
+while [[ "${1:-}" == --* ]]; do
+    case "$1" in
+    --alone) export WISOS_ALONE=1 ;;
+    --waterline) design+=/waterline.qml ;;
+    *) break ;;
+    esac
+    shift
+done
+exec quickshell -p "$design" "$@"

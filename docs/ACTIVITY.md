@@ -6,6 +6,10 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:01 UTC (1 Jan) | Classic WisOs in the "Waterline" design, first version in our shell | Written: one line at the bottom, everything rises out of it. First run on a virtual desktop started. Not in WisOs |
+| 09:00 UTC (1 Jan) | Full build 53111629261 and merge to `main` (pull request 18) | All nine jobs passed, pictures looked at. Merged. Next full build started with the file list and PackageKit corrections |
+| 09:00 UTC (1 Jan) | Our own shell: search (53114370255) | Found Bluetooth and opened its page; KDE took over when the shell could not start. The sum failed: the test had left the message panel open. Test corrected |
+| 08:58 UTC (1 Jan) | Move to Debian 14's preview (53112970654) | All eight passed: UEFI, BIOS, broken on purpose, power cuts, and the same on an encrypted portable SSD |
 | 08:50 UTC (1 Jan) | Founder: add Wayfire; the agent designs Classic WisOs, the founder designs the other desktop later | Decision 44. Wayfire 0.9 is in Debian 13 for both kinds of processor. Found on the way: Quickshell 0.3.0 is now in Debian's backports, so we may not need to build it ourselves |
 | 08:48 UTC (1 Jan) | Portable SSD moves to Debian 14's preview, with an early power cut (53112970654) | Passed, failed before. The normal move still runs |
 | 08:42 UTC (1 Jan) | Looked at the 48 pictures of the full build's start tests | Good. Found: under BIOS the file manager's list had no Documents, Downloads and so on. KDE writes that list once, and the folders were sometimes made later. They are now made before KDE starts, with a check in the self-test |

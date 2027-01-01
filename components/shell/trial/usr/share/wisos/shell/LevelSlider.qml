@@ -17,10 +17,9 @@ Item {
     Accessible.onIncreaseAction: moved(level + 0.05)
     Accessible.onDecreaseAction: moved(level - 0.05)
 
-    Text {
+    Words {
         text: slider.text
-        color: Theme.text
-        font.pixelSize: 12
+        font.pixelSize: 13
     }
 
     Rectangle {
@@ -28,7 +27,7 @@ Item {
         width: parent.width
         height: 8
         radius: 4
-        color: Theme.dark ? "#3a4150" : "#d4d9e4"
+        color: Theme.dip
 
         Rectangle {
             width: parent.width * Math.max(0, Math.min(1, slider.level))
