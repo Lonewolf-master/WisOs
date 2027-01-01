@@ -6,6 +6,10 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 08:30 UTC (1 Jan) | Move to Debian 14's preview on a portable SSD (52899671960): normal move and early cut | **Failed, and a real fault of WisOs.** PackageKit, which Discover uses, deleted our mark "move at the next start", so the PC just opened the desktop. Read in PackageKit 1.3.1's source. The mark is now in `/etc`, which systemd also reads and PackageKit does not touch. The test now provokes this on purpose; runs again |
+| 08:30 UTC (1 Jan) | One stick for both kinds of PC, on ARM64 (52902825208) | Time over after 4 hours, during the keyboard check; all checks before it passed. Our self-test waited 64 times longer instead of 8 in seven places. Corrected, runs again |
+| 08:14 UTC (1 Jan) | Looked for passed work that was never merged | None left out: only the 12 newest commits of `proton`, now in a full build (53111629261) |
+| 05:35 UTC (31 Dec) | Our own shell: takeover by KDE, tray and desktop icons (52907522115) | Passed. A trial, not in WisOs |
 | 05:21 UTC (31 Dec) | One SSD on two kinds of PC, step 2 (52886880178) | ARM64 was installed beside AMD64. Its start stopped: the disk password was asked on the serial port, the screen stayed black. Corrected for all installed ARM64 systems; needs a new ARM64 image |
 | 05:17 UTC (31 Dec) | Desktop icons, right-click menu, takeover by KDE | Icons and menu work with KDE's own part; whole shell 109 MB. Takeover failed: KDE's desktop was started and stopped after every crash until it gave up. Corrected, runs again |
 | 05:17 UTC (31 Dec) | Move to Debian 14's preview on a portable SSD, power cut right after the change (52899671960) | Passed. Normal move and early cut still running |

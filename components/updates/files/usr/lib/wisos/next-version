@@ -29,7 +29,9 @@ from pathlib import Path
 NEXT = Path("/usr/share/wisos/next.json")
 PLACE = Path("/var/lib/wisos/next-version")
 SOURCES = Path("/etc/apt")
-MARK = Path("/system-update")  # systemd looks for it at every start
+# systemd looks for it at every start. Not /system-update, which it also knows:
+# PackageKit deletes that one whenever the lists of programs change.
+MARK = Path("/etc/system-update")
 FREE = 12 * 10**9
 QUIET = {**os.environ, "DEBIAN_FRONTEND": "noninteractive", "NEEDRESTART_MODE": "l", "LC_ALL": "C.UTF-8",
          "SYSTEMD_TMPFILES_FORCE_SUBVOL": "0"}
@@ -291,7 +293,7 @@ def renew_starter(tool):
     # The last thing: from here on nothing is left to do at the next start.
     for name in ("started.json", "again"):
         (root / PLACE.relative_to("/") / name).unlink(missing_ok=True)
-    (root / "system-update").unlink(missing_ok=True)
+    (root / MARK.relative_to("/")).unlink(missing_ok=True)
     (root / PLACE.relative_to("/") / "old").touch()
     run("sync")
     leave(tool, root)

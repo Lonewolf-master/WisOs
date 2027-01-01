@@ -13,7 +13,7 @@ FailureAction=reboot
 Type=oneshot
 # One try to go back after a power failure. If even that cannot start, the next
 # start is a normal one, instead of the same again for ever.
-ExecStartPre=/bin/sh -c 'cd /var/lib/wisos/next-version; [ ! -e started.json ] || { [ ! -e again ] || rm -f /system-update; touch again; sync; }'
+ExecStartPre=/bin/sh -c 'cd /var/lib/wisos/next-version; [ ! -e started.json ] || { [ ! -e again ] || rm -f /etc/system-update; touch again; sync; }'
 ExecStartPre=-/usr/bin/plymouth change-mode --system-upgrade
 ExecStart=/usr/lib/wisos/next-version apply
 TimeoutStartSec=4h

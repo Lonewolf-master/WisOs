@@ -1,7 +1,7 @@
 [Unit]
 Description=Delete the old system after a move to a new main version
 ConditionPathExists=/var/lib/wisos/next-version/old
-ConditionPathExists=!/system-update
+ConditionPathExists=!/etc/system-update
 After=display-manager.service
 
 [Service]

@@ -47,6 +47,12 @@ class NextVersion(unittest.TestCase):
         self.assertEqual(why, "dpkg: error processing package grub-pc (--configure):\nE: dpkg returned an error code (1)")
         self.assertEqual(tool.cause("", ""), "no reason given")
 
+    def test_packagekit_cannot_cancel_it(self):
+        # PackageKit deletes /system-update, and systemd accepts both places.
+        self.assertEqual(str(tool.MARK), "/etc/system-update")
+        for unit in (Path(tool.__file__).parents[2] / "lib/systemd/system").glob("wisos-next-version*.service"):
+            self.assertNotRegex(unit.read_text(), r"[\s!]/system-update", unit.name)
+
     def test_a_power_cut_leaves_the_old_system(self):
         started = self.folder / "started.json"
         started.write_text('{"from": "trixie", "to": "forky", "picture": "x"}')

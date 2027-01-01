@@ -31,7 +31,12 @@ runuser -u wisos -- sh -c "echo dear diary >/home/wisos/letter.txt"
 for ((i = 0; i < 30; i++)); do getent hosts deb.debian.org && break; sleep 2; done
 /usr/lib/wisos/next-version check
 if /usr/lib/wisos/next-version prepare; then
-    grep PRETTY_NAME /etc/os-release; ls -l /system-update
+    grep PRETTY_NAME /etc/os-release; ls -l /etc/system-update
+    # PackageKit hears of changed programs, as on any day, and must not cancel the move.
+    gdbus call --system --dest org.freedesktop.PackageKit --object-path /org/freedesktop/PackageKit --timeout 20 --method org.freedesktop.PackageKit.StateHasChanged cache-update
+    sleep 10
+fi
+if [ -L /etc/system-update ]; then
 BREAK
     sync; echo "WISOS-NEXT ready"
 else
@@ -60,7 +65,7 @@ say letter grep -qx "dear diary" /home/wisos/letter.txt
 say desktop systemctl is-active display-manager.service
 say panel sh -c 'pgrep -u wisos -x plasmashell'
 say packages-whole test -z "$(dpkg --audit | tee /dev/stderr)"
-say not-again test ! -e /system-update
+say not-again sh -c "! ls -d /system-update /etc/system-update"
 mkdir -p /run/top && mount -o subvolid=5 "$(findmnt -nvo SOURCE /)" /run/top && ls /run/top
 say one-system sh -c "! ls -d /run/top/@next /run/top/@before-move"
 systemctl --failed --plain --no-legend
