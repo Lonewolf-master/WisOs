@@ -9,7 +9,7 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
 echo 'deb http://deb.debian.org/debian trixie-backports main' >/etc/apt/sources.list.d/backports.list
 apt-get update -qq
 apt-get install -qqy --no-install-recommends wayfire foot grim wayland-utils wlrctl dbus-user-session dbus-x11 libgl1-mesa-dri \
-    fonts-atkinson-hyperlegible breeze-icon-theme dolphin milou plasma-workspace qml6-module-org-kde-kirigami procps >/dev/null
+    fonts-atkinson-hyperlegible breeze-icon-theme dolphin milou plasma-workspace plasma-desktop qml6-module-org-kde-kirigami procps >/dev/null
 apt-get install -qqy --no-install-recommends -t trixie-backports quickshell >/dev/null
 echo "WISOS-INFO wayfire $(dpkg-query -W -f '${Version}' wayfire), quickshell $(dpkg-query -W -f '${Version}' quickshell)"
 
@@ -41,6 +41,7 @@ for device in /dev/dri/renderD* /dev/dri/card*; do
 done
 say starts test -S /run/tester/wayland-1
 if [[ ! -S /run/tester/wayland-1 ]]; then tail -n 40 ~/wayfire.log; exit 0; fi
+shot() { grim -o HEADLESS-1 "/run/results/$1.png" || { sleep 2; grim -g '0,0 1280x800' "/run/results/$1.png"; } || echo "WISOS-INFO no picture of $1"; }
 export WAYLAND_DISPLAY=wayland-1 QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
 wayland-info | sed -n "s/^interface: '\([^']*\)'.*version: *\([0-9]*\).*/WISOS-INFO offers \1 \2/p" | sort
 # Each of these is what a part of WisOs rests on.
@@ -57,18 +58,18 @@ foot sh -c 'echo A program on Wayfire; sleep 300' >/dev/null 2>&1 &
 sleep 4
 wlrctl toplevel list
 say a-program-opens sh -c 'wlrctl toplevel list | grep -q foot'
-grim /run/results/wayfire-alone.png
+shot wayfire-alone
 WISOS_ALONE=1 quickshell -p /usr/share/wisos/shell/waterline.qml >~/shell.log 2>&1 &
 shell=$!
 sleep 12
 say our-shell-runs kill -0 $shell
-grim /run/results/waterline-on-wayfire.png
+shot waterline-on-wayfire
 quickshell ipc -p /usr/share/wisos/shell/waterline.qml call line show programs; sleep 4
-grim /run/results/programs-on-wayfire.png
+shot programs-on-wayfire
 say line-rises sh -c '[ "$(quickshell ipc -p /usr/share/wisos/shell/waterline.qml call line state)" = programs ]'
 echo "WISOS-INFO wayfire $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$way/smaps_rollup) MB, shell $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$shell/smaps_rollup) MB"
 grep -E 'WARN|ERROR' ~/shell.log | grep -v kf.i18n | tail -n 40
-grep -iE ' EE |error' ~/wayfire.log | tail -n 15
+grep -E '^(EE|WW)' ~/wayfire.log | sort | uniq -c | tail -n 20
 END
 chmod 755 /run/inside.sh
 mkdir -p /run/results && chown tester /run/results

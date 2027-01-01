@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 09:11 UTC (1 Jan) | Wayfire trial, second run (53117243242) | Wayfire starts (103 MB) and opens a program. It offers layers for our shell, a list of windows, night light, lock screen, screen pictures, clipboard history and uneven sizes. It does not offer KDE's own list of windows, so the line needs a second source for it. Our shell did not run: a KDE package was missing in the test. No pictures yet |
 | 09:07 UTC (1 Jan) | One SSD for both kinds of PC (53111629175) | AMD64 part passed and ARM64 was added. Then the disk password was asked as plain text, also on the serial port, and the test stopped. Option for Plymouth added; needs a new ARM64 image |
 | 09:07 UTC (1 Jan) | First Wayfire trial (53116672089) | Wayfire did not start: it must be told which graphics device to use. Corrected, started again |
 | 09:07 UTC (1 Jan) | Second design for Classic WisOs, "Horizon" | Founder allowed two designs and accepted "Waterline". Clickable prototype made; not in WisOs |
