@@ -281,6 +281,15 @@ android_shares_the_clipboard() {
     } >&3 2>&1
 }
 
+kwin_busy() {
+    # Which threads of the window manager work, and where the quiet ones wait.
+    local pid task
+    pid="$(pgrep -o -u wisos -x kwin_wayland)" || return
+    echo "WISOS-INFO free memory: $(free -m | awk '/^Mem/ {print $7}') MB, load $(cat /proc/loadavg), $(ps -eo pcpu=,comm= --sort=-pcpu | head -n 6 | tr '\n' ';')"
+    top -H -b -n 2 -d 4 -p "$pid" | tac | sed '/PID/q' | head -n 12 | sed 's/^/WISOS-INFO thread: /'
+    for task in /proc/"$pid"/task/*; do echo "WISOS-INFO $(cat "$task/comm") waits in $(cat "$task/wchan")"; done | sort | uniq -c
+}
+
 android_works() {
     # Turns Android on without a network, then installs, opens and removes an app.
     local end try state app=org.billthefarmer.notes step=setup
@@ -328,7 +337,7 @@ android_works() {
         step=share
         android_shares_a_folder || { set +x; break; }
         step=clipboard
-        android_shares_the_clipboard || { set +x; break; }
+        android_shares_the_clipboard || { set +x; kwin_busy >/dev/ttyS0; : RECORD; break; }
         step=remove
         for try in 1 2 3 4; do
             as_user timeout $((25 * SLOW)) wisos-android remove $app &
