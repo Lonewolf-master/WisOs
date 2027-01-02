@@ -83,7 +83,13 @@ def release():
     """Unmounts what we mounted, the deepest first."""
     places = [line.split()[1] for line in Path("/proc/mounts").read_text().splitlines() if line.split()[1].startswith(f"{PLACE}/")]
     for place in sorted(places, reverse=True):
-        must("umount", place)
+        # Another program may just be looking at a new disk. That takes a moment.
+        for _ in range(10):
+            if not run("umount", place).returncode:
+                break
+            time.sleep(1)
+        else:
+            must("umount", place)
 
 
 def close():

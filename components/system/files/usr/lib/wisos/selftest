@@ -45,7 +45,8 @@ style_applied() {
 style_now() {
     # Each layout leaves its own mark in the saved panel settings.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc
-    if pgrep -u wisos -x quickshell >/dev/null; then
+    # Our questions and programs are quickshell too, so only the desktop itself counts.
+    if pgrep -u wisos -f '^([^ ]*/)?quickshell -p [^ ]*/(waterline|horizon)\.qml' >/dev/null; then
         # It answers, so it is not only there but has drawn itself.
         local one
         for one in waterline horizon; do if design "$one" line state >/dev/null; then echo "$one"; fi; done
@@ -274,6 +275,8 @@ android_shares_the_clipboard() {
         as_user wisos-android clipboard on
         [[ "$(from_pc)" == *copiedonpc* ]] || return 1
         waydroid shell -- service call waydroidclipboard 1 s16 copiedinandroid | cat
+        # The text travels through two programs, and a busy PC needs a moment for it.
+        for _ in {1..15}; do [[ "$(klipper getClipboardContents)" != *copiedinandroid* ]] || break; command sleep 1; done
         [[ "$(klipper getClipboardContents)" == *copiedinandroid* ]] || return 1
         as_user wisos-android clipboard off
         [[ "$(from_pc)" != *copiedinandroid* ]] || return 1
