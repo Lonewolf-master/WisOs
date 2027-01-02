@@ -295,6 +295,31 @@ kwin_busy() {
     for task in /proc/"$pid"/task/*; do echo "WISOS-INFO $(cat "$task/comm") waits in $(cat "$task/wchan")"; done | sort | uniq -c
 }
 
+kwin_cost() { # what: how busy KWin's drawing is now, in hundredths of one processor
+    local pid before after frames
+    pid="$(pgrep -o -u wisos -x kwin_wayland)" || return
+    before="$(cat /proc/"$pid"/task/*/stat | awk '/llvmpipe/ {n += $14 + $15} END {print n}')"
+    frames="$(awk '/^voluntary/ {print $2}' /proc/"$pid"/status)"
+    sleep 4
+    after="$(cat /proc/"$pid"/task/*/stat | awk '/llvmpipe/ {n += $14 + $15} END {print n}')"
+    echo "WISOS-INFO cost $1: drawing $(((after - before) / 4)), turns of the main thread $((($(awk '/^voluntary/ {print $2}' /proc/"$pid"/status) - frames) / 4)) a second, KWin answers in $( { time -p as_user busctl --user --quiet --timeout=28 call org.kde.KWin /KWin org.freedesktop.DBus.Peer Ping; } 2>&1 | awk '/^real/ {print $2}') s"
+}
+kwin_blame() {
+    local one effects=(as_user busctl --user --timeout=40 --quiet call org.kde.KWin /Effects org.kde.kwin.Effects)
+    kwin_cost "as it is"
+    echo "WISOS-INFO effects at work: $(as_user busctl --user --timeout=40 get-property org.kde.KWin /Effects org.kde.kwin.Effects activeEffects)"
+    echo "WISOS-INFO effects loaded: $(as_user busctl --user --timeout=40 get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects)"
+    echo "WISOS-INFO windows: $(ask_kwin 'workspace.stackingOrder.map(w => w.resourceClass + " " + Math.round(w.width) + "x" + Math.round(w.height) + (w.minimized ? " away" : "") + " " + w.opacity).join("; ")' | tail -n 1 | cut -c1-900)"
+    for one in blur contrast backgroundcontrast screenedge slidingpopups; do "${effects[@]}" unloadEffect s "$one"; done
+    kwin_cost "without blur"
+    pkill -STOP -u wisos -x quickshell; kwin_cost "with our shell standing still"
+    pkill -CONT -u wisos -x quickshell
+    for one in $(pgrep -u wisos -f 'kdialog|wisos-ask|ask.qml'); do kill "$one"; done; kwin_cost "without questions"
+    waydroid shell -- input keyevent 3; sleep 2; kwin_cost "with Android at its home screen"
+    waydroid shell -- am force-stop org.billthefarmer.notes; sleep 2; kwin_cost "without the Android app"
+    as_user waydroid session stop; sleep 5; kwin_cost "without Android"
+}
+
 android_works() {
     # Turns Android on without a network, then installs, opens and removes an app.
     local end try state app=org.billthefarmer.notes step=setup
@@ -342,7 +367,8 @@ android_works() {
         step=share
         android_shares_a_folder || { set +x; break; }
         step=clipboard
-        android_shares_the_clipboard || { set +x; kwin_busy >/dev/ttyS0; : RECORD; break; }
+        kwin_cost "before the clipboard" >/dev/ttyS0 2>&1
+        android_shares_the_clipboard || { set +x; kwin_busy >/dev/ttyS0; kwin_blame >/dev/ttyS0 2>&1; break; }
         step=remove
         for try in 1 2 3 4; do
             as_user timeout $((25 * SLOW)) wisos-android remove $app &
@@ -684,7 +710,7 @@ keyboard_only() {
     done
     if ((good != 0)); then
         # Twice the whole desktop froze here while Android was open.
-        kwin_busy >/dev/ttyS0
+        kwin_busy >/dev/ttyS0; kwin_blame >/dev/ttyS0 2>&1
         echo "WISOS-ASK picture keyboard-stopped" >/dev/ttyS0
         echo "WISOS-INFO desktop process: $(ps -C kwin_wayland,Xwayland,plasmashell,quickshell -o comm=,stat=,pcpu=,wchan= | tr '\n' ';')" >/dev/ttyS0
         echo "WISOS-INFO desktop waits in: $(cat /proc/"$(pgrep -o -x kwin_wayland)"/task/*/stack 2>/dev/null | grep -v 'do_syscall\|entry_SYSCALL' | sort | uniq -c | sort -rn | head -n 8 | tr '\n' ';')" >/dev/ttyS0
