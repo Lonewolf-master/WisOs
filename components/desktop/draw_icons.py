@@ -132,7 +132,7 @@ def drawing(face, name):
 # An object, and every name under which programs ask for it.
 APPS = [
     ("files", "wisos-files system-file-manager org.kde.dolphin file-manager"),
-    ("archives", "ark org.kde.ark"),
+    ("archives", "wisos-archives ark org.kde.ark"),
     ("player", "wisos-player"),
     ("pictures", "wisos-pictures gwenview org.kde.gwenview"),
     ("documents", "okular org.kde.okular"),

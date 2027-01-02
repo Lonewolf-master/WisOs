@@ -1,0 +1,23 @@
+#!/bin/bash
+# The right-click menu of Files: "wisos-pack here FILE…" unpacks, "wisos-pack zip FILE…" packs.
+# Nothing is ever replaced; see shell-pack.
+set -u
+tool="${WISOS_PACK:-/usr/lib/wisos/shell-pack}"
+what="${1:-}"; shift || true
+if (($# == 0)) || [[ $what != here && $what != zip ]]; then echo "Usage: wisos-pack here|zip FILE..." >&2; exit 2; fi
+tell() { notify-send --app-name=Archives --icon=wisos-archives "$1" "$2"; }
+if [[ $what == zip ]]; then
+    folder="$(dirname -- "$1")"; name="$(basename -- "$1")"
+    # One file gives its name without the ending; several take the name of their folder.
+    if (($# > 1)); then name="$(basename -- "$(realpath -- "$folder")")"; [[ $name != / ]] || name=Packed
+    elif [[ ! -d $1 && $name == ?*.* ]]; then name="${name%.*}"; fi
+    if made="$("$tool" make "$folder/$name.zip" "$@")"; then tell "Packed" "$(basename -- "$made")"; else tell "Not packed" "Is there room, and may you write in this folder?"; exit 1; fi
+    exit
+fi
+bad=0
+for file in "$@"; do
+    "$tool" take "$file" "$(dirname -- "$file")" </dev/null >/dev/null; code=$?
+    # It has a password: the window asks for it.
+    if ((code == 3)); then wisos-program archives "$file" & elif ((code != 0)); then bad=1; tell "Not unpacked" "$(basename -- "$file") may be damaged, or there is no room."; fi
+done
+exit $bad

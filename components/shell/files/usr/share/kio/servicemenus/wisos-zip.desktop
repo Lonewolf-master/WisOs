@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+Actions=zip;
+X-KDE-Priority=TopLevel
+
+[Desktop Action zip]
+Name=Pack as ZIP
+Icon=wisos-archives
+Exec=wisos-pack zip %F

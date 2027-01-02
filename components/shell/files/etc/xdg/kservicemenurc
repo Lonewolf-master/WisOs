@@ -1,0 +1,4 @@
+# Ours stand in the menu of Files instead: "Unpack here" and "Pack as ZIP".
+[Show]
+compressfileitemaction=false
+extractfileitemaction=false

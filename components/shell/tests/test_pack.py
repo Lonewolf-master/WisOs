@@ -110,6 +110,26 @@ class Pack(unittest.TestCase):
         self.assertEqual(self.run_it("take", self.box / "l.zip", goal, password=b"good\n")[0], 0)
         self.assertEqual((goal / "secret.txt").read_text(), "hidden words")
 
+    def test_the_menu_of_files(self):
+        """"Pack as ZIP" and "Unpack here", and what the user is told."""
+        tools = self.box / "tools"
+        tools.mkdir()
+        for name in ("notify-send", "wisos-program"):
+            (tools / name).write_text(f'#!/bin/bash\necho "{name} $*" >>{self.box}/told\n')
+            (tools / name).chmod(0o755)
+        env = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}", "WISOS_PACK": str(self.tool)}
+        menu = lambda *words: subprocess.run([HERE / "components/shell/files/usr/bin/wisos-pack", *map(str, words)], env=env, timeout=30, check=False).returncode
+        here = self.box / "Holiday"
+        here.mkdir()
+        for name in ("one.txt", "two.txt"):
+            (here / name).write_text(name)
+        self.assertEqual((menu("zip", here / "one.txt"), menu("zip", here / "one.txt", here / "two.txt")), (0, 0))
+        self.assertEqual(sorted(one.name for one in here.iterdir()), ["Holiday.zip", "one.txt", "one.zip", "two.txt"])
+        self.assertEqual(menu("here", here / "Holiday.zip"), 0)
+        self.assertEqual((here / "Holiday/two.txt").read_text(), "two.txt")
+        self.assertEqual((menu("here", here / "one.txt"), menu("other", here), menu("here")), (1, 2, 2))
+        self.assertIn("one.txt may be damaged", (self.box / "told").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

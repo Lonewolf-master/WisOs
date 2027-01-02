@@ -333,6 +333,12 @@ start sleep 500; start wisos-program monitor; sleep 12; program monitor state; s
 echo "WISOS-INFO monitor: $(ps -o %cpu=,rss= -C shell-tasks -C python3 -u wisos 2>/dev/null | head -n 2 | tr '\n' ' ')"; pkill -u wisos -f shell/monitor.qml
 as_user mkdir -p /home/wisos/Pictures; as_user cp /usr/share/wisos/styles/waterline.png "/home/wisos/Pictures/a b.png"; start wisos-program pictures "/home/wisos/Pictures/a b.png"; sleep 8; program pictures state; say pictures sh -c "echo '$(program pictures state)' | grep -q 'a b.png shown'"; echo "WISOS-ASK picture pictures"; sleep 4
 program pictures change x; sleep 3; echo "WISOS-ASK picture pictures-change"; sleep 4; program pictures save; sleep 5; say pictures-copy test -s "/home/wisos/Pictures/a b (changed).png"; pkill -u wisos -f shell/pictures.qml
+# A packed file: look inside, take out all of it, and a part of it. The menu of Files does the same.
+A=/home/wisos/Packed; as_user mkdir -p $A/Trip/Day; echo one | as_user tee $A/Trip/one.txt >/dev/null; echo two | as_user tee $A/Trip/Day/two.txt >/dev/null
+start wisos-pack zip $A/Trip; sleep 3; say archives-pack test -s $A/Trip.zip
+start wisos-program archives $A/Trip.zip; sleep 8; program archives enter Trip; sleep 1; echo "WISOS-INFO archives $(program archives state)"; say archives sh -c "test \"$(program archives state)\" = 'Trip.zip Trip 2 4 0 good -'"
+echo "WISOS-ASK picture archives"; sleep 4; program archives choose Trip/one.txt; program archives take; sleep 3; say archives-part sh -c "test \"$(find $A -name 'one*' | wc -l)\" = 2"
+pkill -u wisos -f shell/archives.qml; start wisos-pack here $A/Trip.zip; sleep 3; say archives-here grep -qx two "$A/Trip (1)/Day/two.txt"
 as_user python3 -c '
 import math, os, struct, wave
 os.makedirs("/home/wisos/Music/Band", exist_ok=True); os.makedirs("/home/wisos/Videos", exist_ok=True)
@@ -632,7 +638,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 187
+CHECKS = 191
 
 
 def main():
