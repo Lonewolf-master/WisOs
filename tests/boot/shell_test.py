@@ -311,6 +311,14 @@ question() { rm -f /run/said; (as_user kdialog --title "Test" "$@" >/run/said; e
 question --menu "Which one?" a Apple b Banana c Cherry; say question-ours pgrep -u wisos -f shell/ask.qml; echo "WISOS-ASK picture question-menu"; sleep 4; echo "WISOS-ASK keys c ret"; sleep 4; say question-menu test "$(tr '\n' ' ' </run/said)" = "c ended 0 "
 question --password "The password of the disk"; echo "WISOS-ASK keys a b c"; sleep 3; echo "WISOS-ASK picture question-password"; sleep 4; echo "WISOS-ASK keys ret"; sleep 4; say question-password test "$(tr '\n' ' ' </run/said)" = "abc ended 0 "
 question --warningcontinuecancel "Everything on this disk will be erased."; echo "WISOS-ASK picture question-warning"; sleep 4; echo "WISOS-ASK keys esc"; sleep 4; say question-cancel test "$(cat /run/said)" = "ended 1"
+# Choosing a file: by its first letter, a name that is there already, a folder, and the way browsers ask.
+question --title "A picture" --getopenfilename $T "image/png"; echo "WISOS-ASK keys p"; sleep 2; echo "WISOS-ASK picture pick-open"; sleep 4; echo "WISOS-ASK keys ret"; sleep 4; say pick-open test "$(tr '\n' ' ' </run/said)" = "$T/photo.png ended 0 "
+question --getopenfilename $T "image/png"; echo "WISOS-ASK keys w o r ret"; sleep 4; say pick-only-what-fits pgrep -u wisos -f shell/pick.qml; echo "WISOS-ASK keys esc"; sleep 4; say pick-cancel test "$(cat /run/said)" = "ended 1"
+words="$(sha256sum <$T/words.txt)"; question --getsavefilename $T/words.txt; echo "WISOS-ASK keys ret"; sleep 3; echo "WISOS-ASK picture pick-replace"; sleep 4; say pick-asks-before-replacing pgrep -u wisos -f shell/pick.qml
+echo "WISOS-ASK keys ret"; sleep 4; say pick-save test "$(tr '\n' ' ' </run/said)" = "$T/words.txt ended 0 "; say pick-touches-nothing test "$(sha256sum <$T/words.txt)" = "$words"
+question --getexistingdirectory $T; echo "WISOS-ASK picture pick-folder"; sleep 4; echo "WISOS-ASK keys esc"; sleep 4
+as_user systemctl --user restart xdg-desktop-portal; sleep 4
+as_user busctl --user call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.FileChooser OpenFile "ssa{sv}" "" "For a browser" 0; sleep 9; say pick-for-browsers pgrep -u wisos -f shell/pick.qml; echo "WISOS-ASK picture pick-browser"; sleep 4; echo "WISOS-ASK keys esc"; sleep 4
 say question-leaves-nothing sh -c '! ls -d /run/user/*/wisos-ask.* 2>/dev/null'
 # The list of programs, as the user sees it.
 for one in /usr/share/applications/*.desktop; do ours="/usr/local/share/applications/${one##*/}"; test -e "$ours" && one="$ours"; grep -q '^NoDisplay=true' "$one" || sed -n 's/^Name=//p' "$one" | head -n 1; done | sort >/run/names
@@ -624,7 +632,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 180
+CHECKS = 187
 
 
 def main():
