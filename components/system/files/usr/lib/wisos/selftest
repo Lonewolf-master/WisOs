@@ -287,6 +287,11 @@ kwin_busy() {
     pid="$(pgrep -o -u wisos -x kwin_wayland)" || return
     echo "WISOS-INFO free memory: $(free -m | awk '/^Mem/ {print $7}') MB, load $(cat /proc/loadavg), $(ps -eo pcpu=,comm= --sort=-pcpu | head -n 6 | tr '\n' ';')"
     top -H -b -n 2 -d 4 -p "$pid" | tac | sed '/PID/q' | head -n 12 | sed 's/^/WISOS-INFO thread: /'
+    # What it does, a few times: the same place each time means a loop, other places mean much work.
+    for _ in 1 2 3 4 5; do
+        ! command -v eu-stack >/dev/null || timeout 20 eu-stack -1 -b -m -p "$pid" -n 45 2>&1 | cut -c1-260 | sed 's/^/WISOS-INFO stack: /'
+        echo "WISOS-INFO stack: next"; sleep 1
+    done
     for task in /proc/"$pid"/task/*; do echo "WISOS-INFO $(cat "$task/comm") waits in $(cat "$task/wchan")"; done | sort | uniq -c
 }
 
@@ -679,6 +684,7 @@ keyboard_only() {
     done
     if ((good != 0)); then
         # Twice the whole desktop froze here while Android was open.
+        kwin_busy >/dev/ttyS0
         echo "WISOS-ASK picture keyboard-stopped" >/dev/ttyS0
         echo "WISOS-INFO desktop process: $(ps -C kwin_wayland,Xwayland,plasmashell,quickshell -o comm=,stat=,pcpu=,wchan= | tr '\n' ';')" >/dev/ttyS0
         echo "WISOS-INFO desktop waits in: $(cat /proc/"$(pgrep -o -x kwin_wayland)"/task/*/stack 2>/dev/null | grep -v 'do_syscall\|entry_SYSCALL' | sort | uniq -c | sort -rn | head -n 8 | tr '\n' ';')" >/dev/ttyS0

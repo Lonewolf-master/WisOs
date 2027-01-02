@@ -49,7 +49,7 @@ jobs:
       - name: Add packages that the finished ISO does not have yet
         run: |
           docker run --rm -v "$PWD:/wisos" debian:trixie sh -ec '
-            apt-get update -qq && cd /tmp && apt-get download bindfs libfuse2t64 snapper libsnapper7t64 libpam-kwallet5
+            apt-get update -qq && cd /tmp && apt-get download bindfs libfuse2t64 snapper libsnapper7t64 libpam-kwallet5 elfutils libasm1t64 libdw1t64 libelf1t64 libdebuginfod1t64
             for one in *.deb; do dpkg-deb -x "$one" /wisos/components/system/files; done'
           sudo components/browser/pack-wistoria components/browser/files
           sudo chown -R "$(id -u)" components
