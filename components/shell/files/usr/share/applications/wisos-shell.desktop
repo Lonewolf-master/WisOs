@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=WisOs shell
+Exec=/usr/bin/quickshell -p /usr/share/wisos/shell
+NoDisplay=true
+# KWin tells only programs named here which windows are open, and whether Ctrl is held.
+X-KDE-Wayland-Interfaces=org_kde_plasma_window_management,org_kde_plasma_activation_feedback,org_kde_kwin_keystate

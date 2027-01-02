@@ -1,0 +1,41 @@
+LICENCES AND THANKS
+
+WisOs is built from free software made by many people. Thank you to all of them.
+
+WisOs is its own system. It is not made, checked or supported by the projects
+named here. Their names belong to them.
+
+  Debian              the base of the system and most of its packages
+  Linux               the kernel, which speaks to the hardware
+  KDE                 Plasma and KWin (windows), and the programs Files (Dolphin),
+                      Archives (Ark), Pictures (Gwenview), Documents and PDF
+                      (Okular), Text editor (Kate), Terminal (Konsole),
+                      Screenshot (Spectacle), Program store (Discover),
+                      Settings (System Settings) and others
+  Qt                  the building blocks of the windows
+  Quickshell          the building blocks of the WisOs desktop
+  Chromium            the base of the Wistoria browser
+  Waydroid, LineageOS Android programs
+  WinPodX             Windows programs
+  Wine, Proton, umu   Windows games
+  Distrobox, Podman   programs made for other systems
+  Calamares           the installer
+  GRUB, Plymouth,
+  SDDM                starting and signing in
+  Timeshift           undoing updates
+  Atkinson Hyperlegible, Bricolage Grotesque, Noto
+                      the letters
+
+THE LICENCES
+
+Every package brings its licence and the names of its authors. They are on
+this PC, each in its own folder:
+
+  /usr/share/doc/NAME/copyright
+
+The texts of the common licences (GPL, LGPL, Apache and others) are in:
+
+  /usr/share/common-licenses
+
+Many of these licences give you the right to get the source code, to change it
+and to pass it on. Nothing in WisOs takes that right away.

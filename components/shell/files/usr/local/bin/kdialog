@@ -1,0 +1,34 @@
+#!/bin/bash
+# Questions in the look of WisOs. Programs keep asking with the words of KDE's small helper,
+# which stays underneath: it still shows what ours has not, such as choosing a file, and it
+# takes over when our window cannot start.
+set -u
+theirs="${WISOS_THEIR_KDIALOG:-/usr/bin/kdialog}"
+config="${WISOS_SHELLS:-/usr/share/wisos/shell}/ask.qml"
+kind=""
+for word in "$@"; do
+    case "$word" in
+        --msgbox | --error | --sorry | --yesno | --warningyesno | --warningcontinuecancel | --yesnocancel | --inputbox | --password | --menu | --checklist | --textbox) kind="$word"; break ;;
+    esac
+done
+if [[ -z "$kind" || $EUID == 0 || -z "${WAYLAND_DISPLAY:-}" || ! -d "${XDG_RUNTIME_DIR:-/nowhere}" ]] || ! command -v quickshell >/dev/null; then exec "$theirs" "$@"; fi
+# The answer may be a password: it only ever stands in memory, where nobody else can read.
+place="$(mktemp -d "$XDG_RUNTIME_DIR/wisos-ask.XXXXXX")" || exec "$theirs" "$@"
+trap 'rm -rf "$place"' EXIT
+printf -v WISOS_ASK '%s\x1f' "$@"
+WISOS_DESIGN="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop" 2>/dev/null || cat /usr/share/wisos/desktop-default 2>/dev/null)"
+export WISOS_ASK WISOS_DESIGN WISOS_ANSWER="$place/answer" QS_DISABLE_CRASH_HANDLER=1
+if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
+# The window goes when this goes, also when the program that asked is ended.
+setpriv --pdeathsig TERM quickshell -p "$config" >/dev/null 2>&1 &
+window=$!
+trap 'kill $window 2>/dev/null; exit 143' TERM INT HUP
+wait $window
+if [[ ! -s "$place/answer" ]]; then
+    rm -rf "$place"
+    exec "$theirs" "$@"
+fi
+# First line: how it ended. The others: what was answered.
+code="$(head -n 1 "$place/answer")"
+tail -n +2 "$place/answer"
+exit "$code"

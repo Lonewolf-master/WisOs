@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Notes
+Comment=Notes and tasks
+Exec=wisos-program notes
+Icon=wisos-notes
+Terminal=false
+Categories=Utility;
+Keywords=write;todo;task;reminder;memo;
+StartupWMClass=wisos-notes

@@ -4,6 +4,7 @@ plasma-nm
 plasma-pa
 plasma-firewall
 bluedevil
+systemd-timesyncd
 powerdevil
 kscreen
 xdg-desktop-portal-kde
@@ -27,3 +28,20 @@ libkscreen-bin
 # Runs our own windows, which are written in QML
 qml-qt6
 qml6-module-org-kde-plasma-plasma5support
+# Our own desktop, Waterline: what draws it, its letters, and KDE's search
+quickshell
+fonts-atkinson-hyperlegible
+milou
+# Opens the small WebP pictures of Horizon's landscape
+qt6-image-formats-plugins
+# Hears when something is copied, for our own memory of copied texts
+wl-clipboard
+# Labels on files, for our Files.
+attr
+# Engines of Wis Terminal, Calculator, Pictures, Player and Text.
+qml6-module-org-kde-syntaxhighlighting
+qml6-module-qtmultimedia
+python3-pil
+gir1.2-gtk-3.0
+gir1.2-vte-2.91
+qalc

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Copied texts
+Exec=/usr/lib/wisos/desktop-open clipboard
+X-KDE-Shortcuts=Meta+V

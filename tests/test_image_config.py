@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as xml
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,7 +49,10 @@ class ImageConfig(unittest.TestCase):
             self.assertIn("wisos-start", layout)
             self.assertEqual(layout.count("\naddSpacer();"), spacers)
         self.assertTrue((share / "icons/hicolor/scalable/apps/wisos-start.svg").is_file())
-        self.assertTrue(list((share / "wallpapers/WisOs/contents/images").glob("*x*.png")))
+        self.assertTrue(list((share / "wallpapers/WisOs/contents/images").glob("*x*.jpg")))
+        for one in (share / "wallpapers").glob("WisOs*"):
+            self.assertEqual(json.loads((one / "metadata.json").read_text())["KPlugin"]["Id"], one.name)
+            self.assertTrue(list((one / "contents/images").glob("2560x1440.*")), one)
 
     def test_island_is_in_every_style_and_stays_offline(self):
         import json
@@ -92,7 +96,7 @@ class ImageConfig(unittest.TestCase):
 
     def test_every_style_is_offered_everywhere(self):
         share = FILES / "usr/share"
-        styles = {"classic", "centred", "dock", "side"}
+        styles = {"waterline", "horizon", "centred", "dock", "side"}
         modules = FILES / "etc/calamares/modules"
         self.assertEqual(set(re.findall(r"- id: (\w+)", (modules / "style.conf").read_text())), styles)
         self.assertEqual(set(re.findall(r"--default (\w+)", (modules / "setstyle.conf").read_text())), styles)
@@ -111,13 +115,32 @@ class ImageConfig(unittest.TestCase):
         import tempfile
         tool = FILES / "usr/bin/wisos-style"
         with tempfile.NamedTemporaryFile("r") as f:
-            env = {**os.environ, "WISOS_DEFAULTS": f.name}
-            for style, package in (("classic", "desktop"), ("centred", "centred"), ("dock", "dock"), ("side", "wisos")):
+            env = {**os.environ, "WISOS_DEFAULTS": f.name, "WISOS_DEFAULT_DESKTOP": f.name + ".desktop"}
+            for style, package in (("waterline", "desktop"), ("horizon", "horizon"), ("centred", "centred"), ("dock", "dock"), ("side", "wisos")):
                 subprocess.run([tool, "--default", style], env=env, check=True)
                 self.assertIn(f"LookAndFeelPackage=org.wisos.{package}\n", Path(f.name).read_text())
+                self.assertEqual(Path(f.name + ".desktop").read_text(), style + "\n")
             before = Path(f.name).read_text()
             self.assertNotEqual(subprocess.run([tool, "--default", "bad"], env=env, capture_output=True).returncode, 0)
             self.assertEqual(Path(f.name).read_text(), before)
+            Path(f.name + ".desktop").unlink()
+
+    def test_style_question_marks_the_one_in_use(self):
+        import os
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as place:
+            asked = Path(place, "asked")
+            Path(place, "kdialog").write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" >{asked}\nexit 1\n')
+            Path(place, "kdialog").chmod(0o755)
+            Path(place, "default").write_text("waterline\n")
+            env = {**os.environ, "PATH": f"{place}:{os.environ['PATH']}", "XDG_CONFIG_HOME": place, "WISOS_DEFAULT_DESKTOP": f"{place}/default"}
+            for chosen in ("waterline", "side"):  # nothing chosen yet, and after a choice
+                if chosen == "side":
+                    Path(place, "wisos-desktop").write_text("side\n")
+                subprocess.run([FILES / "usr/bin/wisos-style"], env=env, check=True)
+                words = asked.read_text().splitlines()
+                self.assertEqual(words[words.index("--default") + 1], chosen)
 
     def test_android_is_locked_until_the_hardware_check_passes(self):
         hook = (ROOT / "image/hooks/normal/0500-wisos.hook.chroot").read_text()
@@ -188,14 +211,46 @@ class ImageConfig(unittest.TestCase):
         for folder in ("usr/share/applications", "usr/local/share/applications", "etc/xdg/autostart"):
             for entry in (FILES / folder).glob("wisos-*.desktop"):
                 program = re.search(r"(?m)^Exec=(\S+)", entry.read_text()).group(1)
-                if program == "systemsettings":  # KDE's; the self-test looks for it and for the page
+                # Debian's packages; the self-test looks for them.
+                if program in ("systemsettings", "kcmshell6", "/usr/bin/quickshell"):
                     continue
                 self.assertTrue((FILES / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
+
+    def test_the_menu_begins_with_our_programs(self):
+        text = (ROOT / "components/desktop/files/etc/xdg/kicker-extra-favoritesrc").read_text()
+        self.assertIn("IgnoreDefaults=true", text)
+        first = re.search(r"^Prepend=(.+)$", text, re.M)[1].split(";")
+        self.assertEqual(first[0], "wisos-files.desktop")
+        self.assertFalse([one for one in first if "dolphin" in one or "systemsettings" in one])
+
+    def test_every_password_question_has_a_plain_text(self):
+        # Without a text of our own, KDE shows "run `/usr/lib/wisos/…' as the super user".
+        root = Path(__file__).parents[1] / "components"
+        asked = set()
+        for file in root.glob("*/files/usr/**/*"):
+            if file.is_file() and file.suffix not in (".policy", ".png", ".ttf", ".jpg"):
+                text = file.read_text(errors="ignore")
+                asked |= set(re.findall(r'pkexec["\s,]+(/usr/lib/wisos/[a-z-]+)', text))
+                if "pkexec" in text:
+                    asked |= set(re.findall(r'^HELPER = "(/usr/lib/wisos/[a-z-]+)"', text, re.M))
+        self.assertIn("/usr/lib/wisos/disk-password", asked)
+        self.assertGreaterEqual(len(asked), 5)
+        told = {}
+        for file in root.glob("*/files/usr/share/polkit-1/actions/*.policy"):
+            for action in xml.parse(file).iter("action"):
+                self.assertNotIn("/", action.find("message").text, file.name)
+                notes = {one.get("key").rsplit(".", 1)[1]: one.text for one in action.iter("annotate")}
+                told.setdefault(notes["path"], []).append((notes.get("argv1"), action.find("defaults/allow_active").text))
+        self.assertEqual(asked - set(told), set())
+        for path, actions in told.items():
+            for what, active in actions:
+                if active == "yes":
+                    self.assertIn(what, ("look", "state"), path)
 
     def test_no_install_test_code_ships_in_the_image(self):
         for path in [*FILES.rglob("*"), *(ROOT / "image").rglob("*"), *(ROOT / "platform").rglob("*")]:
             if path.is_file() and path.suffix != ".png":
-                self.assertNotIn("WISOS-INSTALL", path.read_text(), path)
+                self.assertNotIn(b"WISOS-INSTALL", path.read_bytes(), path)
 
     def test_only_tested_main_builds_are_published(self):
         workflow = (ROOT / ".github/workflows/image.yml").read_text()

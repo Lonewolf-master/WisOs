@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Description": "A window that fills the screen gets a desktop of its own",
+        "EnabledByDefault": false,
+        "Id": "wisos-fullscreen",
+        "License": "MIT",
+        "Name": "Full screen on its own desktop",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

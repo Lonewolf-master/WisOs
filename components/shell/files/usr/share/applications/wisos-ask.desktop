@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Question
+Exec=/usr/local/bin/kdialog
+Icon=wisos-start
+NoDisplay=true
+StartupWMClass=wisos-ask

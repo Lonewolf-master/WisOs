@@ -1,0 +1,24 @@
+#!/bin/bash
+# Files of WisOs: "wisos-files" or "wisos-files FOLDER". A second call opens one more
+# window of the program that runs already.
+set -u
+config="${WISOS_SHELLS:-/usr/share/wisos/shell}/files.qml"
+show=""
+if [[ "${1:-}" == --show ]]; then show=yes; shift; fi
+place="${1:-}"
+act=open
+if [[ -n "$show" && -n "$place" ]]; then act=reveal; fi
+case "$place" in
+-*) echo "Usage: wisos-files [FOLDER], or wisos-files --show FILE" >&2; exit 2 ;;
+"" | *:/*) ;;
+*) # A plain path becomes an address.
+    place="$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).absolute().as_uri())' "$place")" ;;
+esac
+if ! command -v quickshell >/dev/null; then exec dolphin ${place:+"$place"}; fi
+if quickshell ipc -p "$config" call files "$act" "$place" >/dev/null 2>&1; then exit 0; fi
+# The same colours as the desktop that runs.
+design="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop" 2>/dev/null || cat /usr/share/wisos/desktop-default 2>/dev/null)"
+if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
+export WISOS_DESIGN="$design" WISOS_FOLDER="$place" WISOS_SHOW="${show:+$place}"
+if [[ -z "${WISOS_CRASHES:-}" ]]; then export QS_DISABLE_CRASH_HANDLER=1; fi
+exec quickshell -p "$config"

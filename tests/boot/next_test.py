@@ -63,7 +63,7 @@ say kernel sh -c "uname -r | grep -q KERNEL"
 say told grep -qx "RESULT" /home/.wisos-next-version
 say letter grep -qx "dear diary" /home/wisos/letter.txt
 say desktop systemctl is-active display-manager.service
-say panel sh -c 'pgrep -u wisos -x plasmashell'
+say panel sh -c 'pgrep -u wisos -x "plasmashell|quickshell"'
 say packages-whole test -z "$(dpkg --audit | tee /dev/stderr)"
 say not-again sh -c "! ls -d /system-update /etc/system-update"
 mkdir -p /run/top && mount -o subvolid=5 "$(findmnt -nvo SOURCE /)" /run/top && ls /run/top

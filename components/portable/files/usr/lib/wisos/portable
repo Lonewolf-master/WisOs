@@ -312,7 +312,7 @@ def add_repair(root, medium=Path("/run/live/medium")):
         run("umount", place)
     number = run("blkid", "-p", "-s", "UUID", "-o", "value", device)
     # As in /etc/default/grub.d/wisos-screen.cfg: ask on the screen, not on a serial port.
-    screen = " console=tty0" if os.uname().machine == "aarch64" else ""
+    screen = " console=tty0 plymouth.ignore-serial-consoles" if os.uname().machine == "aarch64" else ""
     entry = Path(root) / "etc/grub.d/42_wisos_repair"
     entry.write_text(f"""#!/bin/sh
 cat <<'MENU'
@@ -320,7 +320,7 @@ menuentry 'Repair WisOs' --id wisos-repair {{
     insmod part_gpt
     insmod ext2
     search --no-floppy --fs-uuid --set=root {number}
-    linux /{REPAIR}/{kernel.name} boot=live live-media-path=/{REPAIR} components quiet splash username=wisos hostname=wisos{screen}
+    linux /{REPAIR}/{kernel.name} boot=live live-media-path=/{REPAIR} components quiet splash username=wisos user-fullname=WisOs hostname=wisos{screen}
     initrd /{REPAIR}/{start.name}
 }}
 MENU

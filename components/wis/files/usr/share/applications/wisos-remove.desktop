@@ -3,6 +3,6 @@ Type=Application
 Name=Remove programs
 Comment=See the programs you added, and remove one
 Exec=wis window remove
-Icon=edit-delete
+Icon=wisos-remove
 Categories=System;
 Keywords=uninstall;remove;delete;app;software;wis;

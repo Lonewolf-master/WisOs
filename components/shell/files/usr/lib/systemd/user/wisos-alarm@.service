@@ -1,0 +1,6 @@
+[Unit]
+Description=Alarm of Wis Clock rings
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/wisos/shell-alarm ring %i

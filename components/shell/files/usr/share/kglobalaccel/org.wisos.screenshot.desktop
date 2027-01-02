@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Picture of the screen
+Exec=wisos-screenshot
+X-KDE-Shortcuts=Print

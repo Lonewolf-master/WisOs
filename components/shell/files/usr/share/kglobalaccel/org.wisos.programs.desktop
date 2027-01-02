@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Programs and search
+Exec=/usr/lib/wisos/desktop-open programs
+X-KDE-Shortcuts=Meta

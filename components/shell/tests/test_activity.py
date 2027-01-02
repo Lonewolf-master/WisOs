@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parent.parent / "trial/usr/bin/wisos-activity"
+TOOL = Path(__file__).resolve().parent.parent / "files/usr/bin/wisos-activity"
 
 
 class Activity(unittest.TestCase):
@@ -19,8 +19,8 @@ class Activity(unittest.TestCase):
             return done.returncode, calls.read_text().split("|call|activities|")[-1] if calls.exists() else ""
 
     def test_show_and_end(self):
-        self.assertEqual(self.run_tool("copy", "Copying photos", "40", "12 of 30"), (0, "show|copy| Copying photos| 12 of 30|40|"))
-        self.assertEqual(self.run_tool("copy", "Copying photos"), (0, "show|copy| Copying photos| |999|"))
+        self.assertEqual(self.run_tool("copy", "Copying photos", "40", "12 of 30"), (0, "put|copy| Copying photos| 12 of 30|40|"))
+        self.assertEqual(self.run_tool("copy", "Copying photos"), (0, "put|copy| Copying photos| |999|"))
         self.assertEqual(self.run_tool("copy", "--end"), (0, "end|copy|"))
 
     def test_without_our_shell_it_is_no_error(self):

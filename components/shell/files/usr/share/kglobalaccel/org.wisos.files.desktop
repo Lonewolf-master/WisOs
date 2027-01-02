@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Exec=wisos-files
+X-KDE-Shortcuts=Meta+E

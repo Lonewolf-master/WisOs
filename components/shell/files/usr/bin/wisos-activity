@@ -1,0 +1,24 @@
+#!/bin/bash
+# Shows in the Island what a program is doing.
+#   wisos-activity NAME TITLE [PERCENT [DETAIL]]   show it, or bring it up to date
+#   wisos-activity NAME --end                      it is finished
+# NAME is any word of the program's own. Say it again at least every two minutes.
+# Without our shell it does nothing and is no error, so any program may call it.
+set -euo pipefail
+if (($# < 2 || $# > 4)) || [[ -z "$1" || "$1" == -* || -z "$2" || ! "${3:-0}" =~ ^(100|[0-9]{1,2})$ ]]; then
+    sed -n '2,6s/^# \?//p' "$0" >&2
+    exit 2
+fi
+tell() {
+    local design
+    for design in waterline horizon; do  # only one of them runs
+        if timeout 3 quickshell ipc -p "/usr/share/wisos/shell/$design.qml" call activities "$@" >/dev/null 2>&1; then return 0; fi
+    done
+}
+if [[ "$2" == --end ]]; then
+    tell end "$1"
+else
+    # 999: how far it is, is not known. The spaces keep a text that begins with
+    # "-" from being read as an option; the shell takes them away.
+    tell put "$1" " $2" " ${4:-}" "${3:-999}"
+fi

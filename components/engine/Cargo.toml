@@ -1,0 +1,102 @@
+[package]
+name = "wisos-engine"
+version = "0.1.0"
+edition = "2021"
+# Debian 13 has this version; no crates from outside, so nothing has to be downloaded or trusted.
+rust-version = "1.85"
+license = "GPL-3.0-or-later"
+publish = false
+
+[[bin]]
+name = "shell-tasks"
+path = "src/tasks.rs"
+
+[[bin]]
+name = "shell-choices"
+path = "src/choices.rs"
+
+[[bin]]
+name = "shell-media"
+path = "src/media.rs"
+
+[[bin]]
+name = "shell-text"
+path = "src/text.rs"
+
+[[bin]]
+name = "shell-notes"
+path = "src/notes.rs"
+
+[[bin]]
+name = "shell-desk"
+path = "src/desk.rs"
+
+[[bin]]
+name = "shell-quick"
+path = "src/quick.rs"
+
+[[bin]]
+name = "shell-files"
+path = "src/files.rs"
+
+[[bin]]
+name = "shell-alarm"
+path = "src/alarm.rs"
+
+[[bin]]
+name = "shell-programs"
+path = "src/programs.rs"
+
+[[bin]]
+name = "shell-language"
+path = "src/language.rs"
+
+[[bin]]
+name = "shell-keys"
+path = "src/keys.rs"
+
+[[bin]]
+name = "shell-wall"
+path = "src/wall.rs"
+
+[[bin]]
+name = "shell-print"
+path = "src/print.rs"
+
+[[bin]]
+name = "shell-drives"
+path = "src/drives.rs"
+
+[[bin]]
+name = "shell-rights"
+path = "src/rights.rs"
+
+[[bin]]
+name = "shell-links"
+path = "src/links.rs"
+
+[[bin]]
+name = "shell-news"
+path = "src/news.rs"
+
+[[bin]]
+name = "shell-dates"
+path = "src/dates.rs"
+
+[[bin]]
+name = "shell-speech"
+path = "src/speech.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[bin]]
+name = "shell-updates"
+path = "src/updates.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

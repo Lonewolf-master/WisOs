@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Player
+Comment=Music and films
+Exec=wisos-program player %u
+Icon=wisos-player
+Terminal=false
+Categories=AudioVideo;Audio;Video;Player;
+Keywords=music;song;film;movie;video;sound;play;
+MimeType=audio/mpeg;audio/flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/mp4;audio/aac;audio/x-wav;audio/vnd.wave;audio/wav;video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/vnd.avi;video/quicktime;video/ogg;video/mpeg;video/mp2t;video/x-ms-wmv;video/x-flv;video/3gpp;
+StartupWMClass=wisos-player

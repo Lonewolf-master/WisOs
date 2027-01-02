@@ -1,0 +1,501 @@
+#!/usr/bin/python3
+"""Wis Terminal: our own window on VTE, the engine many terminals share.
+
+  wisos-terminal-window [--workdir FOLDER] [-e COMMAND [WORD...]]
+
+It has the colours of the desktop that runs, pages, two command lines side by side,
+a search, and a list of common commands in plain words."""
+import configparser
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("Vte", "2.91")
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango, Vte  # noqa: E402
+
+SHARE = Path(os.environ.get("WISOS_KONSOLE", "/usr/share/konsole"))
+SHELL = os.environ.get("WISOS_TERMINAL", "/usr/bin/wisos-terminal")
+# What it does, and what is written for it. Only written: the user presses Enter.
+HANDY = [
+    ("See what is in this folder", "ls -l"),
+    ("Go to a folder", "cd "),
+    ("Go one folder up", "cd .."),
+    ("Where am I?", "pwd"),
+    ("Read a text file", "less "),
+    ("Look for a file by name", "find . -iname '**'"),
+    ("Look for words in files", "grep -rin 'words' ."),
+    ("How full are the disks?", "df -h"),
+    ("How large is each folder here?", "du -sh -- */"),
+    ("What uses the most processor?", "top"),
+    ("Is the internet there?", "ping -c 4 wikipedia.org"),
+    ("My address in the network", "ip -brief address"),
+    ("Look for a program", "wis search "),
+    ("Do it as administrator", "sudo "),
+    ("What did I type before?", "history 30"),
+    ("Empty the screen", "clear"),
+]
+
+
+def design():
+    for path in (Path(GLib.get_user_config_dir()) / "wisos-desktop", Path("/usr/share/wisos/desktop-default")):
+        try:
+            return "Horizon" if path.read_text().strip() == "horizon" else "Waterline"
+        except OSError:
+            continue
+    return "Waterline"
+
+
+def colours(name):
+    """The same file of colours as before, so there is one place to change them."""
+    scheme = configparser.ConfigParser()
+    scheme.read(SHARE / f"WisOs{name}.colorscheme")
+
+    def colour(part):
+        red, green, blue = (int(one) for one in scheme[part]["Color"].split(","))
+        return f"#{red:02x}{green:02x}{blue:02x}"
+    return {"back": colour("Background"), "raised": colour("BackgroundIntense"), "text": colour("Foreground"), "soft": colour("Color0Intense"),
+            "accent": colour("Color6"), "sun": colour("Color3"),
+            "all": [colour(f"Color{i}") for i in range(8)] + [colour(f"Color{i}Intense") for i in range(8)]}
+
+
+def rgba(text):
+    colour = Gdk.RGBA()
+    colour.parse(text)
+    return colour
+
+
+def style(c, round_):
+    return f"""
+    window, .ground {{ background: {c['back']}; color: {c['text']}; }}
+    * {{ font-family: "Atkinson Hyperlegible", sans-serif; }}
+    .bar {{ padding: 8px 10px 4px 10px; }}
+    button {{ background: transparent; color: {c['text']}; border: none; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; outline-color: {c['sun']};
+              border-radius: {round_}px; padding: 5px 12px; min-height: 22px; }}
+    button:hover {{ background: {c['raised']}; }}
+    button.here {{ background: {c['raised']}; }}
+    button.strong {{ background: {c['accent']}; color: {c['back']}; }}
+    .close {{ padding: 2px 7px; color: {c['soft']}; }}
+    .soft {{ color: {c['soft']}; }}
+    .code {{ font-family: "Noto Sans Mono", monospace; font-size: 90%; color: {c['accent']}; }}
+    .side, .ask {{ background: {c['raised']}; border-radius: {round_}px; margin: 4px 12px 12px 0; padding: 8px; }}
+    .ask {{ margin: 0 12px 10px 12px; padding: 10px 14px; }}
+    .side list, .side row {{ background: transparent; }}
+    .side row {{ border-radius: 10px; padding: 7px 10px; }}
+    .side row:hover {{ background: {c['back']}; }}
+    entry {{ background: {c['back']}; color: {c['text']}; caret-color: {c['text']}; border: 1px solid {c['soft']}; border-radius: {round_}px; box-shadow: none; }}
+    entry:focus {{ border-color: {c['sun']}; }}
+    vte-terminal {{ padding: 8px 14px; }}
+    paned > separator {{ background: {c['raised']}; min-width: 2px; min-height: 2px; }}
+    scrollbar, scrollbar trough {{ background: transparent; border: none; }}
+    scrollbar slider {{ background: {c['soft']}; border-radius: 6px; min-width: 5px; border: none; }}
+    """
+
+
+class Line(Vte.Terminal):
+    """One command line."""
+
+    def __init__(self, window, folder, command):
+        super().__init__()
+        self.window, self.child, self.command = window, -1, command
+        c = window.colours
+        self.set_colors(rgba(c["text"]), rgba(c["back"]), [rgba(one) for one in c["all"]])
+        self.set_color_cursor(rgba(c["sun"]))
+        self.set_color_cursor_foreground(rgba(c["back"]))
+        self.set_cursor_shape(Vte.CursorShape.IBEAM)
+        self.set_font(Pango.FontDescription("Noto Sans Mono 11"))
+        self.set_font_scale(window.scale)
+        self.set_cell_height_scale(1.1)
+        self.set_scrollback_lines(10000)
+        self.set_scroll_on_keystroke(True)
+        self.set_audible_bell(False)
+        self.set_bold_is_bright(False)
+        self.links = self.match_add_regex(Vte.Regex.new_for_match(r"https?://[^\s\"'<>()\[\]{}|\\^`]+[^\s\"'<>()\[\]{}|\\^`.,;:!?]", -1, 0x400), 0)
+        self.match_set_cursor_name(self.links, "pointer")
+        self.connect("child-exited", lambda *_: window.drop(self))
+        self.connect("window-title-changed", lambda *_: window.names())
+        self.connect("current-directory-uri-changed", lambda *_: window.names())
+        self.connect("bell", lambda *_: window.rang(self))
+        self.connect("button-press-event", self.pressed)
+        self.connect("focus-in-event", lambda *_: window.focused(self))
+        # A file that is dropped here becomes its path.
+        self.drag_dest_set(Gtk.DestDefaults.ALL, [], Gdk.DragAction.COPY)
+        self.drag_dest_add_uri_targets()
+        self.connect("drag-data-received", self.dropped)
+        self.spawn_async(Vte.PtyFlags.DEFAULT, folder, command or [SHELL], None, GLib.SpawnFlags.SEARCH_PATH, None, None, -1, None, self.started, None)
+
+    def started(self, _line, pid, error, _data=None):
+        self.child = pid
+        if error:
+            self.feed(f"This could not be started: {error.message}\r\n".encode())
+
+    def folder(self):
+        try:
+            return os.readlink(f"/proc/{self.child}/cwd")
+        except OSError:
+            return str(Path.home())
+
+    def busy(self):
+        """The name of what runs in it, or nothing when it only waits for a command."""
+        try:
+            front = os.tcgetpgrp(self.get_pty().get_fd())
+            if front in (self.child, -1) and not self.command:
+                return ""
+            return Path(f"/proc/{front}/comm").read_text().strip()
+        except (OSError, AttributeError):
+            return ""
+
+    def title(self):
+        folder = self.folder()
+        home = str(Path.home())
+        return self.busy() or ("Home" if folder == home else Path(folder).name or "This PC")
+
+    def type(self, text):
+        self.feed_child(text.encode())
+        self.grab_focus()
+
+    def pressed(self, _line, event):
+        if event.button == 1 and event.state & Gdk.ModifierType.CONTROL_MASK:
+            link, _ = self.match_check_event(event)
+            if link:
+                subprocess.Popen(["xdg-open", link], start_new_session=True)
+                return True
+        if event.button == 3:
+            self.window.menu(self, event)
+            return True
+        return False
+
+    def dropped(self, _line, _context, _x, _y, data, _info, _time):
+        paths = [Gio.File.new_for_uri(one).get_path() for one in data.get_uris() or []]
+        # A name with a line break in it could run a command.
+        self.type(" ".join(GLib.shell_quote(one) for one in paths if one and "\n" not in one) + " ")
+
+
+class Window(Gtk.ApplicationWindow):
+    def __init__(self, app, folder, command=None):
+        super().__init__(application=app, title="Terminal", icon_name="wisos-terminal")
+        self.design, self.scale, self.after = design(), 1.0, None
+        self.colours = colours(self.design)
+        self.set_default_size(920, 560)
+        sheet = Gtk.CssProvider()
+        sheet.load_from_data(style(self.colours, 18 if self.design == "Horizon" else 10).encode())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), sheet, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        self.pages, self.now = [], None
+        ground = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(ground)
+        bar = Gtk.Box(spacing=4)
+        bar.get_style_context().add_class("bar")
+        self.tabs = Gtk.Box(spacing=4)
+        bar.pack_start(self.tabs, False, False, 0)
+        bar.pack_start(self.key("+", "New page (Ctrl+Shift+T)", lambda: self.page(self.now.folder())), False, False, 0)
+        bar.pack_end(self.key("What can I type?", "Common commands in plain words", self.handy), False, False, 0)
+        bar.pack_end(self.key("Find", "Find in what was shown (Ctrl+Shift+F)", self.find), False, False, 0)
+        bar.pack_end(self.key("Side by side", "A second command line beside this one (Ctrl+Shift+D)", self.split), False, False, 0)
+        ground.pack_start(bar, False, False, 0)
+        middle = Gtk.Box()
+        self.stack = Gtk.Stack()
+        middle.pack_start(self.stack, True, True, 0)
+        self.side = self.list()
+        middle.pack_start(self.side, False, False, 0)
+        ground.pack_start(middle, True, True, 0)
+        self.ask = Gtk.Box(spacing=8, no_show_all=True)
+        self.ask.get_style_context().add_class("ask")
+        ground.pack_start(self.ask, False, False, 0)
+        self.connect("key-press-event", self.keyed)
+        self.connect("delete-event", self.leaving)
+        self.show_all()
+        self.side.hide()
+        self.page(folder, command)
+
+    def key(self, text, tip, act, kind=None):
+        key = Gtk.Button(label=text, tooltip_text=tip, can_focus=False, relief=Gtk.ReliefStyle.NONE)
+        if kind:
+            key.get_style_context().add_class(kind)
+        key.connect("clicked", lambda *_: act())
+        return key
+
+    def list(self):
+        rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        for words, command in HANDY:
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.pack_start(Gtk.Label(label=words, xalign=0), False, False, 0)
+            code = Gtk.Label(label=command, xalign=0)
+            code.get_style_context().add_class("code")
+            box.pack_start(code, False, False, 0)
+            row = Gtk.ListBoxRow()
+            row.command = command
+            row.add(box)
+            rows.add(row)
+        rows.connect("row-activated", lambda _rows, row: self.now.type(row.command))
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        frame.get_style_context().add_class("side")
+        note = Gtk.Label(label="A click writes it. Enter runs it.", xalign=0, margin_start=10, margin_top=6)
+        note.get_style_context().add_class("soft")
+        frame.pack_start(note, False, False, 0)
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.set_size_request(270, -1)
+        scroll.add(rows)
+        frame.pack_start(scroll, True, True, 0)
+        return frame
+
+    # Pages and command lines
+
+    def wrap(self, line):
+        box = Gtk.Box()
+        box.pack_start(line, True, True, 0)
+        box.pack_start(Gtk.Scrollbar(orientation=Gtk.Orientation.VERTICAL, adjustment=line.get_vadjustment()), False, False, 0)
+        line.box = box
+        return box
+
+    def page(self, folder, command=None):
+        line = Line(self, folder, command)
+        page = Gtk.Box()
+        page.pack_start(self.wrap(line), True, True, 0)
+        page.lines = [line]
+        line.page = page
+        page.show_all()
+        self.stack.add(page)
+        self.pages.append(page)
+        self.now = line
+        self.show_page(page)
+
+    def show_page(self, page):
+        self.stack.set_visible_child(page)
+        line = self.now if self.now in page.lines else page.lines[0]
+        self.now = line
+        line.grab_focus()
+        self.names()
+
+    def split(self):
+        old, page = self.now, self.now.page
+        new = Line(self, old.folder(), None)
+        new.page = page
+        page.lines.append(new)
+        parent = old.box.get_parent()
+        both = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL if old.get_allocated_width() > 500 else Gtk.Orientation.VERTICAL)
+        size = old.get_allocated_width() if both.get_orientation() == Gtk.Orientation.HORIZONTAL else old.get_allocated_height()
+        if isinstance(parent, Gtk.Paned):
+            first = parent.get_child1() is old.box
+            parent.remove(old.box)
+            (parent.pack1 if first else parent.pack2)(both, True, False)
+        else:
+            parent.remove(old.box)
+            parent.pack_start(both, True, True, 0)
+        both.pack1(old.box, True, False)
+        both.pack2(self.wrap(new), True, False)
+        both.set_position(size // 2)
+        both.show_all()
+        self.now = new
+        new.grab_focus()
+
+    def drop(self, line):
+        """A command line ended: its place goes to the one beside it, or the page closes."""
+        page = line.page
+        # The whole window may be closing already.
+        if page not in self.pages or line not in page.lines:
+            return
+        page.lines.remove(line)
+        parent = line.box.get_parent()
+        if isinstance(parent, Gtk.Paned):
+            other = parent.get_child2() if parent.get_child1() is line.box else parent.get_child1()
+            above = parent.get_parent()
+            parent.remove(other)
+            if isinstance(above, Gtk.Paned):
+                first = above.get_child1() is parent
+                above.remove(parent)
+                (above.pack1 if first else above.pack2)(other, True, False)
+            else:
+                above.remove(parent)
+                above.pack_start(other, True, True, 0)
+            self.show_page(page)
+            return
+        place = self.pages.index(page)
+        self.pages.remove(page)
+        self.stack.remove(page)
+        if self.pages:
+            self.show_page(self.pages[max(0, place - 1)])
+        else:
+            self.destroy()
+
+    def focused(self, line):
+        self.now = line
+        self.names()
+        return False
+
+    def names(self):
+        for old in self.tabs.get_children():
+            self.tabs.remove(old)
+        here = self.stack.get_visible_child()
+        for page in self.pages:
+            line = self.now if self.now in page.lines else page.lines[0]
+            title = line.title()
+            if page is here:
+                self.set_title(title)
+            if len(self.pages) > 1:
+                tab = Gtk.Box()
+                tab.pack_start(self.key(title, line.folder(), lambda page=page: self.show_page(page), "here" if page is here else None), False, False, 0)
+                tab.pack_start(self.key("×", "Close this page", lambda page=page: self.close(page), "close"), False, False, 0)
+                self.tabs.pack_start(tab, False, False, 0)
+        self.tabs.show_all()
+
+    # Questions stand in the window, not in one of their own.
+
+    def question(self, parts, keys):
+        for old in self.ask.get_children():
+            self.ask.remove(old)
+        for part in parts:
+            self.ask.pack_start(part, True, True, 0)
+        for text, act, kind in reversed(keys):
+            self.ask.pack_end(self.key(text, None, act, kind), False, False, 0)
+        self.ask.set_no_show_all(False)
+        self.ask.show_all()
+
+    def quiet(self):
+        self.ask.hide()
+        if self.now:
+            self.now.search_set_regex(None, 0)
+            self.now.grab_focus()
+
+    def sure(self, lines, act):
+        """Asks before something that still runs is ended."""
+        busy = sorted({one.busy() for one in lines} - {""})
+        if not busy:
+            act()
+            return True
+        words = Gtk.Label(label=f"Still running: {', '.join(busy)}. End it?", xalign=0)
+        self.question([words], [("Keep it", self.quiet, None), ("End it", act, "strong")])
+        return False
+
+    def close(self, page):
+        def act():
+            self.ask.hide()
+            for line in list(page.lines):
+                self.end(line)
+        self.sure(page.lines, act)
+
+    def end(self, line):
+        try:
+            os.kill(line.child, 1)
+        except OSError:
+            pass
+
+    def leave(self):
+        self.pages = []
+        self.destroy()
+
+    def leaving(self, *_):
+        self.sure([line for page in self.pages for line in page.lines], self.leave)
+        return True
+
+    def paste(self, line):
+        text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
+        if not text:
+            return
+        # Several lines would run at once, perhaps something from a web page.
+        if "\n" not in text.strip("\n") and not text.endswith("\n"):
+            line.paste_clipboard()
+            return
+        lines = text.strip("\n").split("\n")
+        shown = "\n".join(one[:90] for one in lines[:6]) + ("\n…" if len(lines) > 6 else "")
+        code = Gtk.Label(label=shown, xalign=0)
+        code.get_style_context().add_class("code")
+        words = Gtk.Label(label=f"This text can run {'a command' if len(lines) == 1 else f'{len(lines)} commands'} by itself. Do you trust it?", xalign=0)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.pack_start(words, False, False, 0)
+        box.pack_start(code, False, False, 0)
+
+        def act():
+            line.paste_clipboard()
+            self.quiet()
+        self.question([box], [("Leave it", self.quiet, None), ("Paste", act, "strong")])
+
+    def find(self):
+        entry = Gtk.Entry(placeholder_text="Find in what was shown, then Enter")
+
+        def look(*_):
+            words = entry.get_text()
+            if words:
+                self.now.search_set_regex(Vte.Regex.new_for_search(re.escape(words), -1, 0x400 | 0x8), 0)
+                self.now.search_set_wrap_around(True)
+                self.now.search_find_previous()
+        entry.connect("activate", look)
+        self.question([entry], [("Close", self.quiet, None)])
+        entry.grab_focus()
+
+    def handy(self):
+        self.side.set_visible(not self.side.get_visible())
+        self.now.grab_focus()
+
+    def rang(self, line):
+        """The command line rings after a long command. Somebody who looks elsewhere gets a message."""
+        if not self.is_active():
+            subprocess.Popen(["notify-send", "--app-name=Terminal", "--icon=wisos-terminal", "The command is done", line.title()], start_new_session=True)
+
+    def menu(self, line, event):
+        menu = Gtk.Menu()
+        for text, act, there in (("Copy", lambda: line.copy_clipboard_format(Vte.Format.TEXT), line.get_has_selection()), ("Paste", lambda: self.paste(line), True),
+                                 ("Side by side", self.split, True), ("Open this folder in Files", lambda: subprocess.Popen(["xdg-open", line.folder()], start_new_session=True), True)):
+            one = Gtk.MenuItem(label=text, sensitive=there)
+            one.connect("activate", lambda _one, act=act: act())
+            menu.append(one)
+        menu.attach_to_widget(line)
+        menu.show_all()
+        menu.popup_at_pointer(event)
+
+    def zoom(self, to):
+        self.scale = max(0.5, min(3, to))
+        for page in self.pages:
+            for line in page.lines:
+                line.set_font_scale(self.scale)
+
+    def keyed(self, _window, event):
+        state = event.state & Gtk.accelerator_get_default_mod_mask()
+        name = Gdk.keyval_name(Gdk.keyval_to_lower(event.keyval))
+        control, shift = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK
+        if name == "Escape" and self.ask.get_visible():
+            self.quiet()
+            return True
+        acts = {}
+        if state == control | shift:
+            acts = {"t": lambda: self.page(self.now.folder()), "w": lambda: self.close(self.now.page), "d": self.split, "f": self.find, "v": lambda: self.paste(self.now),
+                    "c": lambda: self.now.copy_clipboard_format(Vte.Format.TEXT), "n": lambda: Window(self.get_application(), self.now.folder()),
+                    "plus": lambda: self.zoom(self.scale + 0.1), "ISO_Left_Tab": lambda: self.turn(-1)}
+        elif state == control:
+            acts = {"plus": lambda: self.zoom(self.scale + 0.1), "equal": lambda: self.zoom(self.scale + 0.1), "minus": lambda: self.zoom(self.scale - 0.1),
+                    "0": lambda: self.zoom(1), "Tab": lambda: self.turn(1)}
+        act = acts.get(name)
+        if act:
+            act()
+        return bool(act)
+
+    def turn(self, by):
+        self.show_page(self.pages[(self.pages.index(self.stack.get_visible_child()) + by) % len(self.pages)])
+
+
+class Terminal(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.wisos.Terminal", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+
+    def do_command_line(self, line):
+        words, folder, command = line.get_arguments()[1:], line.get_cwd() or str(Path.home()), None
+        while words:
+            word = words.pop(0)
+            if word == "--workdir" and words:
+                folder = words.pop(0)
+            elif word == "-e" and words:
+                command, words = words, []
+            else:
+                line.printerr(__doc__ + "\n") if hasattr(line, "printerr") else print(__doc__, file=sys.stderr)
+                return 2
+        Window(self, folder if Path(folder).is_dir() else str(Path.home()), command).present()
+        return 0
+
+
+if __name__ == "__main__":
+    GLib.set_prgname("org.wisos.Terminal")
+    sys.exit(Terminal().run(sys.argv))

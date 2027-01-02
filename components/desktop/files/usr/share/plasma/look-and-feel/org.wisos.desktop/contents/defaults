@@ -2,11 +2,11 @@
 widgetStyle=Breeze
 
 [kdeglobals][General]
-ColorScheme=BreezeLight
-AccentColor=0,120,212
+ColorScheme=WisOsWaterlineLight
+AccentColor=31,147,132
 
 [kdeglobals][Icons]
-Theme=Fluent-yellow-light
+Theme=WisOs-Waterline
 
 [plasmarc][Theme]
 name=default
@@ -18,8 +18,8 @@ Image=WisOs
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.kwin.aurorae
-theme=__aurorae__svg__Fluent-light
+library=org.kde.breeze
+theme=Breeze
 
-[KSplash]
-Theme=org.kde.breeze.desktop
+[ksplashrc][KSplash]
+Theme=org.wisos.desktop

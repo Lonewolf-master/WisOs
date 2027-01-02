@@ -2,6 +2,8 @@
 # Makes Debian packages of WisOs' own parts, so an installed WisOs can update them.
 # Usage: packages.sh OUTPUT_FOLDER VERSION PART...
 #   system   our programs, settings, WinPodX, umu and Wistoria
+#   engine   our programs in Rust and C++, for the kind of processor this runs on
+#   speech   the engine that understands speech (whisper.cpp), for the same kind of processor
 #   themes   icons and window looks: large, so with a number of their own
 #   source   where updates come from, and the public key that proves them.
 #            Needs WISOS_KEY, a file with the public key. Not in the image yet.
@@ -20,11 +22,12 @@ trap 'rm -rf "$work"' EXIT
 number="$version"
 if [[ "$version" == *-dev* ]]; then number="${version%%-*}~dev${SOURCE_DATE_EPOCH:?needed for a trial version}"; fi
 
+kind=all
 pack() { # name number description [more control lines]
     local root="$work/$1"
     mkdir -p "$root/DEBIAN"
     {
-        printf 'Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: WisOs <build@wisos.invalid>\n' "$1" "$2"
+        printf 'Package: %s\nVersion: %s\nArchitecture: %s\nMaintainer: WisOs <build@wisos.invalid>\n' "$1" "$2" "$kind"
         printf 'Section: misc\nPriority: optional\n'
         if [[ -n "${4:-}" ]]; then printf '%s\n' "$4"; fi
         printf 'Description: %s\n' "$3"
@@ -34,7 +37,15 @@ pack() { # name number description [more control lines]
         (cd "$root" && find etc -type f ! -path etc/wisos-release -printf '/%p\n' | sort) >"$root/DEBIAN/conffiles"
     fi
     chmod -R u=rwX,go=rX "$root"
-    dpkg-deb --root-owner-group --build "$root" "$out/$1_$2_all.deb"
+    dpkg-deb --root-owner-group --build "$root" "$out/$1_$2_$kind.deb"
+}
+
+engine() {
+    "$src/components/engine/build.sh" "$work/wisos-engine"
+    "$src/components/engine/build-qt.sh" "$work/wisos-engine"
+    local kind
+    kind="$(dpkg --print-architecture)"
+    pack wisos-engine "$number" "The compiled parts of WisOs, in Rust and C++" "Depends: libc6, libgcc-s1, libstdc++6, libqt6qml6, libqt6quick6, libqt6dbus6, libcrypt1, libwayland-client0, accountsservice"
 }
 
 system() {
@@ -55,7 +66,14 @@ system() {
     # the update, and the user may still remove what they do not want.
     recommends="$(grep -hvE '^(#|$)' "$src"/platform/common/package-lists/*.list.chroot | grep -vE '^(live-|calamares)' | sort | paste -sd, | sed 's/,/, /g')"
     pack wisos-system "$number" "The parts of WisOs that are its own" "Depends: python3
-Recommends: wisos-themes, $recommends"
+Recommends: wisos-themes, wisos-engine, wisos-speech, $recommends"
+}
+
+speech() {
+    "$src/components/speech/whisper.sh" "$work/wisos-speech"
+    local kind
+    kind="$(dpkg --print-architecture)"
+    pack wisos-speech "$number" "Understands speech, without the internet (whisper.cpp)" "Depends: libc6, libgcc-s1, libstdc++6, curl, pipewire-bin"
 }
 
 themes() {
@@ -73,7 +91,7 @@ update_source() {
 
 for part in "$@"; do
     case "$part" in
-        system | themes) "$part" ;;
+        system | engine | speech | themes) "$part" ;;
         source) update_source ;;
         *) echo "Unknown part: $part" >&2; exit 2 ;;
     esac

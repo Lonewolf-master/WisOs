@@ -1,6 +1,7 @@
 #!/bin/sh
-# Runs inside the image while it is being built.
-set -e
+# Runs inside the image while it is being built. Prints each command, so that the
+# log shows at which one a build stopped.
+set -ex
 chmod 0755 /usr/bin/wisos-hwcheck /usr/bin/wisos-style /usr/bin/wisos-android /usr/bin/wisos-pc /usr/lib/wisos/selftest /usr/lib/wisos/android-setup /usr/lib/wisos/android-download /usr/lib/wisos/android-share /usr/lib/wisos/snapshot /usr/lib/wisos/windows-app /usr/lib/wisos/earlier /usr/lib/wisos/earlier-versions
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 grep -q '^ENABLED=yes' /etc/ufw/ufw.conf
@@ -43,6 +44,25 @@ grep -q wistoria.crx /usr/share/chromium/extensions/*.json
 test -e /etc/chromium.d/wistoria
 ls /usr/lib/*-linux-gnu/security/pam_kwallet5.so
 grep -q pam_kwallet5 /etc/pam.d/sddm
+
+# Programs are called what they do, and nothing in the list tells of KDE or Debian.
+/usr/lib/wisos/program-names
+grep -qx 'NoDisplay=true' /usr/local/share/applications/org.kde.dolphin.desktop
+grep -qx 'inode/directory=wisos-files.desktop' /etc/xdg/mimeapps.list
+/usr/lib/wisos/system-name
+grep -qx 'PRETTY_NAME="WisOs"' /etc/os-release
+grep -qx 'ID=debian' /etc/os-release
+echo "Names that still tell where a program comes from:"
+for one in /usr/share/applications/*.desktop; do
+    ours="/usr/local/share/applications/${one##*/}"
+    if [ -e "$ours" ]; then one="$ours"; fi
+    if ! grep -q '^NoDisplay=true' "$one" && grep -m1 '^Name=' "$one" | grep -qiE 'kde|plasma|debian|linux|^Name=K[A-Z]'; then
+        echo "  ${one##*/}: $(grep -m1 '^Name=' "$one")"
+    fi
+done
+
+# Debian puts its sign into the folder of every new user, as the user's own picture.
+rm -f /etc/skel/.face /etc/skel/.face.icon
 
 # The screen while starting, where a disk password is asked.
 plymouth-set-default-theme wisos

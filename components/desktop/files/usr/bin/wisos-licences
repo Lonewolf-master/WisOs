@@ -1,0 +1,5 @@
+#!/bin/sh
+# "Licences and thanks": who made the programs in WisOs.
+text=/usr/share/wisos/licences.txt
+if [ -t 1 ]; then exec cat "$text"; fi
+exec kdialog --title "Licences and thanks" --desktopfile wisos-licences --icon documentinfo --textbox "$text" 720 560

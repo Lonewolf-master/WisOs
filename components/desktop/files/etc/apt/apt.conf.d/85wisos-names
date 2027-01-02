@@ -1,0 +1,2 @@
+// New or updated programs get the name they have in WisOs. Never stops an update.
+DPkg::Post-Invoke { "for one in program-names system-name; do if [ -x /usr/lib/wisos/$one ]; then /usr/lib/wisos/$one || true; fi; done"; };

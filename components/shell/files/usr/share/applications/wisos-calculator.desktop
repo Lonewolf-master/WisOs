@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Calculator
+Comment=Sums, percent, units and money
+Exec=wisos-program calculator
+Icon=wisos-calculator
+Terminal=false
+Categories=Utility;Calculator;
+Keywords=sum;math;convert;percent;
+StartupWMClass=wisos-calculator

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN" "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<policyconfig>
+  <vendor>WisOs</vendor>
+  <!-- Once, to prepare this PC. -->
+  <action id="org.wisos.phone">
+    <description>Prepare this PC for your phone</description>
+    <message>To prepare this PC for your phone, your password is needed.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/wisos/phone-setup</annotate>
+  </action>
+</policyconfig>

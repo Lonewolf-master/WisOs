@@ -1,0 +1,11 @@
+#!/bin/sh
+# The boot menu of the stick, in our words. Runs inside the folder of the finished disc.
+set -e
+menu=boot/grub/grub.cfg
+sed -i -e 's/"Live system (\([^")]*\) fail-safe mode)"/"Start WisOs in safe mode"/' \
+    -e 's/"Live system ([^")]*)"/"Try or install WisOs"/' \
+    -e "s/'Utilities...'/'More...'/" \
+    -e 's/"UEFI Firmware Settings"/"Settings of this PC (UEFI)"/' \
+    -e 's/"Verify integrity of the boot medium"/"Check this stick for damage"/' "$menu"
+grep -q 'Try or install WisOs' "$menu"
+if grep -q 'Live system' "$menu"; then echo "An entry kept Debian's name" >&2; exit 1; fi

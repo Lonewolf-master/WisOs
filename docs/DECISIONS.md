@@ -2,6 +2,181 @@
 
 Each design choice, the options and why. Newest first.
 
+## 57. Our programs are the ones that open, before 0.2.0 is merged (founder, 2 January 2027)
+**Question:** our Files, Settings and other programs were in the image, but KDE's still opened by default and stood in the list beside ours.
+
+| Option | For | Against |
+|---|---|---|
+| Merge, and change it in the next image | Faster | The first image with our desktop still shows KDE in daily use |
+| Remove KDE's programs | Nothing left to see | Our Settings still opens KDE's last pages; no way back when ours fails |
+| **Ours by default, KDE's hidden but installed** | What the user sees is ours; a way back stays | The disk holds both for now |
+
+**Decision:** the third. It replaces the condition in decision 47 that Dolphin stays the file manager. Folders, pictures, texts, songs and films, the pinned programs, the keys and "show in folder" of other programs go to ours. Questions of our programs are drawn by our own window; programs still ask in the words of KDE's helper, which takes over if ours cannot start. KDE programs that have no replacement yet wear our colours and window frame.
+
+**What could fail**
+- *A file is lost when a stick is pulled out while it moves:* the long desktop test now does exactly that.
+- *Our question window does not start:* KDE's opens in its place, so an important question is never lost.
+- *A password in a question could be read by others:* the answer goes through a pipe into memory that only the user can read, and is removed at once.
+
+**Still KDE's own windows:** choosing a file, archives, PDF, the program store, disks, scanner, system messages and saved passwords.
+
+## 56. Numbers of the releases (founder, 1 January 2027)
+**Need (founder):** every release on Docker Hub its own rising number, a name and a description. Until now all were `0.1.0-dev` and a code.
+
+| Option | For | Against |
+|---|---|---|
+| 1.0, 1.1, 1.2, then 2.0 | Short | A repair looks as large as a new feature |
+| Year and month, such as 2027.01 | Shows the age | Says nothing about how large the change is |
+| **Three parts, 0.2.0 (semantic versioning)** | The usual way; repairs, features and a new experience each have their place | One more number to explain |
+
+**Decided:** `RELEASES.md` holds number, name and text; the image, the system and Docker Hub read it. A published number is never replaced: a build without a new number only moves `dev`. We start at 0.2.0 "Waterline". 1.0.0 is kept for the official launch.
+
+## 55. Ten shapes of the Island, Pebble first (founder, 1 January 2027)
+**Need (founder):** several Islands to choose from, one as the default, and the user can change it.
+
+| Option | For | Against |
+|---|---|---|
+| One shape for each design, as before | Least to test | No choice |
+| A file of its own for each shape | Each can differ in everything | Ten times the code; every new function must be built ten times |
+| **One Island, ten outlines** (`island.js`) | Every function works in every shape at once; both designs share it | A shape cannot behave completely differently |
+
+**Decided:** all ten, in both designs; each design remembers its own. Pebble is the default in both. Only Wave in Waterline rises from the line at the bottom; the others stand on top. While speaking, the bars of the music show instead of a zigzag.
+
+**Limit:** the desktop is not told how loud a song is, so the bars show only that music plays. For speaking they follow the real voice.
+
+## 54. News widgets: which sites (1 January 2027)
+**Need (founder):** news by category instead of the weather, "from Google and others like Hugging Face".
+
+| Option | For | Against |
+|---|---|---|
+| Google News' feeds | Every topic, every language | Its feed says: personal, non-commercial use only, anything else is forbidden. WisOs will be sold |
+| A news service with a key | One contract, many sources | Costs money for each user, and one company sees what all of them read |
+| **Feeds of sites that offer them, asked by the PC itself** | Free, no account, no company in between | Fewer topics, mostly English |
+
+**Chosen:** the third. Only headline, site and link are kept. Users can add up to six feeds of their own.
+
+**What could fail**
+- *A site changes its mind or its address:* what was kept stays; the widget says when it has nothing.
+- *A feed carries something harmful:* it is read as plain text; only web addresses can be opened.
+- *Hugging Face and Hacker News say nothing clear about use in a product:* ask them before the launch, or leave them out.
+
+## 53. Five new parts from the founder's pictures (1 January 2027)
+The founder gave four pictures as ideas and asked for these. Only the ideas are used: no picture, name or logo of others ships.
+
+| Part | What was asked | How |
+|---|---|---|
+| Folders | A second, thick folder style; the user switches in Settings | One more set beside ours, drawn by `draw_icons.py` |
+| Music | A widget in the shape of a folder | A new look in the gallery; real song from any player |
+| Side tab | Values of the PC at the edge; the user chooses which | Hides when not wanted; values from `Values.qml` |
+| Speaking | Hold Ctrl for 5 seconds: the Island records, a wave follows the voice, and after letting go the words can be opened in a program | KWin tells only that Ctrl is held, so no typing is read. Words are made on this PC, without internet |
+| Charging | Animation and sound until the cable is out, without disturbing the Island | Beside the time, one step a second |
+
+**What could fail**
+- *Ctrl is held for other reasons, such as choosing many files:* the Island shows a countdown, and any sound is thrown away unless the user keeps the words.
+- *The speech model is large:* it is not in the image; the user downloads it once.
+
+## 52. The engine of the Wis Player (1 January 2027)
+**Question:** the founder wants a media player, shown in the Island. What plays?
+
+| Option | For | Against |
+|---|---|---|
+| mpv with its plugin for play keys | Plays nearly everything, very mature | On Wayland it opens its own window, which looks like mpv; 3.5 MB and about ten more libraries |
+| **Qt's own player engine (Qt Multimedia)** | Draws inside our window in both designs; uses the FFmpeg libraries that are in WisOs already; 2.4 MB | No play keys, so that part is ours; fewer special formats than mpv |
+| Our own on GStreamer or FFmpeg | Full control | Years of work that others did |
+
+**Decision:** the second. The missing part, telling the desktop what plays (MPRIS), is a small C++ module of ours, `org.wisos.engine`. The list of songs and films comes from a Rust helper. The player opens files of this PC only.
+
+## 51. Compiled code wherever it can do the whole job (founder, 1 January 2027)
+**Question:** decision 50 moved only the parts that run all the time to Rust. The founder: when C, C++ or Rust can do the job 100%, prefer it over Python, because a fast system is better.
+
+**Measured on the developer's PC:** Python needs 72 ms before it does anything; a compiled helper needs 2 ms. Our helpers took 85 to 270 ms for each call, and a user waits for them at every click. So decision 50 was too narrow.
+
+| Option | For | Against |
+|---|---|---|
+| Rewrite all 34 Python files at once | Quickly "done" | 6,857 lines that work and are tested become untested together, also those that change disks |
+| **New parts compiled; old ones moved in order of how often a user waits for them** | The gain comes first where it is felt, each move is tested by the same tests | Two languages for a while |
+
+**Decision:** the second. No new helper is written in Python when Rust or C++ can do it. Order: first what the desktop calls at a click (sums, choices, quick controls, desktop, files, alarms, notes, clipboard, menus), then programs such as the terminal window, last the rare tools (repair, portable SSD, next Debian), where safety counts more than 70 ms. Rust for helpers; C++ where the engine is Qt or KDE. What can be read by the window itself needs no helper at all: the Island reads the alarms from their file. The unit tests stay and run against the new program, so its behaviour must be the same. This replaces "short scripts stay Python" in decision 50.
+
+## 50. Rust where speed or safety needs it (founder, 1 January 2027)
+**Question:** the founder asks for Rust wherever necessary, for speed and memory safety. Which parts?
+
+| Option | For | Against |
+|---|---|---|
+| Everything in Rust | One language, fastest | Months of rewriting what works; short scripts that only call KDE's tools gain nothing a user can feel |
+| **What runs all the time, reads untrusted data in bulk, or grants permission** | The gain is where it counts | Two languages |
+| Stay with Python and Bash | Nothing to compile | Each helper that keeps running costs 7 MB or more and three times the processor |
+
+**Decision:** the second. Python and Bash are memory-safe too, so the reasons for Rust are speed, memory and strict checking. Measured on the first one, the engine of Wis Monitor: 51 ms of processor each look instead of 162, and 0.9 MB instead of 6.9 MB. Next: the menus of programs (`shell-menu`), which runs as long as the menu bar is on. The policy service and the agent core are in Rust from the start, as decided before.
+
+**Rules:** no `unsafe`; no crates from outside unless one is recorded in the register; built with Debian's own compiler; a package for each kind of processor (`wisos-engine`).
+
+## 49. Wis programs: every included program gets our face (founder, 1 January 2027)
+**Question:** the included programs carry our names and icons, but their windows are still KDE's. Restyle them, replace them, or leave them?
+
+| Option | For | Against |
+|---|---|---|
+| A theme for KDE's programs | Quick, all at once | Their shape, menus and "About" pages stay KDE's |
+| **Our own small programs on existing engines** | Our design in every style, no foreign name; only the features people use, plus our own | Each one must be written and tested; fewer features than KDE's at first |
+| Change KDE's programs themselves | All features from the start | Every change must be fitted again at each update |
+
+**Decision:** the second, and the theme for whatever is not replaced yet. This goes further than decision 48: the terminal window is included, and new programs for everyday use are added. All of them share one frame, one set of functions and the colours of the chosen design.
+
+**Conditions:** KDE's program stays installed until ours does the daily work and has passed its tests. Programs that can lose data (text, notes, files) need tests for a full disk and for closing without saving. An office suite is still not included. There is no logo for now.
+
+## 48. Our interface on Linux's engines, everywhere (founder, 1 January 2027)
+**Decision:** what decision 47 says for Files and Settings holds for the whole system: the interface is replaced by ours, the engine underneath stays, and we add to it or change it where that is possible.
+
+**How we do it, in this order:** use the engine as it is; add beside it (an add-on or a shared function); send the change to its makers; change it ourselves only when nothing else works, in a package of its own with the reason written here. Every change of our own must be fitted again at each update, and the licence (often GPL) asks us to pass its source on.
+
+**Order of work:** Settings, Files, then the small programs by how often they are used (pictures, text, calculator, screenshot, task monitor). Until ours is ready, KDE's program stays under our name. Large programs such as an office suite or a video editor are not redrawn.
+
+## 47. Files and Settings: our own window, KDE's engine (founder, 1 January 2027)
+**Question:** KDE's file manager (Dolphin) and Settings show KDE's name and look, and lack parts of the component list. Change them, or write our own?
+
+| Option | For | Against |
+|---|---|---|
+| Change Dolphin itself | Everything works from the start | Our changes must be merged again at every KDE update; hard to give two faces; KDE's name in many places |
+| **Our own window on KDE's engine (KIO)** | Our design in every style; updates of the engine just arrive; nothing tied to KDE's desktop | The window must be drawn, and Dolphin's small details are missing at first |
+| Write everything | No KDE at all | Copying and deleting are where people lose data; years of tested work thrown away |
+
+**Decision:** the second. The engine is not changed. What it lacks (folder colours, tags, Wis Share, Quick Look) is added beside it: as add-ons where KIO allows them, otherwise as shared functions that every design calls. Settings follows the same rule: our pages, KDE's and Linux's tools do the change.
+
+**Conditions (the first one was replaced by decision 57):** Dolphin stays the file manager until ours has passed tests with a full disk, a stick pulled out while copying, no permission and equal names. Order: the image, then Settings, then Files. First step of Files: a small version that only browses and shows Quick Look, tried in Waterline, Horizon and Wayfire.
+
+## 46. Every screen is WisOs (founder, 1 January 2027)
+**Rule:** nobody should see Debian, KDE or other Linux branding, from the boot menu to the last window. The main colours are those of Waterline. There is no logo yet; the W of Waterline stands for it, and a new logo replaces two pictures (`mark.png`, `word.png`).
+
+**Options for the screens before the desktop**
+| Option | For | Against |
+|---|---|---|
+| A video or many frames | Any film is possible | Large, slow on old PCs, and not possible at sign-in |
+| Each screen with a look of its own | Easy | The picture jumps four times |
+| **One picture of a few parts, drawn the same everywhere (chosen)** | Nothing jumps; under 100 KB; one generator, `components/desktop/start_pictures.py` | Plymouth, Qt and GRUB each need their own short code |
+
+**Limits we keep on purpose**
+- The name of the folder of the signed starter stays `debian`: Secure Boot looks for it there. No user sees it.
+- The system still says in its files that it is based on Debian, because programs and updates read that.
+- Licences require that authors stay named. They get one page, "Licences and thanks", instead of being removed.
+
+## 45. Waterline is the default desktop (founder, 1 January 2027)
+The founder asked to put both designs into the system, with Waterline as the default, and to remove the old default look. Horizon follows as the second design.
+
+| How it starts | For | Against |
+|---|---|---|
+| **Inside KDE's own service for the desktop (chosen)** | Starts, ends and returns after a crash at the same moments as KDE's; nothing else in KDE changes | We replace a few lines of KDE's service |
+| A second service beside it | Separate | Both could run, or none |
+| A sign-in session of its own | Clean | A second session to keep up to date |
+
+- **Never an empty screen:** after four crashes within a minute, or when a part is missing, KDE's plain desktop comes instead.
+- The style "Classic" is gone from the choice. Its layout stays hidden in the image, only for that emergency.
+- Centred, Dock and Side remain as choices.
+- **Main risk:** KDE's desktop also does unseen work, such as the volume keys, the clipboard history and the progress of copying. The test checks what we know of; the clipboard history is replaced by our own service (`wisos-clipboard`), in memory only unless the user chose otherwise, and never with what a password manager marks as secret.
+
+**Wallpapers (founder, same day):** the founder supplied two; "Luminous teal waves" is the default everywhere, "Iridescent ribbon" comes along. The agent added "Dawn waves" and "Dusk waves", drawn by `components/desktop/waves.py` from formulas. The green hills stay as a choice. Waterline has its own picker, because KDE's page only talks to KDE's desktop. **Rule from the founder:** what depends on one particular desktop, we build ourselves. The supplied pictures are 1671 pixels wide and were enlarged to 2560; on a 4K screen a larger original would look sharper.
+
+**One set of functions, several faces (founder, same day):** changing the design never changes what the system can do. Every design calls the same shared parts (windows, sound, light, messages, activities, search, wallpaper, actions). A test stops a design from doing system work itself. The Wayfire desktop must use the same parts.
+
 ## 44. Wayfire for the second desktop, and who designs which (founder, 1 January 2027)
 The founder asked to add Wayfire, and gave the design of Classic WisOs to the agent. The founder designs the other desktop later.
 
@@ -14,6 +189,8 @@ The founder asked to add Wayfire, and gave the design of Classic WisOs to the ag
 | **Wayfire (chosen)** | In Debian 13 itself, for AMD64 and ARM64; MIT licence; wobbly windows, cube, blur and own plug-ins | Smaller project; Debian has 0.9, the newest is 0.11 |
 | Hyprland | More users, rich animations | Only in Debian's backports, changes quickly |
 | KWin again | Everything we have works at once | Window animations are harder to write |
+
+**Two designs for Classic (founder, same day):** the agent may make two. "Waterline" is accepted. Users will be able to choose between several designs.
 
 **What Wayfire does not change:** the Dynamic Island is drawn by Quickshell, not by KWin or Wayfire. It can move the same way on both. Wayfire gives freedom for the *windows*: how they open, bend, and fly into the Dock or Island.
 

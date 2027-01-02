@@ -3,6 +3,6 @@ Type=Application
 Name=Get programs
 Comment=Find and install any program, wherever it comes from
 Exec=wis window
-Icon=system-software-install
+Icon=wisos-get
 Categories=System;
 Keywords=install;download;app;software;wis;

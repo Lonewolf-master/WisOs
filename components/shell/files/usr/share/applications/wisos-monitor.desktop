@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Monitor
+Comment=What runs, and how much it uses
+Exec=wisos-program monitor
+Icon=wisos-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=task;manager;process;memory;processor;hang;kill;
+StartupWMClass=wisos-monitor

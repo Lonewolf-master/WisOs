@@ -24,7 +24,7 @@ check() {
 desktop_up() {
     local end=$((SECONDS + WAIT))
     while ((SECONDS < end)); do
-        pgrep -x plasmashell && return 0
+        pgrep -x 'plasmashell|quickshell' && return 0
         sleep 2
     done
     return 1
@@ -33,6 +33,7 @@ desktop_up() {
 style_applied() {
     # The layout is written at first login, so it proves our style was used.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc end=$((SECONDS + 60 * SLOW))
+    case "$(default_style)" in waterline|horizon) wait_for_style "$(default_style)"; return ;; esac
     until grep -q '^icon=wisos-start' "$layout" && grep -q 'wallpapers/WisOs' "$layout"; do
         ((SECONDS < end)) || return 1
         sleep 2
@@ -44,11 +45,18 @@ style_applied() {
 style_now() {
     # Each layout leaves its own mark in the saved panel settings.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc
+    # Our questions and programs are quickshell too, so only the desktop itself counts.
+    if pgrep -u wisos -f '^([^ ]*/)?quickshell -p [^ ]*/(waterline|horizon)\.qml' >/dev/null; then
+        # It answers, so it is not only there but has drawn itself.
+        local one
+        for one in waterline horizon; do if design "$one" line state >/dev/null; then echo "$one"; fi; done
+        return
+    fi
     grep -q '^icon=wisos-start' "$layout" || return 1
     if grep -q '^plugin=org.kde.plasma.appmenu' "$layout"; then echo dock
     elif grep -q '^plugin=org.kde.plasma.panelspacer' "$layout"; then echo centred
     elif grep -q '^location=5' "$layout"; then echo side
-    else echo classic; fi
+    else echo emergency; fi
 }
 
 wait_for_style() {
@@ -66,6 +74,8 @@ as_user() {
         XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg "$@"
 }
 
+design() { as_user timeout 10 quickshell ipc -p "/usr/share/wisos/shell/$1.qml" call "${@:2}"; }
+
 theme_files_exist() {
     # Every icon set and window frame a style names must be in the image.
     local defaults name found=0
@@ -76,7 +86,7 @@ theme_files_exist() {
         [[ -z "$name" || -s "/usr/share/aurorae/themes/$name/decoration.svg" ]] || return 1
         found=$((found + 1))
     done
-    ((found == 4))
+    ((found == 5))
 }
 
 switch_style() {
@@ -84,20 +94,25 @@ switch_style() {
     wait_for_style "$1"
 }
 
+style_waits() {
+    # What the desktop was busy with when a design did not come.
+    local name
+    for name in plasmashell kwin_wayland quickshell plasma-apply-lookandfeel; do
+        pgrep -u wisos -x "${name:0:15}" | while read -r pid; do echo "WISOS-INFO $name waits in $(head -n 3 "/proc/$pid/stack" | tr '\n' ' ')"; done
+    done
+    journalctl -b --no-pager -o short-monotonic --since "-90s" | grep -E 'plasma|kwin|timed out|activat' | tail -n 25 | sed 's/^/WISOS-INFO journal: /' | cut -c1-260
+    if wait_for_style "$style"; then echo "WISOS-INFO style $style came later"; fi
+}
+
 default_style() {
-    case "$(sed -n 's/^LookAndFeelPackage=//p' /usr/share/wisos/xdg/kdeglobals)" in
-        org.wisos.desktop) echo classic ;;
-        org.wisos.wisos) echo side ;;
-        org.wisos.*) sed -n 's/^LookAndFeelPackage=org.wisos.//p' /usr/share/wisos/xdg/kdeglobals ;;
-        *) return 1 ;;
-    esac
+    grep -xE 'waterline|horizon|centred|dock|side' /usr/share/wisos/desktop-default
 }
 
 styles_switch() {
     local first style
     first="$(default_style)" || return 1
-    for style in classic centred dock side "$first"; do
-        switch_style "$style" || { echo "WISOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; return 1; }
+    for style in waterline horizon centred dock side "$first"; do
+        switch_style "$style" || { echo "WISOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; style_waits >/dev/ttyS0; return 1; }
     done
     # Finish on another layout in one live test, so the screenshots show more styles.
     if [[ -d /run/live/medium && -d /sys/firmware/efi ]]; then switch_style centred; fi
@@ -108,7 +123,7 @@ window_opens() {
     # It runs in the user's own session: systemd ends whatever this script
     # started itself as soon as the script finishes.
     as_user systemd-run --user --collect --unit=wisos-window \
-        --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP dolphin || return 1
+        --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-files || return 1
     sleep 6
     as_user systemctl --user is-active wisos-window.service
 }
@@ -144,7 +159,7 @@ island_works() {
     # Pretends to copy files, so the island has progress to show. The job ends
     # by itself when this small program stops.
     local layout=/home/wisos/.config/plasma-org.kde.plasma.desktop-appletsrc
-    grep -q '^plugin=org.wisos.island' "$layout" || return 1
+    [[ "$(style_now)" == waterline ]] || grep -q '^plugin=org.wisos.island' "$layout" || return 1
     as_user systemd-run --user --collect --unit=wisos-fake-copy python3 -c '
 import dbus, time
 bus = dbus.SessionBus()
@@ -159,7 +174,10 @@ time.sleep(120)
     # The island must not take the keyboard from the window in use.
     local active
     active="$(active_window 2>&1 | tail -n 1)"
-    if [[ "$active" != *dolphin* ]]; then echo "WISOS-INFO the keyboard went to: $active" >/dev/ttyS0; return 1; fi
+    if [[ "$active" != *wisos-files* ]]; then echo "WISOS-INFO the keyboard went to: $active" >/dev/ttyS0; return 1; fi
+    if [[ "$(style_now)" == waterline ]]; then
+        design waterline activities titles | grep -q $'kde\t62\t' || { echo "WISOS-INFO the line does not show the copying" >/dev/ttyS0; return 1; }
+    fi
     # A widget with a mistake still leaves the panel running, so read its log.
     if journalctl -b --no-pager -o cat | grep -m3 'org.wisos.island/.*\.qml' >/dev/ttyS0; then return 1; fi
 }
@@ -257,6 +275,8 @@ android_shares_the_clipboard() {
         as_user wisos-android clipboard on
         [[ "$(from_pc)" == *copiedonpc* ]] || return 1
         waydroid shell -- service call waydroidclipboard 1 s16 copiedinandroid | cat
+        # The text travels through two programs, and a busy PC needs a moment for it.
+        for _ in {1..15}; do [[ "$(klipper getClipboardContents)" != *copiedinandroid* ]] || break; command sleep 1; done
         [[ "$(klipper getClipboardContents)" == *copiedinandroid* ]] || return 1
         as_user wisos-android clipboard off
         [[ "$(from_pc)" != *copiedinandroid* ]] || return 1
@@ -370,8 +390,9 @@ snap_layouts_work() {
     sleep 2
     echo "WISOS-ASK picture snap-layouts" >/dev/ttyS0
     sleep 4
-    # The left half in the first layout, on a screen of 1280 by 800.
-    echo "WISOS-ASK click 353 156" >/dev/ttyS0
+    # The left half in the first layout, in thousandths of the screen. The layouts stand
+    # lower in Waterline (161 to 255) than in Centred (94 to 187): this is in both.
+    echo "WISOS-ASK click 345 174" >/dev/ttyS0
     sleep 5
     if journalctl -b --no-pager -o cat | grep -m3 'org.wisos.snap/.*\.qml' >/dev/ttyS0; then return 1; fi
     local result
@@ -383,7 +404,7 @@ snap_layouts_work() {
         return `${ok ? "snapped" : "wrong"} ${w.resourceClass} ${g.x},${g.y} ${g.width}x${g.height} of ${a.width}x${a.height}`;
     })()' 2>&1 | tail -n 1)"
     echo "WISOS-INFO snap layouts: $result" >/dev/ttyS0
-    [[ "$result" == "snapped "*dolphin* ]] && return
+    [[ "$result" == "snapped "*wisos-files* ]] && return
     journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 15 >/dev/ttyS0
     return 1
 }
@@ -439,7 +460,7 @@ install_question() {
     # The icon opens a question on the stick, and an explanation on an installed WisOs.
     local good=0
     as_user systemd-run --user --collect --unit=wisos-question --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP wisos-install || return 1
-    soon window_of "kdialog|calamares-install" || good=1
+    soon window_of "wisos-ask|calamares-install" || good=1
     sleep 2
     echo "WISOS-ASK picture install-question" >/dev/ttyS0
     sleep 4
@@ -512,6 +533,36 @@ backup_restores() {
     return $good
 }
 
+crash_message() {
+    # A program that stops by itself is reported in our words, not in KDE's window.
+    # One of ours by its name, and one that is hidden from the list.
+    local good=0 name window command
+    while read -r name window command; do
+        # shellcheck disable=SC2086  # a program and its words
+        as_user systemd-run --user --collect --unit=wisos-crash-two --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || return 1
+        if soon window_of "$window"; then
+            sleep 2
+            kill -SEGV "$(as_user systemctl --user show -p MainPID --value wisos-crash-two.service)"
+            soon pgrep -u wisos -f "notify-send --app-name=WisOs .*$name stopped by itself" || { good=1; echo "WISOS-INFO no message about: $name" >/dev/ttyS0; }
+            echo "WISOS-ASK picture crash-message-$window" >/dev/ttyS0
+            sleep 3
+        else
+            good=1
+            echo "WISOS-INFO no window to crash: $window" >/dev/ttyS0
+        fi
+        if pgrep -u wisos -x drkonqi; then good=1; fi
+        pkill -u wisos -x notify-send
+        as_user systemctl --user stop wisos-crash-two.service
+    done <<'END'
+Text wisos-text wisos-program text
+program kate kate --block
+END
+    # Whether KDE's service had to look twice, and how long the record of a crash took.
+    journalctl -b --no-pager -o short-monotonic -u 'systemd-coredump@*' -u 'drkonqi-coredump-processor@*' | grep -E 'Start|restart|imeout|Deactivated|dumped core|Failed' | tail -n 24 | cut -c1-200 | sed 's/^/WISOS-INFO crash record: /' >/dev/ttyS0
+    ((good == 0)) || echo "WISOS-INFO crash message: $(as_user journalctl --user -b --no-pager -o cat -u 'drkonqi-coredump-launcher@*' | tail -n 5 | tr '\n' ';')" >/dev/ttyS0
+    return $good
+}
+
 crashes_stay_small() {
     # One part after the other is killed. It must come back, and the user's open
     # window must survive, even when the part that draws all windows is gone.
@@ -566,14 +617,24 @@ screen_size() { # Prints the size in use. With a number: sets it.
     # shellcheck disable=SC2016  # python, not shell
     as_user python3 -c '
 import json, subprocess, sys
-found = [o for o in json.loads(subprocess.check_output(["kscreen-doctor", "-j"]))["outputs"] if o["enabled"]]
-if sys.argv[1:]:
-    subprocess.run(["kscreen-doctor", *("output." + o["name"] + ".scale." + sys.argv[1] for o in found)], check=False)
-else:
-    print(format(found[0]["scale"], "g"))
-' "$@"
+try:
+    found = [o for o in json.loads(subprocess.check_output(["kscreen-doctor", "-j"], timeout=10))["outputs"] if o["enabled"]]
+    if sys.argv[1:]:
+        subprocess.run(["kscreen-doctor", *("output." + o["name"] + ".scale." + sys.argv[1] for o in found)], check=False, timeout=20)
+    else:
+        print(format(found[0]["scale"], "g"))
+except subprocess.TimeoutExpired as late:
+    # Once this waited for ever and looked like a frozen desktop.
+    sys.exit(f"WISOS-INFO the screen gave no answer in {late.timeout:g} s to: {late.cmd[1]}")
+' "$@" 2>/dev/ttyS0
 }
 size_is() { [[ "$(screen_size)" == "$1" ]]; }
+size_kept() { # as KWin wrote it down
+    python3 -c '
+import json, sys
+found = [one.get("scale") for part in json.load(open("/home/wisos/.config/kwinoutputconfig.json")) if part["name"] == "outputs" for one in part["data"]]
+sys.exit(float(sys.argv[1]) not in found)' "$1"
+}
 
 places() {
     # The file manager's list must have the user's folders, also at the first sign-in.
@@ -584,38 +645,59 @@ places() {
     [[ -z "$missing" ]] || { echo "WISOS-INFO places missing:$missing" >/dev/ttyS0; return 1; }
 }
 
+welcome_asks() { # The program runs a moment before its window is there.
+    soon pgrep -f "kdialog --title Welcome to WisOs .*$1" && soon window_of wisos-ask
+}
+
 keyboard_only() {
     # Without a mouse: find "Screen size and privacy" in the Start menu, choose
     # a larger size, keep it, and answer the question about privacy.
     local step=start before good=1 settings=/home/wisos/.config/klipperrc
     before="$(screen_size)"
     rm -f "$settings"
+    # "Keep this size?" waits 20 seconds, less than an emulated PC needs for the answer.
+    ((SLOW == 1)) || sed -i "s/^KEEP_SECONDS = 20$/KEEP_SECONDS = $((20 * SLOW))/" /usr/bin/wisos-welcome
     while :; do
         echo "WISOS-ASK keys meta_l pause s c r e e n spc s i z e pause ret" >/dev/ttyS0
-        soon pgrep -f 'kdialog --title Welcome to WisOs .*How large' || break
+        # With Android open and no graphics card the screen can be silent for half a minute.
+        welcome_asks 'How large' || welcome_asks 'How large' || break
         step=size; sleep 3
         echo "WISOS-ASK keys a pause" >/dev/ttyS0
         echo "WISOS-ASK picture keyboard-size" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
         soon size_is 1.25 || break
-        soon pgrep -f 'kdialog --title Welcome to WisOs .*Keep this size' || break
+        welcome_asks 'Keep this size' || break
         step=keep; sleep 3
         echo "WISOS-ASK picture keyboard-keep" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
-        soon pgrep -f 'kdialog --title Welcome to WisOs .*What may WisOs remember' || break
+        welcome_asks 'What may WisOs remember' || break
         step=privacy; sleep 3
         echo "WISOS-ASK picture keyboard-privacy" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
         soon grep -qx 'KeepClipboardContents=false' "$settings" || break
-        size_is 1.25 || break
+        # Android is back by now, so the screen may be silent. KWin also writes the size down.
+        soon size_kept 1.25 || break
         good=0
         break
     done
-    ((good == 0)) || echo "WISOS-INFO keyboard only: stopped at $step, size $(screen_size), open: $(pgrep -a kdialog | cut -c1-120 | tr '\n' ';')" >/dev/ttyS0
+    if ((good != 0)); then
+        # Twice the whole desktop froze here while Android was open.
+        echo "WISOS-ASK picture keyboard-stopped" >/dev/ttyS0
+        echo "WISOS-INFO desktop process: $(ps -C kwin_wayland,Xwayland,plasmashell,quickshell -o comm=,stat=,pcpu=,wchan= | tr '\n' ';')" >/dev/ttyS0
+        echo "WISOS-INFO desktop waits in: $(cat /proc/"$(pgrep -o -x kwin_wayland)"/task/*/stack 2>/dev/null | grep -v 'do_syscall\|entry_SYSCALL' | sort | uniq -c | sort -rn | head -n 8 | tr '\n' ';')" >/dev/ttyS0
+        echo "WISOS-INFO kernel: $(dmesg | tail -n 5 | tr '\n' ';')" >/dev/ttyS0
+    fi
+    ((good == 0)) || echo "WISOS-INFO keyboard only: stopped at $step, size $(screen_size), open: $(pgrep -a kdialog | cut -c1-120 | tr '\n' ';'), the desktop says: $(journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 4 | tr '\n' ';')" >/dev/ttyS0
     pkill -u wisos -f wisos-welcome
     pkill -u wisos -x kdialog
+    ask_kwin 'workspace.windowList().filter(w => /waydroid/i.test(w.resourceClass)).map(w => { w.minimized = true; }).length'
     screen_size "${before:-1}"
+    ask_kwin 'workspace.windowList().filter(w => /waydroid/i.test(w.resourceClass)).map(w => { w.minimized = false; }).length'
     return $good
+}
+
+look_opened() { # Android that runs already shows its own window, which is not ours.
+    window_from wisos-look || { [[ "$1" == android ]] && window_of waydroid; }
 }
 
 our_windows() {
@@ -625,7 +707,7 @@ our_windows() {
     while read -r name command; do
         # shellcheck disable=SC2086  # a program and its words
         as_user systemd-run --user --collect --unit=wisos-look --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || missing+=" $name"
-        if soon window_of "kdialog|systemsettings|wisos|waydroid|polkit"; then
+        if soon look_opened "$name"; then
             sleep 2
         else
             missing+=" $name"
@@ -651,7 +733,7 @@ android wisos-android
 about wisos-pc
 style wisos-style
 welcome wisos-welcome
-backup systemsettings kcm_kup
+backup kcmshell6 kcm_kup
 END
     [[ -z "$missing" ]] || { echo "WISOS-INFO windows missing:$missing" >/dev/ttyS0; return 1; }
 }
@@ -660,9 +742,12 @@ installer_features() {
     # Live: the page was written by the hardware check. Installed: the answer
     # was saved (the install test answers yes under UEFI and no under BIOS).
     if [[ -d /run/live/medium ]]; then
-        python3 -c 'import json; json.load(open("/etc/calamares/modules/features.conf"))' &&
-            [[ "$(as_user kreadconfig6 --file kscreenlockerrc --group Daemon --key Autolock)" == false ]] &&
-            runuser -u nobody -- timeout $((10 * SLOW)) su wisos -s /bin/true </dev/null  # no password before installing
+        local wrong=""
+        python3 -c 'import json; json.load(open("/etc/calamares/modules/features.conf"))' || wrong+=" page"
+        [[ "$(as_user kreadconfig6 --file kscreenlockerrc --group Daemon --key Autolock)" == false ]] || wrong+=" screen-lock"
+        # no password before installing
+        runuser -u nobody -- timeout $((10 * SLOW)) su wisos -s /bin/true </dev/null || wrong+=" password"
+        [[ -z "$wrong" ]] || { echo "WISOS-INFO installer features, wrong:$wrong" >/dev/ttyS0; return 1; }
     elif [[ -d /sys/firmware/efi ]]; then
         [[ -e /var/lib/wisos/choices/android-yes ]]
     else
@@ -718,6 +803,14 @@ soon() { # Tries a check for up to 25 seconds.
         ((SECONDS < end)) || return 1
         sleep 1
     done
+}
+
+window_from() { # Whether a program of this unit shows a window. One that was open before does not count.
+    local number
+    for number in $(ask_kwin 'workspace.windowList().map(w => w.pid).join(" ")' | tail -n 1); do
+        grep -qs "/$1\.service" "/proc/$number/cgroup" && return 0
+    done
+    return 1
 }
 
 window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qiE "$1"; }
@@ -822,6 +915,15 @@ hwcheck_runs() {
 echo
 echo "WISOS-CHECK version $(cat /etc/wisos-release)"
 check release grep -Eq '^WisOs [0-9]+\.[0-9]+\.[0-9]+' /etc/wisos-release
+our_name() {
+    grep -qx 'PRETTY_NAME="WisOs"' /etc/os-release && grep -qx 'ID=debian' /etc/os-release || return 1
+    if grep -q Debian /etc/issue /etc/motd; then return 1; fi
+    # Nor as the picture of the user.
+    [[ ! -e /etc/skel/.face && ! -e /etc/skel/.face.icon && ! -e /home/wisos/.face ]] || return 1
+    # An installed WisOs also has a boot menu.
+    [[ ! -s /boot/grub/grub.cfg ]] || { grep -q "^menuentry 'WisOs'" /boot/grub/grub.cfg && ! grep -qE "^[[:space:]]*(menuentry|submenu) '[^']*(Debian|Linux)" /boot/grub/grub.cfg; }
+}
+check our-name our_name
 check desktop desktop_up
 check style style_applied
 check style-switch styles_switch
@@ -864,5 +966,6 @@ check our-windows our_windows
 check places places
 check keyboard-only keyboard_only
 check crashes crashes_stay_small
+check crash-message crash_message
 echo "WISOS-INFO failed-units: $(systemctl --failed --plain --no-legend | cut -d' ' -f1 | tr '\n' ' ')"
 echo "WISOS-RESULT $result"

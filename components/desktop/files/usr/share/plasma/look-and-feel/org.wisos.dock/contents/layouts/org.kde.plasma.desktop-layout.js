@@ -45,10 +45,10 @@ dock.hiding = "dodgewindows";
 var apps = dock.addWidget("org.kde.plasma.icontasks");
 apps.currentConfigGroup = ["General"];
 apps.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
+    "applications:wisos-files.desktop",
     "applications:chromium.desktop",
     "applications:org.kde.discover.desktop",
-    "applications:systemsettings.desktop"
+    "applications:wisos-settings.desktop"
 ]);
 
 dock.addWidget("org.kde.plasma.trash");

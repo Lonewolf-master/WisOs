@@ -1,0 +1,54 @@
+# shellcheck shell=bash
+# The command line of WisOs. First everything that belongs to the user; their own
+# command line stays, if they made one.
+# shellcheck source=/dev/null
+if [[ -r /etc/bash.bashrc ]]; then . /etc/bash.bashrc; fi
+wisos_usual="$PS1"
+# shellcheck source=/dev/null
+if [[ -r ~/.bashrc ]]; then . ~/.bashrc; fi
+case "$PS1" in
+    "$wisos_usual" | *'\u@\h'*) wisos_line=1 ;;
+    *) wisos_line="" ;;
+esac
+
+wisos_start() { # Just before a command runs: when it began.
+    if [[ -n "${wisos_ready:-}" ]]; then wisos_began=$SECONDS wisos_ready=""; fi
+}
+
+wisos_prompt() {
+    local result=$? took=$((SECONDS - ${wisos_began:-$SECONDS})) branch="" note="" design place sign hour
+    design="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop" 2>/dev/null || cat /usr/share/wisos/desktop-default 2>/dev/null)"
+    # Only looks for a branch, so it is quick in large folders too.
+    branch="$(git symbolic-ref --short -q HEAD 2>/dev/null)"
+    if ((result == 130)); then note="stopped"; elif ((result)); then note="did not work ($result)"; fi
+    if ((took > 4)); then note+="${note:+, }$((took / 60)) min $((took % 60)) s"; fi
+    # After a long command it rings; Wis Terminal makes a message of it.
+    if ((took > 10)); then printf '\a'; fi
+    place="${PWD/#$HOME/Home}"
+    place="${place//\//  }"
+    if [[ "$PWD" == / ]]; then place="This PC"; elif [[ "$PWD" != "$HOME"* ]]; then place="This PC$place"; fi
+    # Backslashes and dollars in a folder's name are only text here.
+    place="${place//\\/\\\\}" place="${place//\$/\\\$}" place="${place//\`/\\\`}"
+    branch="${branch//\\/}" branch="${branch//\$/}" branch="${branch//\`/}"
+    sign="≈"
+    if [[ "$design" == horizon ]]; then
+        hour=$((10#$(printf '%(%H)T' -1)))
+        if ((hour > 5 && hour < 19)); then sign="☀"; else sign="☾"; fi
+    fi
+    if ((EUID == 0)); then sign="administrator $sign"; fi
+    PS1="\n\[\e[1;36m\]$place\[\e[0m\]${branch:+  \[\e[35m\]$branch\[\e[0m\]}${note:+  \[\e[33m\]$note\[\e[0m\]}\n\[\e[1;36m\]$sign\[\e[0m\] "
+    wisos_began=$SECONDS wisos_ready=1
+}
+
+if [[ -n "$wisos_line" ]]; then
+    PROMPT_COMMAND="wisos_prompt${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+    trap wisos_start DEBUG
+fi
+unset wisos_usual wisos_line
+
+# A program that is not here: say how to get it, but never install by itself.
+command_not_found_handle() {
+    printf 'There is no program "%s" here.\n' "$1" >&2
+    if command -v wis >/dev/null; then printf 'To look for it: wis search %q\n' "$1" >&2; fi
+    return 127
+}

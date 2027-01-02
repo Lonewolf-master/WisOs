@@ -1,0 +1,38 @@
+# Boot menu of WisOs. The fonts are Atkinson Hyperlegible (SIL OFL), made with grub-mkfont.
+desktop-image: "menu.png"
+desktop-image-scale-method: "crop"
+desktop-image-h-align: "center"
+desktop-image-v-align: "top"
+desktop-color: "#082229"
+title-text: ""
+terminal-font: "WisOs Regular 20"
+
++ boot_menu {
+    left = 50%-280
+    width = 560
+    top = 52%
+    height = 48%-110
+    item_font = "WisOs Regular 20"
+    selected_item_font = "WisOs Regular 20"
+    item_color = "#9dbdb7"
+    selected_item_color = "#eaf2ec"
+    item_height = 34
+    item_padding = 14
+    item_spacing = 6
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    selected_item_pixmap_style = "chosen_*.png"
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 50%-280
+    width = 560
+    top = 100%-70
+    height = 6
+    fg_color = "#3fb8a6"
+    bg_color = "#17444b"
+    border_color = "#17444b"
+    text = ""
+}

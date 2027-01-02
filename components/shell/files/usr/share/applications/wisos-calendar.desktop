@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Calendar
+Comment=Appointments, birthdays and reminders
+Exec=wisos-program calendar
+Icon=wisos-calendar
+Terminal=false
+Categories=Office;Calendar;
+Keywords=appointment;date;day;month;birthday;reminder;event;
+StartupWMClass=wisos-calendar

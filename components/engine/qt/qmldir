@@ -1,0 +1,3 @@
+module org.wisos.engine
+plugin wisosengine
+classname Plugin

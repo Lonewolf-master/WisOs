@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Category": "",
+        "Description": "A lake that lives through your day, with a dock and an island",
+        "Id": "org.wisos.horizon",
+        "Name": "WisOs Horizon",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

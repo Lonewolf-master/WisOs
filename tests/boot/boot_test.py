@@ -22,8 +22,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import tree
 
-REQUIRED = {"release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
-            "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question", "guest", "help-tools", "backup", "crashes", "our-windows", "places", "keyboard-only",
+REQUIRED = {"our-name", "release", "desktop", "style", "style-switch", "theme-files", "firewall", "firewall-service", "apparmor", "network-manager",
+            "installer", "disk-encryption-tool", "hardware-check", "window", "island", "snap-layouts", "first-start", "installer-features", "install-question", "guest", "help-tools", "backup", "crashes", "crash-message", "our-windows", "places", "keyboard-only",
             "document-fonts", "all-letters", "programs-from-elsewhere", "screen-reader", "printing", "compressed-memory", "security-updates",
             "settings-pages", "system-tools", "works-offline", "accounts", "browser"}
 OVMF = Path("/usr/share/OVMF")
@@ -95,13 +95,13 @@ def press(sock_path, names):
         if name == "pause":
             time.sleep(2 if os.access("/dev/kvm", os.R_OK | os.W_OK) else 20)
         else:
-            talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": name}]}})
+            talk(sock_path, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": one} for one in name.split("+")]}})
             time.sleep(0.2)
 
 
 def requests(log):
     """What the test inside the image asks us to do from outside."""
-    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+(?: twice| right)?|keys [a-z_ ]+?)\s*$", log, re.M)
+    return re.findall(r"^WISOS-ASK (picture [a-z-]+|click \d+ \d+(?: twice| right)?|keys [a-z0-9_+ ]+?)\s*$", log, re.M)
 
 
 def fulfil(log, answered, sock_path, out, firmware):

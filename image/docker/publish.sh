@@ -11,6 +11,9 @@ shift 2
 
 names=()
 for tag in "$@"; do names+=(-t "$image:$tag"); done
-docker build -f "$here/Dockerfile" "${names[@]}" "$folder"
+# What the image says about itself ("docker inspect").
+about=(--label "org.opencontainers.image.title=WisOs" --label "org.opencontainers.image.version=${VERSION:-trial}"
+    --label "org.opencontainers.image.description=${ABOUT:-A trial of WisOs}" --label "org.opencontainers.image.revision=${GITHUB_SHA:-unknown}")
+docker build -f "$here/Dockerfile" "${about[@]}" "${names[@]}" "$folder"
 if [[ "${PUSH:-yes}" == no ]]; then exit 0; fi
 for tag in "$@"; do docker push "$image:$tag"; done

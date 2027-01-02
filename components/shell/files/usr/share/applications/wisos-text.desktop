@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Text
+Comment=Write plain texts and programs
+Exec=wisos-program text %f
+Icon=wisos-text
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=editor;write;code;notepad;
+MimeType=text/plain;text/markdown;text/x-log;text/csv;application/json;application/x-shellscript;text/x-python;application/xml;application/yaml;
+StartupWMClass=wisos-text
