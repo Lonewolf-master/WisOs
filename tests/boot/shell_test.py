@@ -344,6 +344,9 @@ install -o wisos /usr/share/wisos/three-pages.pdf /home/wisos/book.pdf; say open
 start wisos-program documents /home/wisos/book.pdf; sleep 9; program documents find river; sleep 2; echo "WISOS-INFO documents $(program documents state)"; say documents sh -c "test \"$(program documents state)\" = 'book.pdf good 1 3 2 width'"
 echo "WISOS-ASK picture documents"; sleep 4; program documents page 3; sleep 2; say documents-page sh -c "case \"$(program documents state)\" in *' good 3 3 '*) ;; *) exit 1;; esac"
 pkill -u wisos -f shell/documents.qml; head -c 300 /home/wisos/Pictures/"a b.png" | as_user tee /home/wisos/bad.pdf >/dev/null; start wisos-program documents /home/wisos/bad.pdf; sleep 8; say documents-damaged sh -c "case \"$(program documents state)\" in 'bad.pdf trouble '*) ;; *) exit 1;; esac"; pkill -u wisos -f shell/documents.qml
+# The parts of this PC and what went wrong.
+start wisos-program devices; sleep 8; echo "WISOS-INFO devices $(program devices state)"; say devices sh -c "case \"$(program devices state)\" in good\ [1-9]*) ;; *) exit 1;; esac"; echo "WISOS-ASK picture devices"; sleep 4
+program devices look true; sleep 2; echo "WISOS-ASK picture devices-problems"; sleep 4; pkill -u wisos -f shell/devices.qml
 as_user python3 -c '
 import math, os, struct, wave
 os.makedirs("/home/wisos/Music/Band", exist_ok=True); os.makedirs("/home/wisos/Videos", exist_ok=True)
@@ -643,7 +646,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 195
+CHECKS = 196
 
 
 def main():

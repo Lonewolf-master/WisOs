@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Devices
+Comment=The parts of this PC, whether they work, and what went wrong
+Exec=wisos-program devices
+Icon=wisos-devices
+Terminal=false
+Categories=System;
+Keywords=hardware;driver;device;manager;log;error;problem;usb;
+StartupWMClass=wisos-devices

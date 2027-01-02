@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 00:47 UTC (2 Jan) | Wis Devices written, for the version after 0.2.0: every part of the PC, whether it has a driver, and what went wrong since the start | Own window; a Rust helper reads Linux's own records (`udevadm`, `journalctl`). It only reads, shows no serial numbers and sends nothing. Tried on the developer PC's devices. Not seen on a WisOs desktop yet |
+| 00:47 UTC (2 Jan) | Wis Archives opens in both designs on GitHub (run 53224514424) | Passed |
 | 00:44 UTC (2 Jan) | Wis Documents written, for the version after 0.2.0: reads PDF, finds words, copies, prints, opens locked ones | Own window around Qt's PDF part (LGPL-3.0/GPL, Debian package `qml6-module-qtquick-pdf`, about 2 MB, used unchanged). Okular stays hidden, for e-books. The quick test now opens a real PDF and a real ZIP. Not seen on a desktop yet |
 | 00:42 UTC (2 Jan) | Wis Archives written, for the version after 0.2.0: looks into packed files, unpacks all or a part, packs as ZIP from the menu of Files | Own window and Rust helper around libarchive's `bsdtar` (BSD licence, Debian package, used unchanged). Nothing is replaced; unpacking happens in a hidden folder and appears when complete. 7 tests with harmful, damaged and locked files. Not seen on a desktop yet |
 | 00:42 UTC (2 Jan) | Freeze test, text size changed again and again: both PCs with our window frame passed, and both with KDE's | The fault did not come back, so our frame is not proven to be the cause. Six complete Android tests now run on the same image, with a record of the window manager if it gets stuck |

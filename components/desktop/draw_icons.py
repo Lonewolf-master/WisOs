@@ -118,6 +118,7 @@ def objects(face):
         "backup": ("blue", fill("M16 46a13 13 0 0 1-1-26 18 18 0 0 1 34 3 12 12 0 0 1-1 23Z", "url(#g)") + line("M32 58V34M22 43l10-10 10 10", sun, 6)),
         "connect": ("coral", box(4, 22, 34, 34, 5, "url(#g)") + fill("M4 30h34v6H4Z", white) + fill("M18 22h6v34h-6Z", white) + line("M30 12h26v26M55 13 42 26", slate[1], 6)),
         "printer": ("steel", box(17, 4, 30, 22, 3, white) + box(4, 21, 56, 27, 7, "url(#g)") + dot(51, 29, 3, tone["green"][1]) + box(15, 36, 34, 24, 3, white) + line("M22 44h20M22 51h14", tone["paper"][2], 3)),
+        "devices": ("green", line("M22 4v10M32 4v10M42 4v10M22 50v10M32 50v10M42 50v10M4 22h10M4 32h10M4 42h10M50 22h10M50 32h10M50 42h10", slate[1], 4) + box(11, 11, 42, 42, 8, "url(#g)") + box(22, 22, 20, 20, 4, white) + dot(32, 32, 4, tone["green"][2])),
         "welcome": ("dusk", box(4, 8, 56, 40, 7, slate[1]) + fill("M9 13h46v30H9Z", "url(#g)") + line("M20 37l6-16 6 16M22 32h8", white, 3.5) + line("M37 37l3.500-9 3.500 9M38 34h5", white, 2.5) + box(20, 52, 24, 6, 3, slate[1])),
         "licence": ("gold", fill("M20 36 14 61l18-8 18 8-6-25Z", tone["coral"][1]) + dot(32, 25, 21, "url(#g)") + dot(32, 25, 14, white) + line("M26 25l4.500 5 8-9", tone["gold"][2])),
     }
@@ -140,6 +141,7 @@ APPS = [
     ("clock", "wisos-clock preferences-system-time"),
     ("calendar", "wisos-calendar office-calendar korganizer"),
     ("notes", "wisos-notes"),
+    ("devices", "wisos-devices"),
     ("calculator", "wisos-calculator accessories-calculator kcalc org.kde.kcalc"),
     ("terminal", "wisos-terminal utilities-terminal konsole org.kde.konsole"),
     ("screenshot", "wisos-screenshot spectacle org.kde.spectacle applets-screenshooter"),
