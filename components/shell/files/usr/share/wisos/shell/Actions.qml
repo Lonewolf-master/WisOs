@@ -12,7 +12,7 @@ Singleton {
     }
 
     function settings(): void {
-        start("systemsettings");
+        ourSettings("");
     }
 
     // Opens a part of the desktop that runs, also from another program such as Settings.
@@ -20,8 +20,9 @@ Singleton {
         Quickshell.execDetached(["/usr/lib/wisos/desktop-open", what]);
     }
 
+    // One page of KDE's that still does the work, without the rest of its window.
     function settingsPage(page: string): void {
-        Quickshell.execDetached(["kstart", "systemsettings", page]);
+        Quickshell.execDetached(["kstart", "kcmshell6", page]);
     }
 
     function networkSettings(): void {

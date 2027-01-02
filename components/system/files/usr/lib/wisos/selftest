@@ -557,6 +557,8 @@ crash_message() {
 Text wisos-text wisos-program text
 program kate kate --block
 END
+    # Whether KDE's service had to look twice, and how long the record of a crash took.
+    journalctl -b --no-pager -o short-monotonic -u 'systemd-coredump@*' -u 'drkonqi-coredump-processor@*' | grep -E 'Start|restart|imeout|Deactivated|dumped core|Failed' | tail -n 24 | cut -c1-200 | sed 's/^/WISOS-INFO crash record: /' >/dev/ttyS0
     ((good == 0)) || echo "WISOS-INFO crash message: $(as_user journalctl --user -b --no-pager -o cat -u 'drkonqi-coredump-launcher@*' | tail -n 5 | tr '\n' ';')" >/dev/ttyS0
     return $good
 }
@@ -694,6 +696,10 @@ keyboard_only() {
     return $good
 }
 
+look_opened() { # Android that runs already shows its own window, which is not ours.
+    window_from wisos-look || { [[ "$1" == android ]] && window_of waydroid; }
+}
+
 our_windows() {
     # Every window of ours opens on the real desktop, and gets its picture taken.
     # Pressing its buttons is tested elsewhere, or by hand.
@@ -701,7 +707,7 @@ our_windows() {
     while read -r name command; do
         # shellcheck disable=SC2086  # a program and its words
         as_user systemd-run --user --collect --unit=wisos-look --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || missing+=" $name"
-        if soon window_of "wisos|waydroid|polkit"; then
+        if soon look_opened "$name"; then
             sleep 2
         else
             missing+=" $name"
@@ -727,7 +733,7 @@ android wisos-android
 about wisos-pc
 style wisos-style
 welcome wisos-welcome
-backup systemsettings kcm_kup
+backup kcmshell6 kcm_kup
 END
     [[ -z "$missing" ]] || { echo "WISOS-INFO windows missing:$missing" >/dev/ttyS0; return 1; }
 }
@@ -797,6 +803,14 @@ soon() { # Tries a check for up to 25 seconds.
         ((SECONDS < end)) || return 1
         sleep 1
     done
+}
+
+window_from() { # Whether a program of this unit shows a window. One that was open before does not count.
+    local number
+    for number in $(ask_kwin 'workspace.windowList().map(w => w.pid).join(" ")' | tail -n 1); do
+        grep -qs "/$1\.service" "/proc/$number/cgroup" && return 0
+    done
+    return 1
 }
 
 window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qiE "$1"; }
@@ -904,6 +918,8 @@ check release grep -Eq '^WisOs [0-9]+\.[0-9]+\.[0-9]+' /etc/wisos-release
 our_name() {
     grep -qx 'PRETTY_NAME="WisOs"' /etc/os-release && grep -qx 'ID=debian' /etc/os-release || return 1
     if grep -q Debian /etc/issue /etc/motd; then return 1; fi
+    # Nor as the picture of the user.
+    [[ ! -e /etc/skel/.face && ! -e /etc/skel/.face.icon && ! -e /home/wisos/.face ]] || return 1
     # An installed WisOs also has a boot menu.
     [[ ! -s /boot/grub/grub.cfg ]] || { grep -q "^menuentry 'WisOs'" /boot/grub/grub.cfg && ! grep -qE "^[[:space:]]*(menuentry|submenu) '[^']*(Debian|Linux)" /boot/grub/grub.cfg; }
 }

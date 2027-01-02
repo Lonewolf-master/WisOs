@@ -1,0 +1,5 @@
+# The first programs in the menu of the older designs. The menu reads this when it
+# is made, before a layout can tell it anything; otherwise it begins with KDE's own.
+[General]
+Prepend=wisos-files.desktop;chromium.desktop;org.kde.discover.desktop;wisos-settings.desktop
+IgnoreDefaults=true

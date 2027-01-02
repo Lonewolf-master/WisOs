@@ -133,7 +133,8 @@ const size=one=>one[5]?.size||[one[2]?340:160,160]
 function svg(name,look,colour,now,values,own){
  const one=find(name);if(!one)return''
  const[w,h]=size(one);W_=w;const p=paint(look,colour,own)
- const back=look==='Clear'||one[5]?.bare?'':`<rect x="1.5" y="1.5" width="${W_-3}" height="${h-3}" rx="23" fill="${p.b}"${look==='Frame'?` stroke="${p.a}" stroke-width="3"`:''}/>`
+ // "Clear" has only a thin dark glass: without it, white letters are lost on a light picture.
+ const back=one[5]?.bare?'':look==='Clear'?`<rect x="1.5" y="1.5" width="${W_-3}" height="${h-3}" rx="23" fill="${p.b}" fill-opacity=".45"/>`:`<rect x="1.5" y="1.5" width="${W_-3}" height="${h-3}" rx="23" fill="${p.b}"${look==='Frame'?` stroke="${p.a}" stroke-width="3"`:''}/>`
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W_} ${h}" font-family="${esc(own.font)}" fill="${p.i}">${back}${one[3](now,values)}</svg>`.replace(/var\(--w([biqdaeh])\)/g,(_,k)=>k==='h'?p.b:k==='e'?(look==='Frame'?p.a:p.d):p[k])
 }
 const names=()=>list.map(one=>({name:one[1],group:one[0],wide:!!one[2],size:size(one),needs:one[4]||'',news:one[5]?.news||'',keys:one[5]?.keys||[],cover:one[5]?.cover||null}))

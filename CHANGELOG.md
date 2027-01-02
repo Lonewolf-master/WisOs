@@ -113,6 +113,14 @@ What is finished, what is being tested and what comes next. Read this first when
 - Wis Archives: looks into packed files and unpacks all or a part. "Unpack here" and "Pack as ZIP" stand in the menu of Files. Nothing that is there is ever replaced.
 - Wis Documents: reads PDF, finds words, copies, prints and opens documents with a password.
 - Wis Devices: every part of the PC, whether it has a driver, and what went wrong since the start.
+- **The search finds the pages of our Settings,** and no button opens KDE's settings window any more.
+- **"What opens what"** offers only programs that are in the list of programs.
+- **Easier to read:** names on the desktop and clear widgets on light pictures, and the names in Horizon's controls.
+- **Stillness** shows only the time; the widgets step aside.
+- **Lock screen:** after a wrong password you can go on typing at once; no letter is lost.
+- **Privacy and design questions** show what you chose before.
+- **About this PC** no longer lists macOS, and the backup window shows only the backup.
+- **Message after a crash:** when the system misses a crash at first, it looks again after 10 seconds.
 - **New README** with pictures, download and install steps.
 - **Wis Text:** letters can be read in dark colours.
 - **Text size with Android open:** on a PC without a graphics card the screen gave no answer, so the size did not change. Android's window now steps aside for that moment and comes back.

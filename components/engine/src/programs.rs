@@ -149,7 +149,8 @@ fn get() -> String {
     let opens: Vec<String> = KINDS.iter().map(|(kind, types)| {
         let able: Vec<_> = programs.iter().filter(|(_, one)| one.has("MimeType", types[0])).collect();
         let now = chosen.get(types[0]).into_iter().flatten().find(|id| programs.contains_key(*id)).map_or("", String::as_str);
-        let options: Vec<String> = able.iter().map(|(id, one)| line(id, one, "")).collect();
+        // What is hidden from the list of programs is not offered here either, unless the user has it in use.
+        let options: Vec<String> = able.iter().filter(|(id, one)| one.says("NoDisplay") != "true" || id.as_str() == now).map(|(id, one)| line(id, one, "")).collect();
         format!("{{\"kind\":{},\"now\":{},\"options\":[{}]}}", quoted(kind), quoted(now), options.join(","))
     }).collect();
     format!("{{\"starts\":[{}],\"opens\":[{}]}}", starts.join(","), opens.join(","))

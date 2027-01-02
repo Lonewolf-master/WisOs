@@ -63,6 +63,10 @@ class Designs(unittest.TestCase):
         for one in SHELL.glob("*.qml"):
             self.assertNotRegex(one.read_text(), r"(?m)^ +function (print|gc|eval|escape|unescape|parseInt|parseFloat|isNaN|isFinite|(en|de)codeURI(Component)?|qsTr\w*|[A-Z]\w*)\(", one.name)
 
+    def test_no_button_opens_the_settings_of_kde(self):
+        for file in sorted(SHELL.glob("*.qml")):
+            self.assertNotIn('"systemsettings"', file.read_text(), file.name)
+
     def test_nothing_hides_our_colours(self):
         """These modules have a "Theme" of their own; without another name it takes the place of ours."""
         for one in SHELL.glob("*.qml"):

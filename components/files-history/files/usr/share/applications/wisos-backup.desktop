@@ -2,7 +2,7 @@
 Type=Application
 Name=Back up my files
 Comment=Keep a copy of your files on another disk
-Exec=systemsettings kcm_kup
+Exec=kcmshell6 kcm_kup
 Icon=kup
 Categories=System;
 Keywords=backup;copy;disk;restore;safe;

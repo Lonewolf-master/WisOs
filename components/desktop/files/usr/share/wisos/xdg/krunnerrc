@@ -1,0 +1,3 @@
+# The search offers the pages of our Settings; KDE's pages lead to KDE's own window.
+[Plugins]
+krunner_systemsettingsEnabled=false

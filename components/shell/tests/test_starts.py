@@ -49,7 +49,8 @@ class Starts(unittest.TestCase):
         for name, text in {
             "fox.desktop": entry("Fox", "x-scheme-handler/https;text/html;"), "sea.desktop": entry("Sea", "x-scheme-handler/https;x-scheme-handler/http;"),
             "text.desktop": entry("Text", "text/plain;"), "gone.desktop": entry("Gone", "text/plain;", "TryExec=not-there-at-all"),
-            "other.desktop": entry("Other", "text/plain;", "OnlyShowIn=GNOME;"), "kde/deep.desktop": entry("Deep", "text/plain;")}.items():
+            "other.desktop": entry("Other", "text/plain;", "OnlyShowIn=GNOME;"), "kde/deep.desktop": entry("Deep", "text/plain;"),
+            "old.desktop": entry("Old", "text/plain;", "NoDisplay=true")}.items():
             (self.apps / name).write_text(text)
         self.auto = self.home / "config/autostart"
 
@@ -91,6 +92,12 @@ class Starts(unittest.TestCase):
     def test_only_programs_that_are_here_can_be_chosen(self):
         self.assertEqual([one["id"] for one in self.kind("texts")["options"]], ["kde-deep.desktop", "text.desktop"])
         self.assertEqual(self.kind("mail"), {"kind": "mail", "now": "", "options": []})
+
+    def test_a_hidden_program_is_only_offered_while_it_is_in_use(self):
+        self.assertNotIn("old.desktop", [one["id"] for one in self.kind("texts")["options"]])
+        (self.home / "config").mkdir()
+        (self.home / "config/mimeapps.list").write_text("[Default Applications]\ntext/plain=old.desktop\n")
+        self.assertIn("old.desktop", [one["id"] for one in self.kind("texts")["options"]])
 
     def test_names_in_the_language_of_the_user(self):
         opens = self.get(LANG="de_DE.UTF-8")["opens"]

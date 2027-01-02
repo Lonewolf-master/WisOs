@@ -119,7 +119,7 @@ ShellRoot {
 
     Component.onCompleted: {
         const names = text => Lately.find(text).map(one => one.name).join("|");
-        const all = [["disturb", "Do not disturb: on or off"], ["DIST mess", "Do not disturb: on or off"], ["timer 10 tea", "Start a timer: 10 minutes, tea"], ["reboot", "Restart…"], ["zzz", ""], ["di", ""]];
+        const all = [["disturb", "Do not disturb: on or off|Settings: Messages and Focus"], ["DIST mess", "Do not disturb: on or off|Settings: Messages and Focus"], ["printer", "Settings: Printers and scanners"], ["timer 10 tea", "Start a timer: 10 minutes, tea"], ["reboot", "Restart…"], ["zzz", ""], ["di", ""]];
         for (const [asked, wanted] of all)
             if (names(asked) !== wanted)
                 console.error(`typing "${asked}" finds "${names(asked)}"`);

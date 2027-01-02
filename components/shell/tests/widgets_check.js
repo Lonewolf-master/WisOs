@@ -19,4 +19,6 @@ for (const { name } of names()) for (const look of looks) for (const colour of O
     }
 }
 for (const one of names()) for (const [what, x, y, wide, high, text] of one.keys) if (x < 0 || y < 0 || x + wide > one.size[0] || y + high > one.size[1] || !what || !text) { console.log("BAD key", one.name, what); process.exit(1); }
+// White letters need something dark behind them, or they are lost on a light picture.
+if (!svg("Memory", "Clear", "Own", new Date(2027, 0, 1), full, own).includes('fill="#101828" fill-opacity')) { console.log("BAD: a clear widget has no glass"); process.exit(1); }
 console.log(names().length, "widgets,", count, "designs");

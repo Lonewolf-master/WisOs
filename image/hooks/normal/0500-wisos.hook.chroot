@@ -61,6 +61,9 @@ for one in /usr/share/applications/*.desktop; do
     fi
 done
 
+# Debian puts its sign into the folder of every new user, as the user's own picture.
+rm -f /etc/skel/.face /etc/skel/.face.icon
+
 # The screen while starting, where a disk password is asked.
 plymouth-set-default-theme wisos
 test "$(plymouth-set-default-theme)" = wisos

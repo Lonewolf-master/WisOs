@@ -69,6 +69,9 @@ Rectangle {
             width: parent.width
             text: tile.name
             font.pixelSize: 13
+            // A long name gets smaller before it is cut.
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 10
         }
 
         Words {
