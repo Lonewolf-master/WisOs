@@ -216,6 +216,13 @@ class ImageConfig(unittest.TestCase):
                     continue
                 self.assertTrue((FILES / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
 
+    def test_the_menu_begins_with_our_programs(self):
+        text = (ROOT / "components/desktop/files/etc/xdg/kicker-extra-favoritesrc").read_text()
+        self.assertIn("IgnoreDefaults=true", text)
+        first = re.search(r"^Prepend=(.+)$", text, re.M)[1].split(";")
+        self.assertEqual(first[0], "wisos-files.desktop")
+        self.assertFalse([one for one in first if "dolphin" in one or "systemsettings" in one])
+
     def test_every_password_question_has_a_plain_text(self):
         # Without a text of our own, KDE shows "run `/usr/lib/wisos/…' as the super user".
         root = Path(__file__).parents[1] / "components"
