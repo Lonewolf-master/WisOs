@@ -148,7 +148,16 @@ Singleton {
                 }
             ];
         const begins = (all, word) => all.toLowerCase().split(/[\s:,.…()-]+/).some(one => one.startsWith(word));
-        return deeds.filter(one => asked.split(/\s+/).every(word => begins(one.name + " " + one.words, word))).slice(0, 2);
+        const fits = text => asked.split(/\s+/).every(word => begins(text, word));
+        const found = deeds.filter(one => fits(one.name + " " + one.words)).slice(0, 2);
+        // Then the pages of our Settings. Enter does not take them unasked: a file may be meant.
+        const pages = Sections.all.filter(page => fits([page.name, page.words, ...page.rows.map(row => row.name)].join(" "))).map(page => ({
+                    name: qsTr("Settings: %1").arg(page.name),
+                    sign: page.sign,
+                    page: page.id,
+                    act: () => Actions.ourSettings(page.id)
+                }));
+        return [...found, ...pages].slice(0, 3);
     }
 
     function refresh(): void {

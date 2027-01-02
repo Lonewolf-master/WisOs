@@ -357,7 +357,7 @@ Column {
                 text: tunnels.count ? qsTr("Change or add one…") : qsTr("Set one up…")
                 onUsed: {
                     extras.done();
-                    Actions.networkSettings();
+                    Actions.ourSettings("network");
                 }
             }
         }

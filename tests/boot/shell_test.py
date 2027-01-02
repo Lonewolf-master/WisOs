@@ -99,7 +99,7 @@ echo "WISOS-ASK keys equal 1 2 minus 5"; sleep 7
 echo "WISOS-ASK picture sum"; sleep 4
 line titles | head -n 3; say sum sh -c "echo '$(line titles | head -n 1)' | grep -qw 7"
 # Something that can be done by typing it, and the web below; then out again.
-echo "WISOS-ASK keys backspace backspace backspace backspace backspace d i s t u r b"; sleep 5; echo "WISOS-ASK picture typed-deed"; sleep 4; echo "WISOS-INFO below the deed: $(line titles | head -n 2 | tr "\n" "|")"; echo "WISOS-ASK keys ret"; sleep 2
+echo "WISOS-ASK keys backspace backspace backspace backspace backspace d i s t u r b"; sleep 5; echo "WISOS-ASK picture typed-deed"; sleep 4; echo "WISOS-INFO below the deed: $(line titles | head -n 2 | tr "\n" "|")"; say search-not-kde sh -c "! echo '$(line titles | tr '\n' '|')' | grep -q Notifications"; echo "WISOS-ASK keys ret"; sleep 2
 say typed-deed test "$(notices isQuiet)" = true; notices quiet false
 line rise programs; sleep 3; echo "WISOS-ASK picture programs-lately"; sleep 4
 echo "WISOS-ASK keys esc"; sleep 2
@@ -359,7 +359,7 @@ start wisos-screenshot; sleep 9; echo "WISOS-INFO screenshot: $(program shot sta
 program shot choose 100 100 400 300; sleep 2; echo "WISOS-ASK picture screenshot"; sleep 4; program shot take save; sleep 4
 say shot-saved sh -c "file /home/wisos/Pictures/Screenshots/*.png | grep -q '400 x 300'"; say shot-leaves sh -c "! pgrep -u wisos -f shell/shot.qml && ! ls -d /run/user/1000/wisos-shot.*"
 start wisos-program clock; sleep 7; program clock timer 4; sleep 2; program clock display timer; sleep 1; echo "WISOS-ASK picture clock"; sleep 6; say timer-rings pgrep -u wisos -f 'notify-send --app-name=Clock'; echo "WISOS-ASK picture clock-rings"; sleep 4; pkill -u wisos -f app-name=Clock; pkill -u wisos -f shell/clock.qml
-start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 3; echo "WISOS-ASK picture terminal-window"; sleep 4; pkill -u wisos -f wisos-terminal-window; sleep 2
+seen="$(as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows shown)"; start wisos-terminal-window; sleep 7; say terminal-window sh -c "pgrep -u wisos -f terminal/bashrc"; echo "WISOS-ASK keys e c h o spc h i spc minus minus spc w i s o s ret"; sleep 9; echo "WISOS-ASK picture terminal-window"; sleep 6; say terminal-seen test "$(as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call windows shown)" -gt "$seen"; pkill -u wisos -f wisos-terminal-window; sleep 2
 # The panels behind the quick controls.
 nmcli connection add type wireguard ifname wgtest con-name "Work" autoconnect no wireguard.private-key "$(head -c 32 /dev/urandom | base64)" ipv4.method manual ipv4.addresses 10.8.0.2/32 ipv6.method disabled
 missing=0
@@ -635,7 +635,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 182
+CHECKS = 184
 
 
 def main():

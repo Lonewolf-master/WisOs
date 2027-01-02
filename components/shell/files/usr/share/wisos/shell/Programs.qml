@@ -134,7 +134,8 @@ Item {
                 if (programs.searching)
                     engine.active = true;
                 list.currentIndex = 0;
-                programs.deed = Lately.find(text).length && !programs.isProgram(text) ? 0 : -1;
+                const first = Lately.find(text)[0];
+                programs.deed = first && !first.page && !programs.isProgram(text) ? 0 : -1;
             }
             onAccepted: programs.accept()
             Keys.onDownPressed: programs.step(1)
@@ -420,7 +421,8 @@ Item {
             leftPadding: 12
             topPadding: 8
             bottomPadding: 4
-            text: section
+            // KDE's search calls our store by another name.
+            text: section === "Software Center" ? qsTr("Program store") : section
             color: Theme.soft
             font.pixelSize: 13
         }
