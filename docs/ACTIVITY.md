@@ -6,7 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
-| 00:52 UTC (2 Jan) | Android test of image 30c23be again: 4 of 5 ended PCs failed, 1 passed | Not a dead desktop: it answers again after the Android app is gone. Without a graphics card KWin draws with the processor; its two drawing threads are at 97 % while Android sends new pictures all the time, and the test PC has two processors. The next round measures what makes it expensive |
+| 00:52 UTC (2 Jan) | Android test of image 30c23be again: 4 of 5 ended PCs failed, 1 passed | Not a dead desktop: in one of them it answered again a little later, by itself. Without a graphics card KWin draws with the processor; its two drawing threads are at 97 % while Android sends new pictures all the time, and the test PC has two processors. The next round measures what makes it expensive |
 | 00:52 UTC (2 Jan) | Window test of 795058d failed: a function was called `print`, which Qt keeps for itself | Renamed. `test_desktop.py` now refuses such names before a push |
 | 00:47 UTC (2 Jan) | Wis Devices written, for the version after 0.2.0: every part of the PC, whether it has a driver, and what went wrong since the start | Own window; a Rust helper reads Linux's own records (`udevadm`, `journalctl`). It only reads, shows no serial numbers and sends nothing. Tried on the developer PC's devices. Not seen on a WisOs desktop yet |
 | 00:47 UTC (2 Jan) | Wis Archives opens in both designs on GitHub (run 53224514424) | Passed |
