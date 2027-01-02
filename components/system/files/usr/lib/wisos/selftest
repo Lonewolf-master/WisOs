@@ -93,6 +93,16 @@ switch_style() {
     wait_for_style "$1"
 }
 
+style_waits() {
+    # What the desktop was busy with when a design did not come.
+    local name
+    for name in plasmashell kwin_wayland quickshell plasma-apply-lookandfeel; do
+        pgrep -u wisos -x "${name:0:15}" | while read -r pid; do echo "WISOS-INFO $name waits in $(head -n 3 "/proc/$pid/stack" | tr '\n' ' ')"; done
+    done
+    journalctl -b --no-pager -o short-monotonic --since "-90s" | grep -E 'plasma|kwin|timed out|activat' | tail -n 25 | sed 's/^/WISOS-INFO journal: /' | cut -c1-260
+    if wait_for_style "$style"; then echo "WISOS-INFO style $style came later"; fi
+}
+
 default_style() {
     grep -xE 'waterline|horizon|centred|dock|side' /usr/share/wisos/desktop-default
 }
@@ -101,7 +111,7 @@ styles_switch() {
     local first style
     first="$(default_style)" || return 1
     for style in waterline horizon centred dock side "$first"; do
-        switch_style "$style" || { echo "WISOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; return 1; }
+        switch_style "$style" || { echo "WISOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; style_waits >/dev/ttyS0; return 1; }
     done
     # Finish on another layout in one live test, so the screenshots show more styles.
     if [[ -d /run/live/medium && -d /sys/firmware/efi ]]; then switch_style centred; fi
@@ -522,18 +532,29 @@ backup_restores() {
 
 crash_message() {
     # A program that stops by itself is reported in our words, not in KDE's window.
-    local good=1
-    as_user systemd-run --user --collect --unit=wisos-crash-two --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP kate --block || return 1
-    if soon window_of kate; then
-        sleep 2
-        kill -SEGV "$(as_user systemctl --user show -p MainPID --value wisos-crash-two.service)"
-        if soon pgrep -u wisos -f 'notify-send --app-name=WisOs .*stopped by itself'; then good=0; fi
-        echo "WISOS-ASK picture crash-message" >/dev/ttyS0
-        sleep 3
-    fi
-    if pgrep -u wisos -x drkonqi; then good=1; fi
+    # One of ours by its name, and one that is hidden from the list.
+    local good=0 name window command
+    while read -r name window command; do
+        # shellcheck disable=SC2086  # a program and its words
+        as_user systemd-run --user --collect --unit=wisos-crash-two --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || return 1
+        if soon window_of "$window"; then
+            sleep 2
+            kill -SEGV "$(as_user systemctl --user show -p MainPID --value wisos-crash-two.service)"
+            soon pgrep -u wisos -f "notify-send --app-name=WisOs .*$name stopped by itself" || { good=1; echo "WISOS-INFO no message about: $name" >/dev/ttyS0; }
+            echo "WISOS-ASK picture crash-message-$window" >/dev/ttyS0
+            sleep 3
+        else
+            good=1
+            echo "WISOS-INFO no window to crash: $window" >/dev/ttyS0
+        fi
+        if pgrep -u wisos -x drkonqi; then good=1; fi
+        pkill -u wisos -x notify-send
+        as_user systemctl --user stop wisos-crash-two.service
+    done <<'END'
+Text wisos-text wisos-program text
+program kate kate --block
+END
     ((good == 0)) || echo "WISOS-INFO crash message: $(as_user journalctl --user -b --no-pager -o cat -u 'drkonqi-coredump-launcher@*' | tail -n 5 | tr '\n' ';')" >/dev/ttyS0
-    pkill -u wisos -x notify-send
     return $good
 }
 

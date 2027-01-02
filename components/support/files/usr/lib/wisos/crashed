@@ -14,7 +14,9 @@ import time
 from pathlib import Path
 
 # The parts that draw the desktop come back by themselves.
-DESKTOP = {"kwin_wayland", "plasmashell", "quickshell"}
+DESKTOP = {"kwin_wayland", "plasmashell", "waterline", "horizon"}
+# Our programs are called like the file they show, except these.
+OTHER_NAMES = {"shot": "screenshot"}
 QUIET = 60  # seconds in which the same program is not reported again
 
 
@@ -26,18 +28,24 @@ def read(connection):
     return json.loads(b"".join(parts))
 
 
+def part_of(crash):
+    """What crashed. Our desktops and our own programs all run in "quickshell"; the file they show tells which."""
+    part = Path(str(crash.get("COREDUMP_EXE", ""))).name
+    shown = re.search(r"/wisos/shell/([a-z]+)\.qml", str(crash.get("COREDUMP_CMDLINE", "")))
+    return shown[1] if part == "quickshell" and shown else part
+
+
 def program_folders():
     home = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
     shared = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
     return [Path(one) / "applications" for one in (home, *shared.split(":")) if str(one)]
 
 
-def program(exe, unit=""):
+def program(exe, unit="", wanted=""):
     """Name and file of the program in the list of programs, or None."""
     # Programs run in a unit that carries their name: app-org.kde.kate@1234.service
     named = re.match(r"app-(?:[a-z]+-)?(.+?)(?:@[^@]*)?\.(?:service|scope)$", unit.replace(r"\x2d", "-"))
-    wanted, seen = named[1] if named else "", set()
-    found = None
+    wanted, seen, found = wanted or (named[1] if named else ""), set(), None
     for folder in program_folders():
         for file in sorted(folder.glob("*.desktop")):
             if file.name in seen:
@@ -46,8 +54,13 @@ def program(exe, unit=""):
             text = file.read_text(errors="replace").split("\n[", 1)[0]
             value = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
             command = re.sub(r"^env(\s+\S+=\S*)*\s+", "", value.get("Exec", "")).split(" ")[0].strip('"')
-            if value.get("NoDisplay") == "true" or not value.get("Name"):
+            if not value.get("Name"):
                 continue
+            if value.get("NoDisplay") == "true":
+                # Hidden by us because ours took its place. It still has windows, when another program opens it.
+                if value.get("X-WisOs-Named") != "true":
+                    continue
+                value["Name"] = "A program"
             if file.stem == wanted:
                 return value["Name"], file.stem
             if found is None and command and Path(command).name == Path(exe).name:
@@ -73,12 +86,17 @@ def main():
     with socket.socket(fileno=3) as connection:
         crash = read(connection)
     exe = str(crash.get("COREDUMP_EXE", ""))
-    part, number = Path(exe).name, str(crash.get("COREDUMP_PID", ""))
+    part, number = part_of(crash), str(crash.get("COREDUMP_PID", ""))
     if number.isdigit():
         # Notes the program left for KDE's own window.
         for left in (Path.home() / ".cache/kcrash-metadata").glob(f"*.{number}.ini"):
             left.unlink(missing_ok=True)
-    found = (None, None) if part in DESKTOP else program(exe, str(crash.get("COREDUMP_USER_UNIT", "")))
+    if part in DESKTOP:
+        found = None, None
+    elif Path(exe).name == "quickshell":
+        found = program("", wanted=f"wisos-{OTHER_NAMES.get(part, part)}")
+    else:
+        found = program(exe, str(crash.get("COREDUMP_USER_UNIT", "")))
     # Helpers in the background have no name that would mean anything to the user.
     if not found or not is_new(part):
         return 0

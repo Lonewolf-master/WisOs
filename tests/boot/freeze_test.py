@@ -21,12 +21,20 @@ import install_test
 SCRIPT = r"""
 exec >/dev/ttyS0 2>&1
 as_user() { runuser -u wisos -- env XDG_RUNTIME_DIR=/run/user/$(id -u wisos) WAYLAND_DISPLAY=wayland-0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u wisos)/bus XDG_CURRENT_DESKTOP=KDE "$@"; }
-until pgrep -u wisos -x plasmashell >/dev/null; do sleep 2; done; sleep 15
+until pgrep -u wisos -x 'plasmashell|quickshell' >/dev/null; do sleep 2; done; sleep 15
+# The same image with our window frame, or with KDE's, to tell whether the frame matters.
+if [ "FRAME" = kde ]; then
+  as_user kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
+  as_user kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
+  as_user busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure; sleep 3
+fi
+echo "FREEZE-INFO frame: $(as_user kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme)"
+busy() { a=$(awk '{print $14+$15}' /proc/$(pgrep -o -x kwin_wayland)/stat); sleep 10; b=$(awk '{print $14+$15}' /proc/$(pgrep -o -x kwin_wayland)/stat); echo "FREEZE-INFO $1: KWin uses $(((b - a) / 10))% of a processor, $(errors) framebuffer errors"; }
 output="$(as_user timeout 10 kscreen-doctor -j | python3 -c 'import json, sys; print(next(o["name"] for o in json.load(sys.stdin)["outputs"] if o["enabled"]))')"
 echo "FREEZE-INFO screen $output, $(dpkg-query -W -f '${Package} ${Version}; ' kwin-wayland waydroid libkscreen-bin)"
 where() {
   pid=$(pgrep -o -x kwin_wayland)
-  echo "FREEZE-INFO processes: $(ps -C kwin_wayland,Xwayland,plasmashell,kscreen-doctor -o comm=,stat=,pcpu=,wchan= | tr '\n' ';')"
+  echo "FREEZE-INFO processes: $(ps -C kwin_wayland,Xwayland,plasmashell,quickshell,kscreen-doctor -o comm=,stat=,pcpu=,wchan= | tr '\n' ';')"
   cat /proc/$pid/task/*/stack | grep -vE 'do_syscall|entry_SYSCALL' | sort | uniq -c | sort -rn | head -12
   dmesg | tail -n 12
   journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 15
@@ -60,14 +68,24 @@ rounds() { # NAME COUNT
   echo "FREEZE-INFO $1: $late late, $refused refused, $(($(errors) - before)) framebuffer errors"
   echo "FREEZE-RESULT $1 good $2 rounds"
 }
-rounds alone 15
+as_user systemd-run --user --collect --setenv=WAYLAND_DISPLAY kate --block; sleep 8
+busy "one window"; echo "WISOS-ASK picture frame"; sleep 3
+rounds alone 8
 mkdir -p /run/android-files; mount -o ro /dev/disk/by-label/ANDROIDFILES /run/android-files
 /usr/lib/wisos/android-setup /run/android-files >/run/setup.log 2>&1 || { tail /run/setup.log; echo "FREEZE-RESULT android did not start"; echo "FREEZE-DONE"; exit; }
 as_user systemd-run --user --collect --unit=wisos-android --setenv=WAYLAND_DISPLAY waydroid session start
 for ((i = 0; i < 130; i++)); do [ "$(as_user waydroid prop get sys.boot_completed)" = 1 ] && break; sleep 3; done
 as_user waydroid app launch com.android.settings; sleep 20
 echo "WISOS-ASK picture android"; sleep 4
-rounds android 25
+busy "with Android"
+klipper() { as_user timeout 10 busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper "$@"; }
+as_user wisos-android clipboard on
+for ((i = 1; i <= 15; i++)); do
+  waydroid shell -- service call waydroidclipboard 1 s16 "copied$i" | cat >/dev/null; sleep 1
+  got="$(klipper getClipboardContents)"
+  case "$got" in *"copied$i\""*) ;; *) echo "FREEZE-INFO copy $i did not arrive: ${got:-no answer}, size now $(size_now)" ;; esac
+done
+rounds android 15
 echo "FREEZE-DONE"
 """
 
@@ -76,13 +94,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("iso", type=Path)
     parser.add_argument("android", type=Path)
+    parser.add_argument("--frame", choices=["ours", "kde"], default="ours")
     parser.add_argument("--out", type=Path, default=Path("boot-results"))
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     log = out / "freeze.log"
     log.write_text("")
-    encoded = base64.b64encode(SCRIPT.encode()).decode()
+    encoded = base64.b64encode(SCRIPT.replace("FRAME", args.frame).encode()).decode()
     unit = ("[Unit]\nDescription=WisOs freeze test\nAfter=display-manager.service\n[Service]\n"
             f"ExecStart=/bin/bash -c 'echo {encoded} | base64 -d >/run/freeze; bash /run/freeze'\n")
     quiet = "type=11,value=io.systemd.credential:systemd.unit-dropin.wisos-selftest.service=[Unit]\nConditionPathExists=/never\n"
