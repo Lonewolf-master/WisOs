@@ -323,8 +323,9 @@ ShellRoot {
         IpcHandler {
             target: "program"
 
+            // "blank": it is open, but its page is not drawn.
             function state(): string {
-                return [Reader.name || "-", window.locked ? "locked" : window.good ? "good" : paper.status === PdfDocument.Error ? "trouble" : "empty", view.currentPage + 1, paper.pageCount, what.text ? view.searchModel.count : "-", window.fits].join(" ");
+                return [Reader.name || "-", window.locked ? "locked" : window.good ? (view.currentPageRenderingStatus === Image.Ready ? "good" : "blank") : paper.status === PdfDocument.Error ? "trouble" : "empty", view.currentPage + 1, paper.pageCount, what.text ? view.searchModel.count : "-", window.fits].join(" ");
             }
 
             function page(number: int): void {

@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:45 UTC (2 Jan) | Next version: desktop test 6f86321, all 202 checks passed | The pictures showed that Documents found words but left every page white: Debian keeps the part that draws PDF pages in a package of its own (qt6-image-formats-plugin-pdf). Added; both tests now say "good" only when the page is drawn |
 | 10:27 UTC (2 Jan) | Next version: "About this PC" | On an installed WisOs with little memory it said that WisOs cannot be installed. It now says that the PC has less than WisOs needs |
 | 09:53 UTC (2 Jan) | Next version: joined with the repairs of 0.2.0 | The two open faults in Archives and the file chooser were faults of the test: it looked for "Trip (1)" where "Trip (2)" is right, and it asked for a file and left at once, so our window rightly closed. Both corrected, with a new check that the window goes when the browser goes |
 | 09:50 UTC (2 Jan) | Merged 0.2.0 into main (pull request 20) | Every test of 84a0c54 passed: start and install with BIOS and UEFI, Android, signed updates, portable SSD, 185 checks of the desktop. GitHub builds and publishes it now |

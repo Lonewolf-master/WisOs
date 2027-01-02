@@ -43,6 +43,8 @@ attr
 qml6-module-org-kde-syntaxhighlighting
 qml6-module-qtmultimedia
 qml6-module-qtquick-pdf
+# Without it a PDF opens, but its pages stay white.
+qt6-image-formats-plugin-pdf
 python3-pil
 gir1.2-gtk-3.0
 gir1.2-vte-2.91

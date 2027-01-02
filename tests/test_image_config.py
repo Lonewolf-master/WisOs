@@ -216,6 +216,12 @@ class ImageConfig(unittest.TestCase):
                     continue
                 self.assertTrue((FILES / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
 
+    def test_pages_of_a_pdf_can_be_drawn(self):
+        """Without the second package a PDF opens and can be searched, but every page stays white."""
+        packages = (ROOT / "platform/common/package-lists/desktop.list.chroot").read_text().split("\n")
+        self.assertIn("qml6-module-qtquick-pdf", packages)
+        self.assertIn("qt6-image-formats-plugin-pdf", packages)
+
     def test_the_menu_begins_with_our_programs(self):
         text = (ROOT / "components/desktop/files/etc/xdg/kicker-extra-favoritesrc").read_text()
         self.assertIn("IgnoreDefaults=true", text)
