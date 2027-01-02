@@ -621,9 +621,11 @@ echo "WISOS-INFO horizon: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smap
 # For the style chooser: no windows, no song.
 pkill -f /run/player.py; pkill -u wisos -x kcalc; as_user wisos-activity photos --end; echo "WISOS-ASK click 560 560"; sleep 5; echo "WISOS-ASK picture horizon-installer"; sleep 4
 # Another style and back.
-style side; sleep 10
+rm -f /home/wisos/.face /home/wisos/.face.icon; style side; sleep 10
 echo "WISOS-ASK keys meta_l"; sleep 4; echo "WISOS-ASK picture side-programs"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
 say other-style sh -c "pgrep -u wisos -x plasmashell && ! pgrep -u wisos -f 'quickshell -p [^ ]*/(waterline|horizon)[.]qml'"
+first=/home/wisos/.config/kactivitymanagerd-statsrc; echo "WISOS-INFO first in the menu: $(grep -m2 ordering $first | tr '\n' ' ')"
+say menu-ours sh -c "grep -q wisos-files $first && ! grep -qE 'dolphin|systemsettings' $first"
 echo "WISOS-ASK picture side"; sleep 4
 style waterline; sleep 10
 say back-again sh -c "pgrep -u wisos -x quickshell && ! pgrep -u wisos -x plasmashell"
@@ -641,7 +643,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 184
+CHECKS = 185
 
 
 def main():

@@ -918,6 +918,8 @@ check release grep -Eq '^WisOs [0-9]+\.[0-9]+\.[0-9]+' /etc/wisos-release
 our_name() {
     grep -qx 'PRETTY_NAME="WisOs"' /etc/os-release && grep -qx 'ID=debian' /etc/os-release || return 1
     if grep -q Debian /etc/issue /etc/motd; then return 1; fi
+    # Nor as the picture of the user.
+    [[ ! -e /etc/skel/.face && ! -e /etc/skel/.face.icon && ! -e /home/wisos/.face ]] || return 1
     # An installed WisOs also has a boot menu.
     [[ ! -s /boot/grub/grub.cfg ]] || { grep -q "^menuentry 'WisOs'" /boot/grub/grub.cfg && ! grep -qE "^[[:space:]]*(menuentry|submenu) '[^']*(Debian|Linux)" /boot/grub/grub.cfg; }
 }

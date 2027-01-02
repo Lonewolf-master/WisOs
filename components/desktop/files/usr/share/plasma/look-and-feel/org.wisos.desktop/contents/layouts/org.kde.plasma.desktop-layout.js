@@ -15,6 +15,8 @@ bar.floating = false;
 var start = bar.addWidget("org.kde.plasma.kickoff");
 start.currentConfigGroup = ["General"];
 start.writeConfig("icon", "wisos-start");
+// Otherwise the menu begins with KDE's own programs.
+start.writeConfig("favorites", ["wisos-files.desktop", "chromium.desktop", "org.kde.discover.desktop", "wisos-settings.desktop"]);
 
 var apps = bar.addWidget("org.kde.plasma.icontasks");
 apps.currentConfigGroup = ["General"];
