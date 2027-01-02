@@ -11,4 +11,5 @@ if quickshell ipc -p "$config" call settings page "${page:-general}" >/dev/null 
 design="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop" 2>/dev/null || cat /usr/share/wisos/desktop-default 2>/dev/null)"
 if ! compgen -G '/dev/dri/renderD*' >/dev/null; then export QT_QUICK_BACKEND=software; fi
 export WISOS_DESIGN="$design" WISOS_PAGE="$page"
+if [[ -z "${WISOS_CRASHES:-}" ]]; then export QS_DISABLE_CRASH_HANDLER=1; fi
 exec quickshell -p "$config"

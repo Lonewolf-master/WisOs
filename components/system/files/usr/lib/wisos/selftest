@@ -522,18 +522,29 @@ backup_restores() {
 
 crash_message() {
     # A program that stops by itself is reported in our words, not in KDE's window.
-    local good=1
-    as_user systemd-run --user --collect --unit=wisos-crash-two --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP kate --block || return 1
-    if soon window_of kate; then
-        sleep 2
-        kill -SEGV "$(as_user systemctl --user show -p MainPID --value wisos-crash-two.service)"
-        if soon pgrep -u wisos -f 'notify-send --app-name=WisOs .*stopped by itself'; then good=0; fi
-        echo "WISOS-ASK picture crash-message" >/dev/ttyS0
-        sleep 3
-    fi
-    if pgrep -u wisos -x drkonqi; then good=1; fi
+    # One of ours by its name, and one that is hidden from the list.
+    local good=0 name window command
+    while read -r name window command; do
+        # shellcheck disable=SC2086  # a program and its words
+        as_user systemd-run --user --collect --unit=wisos-crash-two --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || return 1
+        if soon window_of "$window"; then
+            sleep 2
+            kill -SEGV "$(as_user systemctl --user show -p MainPID --value wisos-crash-two.service)"
+            soon pgrep -u wisos -f "notify-send --app-name=WisOs .*$name stopped by itself" || { good=1; echo "WISOS-INFO no message about: $name" >/dev/ttyS0; }
+            echo "WISOS-ASK picture crash-message-$window" >/dev/ttyS0
+            sleep 3
+        else
+            good=1
+            echo "WISOS-INFO no window to crash: $window" >/dev/ttyS0
+        fi
+        if pgrep -u wisos -x drkonqi; then good=1; fi
+        pkill -u wisos -x notify-send
+        as_user systemctl --user stop wisos-crash-two.service
+    done <<'END'
+Text wisos-text wisos-program text
+program kate kate --block
+END
     ((good == 0)) || echo "WISOS-INFO crash message: $(as_user journalctl --user -b --no-pager -o cat -u 'drkonqi-coredump-launcher@*' | tail -n 5 | tr '\n' ';')" >/dev/ttyS0
-    pkill -u wisos -x notify-send
     return $good
 }
 

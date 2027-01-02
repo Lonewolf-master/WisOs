@@ -56,6 +56,22 @@ class Crashed(unittest.TestCase):
     def test_helpers_are_quiet(self):
         self.assertEqual(self.crash(COREDUMP_EXE="/usr/bin/helper") + self.crash(COREDUMP_EXE="/usr/libexec/unknown"), "")
 
+    def test_our_programs_are_not_the_desktop(self):
+        (self.home / "data/applications/wisos-files.desktop").write_text("[Desktop Entry]\nName=Wis Files\nExec=wisos-files %u\n")
+        ours = "/usr/bin/quickshell -p /usr/share/wisos/shell/"
+        text = self.crash(COREDUMP_EXE="/usr/bin/quickshell", COREDUMP_CMDLINE=ours + "files.qml")
+        self.assertIn("Wis Files stopped by itself", text)
+        self.assertIn("kstart --application wisos-files", text)
+        self.assertNotIn("The desktop", text)
+        # A question has no name; the program that asked shows it again in another way.
+        self.assertEqual(self.crash(COREDUMP_EXE="/usr/bin/quickshell", COREDUMP_CMDLINE=ours + "ask.qml"), text)
+
+    def test_a_hidden_program_with_windows(self):
+        (self.home / "data/applications/org.kde.dolphin.desktop").write_text("[Desktop Entry]\nNoDisplay=true\nX-WisOs-Named=true\nName=Dolphin\nExec=dolphin %u\n")
+        text = self.crash(COREDUMP_EXE="/usr/bin/dolphin")
+        self.assertIn("A program stopped by itself", text)
+        self.assertNotIn("Dolphin", text)
+
     def test_old_notes_go(self):
         notes = self.home / ".cache/kcrash-metadata"
         notes.mkdir(parents=True)
