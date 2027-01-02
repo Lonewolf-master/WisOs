@@ -135,7 +135,7 @@ What is finished, what is being tested and what comes next. Read this first when
 
 ### Changed
 - Our own programs open folders, pictures, texts, songs and films. KDE's versions are hidden from the list and no longer hold the keys (Windows key with E and I, Print, Ctrl+Alt+T).
-- Questions and messages of WisOs programs have our own window. Programs that are still KDE's wear our colours and window frames, light and dark.
+- Questions and messages of WisOs programs have our own window. Programs that are still KDE's wear our colours, light and dark. The window frame is KDE's in our colours for now.
 - "Show in folder" of a browser opens our Files with the file chosen.
 - Quick checks run side by side: about 9 seconds instead of 14.
 - Each push builds once. Pull requests no longer start a second build.
