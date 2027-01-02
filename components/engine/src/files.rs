@@ -69,7 +69,11 @@ fn look(one: &Value, removable: bool, found: &mut Vec<Drive>) {
     }
     let size = whole(one.get("size"));
     let label = one.get("label").text();
-    let name = if label.is_empty() { format!("{:.0} GB", size / 1e9) } else { label.to_owned() };
+    let name = match label {
+        "" if size < 1e9 => format!("{:.0} MB", size / 1e6),
+        "" => format!("{:.0} GB", size / 1e9),
+        _ => label.to_owned(),
+    };
     let url = places.first().map_or(String::new(), |place| address::of(place.as_ref()));
     let shown = format!(
         "{{\"device\":{},\"name\":{},\"size\":{size:.0},\"free\":{:.0},\"url\":{},\"removable\":{removable}}}",

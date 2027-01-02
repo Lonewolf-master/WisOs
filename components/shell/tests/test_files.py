@@ -107,11 +107,12 @@ class Files(unittest.TestCase):
         rows = [{"path": "/dev/sda", "children": [
                     {"path": "/dev/sda1", "fstype": "vfat", "mountpoints": ["/boot/efi"], "parttypename": "EFI System"},
                     {"path": "/dev/sda2", "fstype": "ext4", "mountpoints": ["/"], "size": 5},
-                    {"path": "/dev/sda3", "fstype": "ntfs", "mountpoints": [None], "size": 2e11}]},
+                    {"path": "/dev/sda3", "fstype": "ntfs", "mountpoints": [None], "size": 2e11},
+                    {"path": "/dev/sda4", "fstype": "ext4", "mountpoints": [None], "size": 3e6}]},
                 {"path": "/dev/sdb", "rm": True, "children": [{"path": "/dev/sdb1", "fstype": "exfat", "label": "My stick", "mountpoints": ["/media/me/My stick"], "size": 8e9}]}]
         (self.side / "said-lsblk").write_text(json.dumps({"blockdevices": rows}))
         found = self.ask("places")["drives"]
-        self.assertEqual([(one["name"], one["url"], one["removable"]) for one in found], [("My stick", "file:///media/me/My%20stick", True), ("200 GB", "", False)])
+        self.assertEqual([(one["name"], one["url"], one["removable"]) for one in found], [("My stick", "file:///media/me/My%20stick", True), ("200 GB", "", False), ("3 MB", "", False)])
 
     def test_recent_leaves_out_what_is_gone(self):
         (self.home / "new.pdf").touch()

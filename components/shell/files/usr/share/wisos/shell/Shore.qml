@@ -77,7 +77,10 @@ PanelWindow {
 
         property bool still: false
 
-        onStillChanged: still ? Windows.putAway() : Windows.bringBack()
+        onStillChanged: {
+            Desk.still = still;
+            still ? Windows.putAway() : Windows.bringBack();
+        }
     }
 
     LazyLoader {
@@ -144,7 +147,7 @@ PanelWindow {
         Sheet {
             up: shore.side !== null
             x: Math.min(parent.width - width - 16, dock.x + dock.width - width)
-            width: 348
+            width: 392
             height: (shore.side ?? controls).implicitHeight + 40
             floor: dock.y
 

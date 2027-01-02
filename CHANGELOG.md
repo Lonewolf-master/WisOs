@@ -110,6 +110,8 @@ What is finished, what is being tested and what comes next. Read this first when
 
 ## Towards 0.2.0 (what users read stands in RELEASES.md)
 ### Added
+- **Easier to read:** names on the desktop and clear widgets on light pictures, and the names in Horizon's controls.
+- **Stillness** shows only the time; the widgets step aside.
 - **Lock screen:** after a wrong password you can go on typing at once; no letter is lost.
 - **Privacy and design questions** show what you chose before.
 - **About this PC** no longer lists macOS, and the backup window shows only the backup.

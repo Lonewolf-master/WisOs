@@ -10,6 +10,9 @@ import org.kde.taskmanager as TaskManager
 import "island.js" as Islands
 
 Singleton {
+    // Stillness: only the time stays, so the widgets and the files on the desktop go too.
+    property bool still: false
+
     id: desk
 
     readonly property string tool: "/usr/lib/wisos/shell-desk"

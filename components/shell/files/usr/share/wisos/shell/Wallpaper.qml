@@ -26,6 +26,7 @@ PanelWindow {
 
     DesktopIcons {
         anchors.fill: parent
+        visible: !Desk.still
         anchors.topMargin: Desk.islandOnTop ? 62 : Desk.bar ? 42 : 12
         anchors.bottomMargin: Theme.line + 30
         anchors.leftMargin: Desk.stage ? 136 : 12
@@ -33,6 +34,7 @@ PanelWindow {
 
     WidgetDesk {
         anchors.fill: parent
+        visible: !Desk.still
         // The tab at the side keeps its place.
         anchors.rightMargin: Desk.side ? 66 : 0
         anchors.bottomMargin: Theme.line + 20

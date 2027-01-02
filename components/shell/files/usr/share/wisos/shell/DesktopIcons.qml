@@ -148,7 +148,20 @@ GridView {
             source: spot.source
         }
 
+        // So that the name can be read on a light picture too.
+        Rectangle {
+            anchors.horizontalCenter: label.horizontalCenter
+            anchors.top: label.top
+            anchors.topMargin: -1
+            width: Math.min(parent.width, label.contentWidth + 12)
+            height: label.contentHeight + 3
+            radius: 7
+            color: "#73101828"
+        }
+
         Text {
+            id: label
+
             anchors.top: picture.bottom
             anchors.topMargin: 4
             width: parent.width
