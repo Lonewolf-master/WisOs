@@ -6,7 +6,7 @@ set -euo pipefail
 echo "deb http://deb.debian.org/debian trixie-backports main" >/etc/apt/sources.list.d/backports.list
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends quickshell/trixie-backports qml6-module-org-kde-kirigami qml6-module-org-kde-draganddrop \
-    qml6-module-qtquick-shapes qml6-module-qtcore milou plasma-workspace plasma-desktop sway qt6-declarative-dev-tools qalc python3 python3-pil qml6-module-qtquick-effects qml6-module-qtmultimedia qml6-module-org-kde-syntaxhighlighting g++ pkg-config qt6-base-dev qt6-declarative-dev libwayland-dev dbus-daemon udev systemd procps >/dev/null
+    qml6-module-qtquick-shapes qml6-module-qtquick-pdf libarchive-tools qml6-module-qtcore milou plasma-workspace plasma-desktop sway qt6-declarative-dev-tools qalc python3 python3-pil qml6-module-qtquick-effects qml6-module-qtmultimedia qml6-module-org-kde-syntaxhighlighting g++ pkg-config qt6-base-dev qt6-declarative-dev libwayland-dev dbus-daemon udev systemd procps >/dev/null
 cp -a /w/components/shell/files/. /
 cp /w/components/shell/tests/rules.qml /usr/share/wisos/shell/
 /w/components/engine/build-qt.sh /
@@ -24,6 +24,9 @@ for one in /usr/share/wisos/shell/*.qml /usr/share/wisos/shell/*.js; do
 done
 # This container has no network service, no sound service and no menu of programs.
 missing='quickshell\.network: Network will not work|pipewire\.loop: Failed to create pipewire context|"applications\.menu" +not found in'
+declare -A files=([documents]=/w/components/shell/tests/three-pages.pdf [archives]=/tmp/two.zip)
+declare -A wants=([documents]="three-pages.pdf good 1 3 *" [archives]="two.zip - 2 2 0 good -")
+(cd /tmp && echo a >a.txt && echo b >b.txt && python3 -m zipfile -c two.zip a.txt b.txt)
 load() { # DESIGN FILE
     local log="/tmp/$1-$2.log" run="/tmp/run-$1-$2"
     install -d -o wisos -m 700 "$run"
@@ -31,10 +34,12 @@ load() { # DESIGN FILE
     printf 'output HEADLESS-1 resolution 1280x800\nxwayland disable\n' >"$run/sway"
     # shellcheck disable=SC2016 # The inner shell fills these in.
     runuser -u wisos -- env XDG_RUNTIME_DIR="$run" LC_ALL=C.UTF-8 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
-        QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software WISOS_DESIGN="$1" NO_COLOR=1 dbus-run-session -- bash -c '
+        QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software WISOS_DESIGN="$1" WISOS_FILE="${files[$2]:-}" WISOS_WANTS="${wants[$2]:-}" NO_COLOR=1 dbus-run-session -- bash -c '
             sway -c "$XDG_RUNTIME_DIR/sway" >"$XDG_RUNTIME_DIR/sway.log" 2>&1 & screen=$!
             for _ in {1..40}; do [[ -S $XDG_RUNTIME_DIR/wayland-1 ]] && break; sleep 0.25; done
             [[ -S $XDG_RUNTIME_DIR/wayland-1 ]] || { echo "ERROR no invisible screen"; tail -n 5 "$XDG_RUNTIME_DIR/sway.log"; }
+            # A program with a file must really show it.
+            [[ -z "$WISOS_WANTS" ]] || { for _ in {1..12}; do sleep 1; said="$(quickshell ipc -p "$0" call program state 2>&1)"; [[ "$said" != $WISOS_WANTS ]] || break; done; [[ "$said" == $WISOS_WANTS ]] || echo "ERROR it shows: $said"; } &
             WAYLAND_DISPLAY=wayland-1 timeout 15 quickshell -p "$0"; kill $screen' "/usr/share/wisos/shell/$2.qml" >"$log" 2>&1 || true
     # It is not the window manager of WisOs, so complaints about that one are right.
     grep -E "ERROR|ReferenceError|TypeError|is not a type|is not defined|Cannot assign|non-existent" "$log" |

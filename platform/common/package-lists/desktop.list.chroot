@@ -42,6 +42,7 @@ attr
 # Engines of Wis Terminal, Calculator, Pictures, Player and Text.
 qml6-module-org-kde-syntaxhighlighting
 qml6-module-qtmultimedia
+qml6-module-qtquick-pdf
 python3-pil
 gir1.2-gtk-3.0
 gir1.2-vte-2.91

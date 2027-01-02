@@ -56,3 +56,4 @@ application/x-zstd-compressed-tar=wisos-archives.desktop
 application/x-lzma-compressed-tar=wisos-archives.desktop
 application/vnd.comicbook+zip=wisos-archives.desktop
 application/x-cpio=wisos-archives.desktop
+application/pdf=wisos-documents.desktop

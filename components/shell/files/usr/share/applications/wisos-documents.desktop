@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wis Documents
+Comment=Read PDF documents, find words in them and print them
+Exec=wisos-program documents %u
+Icon=wisos-documents
+Terminal=false
+Categories=Office;Viewer;
+Keywords=pdf;read;print;paper;book;
+MimeType=application/pdf;
+StartupWMClass=wisos-documents

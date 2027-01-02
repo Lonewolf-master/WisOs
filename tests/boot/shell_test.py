@@ -339,6 +339,11 @@ start wisos-pack zip $A/Trip; sleep 3; say archives-pack test -s $A/Trip.zip
 start wisos-program archives $A/Trip.zip; sleep 8; program archives enter Trip; sleep 1; echo "WISOS-INFO archives $(program archives state)"; say archives sh -c "test \"$(program archives state)\" = 'Trip.zip Trip 2 4 0 good -'"
 echo "WISOS-ASK picture archives"; sleep 4; program archives choose Trip/one.txt; program archives take; sleep 3; say archives-part sh -c "test \"$(find $A -name 'one*' | wc -l)\" = 2"
 pkill -u wisos -f shell/archives.qml; start wisos-pack here $A/Trip.zip; sleep 3; say archives-here grep -qx two "$A/Trip (1)/Day/two.txt"
+# A PDF: read it, find words, turn the page; with a password, and damaged.
+install -o wisos /usr/share/wisos/three-pages.pdf /home/wisos/book.pdf; say opens-pdf test "$(as_user xdg-mime query default application/pdf)" = wisos-documents.desktop
+start wisos-program documents /home/wisos/book.pdf; sleep 9; program documents find river; sleep 2; echo "WISOS-INFO documents $(program documents state)"; say documents sh -c "test \"$(program documents state)\" = 'book.pdf good 1 3 2 width'"
+echo "WISOS-ASK picture documents"; sleep 4; program documents page 3; sleep 2; say documents-page sh -c "case \"$(program documents state)\" in *' good 3 3 '*) ;; *) exit 1;; esac"
+pkill -u wisos -f shell/documents.qml; head -c 300 /home/wisos/Pictures/"a b.png" | as_user tee /home/wisos/bad.pdf >/dev/null; start wisos-program documents /home/wisos/bad.pdf; sleep 8; say documents-damaged sh -c "case \"$(program documents state)\" in 'bad.pdf trouble '*) ;; *) exit 1;; esac"; pkill -u wisos -f shell/documents.qml
 as_user python3 -c '
 import math, os, struct, wave
 os.makedirs("/home/wisos/Music/Band", exist_ok=True); os.makedirs("/home/wisos/Videos", exist_ok=True)
@@ -638,7 +643,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 191
+CHECKS = 195
 
 
 def main():
@@ -666,6 +671,7 @@ def main():
         # Which program opens what: kept with the part for Windows programs.
         (args.folder / "etc/xdg").mkdir(parents=True, exist_ok=True)
         shutil.copy(PARTS[0].parents[1] / "windows/files/etc/xdg/mimeapps.list", args.folder / "etc/xdg")
+        shutil.copy(PARTS[0].parents[1] / "shell/tests/three-pages.pdf", args.folder / "usr/share/wisos")
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])
