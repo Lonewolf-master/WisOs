@@ -56,6 +56,10 @@ name = "shell-keys"
 path = "src/keys.rs"
 
 [[bin]]
+name = "shell-pack"
+path = "src/pack.rs"
+
+[[bin]]
 name = "shell-wall"
 path = "src/wall.rs"
 
