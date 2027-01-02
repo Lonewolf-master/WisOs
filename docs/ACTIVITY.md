@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 05:17 UTC (2 Jan) | Window test of d2501da passed; long desktop test started | Archives, Documents and Devices open in both designs |
+| 05:17 UTC (2 Jan) | Six Android tests on image 85a0ed0: 2 passed, 3 failed, the last was still running | The Android part itself passed in all that were read. The failures are one fault: with Android open and no graphics card, `kscreen-doctor` gives no answer within 10 s, so the text size cannot change. The earlier measurement of KWin's answers was of no use: a ping does not reach its main part. Next round tries the tool in other ways |
 | 05:10 UTC (2 Jan) | Window test of 736db3a: Documents passed, Archives failed | The test never built our Rust helpers, so Archives could not read the file. They are built there now |
 | 05:05 UTC (2 Jan) | Full build of 45f7024 and six Android tests started | Repairs for what failed in 85a0ed0. The PC slept from about 01:00 to 05:00 UTC, so nobody read the results sooner, and 0.2.0 was not ready at 6:00 |
 | 05:05 UTC (2 Jan) | Full build of 85a0ed0: image, both start tests and the long desktop test (180 of 180) passed. Android, both install tests and the portable SSD failed | Install and SSD: the test took an open question window for the desktop. Android: the test read a copied text too soon. Repair: gave up at once when a disk was busy; it now waits up to 10 s. Open: a stall after a new text size with Android open, without a graphics card |
