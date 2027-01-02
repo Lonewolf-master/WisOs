@@ -58,6 +58,11 @@ class Designs(unittest.TestCase):
             if not text.count("pragma Singleton"):
                 self.assertNotRegex(text, r"execDetached|\bProcess \{|FileView \{|TasksModel \{", one.name)
 
+    def test_nothing_hides_our_colours(self):
+        """These modules have a "Theme" of their own; without another name it takes the place of ours."""
+        for one in SHELL.glob("*.qml"):
+            self.assertNotRegex(one.read_text(), r"(?m)^import org\.kde\.(syntaxhighlighting|kirigami)\b(?!.* as )", one.name)
+
     def test_orders_from_outside_have_free_names(self):
         """Quickshell's command line takes some words for its own, so such an order never arrives."""
         for one in SHELL.glob("*.qml"):

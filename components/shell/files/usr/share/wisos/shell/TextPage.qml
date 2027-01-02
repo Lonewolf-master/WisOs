@@ -1,5 +1,6 @@
 import QtQuick
-import org.kde.syntaxhighlighting
+// Under its own name: it also has a "Theme", which once hid ours and made all letters black.
+import org.kde.syntaxhighlighting as Syntax
 import org.wisos.engine
 
 // One text to write in, with the numbers of its lines.
@@ -12,7 +13,7 @@ Item {
     property alias input: edit
     property var starts: [0]
     property int words: 0
-    readonly property string kind: Repository.definitionForFileName(page.name).name
+    readonly property string kind: Syntax.Repository.definitionForFileName(page.name).name
     // Programs and tables need letters of the same width.
     readonly property bool code: kind !== "" && !["None", "Normal", "Markdown"].includes(kind)
 
@@ -125,9 +126,9 @@ Item {
         // Colours for a very long text would take seconds.
         active: sheet.code && edit.length < 1000000
 
-        sourceComponent: SyntaxHighlighter {
+        sourceComponent: Syntax.SyntaxHighlighter {
             textEdit: edit
-            repository: Repository
+            repository: Syntax.Repository
             definition: sheet.kind
             theme: Theme.dark ? "Breeze Dark" : "Breeze Light"
         }
