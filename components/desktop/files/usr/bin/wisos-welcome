@@ -5,11 +5,15 @@ Runs once at the first login of each user ("--first") and can be opened again
 from the Start menu. The installer already asks for user, language and keyboard.
 Closing a window keeps things as they are.
 """
+import contextlib
+import glob
 import itertools
 import json
 import os
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -26,6 +30,62 @@ def ask(*question):
     """The answer, or None when the user closed the window."""
     result = run("kdialog", "--title", TITLE, "--desktopfile", "wisos-welcome", "--icon", "wisos-start", *question)
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def kwin(line):
+    """What KDE's window manager answers to a line of script, "" when it does not."""
+    import dbus  # Only needed here, and it starts slowly.
+    import dbus.mainloop.glib
+    import dbus.service
+    from gi.repository import GLib
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    bus, loop, said = dbus.SessionBus(), GLib.MainLoop(), []
+
+    class Answer(dbus.service.Object):
+        @dbus.service.method("org.wisos.Welcome", in_signature="s")
+        def tell(self, text):
+            said.append(str(text))
+            loop.quit()
+
+    answer = Answer(bus, "/Answer")
+    name = f"wisos-welcome-{os.getpid()}"
+    with tempfile.NamedTemporaryFile("w", suffix=".js") as script:
+        script.write(f'callDBus("{bus.get_unique_name()}", "/Answer", "org.wisos.Welcome", "tell", String({line}));')
+        script.flush()
+        scripting = dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting"), "org.kde.kwin.Scripting")
+        number = scripting.loadScript(script.name, name, signature="ss")
+        dbus.Interface(bus.get_object("org.kde.KWin", f"/Scripting/Script{number}"), "org.kde.kwin.Script").run()
+        GLib.timeout_add_seconds(15, loop.quit)
+        loop.run()
+        scripting.unloadScript(name)
+    answer.remove_from_connection()
+    return said[0] if said else ""
+
+
+@contextlib.contextmanager
+def android_aside():
+    """Without a graphics card the processor draws the whole screen. Android's window then keeps
+    it so busy that the screens give no answer for many seconds, so it is put away for a moment."""
+    away = []
+
+    def move(aside):
+        try:
+            if aside:
+                away.extend(json.loads(kwin(
+                    "JSON.stringify(workspace.windowList().filter(w => /waydroid/i.test(w.resourceClass) && !w.minimized)"
+                    ".map(w => { w.minimized = true; return String(w.internalId); }))") or "[]"))
+            elif away:
+                kwin(f"workspace.windowList().filter(w => {json.dumps(away)}.includes(String(w.internalId)))"
+                     ".map(w => { w.minimized = false; }).length")
+        except Exception as problem:  # The size can still be tried without this.
+            print(f"Android's window could not be moved: {problem!r}", file=sys.stderr)
+
+    if not glob.glob("/dev/dri/renderD*"):
+        move(True)
+    try:
+        yield
+    finally:
+        move(False)
 
 
 def screens(patience=40):
@@ -122,10 +182,13 @@ def main():
         subprocess.run(["wisos-disk-password", "offer"], check=False)
         subprocess.run(["wisos-android", "offer"], check=False)
         return
-    before = screens()
-    if not before:
-        ask("--sorry", "The screen gives no answer just now, so its size cannot be changed. Please try again in a moment.")
-    choose_size(before)
+    # Also when it is ended from outside, Android's window comes back.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    with android_aside():
+        before = screens()
+        if not before:
+            ask("--sorry", "The screen gives no answer just now, so its size cannot be changed. Please try again in a moment.")
+        choose_size(before)
     choose_privacy()
 
 
