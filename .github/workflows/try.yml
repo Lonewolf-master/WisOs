@@ -33,7 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=53218330735  # the image in which the desktop got stuck
+          run=53223471854  # the image in which the desktop got stuck
           gh run download "$run" -n wisos-iso -D out
           cd out && sha256sum -c SHA256SUMS
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso

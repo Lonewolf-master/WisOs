@@ -371,7 +371,7 @@ android_works() {
         android_shares_a_folder || { set +x; break; }
         step=clipboard
         kwin_cost "before the clipboard" >/dev/ttyS0 2>&1
-        android_shares_the_clipboard || { set +x; kwin_busy >/dev/ttyS0; kwin_blame >/dev/ttyS0 2>&1; break; }
+        android_shares_the_clipboard || { set +x; break; }
         step=remove
         for try in 1 2 3 4; do
             as_user timeout $((25 * SLOW)) wisos-android remove $app &
