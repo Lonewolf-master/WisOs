@@ -1,3 +1,5 @@
+import contextlib
+import io
 import importlib.machinery
 import importlib.util
 import json
@@ -29,7 +31,16 @@ class Profiles(unittest.TestCase):
         self.assertEqual(v.pop("macos_vm"), "locked")
         self.assertEqual(set(v.values()), {"fits"})
 
+    def test_the_list_for_people_does_not_promise_macos(self):
+        for one in (pc(ram=3.8, cores=2), pc(ram=64.0, cores=16, disk=2000.0)):
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown):
+                hw.show(hw.evaluate(one, FEATURES))
+            self.assertIn("Android", shown.getvalue())
+            self.assertNotIn("macos", shown.getvalue().lower())
+
     def test_macos_stays_locked_on_any_hardware(self):
+        self.assertEqual(verdicts(pc(ram=3.8, cores=2))["macos_vm"], "locked")
         self.assertEqual(verdicts(pc(ram=512.0, cores=64, disk=9000.0))["macos_vm"], "locked")
 
     def test_8gb_pc_gets_windows_programs_with_four_threads(self):
@@ -68,7 +79,7 @@ class Profiles(unittest.TestCase):
     def test_too_little_ram_blocks_everything(self):
         result = hw.evaluate(pc(ram=3.7), FEATURES)
         self.assertFalse(result["supported"])
-        self.assertEqual({r["verdict"] for r in result["features"]}, {"blocked"})
+        self.assertEqual({r["verdict"] for r in result["features"] if r["id"] != "macos_vm"}, {"blocked"})
 
     def test_other_processor_types_are_blocked(self):
         self.assertFalse(hw.evaluate(pc(arch="riscv64"), FEATURES)["supported"])

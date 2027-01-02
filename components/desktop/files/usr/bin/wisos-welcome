@@ -150,11 +150,19 @@ def write(file, group, key, value):
     run("kwriteconfig6", "--file", file, "--group", group, "--key", key, value)
 
 
+def stands(file, group, key, usual):
+    """Whether this is switched on now."""
+    return (run("kreadconfig6", "--file", file, "--group", group, "--key", key).stdout.strip() or usual) == "true"
+
+
 def choose_privacy():
+    # What was chosen before is shown, so that "OK" never changes it unseen.
+    recent = stands("kdeglobals", "RecentDocuments", "UseRecent", "true")
+    copied = stands("klipperrc", "General", "KeepClipboardContents", "false")
     answer = ask("--separate-output", "--checklist",
-                 "What may WisOs remember? Blue means yes. Click a line to change it.\nIt stays on this PC and is never sent anywhere.",
-                 "recent", "Files and apps I used recently, to find them faster", "on",
-                 "copied", "Text I copied, also after I log out", "off")
+                 "What may WisOs remember? A tick means yes. Click a line to change it.\nIt stays on this PC and is never sent anywhere.",
+                 "recent", "Files and apps I used recently, to find them faster", "on" if recent else "off",
+                 "copied", "Text I copied, also after I log out", "on" if copied else "off")
     if answer is None:
         return
     chosen = answer.split()

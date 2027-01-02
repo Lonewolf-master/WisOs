@@ -20,6 +20,8 @@ Water {
     signal clearPassword
 
     property bool waiting: false
+    // Enter was pressed during the wait: it counts as soon as the wait is over.
+    property bool sendLater: false
     // A finger was enough: then a key or a click opens, so that a hand that only
     // touches the PC does not show the desktop to everybody.
     property bool opened: false
@@ -46,7 +48,6 @@ Water {
                 return;
             root.waiting = true;
             root.notification = qsTr("Wrong password. Please try again.");
-            field.empty();
             pause.restart();
         }
 
@@ -74,7 +75,8 @@ Water {
         target: authenticator
     }
 
-    // Guessing many passwords quickly must not work.
+    // Guessing many passwords quickly must not work. Writing goes on meanwhile,
+    // so that no letter of the next try is lost.
     Timer {
         id: pause
 
@@ -83,6 +85,8 @@ Water {
             root.waiting = false;
             root.notification = "";
             root.begin();
+            if (root.sendLater)
+                field.sent();
         }
     }
 
@@ -118,12 +122,16 @@ Water {
             id: field
 
             visible: !root.opened
-            enabled: !root.waiting
-            opacity: enabled ? 1 : 0.5
+            opacity: root.waiting ? 0.5 : 1
             anchors.horizontalCenter: parent.horizontalCenter
             hint: qsTr("Password")
             secret: TextInput.Password
+            onTextChanged: root.sendLater = false
             onSent: {
+                if (root.waiting) {
+                    root.sendLater = true;
+                    return;
+                }
                 root.notification = "";
                 authenticator.respond(text);
                 empty();

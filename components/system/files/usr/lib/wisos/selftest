@@ -696,6 +696,10 @@ keyboard_only() {
     return $good
 }
 
+look_opened() { # Android that runs already shows its own window, which is not ours.
+    window_from wisos-look || { [[ "$1" == android ]] && window_of waydroid; }
+}
+
 our_windows() {
     # Every window of ours opens on the real desktop, and gets its picture taken.
     # Pressing its buttons is tested elsewhere, or by hand.
@@ -703,7 +707,7 @@ our_windows() {
     while read -r name command; do
         # shellcheck disable=SC2086  # a program and its words
         as_user systemd-run --user --collect --unit=wisos-look --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP $command || missing+=" $name"
-        if soon window_of "wisos|waydroid|polkit"; then
+        if soon look_opened "$name"; then
             sleep 2
         else
             missing+=" $name"
@@ -729,7 +733,7 @@ android wisos-android
 about wisos-pc
 style wisos-style
 welcome wisos-welcome
-backup systemsettings kcm_kup
+backup kcmshell6 kcm_kup
 END
     [[ -z "$missing" ]] || { echo "WISOS-INFO windows missing:$missing" >/dev/ttyS0; return 1; }
 }
@@ -799,6 +803,14 @@ soon() { # Tries a check for up to 25 seconds.
         ((SECONDS < end)) || return 1
         sleep 1
     done
+}
+
+window_from() { # Whether a program of this unit shows a window. One that was open before does not count.
+    local number
+    for number in $(ask_kwin 'workspace.windowList().map(w => w.pid).join(" ")' | tail -n 1); do
+        grep -qs "/$1\.service" "/proc/$number/cgroup" && return 0
+    done
+    return 1
 }
 
 window_of() { ask_kwin 'workspace.windowList().map(w => w.resourceClass).join(" ")' | tail -n 1 | grep -qiE "$1"; }

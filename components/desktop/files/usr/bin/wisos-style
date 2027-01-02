@@ -28,7 +28,9 @@ fi
 
 choice="${1:-}"
 if [[ -z "$choice" ]]; then
-    choice="$(kdialog --title "Desktop style" --desktopfile wisos-style --icon preferences-desktop-theme-global --menu \
+    # The one in use is marked, so that "OK" alone changes nothing.
+    now="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/wisos-desktop" 2>/dev/null || cat "$desktop" 2>/dev/null || true)"
+    choice="$(kdialog --title "Desktop style" --desktopfile wisos-style --icon preferences-desktop-theme-global --default "$now" --menu \
         "Choose a style. Changes you made to the panels will be reset." \
         waterline "Waterline: one line at the bottom, everything rises out of it" \
         horizon "Horizon: a lake that lives through your day, with a dock and an island" \

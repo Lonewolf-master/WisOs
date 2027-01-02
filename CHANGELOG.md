@@ -110,6 +110,9 @@ What is finished, what is being tested and what comes next. Read this first when
 
 ## Towards 0.2.0 (what users read stands in RELEASES.md)
 ### Added
+- **Lock screen:** after a wrong password you can go on typing at once; no letter is lost.
+- **Privacy and design questions** show what you chose before.
+- **About this PC** no longer lists macOS, and the backup window shows only the backup.
 - **Message after a crash:** when the system misses a crash at first, it looks again after 10 seconds.
 - **New README** with pictures, download and install steps.
 - **Wis Text:** letters can be read in dark colours.

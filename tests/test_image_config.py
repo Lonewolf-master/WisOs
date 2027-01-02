@@ -124,6 +124,23 @@ class ImageConfig(unittest.TestCase):
             self.assertEqual(Path(f.name).read_text(), before)
             Path(f.name + ".desktop").unlink()
 
+    def test_style_question_marks_the_one_in_use(self):
+        import os
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as place:
+            asked = Path(place, "asked")
+            Path(place, "kdialog").write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" >{asked}\nexit 1\n')
+            Path(place, "kdialog").chmod(0o755)
+            Path(place, "default").write_text("waterline\n")
+            env = {**os.environ, "PATH": f"{place}:{os.environ['PATH']}", "XDG_CONFIG_HOME": place, "WISOS_DEFAULT_DESKTOP": f"{place}/default"}
+            for chosen in ("waterline", "side"):  # nothing chosen yet, and after a choice
+                if chosen == "side":
+                    Path(place, "wisos-desktop").write_text("side\n")
+                subprocess.run([FILES / "usr/bin/wisos-style"], env=env, check=True)
+                words = asked.read_text().splitlines()
+                self.assertEqual(words[words.index("--default") + 1], chosen)
+
     def test_android_is_locked_until_the_hardware_check_passes(self):
         hook = (ROOT / "image/hooks/normal/0500-wisos.hook.chroot").read_text()
         self.assertIn("systemctl mask waydroid-container.service", hook)
@@ -194,7 +211,7 @@ class ImageConfig(unittest.TestCase):
             for entry in (FILES / folder).glob("wisos-*.desktop"):
                 program = re.search(r"(?m)^Exec=(\S+)", entry.read_text()).group(1)
                 # Debian's packages; the self-test looks for them.
-                if program in ("systemsettings", "/usr/bin/quickshell"):
+                if program in ("systemsettings", "kcmshell6", "/usr/bin/quickshell"):
                     continue
                 self.assertTrue((FILES / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
 

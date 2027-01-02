@@ -81,10 +81,11 @@ def evaluate(facts, features):
             supported = not reasons
         elif not supported:
             reasons = reasons or ["WisOs itself does not fit this PC"]
-        if reasons:
+        if feature["state"] == "locked":
+            # No PC can run it, so nothing of this PC is missing.
+            verdict, reasons = "locked", []
+        elif reasons:
             verdict = "blocked"
-        elif feature["state"] == "locked":
-            verdict = "locked"
         else:
             verdict = "fits"
             disk_left -= feature["disk"]
@@ -101,8 +102,9 @@ def show(result):
     f = result["facts"]
     print(f"This PC: {f['cores']} CPU threads, {f['ram']:g} GiB RAM, "
           f"disk {f['disk_name'] or 'none'} {f['disk']:g} GiB, VM support {'yes' if f['kvm'] else 'no'}\n")
-    for r in result["features"]:
-        mark = {"fits": "[yes]", "blocked": "[no]", "locked": "[lock]"}[r["verdict"]]
+    # Locked features are not mentioned, here and in the installer: that would promise something.
+    for r in (one for one in result["features"] if one["verdict"] != "locked"):
+        mark = {"fits": "[yes]", "blocked": "[no]"}[r["verdict"]]
         text = "; ".join(r["reasons"])
         if not text:
             parts = ["needs " + r["needs"]] if r["needs"] else []

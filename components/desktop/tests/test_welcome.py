@@ -125,6 +125,16 @@ class Welcome(unittest.TestCase):
         self.aside([], [RuntimeError("silent")], lambda: tried.append(1))
         self.assertEqual(tried, [1])
 
+    def test_privacy_shows_what_was_chosen_before(self):
+        """Opened again, "OK" must not turn on what the user had turned off."""
+        now = {"UseRecent": "false", "KeepClipboardContents": "true"}
+        for stored, ticks in ((now, ("off", "on")), ({}, ("on", "off"))):
+            asked = []
+            with mock.patch.object(welcome, "run", lambda *c, **_: SimpleNamespace(stdout=stored.get(c[-1], "") + "\n", returncode=0)), \
+                    mock.patch.object(welcome, "ask", lambda *q: asked.extend(q)):
+                welcome.choose_privacy()
+            self.assertEqual((asked[asked.index("recent") + 2], asked[asked.index("copied") + 2]), ticks)
+
     def test_privacy_answers_are_saved(self):
         saved = " | ".join(self.answer(welcome.choose_privacy, "copied"))
         self.assertIn("UseRecent false", saved)

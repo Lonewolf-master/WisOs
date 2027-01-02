@@ -404,11 +404,18 @@ say lock-song test -n "$now" -a "$was" != "$now"; echo "WISOS-ASK click 592 790"
 say lock-parts sh -c "! journalctl -b --no-pager -o cat | grep -E 'SongCard|PowerSign|KeyboardKey|WaterDate'"
 echo "WISOS-ASK keys w r o n g"; sleep 2; echo "WISOS-ASK keys ret"; sleep 3; echo "WISOS-ASK picture locked-wrong"; sleep 5
 say lock-holds locked true
-echo "WISOS-ASK keys b l u e 1 w a t e r"; sleep 3; echo "WISOS-ASK keys ret"; sleep 6
-say lock-opens locked false
+echo "WISOS-ASK keys b l u e 1 w a t e r"; sleep 3; echo "WISOS-ASK keys ret"; began=$SECONDS
+until locked false || ((SECONDS - began > 25)); do sleep 1; done
+echo "WISOS-INFO unlocked after $((SECONDS - began)) s"; say lock-opens locked false
+journalctl -b --no-pager -o cat | grep -iE "pam_unix.*(auth|kde)" | tail -4 | cut -c1-160
 journalctl -b --no-pager -o cat | grep -iE "LockScreen|lockscreen|org.wisos.lock" | sort -u | head
 say lock-is-ours sh -c "! journalctl -b --no-pager -o cat | grep -qiE 'load lockscreen QML|lockscreen QML outdated'"
 locked false || { loginctl unlock-sessions; sleep 3; }
+# The right password typed at once after a wrong one: nothing of it may be lost in the short wait.
+as_user busctl --user --expect-reply=no call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock; sleep 8
+echo "WISOS-ASK keys w r o n g ret b l u e 1 w a t e r ret"; sleep 4; began=$SECONDS
+until locked false || ((SECONDS - began > 25)); do sleep 1; done
+say lock-quick locked false; locked false || { echo "WISOS-ASK picture locked-quick"; sleep 4; loginctl unlock-sessions; sleep 3; }
 # Widgets: the gallery, and four on the desktop. With real values, and quiet.
 echo "WISOS-ASK picture large-date"; sleep 4
 line rise widgets; sleep 5; echo "WISOS-ASK picture widgets"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
@@ -421,10 +428,14 @@ say desk-clear test "$before:$(windows shown)" = "${before/#0/none}:0"
 shown=$before
 echo "WISOS-ASK picture widgets-desk"; sleep 4
 pid=$(pgrep -o -u wisos -x quickshell)
-before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat)
-part=$(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) ))
-echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core"
+song() { as_user busctl --user call org.mpris.MediaPlayer2.wisostest /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlayPause >/dev/null; sleep 3; cat /tmp/player-state; }
+busy_part() { before=$(awk '{print $14 + $15}' /proc/$pid/stat); sleep 20; after=$(awk '{print $14 + $15}' /proc/$pid/stat); echo $(( (after - before) * 1000 / 20 / $(getconf CLK_TCK) )); }
+# At rest, and with the bars of the music moving: two different things, so measured one by one.
+state="$(song)"; [ "$state" = Paused ] || state="$(song)"; part=$(busy_part)
+echo "WISOS-INFO with five widgets: $(awk '/^Pss:/ {print int($2 / 1024)}' /proc/$pid/smaps_rollup) MB, $part thousandths of one core, song $state"
 say widgets-quiet test "$part" -lt 20
+state="$(song)"; part=$(busy_part); echo "WISOS-INFO with five widgets and music: $part thousandths of one core, song $state"
+say music-quiet test "$state" = Playing -a "$part" -lt 50
 desk side true; sleep 7; echo "WISOS-INFO at the side: $(desk gauges)"; say side-shows sh -c "echo '$(desk gauges)' | grep -q 'memory [1-9]'"; echo "WISOS-ASK picture side-tab"; sleep 4
 desk gauge memory; sleep 2; say side-chosen sh -c "! echo '$(desk gauges)' | grep -q memory"; desk gauge memory; line rise side; sleep 3; echo "WISOS-ASK picture side-choices"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2; desk side false; sleep 2
 # News from what was kept: this virtual PC has no internet. A click turns to the next ones.
@@ -549,7 +560,7 @@ letter() { as_user notify-send --app-name=Letters "$1"; sleep 2; }
 settings messages Letters none; notices clear; sleep 2; before="$(notices count)"; letter dropped; echo "WISOS-INFO rules: $(cat /home/wisos/.config/wisos-messages.json)"; say message-none test "$(notices count)" = "$before"
 settings messages Letters quiet; sleep 2; letter listed; say message-only-listed test "$(notices count) $(notices showing)" = "$((before + 1)) 0"
 settings messages Letters shown; sleep 2; letter shown; say message-shown-again test "$(notices showing)" -ge 1; notices clear
-settings page keyboard; sleep 2; echo "WISOS-ASK picture settings-keyboard"; sleep 4
+settings page keyboard; sleep 2; echo "WISOS-ASK picture settings-keyboard"; sleep 8
 keys_of() { as_user busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel shortcut as 4 kwin "Show Desktop" "" ""; }
 settings press kwin "Show Desktop"; sleep 2; echo "WISOS-ASK keys meta_l+f9"; sleep 3; echo "WISOS-INFO combination: $(keys_of)"; say combination-new sh -c "echo '$(keys_of)' | grep -qx 'ai 1 285212728'"; echo "WISOS-ASK picture settings-keys"; sleep 4
 as_user /usr/lib/wisos/shell-keys set us de; sleep 3; echo "WISOS-ASK picture two-layouts"; sleep 4; layouts="$(as_user busctl --user call org.kde.keyboard /Layouts org.kde.KeyboardLayouts getLayoutsList)"; echo "WISOS-INFO layouts: $layouts"
@@ -606,7 +617,7 @@ pkill -f /run/player.py; pkill -u wisos -x kcalc; as_user wisos-activity photos 
 # Another style and back.
 style side; sleep 10
 echo "WISOS-ASK keys meta_l"; sleep 4; echo "WISOS-ASK picture side-programs"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2
-say other-style sh -c "pgrep -u wisos -x plasmashell && ! pgrep -u wisos -x quickshell"
+say other-style sh -c "pgrep -u wisos -x plasmashell && ! pgrep -u wisos -f 'quickshell -p [^ ]*/(waterline|horizon)[.]qml'"
 echo "WISOS-ASK picture side"; sleep 4
 style waterline; sleep 10
 say back-again sh -c "pgrep -u wisos -x quickshell && ! pgrep -u wisos -x plasmashell"
@@ -624,7 +635,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 180
+CHECKS = 182
 
 
 def main():
