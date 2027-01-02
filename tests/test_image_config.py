@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as xml
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -214,6 +215,30 @@ class ImageConfig(unittest.TestCase):
                 if program in ("systemsettings", "kcmshell6", "/usr/bin/quickshell"):
                     continue
                 self.assertTrue((FILES / (program.lstrip("/") if program.startswith("/") else f"usr/bin/{program}")).stat().st_mode & 0o100, entry.name)
+
+    def test_every_password_question_has_a_plain_text(self):
+        # Without a text of our own, KDE shows "run `/usr/lib/wisos/…' as the super user".
+        root = Path(__file__).parents[1] / "components"
+        asked = set()
+        for file in root.glob("*/files/usr/**/*"):
+            if file.is_file() and file.suffix not in (".policy", ".png", ".ttf", ".jpg"):
+                text = file.read_text(errors="ignore")
+                asked |= set(re.findall(r'pkexec["\s,]+(/usr/lib/wisos/[a-z-]+)', text))
+                if "pkexec" in text:
+                    asked |= set(re.findall(r'^HELPER = "(/usr/lib/wisos/[a-z-]+)"', text, re.M))
+        self.assertIn("/usr/lib/wisos/disk-password", asked)
+        self.assertGreaterEqual(len(asked), 5)
+        told = {}
+        for file in root.glob("*/files/usr/share/polkit-1/actions/*.policy"):
+            for action in xml.parse(file).iter("action"):
+                self.assertNotIn("/", action.find("message").text, file.name)
+                notes = {one.get("key").rsplit(".", 1)[1]: one.text for one in action.iter("annotate")}
+                told.setdefault(notes["path"], []).append((notes.get("argv1"), action.find("defaults/allow_active").text))
+        self.assertEqual(asked - set(told), set())
+        for path, actions in told.items():
+            for what, active in actions:
+                if active == "yes":
+                    self.assertIn(what, ("look", "state"), path)
 
     def test_no_install_test_code_ships_in_the_image(self):
         for path in [*FILES.rglob("*"), *(ROOT / "image").rglob("*"), *(ROOT / "platform").rglob("*")]:
