@@ -24,10 +24,9 @@ It is made for people who do not want to buy a new computer, do not always have 
 
 | | |
 |---|---|
-| <img src="docs/guides/pictures/waterline.jpg" alt="Waterline"><br>**Waterline**, the first design | <img src="docs/guides/pictures/horizon.jpg" alt="Horizon"><br>**Horizon**: the sky follows the time of day |
+| <img src="docs/guides/pictures/lock-screen.jpg" alt="The lock screen"><br>**Lock screen** with the date and your music | <img src="docs/guides/pictures/horizon.jpg" alt="Horizon"><br>**Horizon**: the sky follows the time of day |
 | <img src="docs/guides/pictures/island.jpg" alt="The open Island"><br>**The Island**: search, music, timers, copying and calendar | <img src="docs/guides/pictures/island-shapes.jpg" alt="Ten shapes of the Island"><br>**Ten shapes** to choose from |
 | <img src="docs/guides/pictures/files.jpg" alt="Files"><br>**Files**, in light and dark | <img src="docs/guides/pictures/programs.jpg" alt="The list of programs"><br>**Programs**: find one, or type a sum |
-| <img src="docs/guides/pictures/lock-screen.jpg" alt="The lock screen"><br>**Lock screen** with the date and your music | |
 
 ## What you can do with it
 
