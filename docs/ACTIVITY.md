@@ -6,6 +6,9 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 05:49 UTC (2 Jan) | New README (founder's wish): a commercial product of Wistoria, what it does, how it works, download and install, with pictures from the desktop test | The demo link leads to the pictures for now; it stands once, at the end of the file, for the official website. Notices for other people's parts stay on the licence page |
+| 05:49 UTC (2 Jan) | Wis Text showed black letters in dark colours, seen in a picture | KDE's module for coloured code has its own `Theme`, which hid ours. Corrected, with a check |
+| 05:42 UTC (2 Jan) | The "freeze" with Android: cause found, repair passed on six of six PCs (run 53254376328) | Without a graphics card, Android's window kept KWin drawing, and `kscreen-doctor` was silent for 12 s; with that window put away it answered in 0.04 s on all three PCs. `wisos-welcome` now puts it away while the size changes. The rest of the desktop can still be slow there |
 | 05:17 UTC (2 Jan) | Window test of d2501da passed; long desktop test started | Archives, Documents and Devices open in both designs |
 | 05:17 UTC (2 Jan) | Six Android tests on image 85a0ed0: 2 passed, 3 failed, the last was still running | The Android part itself passed in all that were read. The failures are one fault: with Android open and no graphics card, `kscreen-doctor` gives no answer within 10 s, so the text size cannot change. The earlier measurement of KWin's answers was of no use: a ping does not reach its main part. Next round tries the tool in other ways |
 | 05:10 UTC (2 Jan) | Window test of 736db3a: Documents passed, Archives failed | The test never built our Rust helpers, so Archives could not read the file. They are built there now |

@@ -113,6 +113,9 @@ What is finished, what is being tested and what comes next. Read this first when
 - Wis Archives: looks into packed files and unpacks all or a part. "Unpack here" and "Pack as ZIP" stand in the menu of Files. Nothing that is there is ever replaced.
 - Wis Documents: reads PDF, finds words, copies, prints and opens documents with a password.
 - Wis Devices: every part of the PC, whether it has a driver, and what went wrong since the start.
+- **New README** with pictures, download and install steps.
+- **Wis Text:** letters can be read in dark colours.
+- **Text size with Android open:** on a PC without a graphics card the screen gave no answer, so the size did not change. Android's window now steps aside for that moment and comes back.
 - "About this PC": what the PC can run, free space and whether the disk is encrypted.
 - Printing, drive health in Settings and a screen reader.
 - Fonts with the same widths as Calibri, Cambria, Arial and Times New Roman, so Windows documents keep their layout.
