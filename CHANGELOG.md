@@ -110,6 +110,9 @@ What is finished, what is being tested and what comes next. Read this first when
 
 ## Towards 0.2.0 (what users read stands in RELEASES.md)
 ### Added
+- Wis Archives: looks into packed files and unpacks all or a part. "Unpack here" and "Pack as ZIP" stand in the menu of Files. Nothing that is there is ever replaced.
+- Wis Documents: reads PDF, finds words, copies, prints and opens documents with a password.
+- Wis Devices: every part of the PC, whether it has a driver, and what went wrong since the start.
 - "About this PC": what the PC can run, free space and whether the disk is encrypted.
 - Printing, drive health in Settings and a screen reader.
 - Fonts with the same widths as Calibri, Cambria, Arial and Times New Roman, so Windows documents keep their layout.
