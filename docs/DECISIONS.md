@@ -2,6 +2,14 @@
 
 Each design choice, the options and why. Newest first.
 
+## 58. AMD64 first, ARM64 at the official release (founder, 2 January 2027)
+WisOs is built and tested for AMD64 only for now. The ARM64 version follows at the official
+release, and a version for phones is wished for after that.
+- **Why:** the ARM64 test on GitHub must imitate the processor and ran out of its 4 hours. One
+  system that works well comes before two that are half tested.
+- **Price:** the one stick and the one SSD for both processors wait too (WOS-FR-046).
+- **Still holds:** code stays free of parts that only work on AMD64, and what differs stands in `platform/`.
+
 ## 57. Our programs are the ones that open, before 0.2.0 is merged (founder, 2 January 2027)
 **Question:** our Files, Settings and other programs were in the image, but KDE's still opened by default and stood in the list beside ours.
 
