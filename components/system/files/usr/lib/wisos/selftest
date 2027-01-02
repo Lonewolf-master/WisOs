@@ -627,6 +627,12 @@ except subprocess.TimeoutExpired as late:
 ' "$@" 2>/dev/ttyS0
 }
 size_is() { [[ "$(screen_size)" == "$1" ]]; }
+size_kept() { # as KWin wrote it down
+    python3 -c '
+import json, sys
+found = [one.get("scale") for part in json.load(open("/home/wisos/.config/kwinoutputconfig.json")) if part["name"] == "outputs" for one in part["data"]]
+sys.exit(float(sys.argv[1]) not in found)' "$1"
+}
 
 places() {
     # The file manager's list must have the user's folders, also at the first sign-in.
@@ -667,7 +673,8 @@ keyboard_only() {
         echo "WISOS-ASK picture keyboard-privacy" >/dev/ttyS0
         echo "WISOS-ASK keys ret" >/dev/ttyS0
         soon grep -qx 'KeepClipboardContents=false' "$settings" || break
-        size_is 1.25 || break
+        # Android is back by now, so the screen may be silent. KWin also writes the size down.
+        soon size_kept 1.25 || break
         good=0
         break
     done
@@ -681,7 +688,9 @@ keyboard_only() {
     ((good == 0)) || echo "WISOS-INFO keyboard only: stopped at $step, size $(screen_size), open: $(pgrep -a kdialog | cut -c1-120 | tr '\n' ';'), the desktop says: $(journalctl -b --no-pager -o cat _COMM=kwin_wayland | tail -n 4 | tr '\n' ';')" >/dev/ttyS0
     pkill -u wisos -f wisos-welcome
     pkill -u wisos -x kdialog
+    ask_kwin 'workspace.windowList().filter(w => /waydroid/i.test(w.resourceClass)).map(w => { w.minimized = true; }).length'
     screen_size "${before:-1}"
+    ask_kwin 'workspace.windowList().filter(w => /waydroid/i.test(w.resourceClass)).map(w => { w.minimized = false; }).length'
     return $good
 }
 

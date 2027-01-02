@@ -85,6 +85,7 @@ class Welcome(unittest.TestCase):
 
     def test_says_so_when_the_screen_stays_silent(self):
         with mock.patch.object(sys, "argv", ["wisos-welcome"]), mock.patch.object(welcome, "screens", return_value={}), \
+                mock.patch.object(welcome, "kwin", return_value="[]"), mock.patch.object(welcome.signal, "signal"), \
                 mock.patch.object(welcome, "choose_privacy") as privacy, mock.patch.object(welcome, "ask") as ask:
             welcome.main()
         self.assertIn("gives no answer just now", ask.call_args[0][1])
@@ -95,6 +96,34 @@ class Welcome(unittest.TestCase):
                 mock.patch.object(sys, "argv", ["wisos-welcome", "--first"]), mock.patch.object(welcome, "screens", side_effect=RuntimeError):
             self.assertRaises(RuntimeError, welcome.main)
             self.assertFalse((Path(home) / "wisos/welcome-done").exists())
+
+    def aside(self, cards, answers, inside=lambda: None):
+        """The lines KDE's window manager gets, with this hardware."""
+        with mock.patch.object(welcome.glob, "glob", return_value=cards), mock.patch.object(welcome, "kwin", side_effect=answers) as kwin:
+            try:
+                with welcome.android_aside():
+                    inside()
+            except SystemExit:
+                pass
+        return [call[0][0] for call in kwin.call_args_list]
+
+    def test_android_steps_aside_and_comes_back_without_a_graphics_card(self):
+        away, back = self.aside([], ['["{one}"]', "1"])
+        self.assertIn("minimized = true", away)
+        self.assertIn('["{one}"].includes', back)
+        self.assertIn("minimized = false", back)
+
+    def test_android_comes_back_when_the_program_is_ended(self):
+        self.assertEqual(len(self.aside([], ['["{one}"]', "1"], lambda: sys.exit(1))), 2)
+
+    def test_android_stays_with_a_graphics_card_or_when_it_is_not_open(self):
+        self.assertEqual(self.aside(["/dev/dri/renderD128"], []), [])
+        self.assertEqual(len(self.aside([], ["[]"])), 1)
+
+    def test_the_size_can_be_tried_when_the_window_manager_is_silent(self):
+        tried = []
+        self.aside([], [RuntimeError("silent")], lambda: tried.append(1))
+        self.assertEqual(tried, [1])
 
     def test_privacy_answers_are_saved(self):
         saved = " | ".join(self.answer(welcome.choose_privacy, "copied"))
