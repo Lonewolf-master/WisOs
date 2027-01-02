@@ -98,7 +98,7 @@ ShellRoot {
         }
         Combo {
             sequences: ["Ctrl+P"]
-            onActivated: Reader.print()
+            onActivated: Reader.toPaper()
         }
         Combo {
             sequences: ["Ctrl+C"]
@@ -201,7 +201,7 @@ ShellRoot {
                 spacing: 4
 
                 Repeater {
-                    model: window.good ? [["zoom-out", qsTr("Smaller"), () => window.zoom(1 / 1.2)], ["zoom-in", qsTr("Larger"), () => window.zoom(1.2)], [window.fits === "width" ? "zoom-fit-best" : "zoom-fit-width", window.fits === "width" ? qsTr("Show whole pages") : qsTr("As wide as the window"), () => window.fits = window.fits === "width" ? "page" : "width"], ["edit-find", qsTr("Find"), () => window.find(!window.finding)], ["document-print", qsTr("Print"), () => Reader.print()]] : []
+                    model: window.good ? [["zoom-out", qsTr("Smaller"), () => window.zoom(1 / 1.2)], ["zoom-in", qsTr("Larger"), () => window.zoom(1.2)], [window.fits === "width" ? "zoom-fit-best" : "zoom-fit-width", window.fits === "width" ? qsTr("Show whole pages") : qsTr("As wide as the window"), () => window.fits = window.fits === "width" ? "page" : "width"], ["edit-find", qsTr("Find"), () => window.find(!window.finding)], ["document-print", qsTr("Print"), () => Reader.toPaper()]] : []
 
                     RoundKey {
                         required property var modelData

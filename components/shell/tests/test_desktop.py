@@ -58,6 +58,11 @@ class Designs(unittest.TestCase):
             if not text.count("pragma Singleton"):
                 self.assertNotRegex(text, r"execDetached|\bProcess \{|FileView \{|TasksModel \{", one.name)
 
+    def test_functions_have_allowed_names(self):
+        """Qt keeps these names for itself. One such function once kept every window from opening."""
+        for one in SHELL.glob("*.qml"):
+            self.assertNotRegex(one.read_text(), r"(?m)^ +function (print|gc|eval|escape|unescape|parseInt|parseFloat|isNaN|isFinite|(en|de)codeURI(Component)?|qsTr\w*|[A-Z]\w*)\(", one.name)
+
     def test_orders_from_outside_have_free_names(self):
         """Quickshell's command line takes some words for its own, so such an order never arrives."""
         for one in SHELL.glob("*.qml"):

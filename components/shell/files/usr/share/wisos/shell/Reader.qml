@@ -24,7 +24,7 @@ Singleton {
     }
 
     // The printer of the user, as it is set in Settings.
-    function print(): void {
+    function toPaper(): void {
         if (!file || printing)
             return;
         said = "";
