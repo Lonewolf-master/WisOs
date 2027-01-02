@@ -110,6 +110,8 @@ What is finished, what is being tested and what comes next. Read this first when
 
 ## Towards 0.2.0 (what users read stands in RELEASES.md)
 ### Added
+- **New README** with pictures, download and install steps.
+- **Wis Text:** letters can be read in dark colours.
 - **Text size with Android open:** on a PC without a graphics card the screen gave no answer, so the size did not change. Android's window now steps aside for that moment and comes back.
 - "About this PC": what the PC can run, free space and whether the disk is encrypted.
 - Printing, drive health in Settings and a screen reader.
