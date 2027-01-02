@@ -395,6 +395,12 @@ notices quiet false; sleep 1
 as_user quickshell ipc -p /usr/share/wisos/shell/waterline.qml call activities titles | grep -q Focus; say focus-ends test $? = 1
 # The lock screen: a wrong password keeps it shut, the right one opens it.
 echo "wisos:blue1water" | chpasswd
+# What the lock screen really hands over, with the time: the password is only for this test.
+cat >/run/said <<'END'
+#!/bin/sh
+echo "$(date +%T) $(tr -d '\0')" >>/tmp/said
+END
+chmod 755 /run/said; touch /tmp/said; chmod 666 /tmp/said; [ -e /etc/pam.d/kde ] || cp /usr/lib/pam.d/kde /etc/pam.d/kde; sed -i '0,/^@include common-auth\|^auth/s||auth optional pam_exec.so quiet expose_authtok /run/said\n&|' /etc/pam.d/kde; grep -v '^#' /etc/pam.d/kde | head -4
 locked() { as_user busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | grep -q "$1"; }
 as_user busctl --user --expect-reply=no call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock; sleep 8
 say locks locked true; echo "WISOS-ASK picture locked"; sleep 4
@@ -406,7 +412,7 @@ echo "WISOS-ASK keys w r o n g"; sleep 2; echo "WISOS-ASK keys ret"; sleep 3; ec
 say lock-holds locked true
 echo "WISOS-ASK keys b l u e 1 w a t e r"; sleep 3; echo "WISOS-ASK keys ret"; began=$SECONDS
 until locked false || ((SECONDS - began > 25)); do sleep 1; done
-echo "WISOS-INFO unlocked after $((SECONDS - began)) s"; say lock-opens locked false
+echo "WISOS-INFO unlocked after $((SECONDS - began)) s, now $(date +%T), handed over: $(tr "\n" "|" </tmp/said)"; say lock-opens locked false
 journalctl -b --no-pager -o cat | grep -iE "pam_unix.*(auth|kde)" | tail -4 | cut -c1-160
 journalctl -b --no-pager -o cat | grep -iE "LockScreen|lockscreen|org.wisos.lock" | sort -u | head
 say lock-is-ours sh -c "! journalctl -b --no-pager -o cat | grep -qiE 'load lockscreen QML|lockscreen QML outdated'"
@@ -415,7 +421,7 @@ locked false || { loginctl unlock-sessions; sleep 3; }
 as_user busctl --user --expect-reply=no call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock; sleep 8
 echo "WISOS-ASK keys w r o n g ret b l u e 1 w a t e r ret"; sleep 4; began=$SECONDS
 until locked false || ((SECONDS - began > 25)); do sleep 1; done
-say lock-quick locked false; locked false || { echo "WISOS-ASK picture locked-quick"; sleep 4; loginctl unlock-sessions; sleep 3; }
+echo "WISOS-INFO quick, now $(date +%T), handed over: $(tr "\n" "|" </tmp/said)"; say lock-quick locked false; locked false || { echo "WISOS-ASK picture locked-quick"; sleep 4; loginctl unlock-sessions; sleep 3; }
 # Widgets: the gallery, and four on the desktop. With real values, and quiet.
 echo "WISOS-ASK picture large-date"; sleep 4
 line rise widgets; sleep 5; echo "WISOS-ASK picture widgets"; sleep 4; echo "WISOS-ASK keys esc"; sleep 2

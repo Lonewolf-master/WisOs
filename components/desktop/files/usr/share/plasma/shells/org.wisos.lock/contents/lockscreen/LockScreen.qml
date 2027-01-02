@@ -20,7 +20,10 @@ Water {
     signal clearPassword
 
     property bool waiting: false
-    // Enter was pressed during the wait: it counts as soon as the wait is over.
+    // A password is being checked. KDE only listens while it asks for one: what is
+    // sent in between would be lost.
+    property bool checking: false
+    // Enter was pressed before KDE listens again: it counts as soon as it does.
     property bool sendLater: false
     // A finger was enough: then a key or a click opens, so that a hand that only
     // touches the PC does not show the desktop to everybody.
@@ -41,11 +44,31 @@ Water {
         field.forceActiveFocus();
     }
 
+    function send(): void {
+        if (!sendLater || waiting || checking)
+            return;
+        sendLater = false;
+        field.sent();
+    }
+
+    function asks(): void {
+        checking = false;
+        send();
+    }
+
+    // Whatever happens to the check, the field must not stay deaf.
+    Timer {
+        interval: 20000
+        running: root.checking
+        onTriggered: root.asks()
+    }
+
     Connections {
         function onFailed(kind): void {
             // Others, such as the finger, simply go on waiting.
             if (kind !== 0)
                 return;
+            root.checking = false;
             root.waiting = true;
             root.notification = qsTr("Wrong password. Please try again.");
             pause.restart();
@@ -70,6 +93,11 @@ Water {
 
         function onPromptForSecretChanged(): void {
             field.forceActiveFocus();
+            root.asks();
+        }
+
+        function onPromptChanged(): void {
+            root.asks();
         }
 
         target: authenticator
@@ -85,9 +113,16 @@ Water {
             root.waiting = false;
             root.notification = "";
             root.begin();
-            if (root.sendLater)
-                field.sent();
+            soon.restart();
         }
+    }
+
+    // With two screens the question may have come before this one had waited.
+    Timer {
+        id: soon
+
+        interval: 500
+        onTriggered: root.send()
     }
 
     SessionManagement {
@@ -128,10 +163,11 @@ Water {
             secret: TextInput.Password
             onTextChanged: root.sendLater = false
             onSent: {
-                if (root.waiting) {
+                if (root.waiting || root.checking) {
                     root.sendLater = true;
                     return;
                 }
+                root.checking = true;
                 root.notification = "";
                 authenticator.respond(text);
                 empty();
