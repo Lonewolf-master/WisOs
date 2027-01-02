@@ -307,6 +307,22 @@ kwin_cost() { # what: how busy KWin's drawing is now, in hundredths of one proce
     after="$(cat /proc/"$pid"/task/*/stat | awk '/llvmpipe/ {n += $14 + $15} END {print n}')"
     echo "WISOS-INFO cost $1: drawing $(((after - before) / 4)), turns of the main thread $((($(awk '/^voluntary/ {print $2}' /proc/"$pid"/status) - frames) / 4)) a second, KWin answers in $( { time -p as_user busctl --user --quiet --timeout=28 call org.kde.KWin /KWin org.freedesktop.DBus.Peer Ping; } 2>&1 | awk '/^real/ {print $2}') s"
 }
+screen_try() { # situation: does KDE's screen tool answer, and how fast
+    local way begin said
+    for way in usual inside usual inside; do
+        begin="$(date +%s%N)"
+        if [[ $way == inside ]]; then said="$(as_user env KSCREEN_BACKEND_INPROCESS=1 timeout 12 kscreen-doctor -j 2>/dev/null)"; else said="$(as_user timeout 12 kscreen-doctor -j 2>/dev/null)"; fi
+        echo "WISOS-INFO screen tool, $1, $way: $([[ "$said" == *'"scale"'* ]] && echo answers || echo silent) after $((($(date +%s%N) - begin) / 1000000)) ms"
+    done
+}
+screen_blame() {
+    screen_try "as it is"
+    echo "WISOS-INFO screen tool says: $(as_user env WAYLAND_DEBUG=1 KSCREEN_BACKEND_INPROCESS=1 QT_LOGGING_RULES='kscreen*=true' timeout 12 kscreen-doctor -j 2>&1 >/dev/null | cut -c1-170 | (head -n 12; echo ...; tail -n 12) | tr '\n' '|')"
+    echo "WISOS-INFO its helper: $(pgrep -af kscreen | tr '\n' ';' | cut -c1-400)"
+    ask_kwin 'workspace.windowList().filter(w => /waydroid/i.test(w.resourceClass)).map(w => { w.minimized = true; return w.resourceClass; }).join(" ")' | sed 's/^/WISOS-INFO put away: /'
+    sleep 2; kwin_cost "with Android put away"; screen_try "with Android put away"
+}
+
 kwin_blame() {
     local one effects=(as_user busctl --user --timeout=40 --quiet call org.kde.KWin /Effects org.kde.kwin.Effects)
     kwin_cost "as it is"
@@ -713,7 +729,7 @@ keyboard_only() {
     done
     if ((good != 0)); then
         # Twice the whole desktop froze here while Android was open.
-        kwin_busy >/dev/ttyS0; kwin_blame >/dev/ttyS0 2>&1
+        screen_blame >/dev/ttyS0 2>&1
         echo "WISOS-ASK picture keyboard-stopped" >/dev/ttyS0
         echo "WISOS-INFO desktop process: $(ps -C kwin_wayland,Xwayland,plasmashell,quickshell -o comm=,stat=,pcpu=,wchan= | tr '\n' ';')" >/dev/ttyS0
         echo "WISOS-INFO desktop waits in: $(cat /proc/"$(pgrep -o -x kwin_wayland)"/task/*/stack 2>/dev/null | grep -v 'do_syscall\|entry_SYSCALL' | sort | uniq -c | sort -rn | head -n 8 | tr '\n' ';')" >/dev/ttyS0
