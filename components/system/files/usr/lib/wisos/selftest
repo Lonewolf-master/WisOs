@@ -93,6 +93,16 @@ switch_style() {
     wait_for_style "$1"
 }
 
+style_waits() {
+    # What the desktop was busy with when a design did not come.
+    local name
+    for name in plasmashell kwin_wayland quickshell plasma-apply-lookandfeel; do
+        pgrep -u wisos -x "${name:0:15}" | while read -r pid; do echo "WISOS-INFO $name waits in $(head -n 3 "/proc/$pid/stack" | tr '\n' ' ')"; done
+    done
+    journalctl -b --no-pager -o short-monotonic --since "-90s" | grep -E 'plasma|kwin|timed out|activat' | tail -n 25 | sed 's/^/WISOS-INFO journal: /' | cut -c1-260
+    if wait_for_style "$style"; then echo "WISOS-INFO style $style came later"; fi
+}
+
 default_style() {
     grep -xE 'waterline|horizon|centred|dock|side' /usr/share/wisos/desktop-default
 }
@@ -101,7 +111,7 @@ styles_switch() {
     local first style
     first="$(default_style)" || return 1
     for style in waterline horizon centred dock side "$first"; do
-        switch_style "$style" || { echo "WISOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; return 1; }
+        switch_style "$style" || { echo "WISOS-INFO style $style did not apply, found $(style_now)" >/dev/ttyS0; style_waits >/dev/ttyS0; return 1; }
     done
     # Finish on another layout in one live test, so the screenshots show more styles.
     if [[ -d /run/live/medium && -d /sys/firmware/efi ]]; then switch_style centred; fi

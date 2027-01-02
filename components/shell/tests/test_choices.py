@@ -104,7 +104,7 @@ class Choices(unittest.TestCase):
         self.assertEqual(self.now()["dark"], "auto")
         calls = self.run_tool("follow", "dark")[1]
         self.assertIn("plasma-apply-colorscheme WisOsWaterlineDark", calls)
-        self.assertIn("--key theme __aurorae__svg__WisOsWaterlineDark", calls)
+        self.assertIn("--key theme Breeze", calls)
         for design, wanted in (("horizon", "WisOsHorizonDark"), ("dock", "BreezeDark")):
             (self.home / "wisos-desktop").write_text(design + "\n")
             self.assertIn(f"plasma-apply-colorscheme {wanted}\n", self.run_tool("follow", "dark")[1])

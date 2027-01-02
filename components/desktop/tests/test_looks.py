@@ -42,7 +42,8 @@ class Looks(unittest.TestCase):
             text = (SHARE / f"plasma/look-and-feel/org.wisos.{style}/contents/defaults").read_text()
             name = re.search(r"ColorScheme=(.*)", text)[1]
             self.assertIn(name, looks.LOOKS)
-            self.assertIn(f"theme=__aurorae__svg__{name}", text)
+            # Our own frame waits for the freeze test (decision 57); this one takes our colours.
+            self.assertIn("library=org.kde.breeze\ntheme=Breeze", text)
 
 
 if __name__ == "__main__":

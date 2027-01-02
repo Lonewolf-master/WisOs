@@ -18,8 +18,8 @@ Image=WisOs
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.kwin.aurorae
-theme=__aurorae__svg__WisOsWaterlineLight
+library=org.kde.breeze
+theme=Breeze
 
 [ksplashrc][KSplash]
 Theme=org.wisos.desktop

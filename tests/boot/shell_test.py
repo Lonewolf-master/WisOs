@@ -315,7 +315,6 @@ say question-leaves-nothing sh -c '! ls -d /run/user/*/wisos-ask.* 2>/dev/null'
 # The list of programs, as the user sees it.
 for one in /usr/share/applications/*.desktop; do ours="/usr/local/share/applications/${one##*/}"; test -e "$ours" && one="$ours"; grep -q '^NoDisplay=true' "$one" || sed -n 's/^Name=//p' "$one" | head -n 1; done | sort >/run/names
 echo "WISOS-INFO programs: $(tr '\n' ',' </run/names)"; say no-kde-names sh -c "! grep -qiE 'kde|plasma|dolphin|konsole|kate|gwenview|kcalc|spectacle|debian|linux' /run/names"; say no-doubles sh -c 'test -z "$(uniq -d /run/names)"'
-say frames-ours sh -c "runuser -u wisos -- env HOME=/home/wisos XDG_CONFIG_DIRS=/usr/share/wisos/xdg:/etc/xdg kreadconfig6 --file kdeglobals --group General --key ColorScheme | grep -q WisOs"
 # The Wis programs: each opens, does its work, and is looked at.
 program() { as_user quickshell ipc -p "/usr/share/wisos/shell/$1.qml" call program "${@:2}"; }
 start() { as_user systemd-run --user --collect --setenv=WAYLAND_DISPLAY --setenv=XDG_CURRENT_DESKTOP "$@"; }
@@ -468,7 +467,8 @@ END
 )"
 echo "WISOS-INFO settings leads to what is not there: ${lost:-nothing}"; say settings-leads test -z "$lost"
 settings page appearance; sleep 2; echo "WISOS-ASK picture settings-appearance"; sleep 4; settings page access; sleep 2; echo "WISOS-ASK picture settings-access"; sleep 4
-say settings-choices test "$(settings choices)" -ge 6; settings choose dark dark; sleep 4; say settings-dark grep -q BreezeDark /home/wisos/.config/kdeglobals; echo "WISOS-ASK picture settings-dark"; sleep 4; settings choose dark light; sleep 3
+say settings-choices test "$(settings choices)" -ge 6; settings choose dark dark; sleep 4; say settings-dark grep -q WisOsWaterlineDark /home/wisos/.config/kdeglobals; echo "WISOS-ASK picture settings-dark"; sleep 4; settings choose dark light; sleep 3
+say frames-ours grep -q '^ColorScheme=WisOsWaterlineLight' /home/wisos/.config/kdeglobals
 settings page general; sleep 3; echo "WISOS-ASK picture settings-general"; sleep 4; settings page devices; sleep 2; echo "WISOS-ASK picture settings-devices"; sleep 4
 echo "WISOS-INFO clock: $(timedatectl show | tr '\n' ' ')"; say clock-from-internet sh -c "timedatectl show | grep -qx CanNTP=yes"
 settings page people; sleep 3; echo "WISOS-ASK picture settings-people"; sleep 4
@@ -533,7 +533,7 @@ links given "$id" & sleep 6; say link-given-address sh -c "test $(nmcli -g ipv4.
 # Away again: its message would lie over the Island.
 nmcli connection delete Cable; ip link del cable0; sleep 2
 settings choose dark auto; sleep 6; hour=$((10#$(date +%H%M))); echo "WISOS-INFO by the time of day: $hour, $(grep -m1 ColorScheme= /home/wisos/.config/kdeglobals)"
-if [ "$hour" -ge 616 ] && [ "$hour" -lt 1815 ]; then want=BreezeLight; else want=BreezeDark; fi; say follows-the-day grep -q "ColorScheme=$want" /home/wisos/.config/kdeglobals; settings choose dark light; sleep 3
+if [ "$hour" -ge 616 ] && [ "$hour" -lt 1815 ]; then want=WisOsWaterlineLight; else want=WisOsWaterlineDark; fi; say follows-the-day grep -q "ColorScheme=$want" /home/wisos/.config/kdeglobals; settings choose dark light; sleep 3
 settings choose folders thick; sleep 4; say folders-thick sh -c "grep -qx 'Theme=WisOs-Waterline-Thick' /home/wisos/.config/kdeglobals"; as_user systemd-run --user --collect --unit=thick wisos-files /home/wisos; sleep 7; echo "WISOS-ASK picture folders-thick"; sleep 4; as_user systemctl --user stop thick.service
 settings choose folders slim; sleep 3
 settings choose accent violet; settings choose clear clear; sleep 4; settings page appearance; sleep 2; echo "WISOS-ASK picture settings-violet"; sleep 4
@@ -649,6 +649,9 @@ def main():
         boot_test.make_host_disk(disk)
         for part in PARTS:
             shutil.copytree(part, args.folder, dirs_exist_ok=True)
+        # Which program opens what: kept with the part for Windows programs.
+        (args.folder / "etc/xdg").mkdir(parents=True, exist_ok=True)
+        shutil.copy(PARTS[0].parents[1] / "windows/files/etc/xdg/mimeapps.list", args.folder / "etc/xdg")
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-R", "-V", "WISOSNEW", "-o", new, args.folder], check=True)
         cmd = boot_test.command(args.iso.resolve(), "uefi", work, disk, log, 4096, [
             "-drive", f"file={new},format=raw,if=virtio,readonly=on", "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-output,audiodev=sound", "-smbios", quiet, *install_test.start_unit(unit)])

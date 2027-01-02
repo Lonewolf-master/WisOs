@@ -63,7 +63,8 @@ fn changer() -> String {
     variable("WISOS_CHANGEICONS", &found.map_or_else(|| "plasma-changeicons".to_owned(), |one| one.display().to_string()))
 }
 
-/// Our two designs have colours and window frames of their own; the others take the usual ones.
+/// Our two designs have colours of their own; the others take the usual ones. The window frame takes
+/// its colours from them. Our own frame waits until it is clear that it does not hold up the desktop.
 fn paint(look: &str) -> bool {
     let home = PathBuf::from(variable("XDG_CONFIG_HOME", &format!("{}/.config", variable("HOME", "/"))));
     let design = fs::read_to_string(home.join("wisos-desktop")).or_else(|_| fs::read_to_string(variable("WISOS_DEFAULT_DESKTOP", "/usr/share/wisos/desktop-default")));
@@ -74,8 +75,8 @@ fn paint(look: &str) -> bool {
     };
     let wanted = format!("WisOs{name}{}", if look == "dark" { "Dark" } else { "Light" });
     let good = run(&["plasma-apply-colorscheme", &wanted]).0;
-    for (key, value) in [("library", "org.kde.kwin.aurorae".to_owned()), ("theme", format!("__aurorae__svg__{wanted}"))] {
-        run(&["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", key, &value]);
+    for (key, value) in [("library", "org.kde.breeze"), ("theme", "Breeze")] {
+        run(&["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", key, value]);
     }
     run(&["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"]);
     good
