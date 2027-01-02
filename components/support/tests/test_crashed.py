@@ -81,5 +81,17 @@ class Crashed(unittest.TestCase):
         self.assertEqual([one.name for one in notes.iterdir()], ["kate.boot.13.ini"])
 
 
+
+class SecondLook(unittest.TestCase):
+    def test_a_missed_crash_is_looked_for_again(self):
+        """KDE's service can miss the entry in the log. It must start again soon, and not for ever."""
+        folder = Path(__file__).resolve().parents[1] / "files/etc/systemd/system/drkonqi-coredump-processor@.service.d"
+        lines = (folder / "wisos.conf").read_text().splitlines()
+        value = dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+        self.assertEqual(value["Restart"], "on-failure")
+        self.assertLessEqual(int(value["RuntimeMaxSec"]), 12)  # the start test waits 25 seconds
+        rounds = int(value["RuntimeMaxSec"]) + int(value["RestartSec"])
+        self.assertLess(int(value["StartLimitBurst"]) * rounds, 600)  # so that the limit is reached
+
 if __name__ == "__main__":
     unittest.main()

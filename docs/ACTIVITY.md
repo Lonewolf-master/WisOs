@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 06:03 UTC (2 Jan) | Full build of 45f7024: image, start (BIOS, UEFI), install (BIOS, UEFI) and signed updates passed. Android failed on the repaired text size. Portable SSD failed in one check: no message after the second of two crashes | The same check passed in both install tests, in about 6 s. Likely cause, not proven: KDE's service missed the entry in the log and waited for minutes. It now looks again after 10 s, and the test writes down what it did |
 | 05:49 UTC (2 Jan) | New README (founder's wish): a commercial product of Wistoria, what it does, how it works, download and install, with pictures from the desktop test | The demo link leads to the pictures for now; it stands once, at the end of the file, for the official website. Notices for other people's parts stay on the licence page |
 | 05:49 UTC (2 Jan) | Wis Text showed black letters in dark colours, seen in a picture | KDE's module for coloured code has its own `Theme`, which hid ours. Corrected, with a check |
 | 05:42 UTC (2 Jan) | The "freeze" with Android: cause found, repair passed on six of six PCs (run 53254376328) | Without a graphics card, Android's window kept KWin drawing, and `kscreen-doctor` was silent for 12 s; with that window put away it answered in 0.04 s on all three PCs. `wisos-welcome` now puts it away while the size changes. The rest of the desktop can still be slow there |
