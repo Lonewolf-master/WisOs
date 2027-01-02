@@ -39,7 +39,7 @@ load() { # DESIGN FILE
             for _ in {1..40}; do [[ -S $XDG_RUNTIME_DIR/wayland-1 ]] && break; sleep 0.25; done
             [[ -S $XDG_RUNTIME_DIR/wayland-1 ]] || { echo "ERROR no invisible screen"; tail -n 5 "$XDG_RUNTIME_DIR/sway.log"; }
             # A program with a file must really show it.
-            [[ -z "$WISOS_WANTS" ]] || { for _ in {1..12}; do sleep 1; said="$(quickshell ipc -p "$0" call program state 2>&1)"; [[ "$said" != $WISOS_WANTS ]] || break; done; [[ "$said" == $WISOS_WANTS ]] || echo "ERROR it shows: $said"; } &
+            [[ -z "$WISOS_WANTS" ]] || { for _ in {1..12}; do sleep 1; said="$(WAYLAND_DISPLAY=wayland-1 quickshell ipc -p "$0" call program state 2>&1)"; [[ "$said" != $WISOS_WANTS ]] || break; done; [[ "$said" == $WISOS_WANTS ]] || echo "ERROR it shows: $said"; } &
             WAYLAND_DISPLAY=wayland-1 timeout 15 quickshell -p "$0"; kill $screen' "/usr/share/wisos/shell/$2.qml" >"$log" 2>&1 || true
     # It is not the window manager of WisOs, so complaints about that one are right.
     grep -E "ERROR|ReferenceError|TypeError|is not a type|is not defined|Cannot assign|non-existent" "$log" |
