@@ -24,6 +24,7 @@ What is finished, what is being tested and what comes next. Read this first when
 | Lock screen: song with its buttons, and the battery | WOS-FR-003 | Passed the desktop trial of 1 January; the battery needs a real laptop |
 | Speech to text with held Ctrl, offline (whisper.cpp) | WOS-FR-003 | Understood a real recorded speech, every word. Not tried with a microphone. The speech file, 60 MB, is downloaded once |
 | Ten shapes and three sizes of the Island, Pebble first, in both designs | WOS-FR-003, 036 | Opens in both designs; desktop trial running |
+| Our own questions while copying and before deleting, on KDE's file engine | WOS-FR-003 | Written; compiling and desktop test are next |
 | Wis Screenshot: the screen stands still, draw a part, copy, save or change it | WOS-FR-003 | Opens in both designs; desktop trial running. The Print key still opens KDE's |
 | Another key than Ctrl for speaking | WOS-FR-003 | Opens in both designs; desktop trial running |
 | Fingerprint for the lock screen | WOS-FR-003 | Page written and opens. Needs a PC with a reader; signing in and changes to the system still ask for the password |

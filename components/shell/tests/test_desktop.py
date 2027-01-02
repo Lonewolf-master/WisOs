@@ -165,5 +165,22 @@ class Designs(unittest.TestCase):
                 self.assertRegex(row.get("kcm") or row["app"], r"^[A-Za-z0-9_.-]+$")
 
 
+class FileQuestions(unittest.TestCase):
+    """KDE's engine for files must ask in our window, wherever we use it."""
+
+    def test_every_window_with_the_engine_replaces_who_asks(self):
+        shell = Path(__file__).resolve().parents[1] / "files/usr/share/wisos/shell"
+        users = [one for one in shell.glob("*.qml") if "FolderModel {" in one.read_text()]
+        self.assertGreaterEqual(len(users), 3)
+        for one in users:
+            self.assertIn("import org.wisos.copies\n", one.read_text(), one.name)
+
+    def test_the_first_answer_loses_nothing(self):
+        code = (Path(__file__).resolve().parents[2] / "engine/qt/copies/copies.cpp").read_text()
+        rows = code[code.index("askUserRename(") : code.index("askUserSkip(")]
+        self.assertLess(rows.index('row("both"'), rows.index('row("replace"'))
+        self.assertIn("all.value(said, KIO::Result_Cancel)", rows)
+
+
 if __name__ == "__main__":
     unittest.main()

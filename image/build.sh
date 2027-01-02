@@ -23,7 +23,7 @@ esac
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
-    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools curl python3 openssl cargo rustc g++ pkg-config qt6-base-dev qt6-declarative-dev libwayland-dev cmake make
+    live-build debootstrap apt-utils git gtk-update-icon-cache ca-certificates xorriso squashfs-tools dosfstools mtools curl python3 openssl cargo rustc g++ pkg-config qt6-base-dev qt6-declarative-dev libwayland-dev libkf6kio-dev cmake make
 
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"

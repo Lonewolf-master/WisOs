@@ -6,7 +6,7 @@ set -euo pipefail
 echo "deb http://deb.debian.org/debian trixie-backports main" >/etc/apt/sources.list.d/backports.list
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends quickshell/trixie-backports qml6-module-org-kde-kirigami qml6-module-org-kde-draganddrop \
-    qml6-module-qtquick-shapes qml6-module-qtquick-pdf qt6-image-formats-plugin-pdf libarchive-tools qml6-module-qtcore milou plasma-workspace plasma-desktop sway qt6-declarative-dev-tools qalc python3 python3-pil qml6-module-qtquick-effects qml6-module-qtmultimedia qml6-module-org-kde-syntaxhighlighting g++ pkg-config qt6-base-dev qt6-declarative-dev libwayland-dev dbus-daemon udev systemd procps cargo rustc >/dev/null
+    qml6-module-qtquick-shapes qml6-module-qtquick-pdf qt6-image-formats-plugin-pdf libarchive-tools qml6-module-qtcore milou plasma-workspace plasma-desktop sway qt6-declarative-dev-tools qalc python3 python3-pil qml6-module-qtquick-effects qml6-module-qtmultimedia qml6-module-org-kde-syntaxhighlighting g++ pkg-config qt6-base-dev qt6-declarative-dev libwayland-dev libkf6kio-dev dbus-daemon udev systemd procps cargo rustc >/dev/null
 cp -a /w/components/shell/files/. /
 cp /w/components/shell/tests/rules.qml /usr/share/wisos/shell/
 /w/components/engine/build-qt.sh /

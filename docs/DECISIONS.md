@@ -2,6 +2,17 @@
 
 Each design choice, the options and why. Newest first.
 
+## 59. Who asks when files are copied (2 January 2027)
+KDE's engine for files (KIO) opened KDE's own windows for "this file is already there", for errors and before deleting.
+
+| Option | For | Against |
+|---|---|---|
+| Change KIO itself | Reaches every program | Must be fitted again at each update |
+| New windows of our own in each design | Full freedom | More to keep, for a question that is short |
+| **A small module that answers the engine's questions with our question window** | KIO has a place made for this; one window for all designs; KDE's comes back if ours cannot start | Only our programs use it; KDE's own programs still ask their way |
+
+**Decision:** the third. The first answer is always the one that loses nothing ("Keep both"), and no answer means stop.
+
 ## 58. AMD64 first, ARM64 at the official release (founder, 2 January 2027)
 WisOs is built and tested for AMD64 only for now. The ARM64 version follows at the official
 release, and a version for phones is wished for after that.

@@ -6,6 +6,8 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 12:47 UTC (2 Jan) | Next version: questions while copying and before deleting are asked in our window | A C++ module takes the place KIO keeps for this; 4 new desktop checks (206). Compiled on GitHub only; not seen on a desktop yet |
+| 12:40 UTC (2 Jan) | WisOs 0.2.0 published and saved to the founder's Downloads | All tests of `main` passed. The saved file was read back in full and is complete. My download script had a wrong call and a 1-hour limit; both corrected while it ran |
 | 10:45 UTC (2 Jan) | Next version: desktop test 6f86321, all 202 checks passed | The pictures showed that Documents found words but left every page white: Debian keeps the part that draws PDF pages in a package of its own (qt6-image-formats-plugin-pdf). Added; both tests now say "good" only when the page is drawn |
 | 10:27 UTC (2 Jan) | Next version: "About this PC" | On an installed WisOs with little memory it said that WisOs cannot be installed. It now says that the PC has less than WisOs needs |
 | 09:53 UTC (2 Jan) | Next version: joined with the repairs of 0.2.0 | The two open faults in Archives and the file chooser were faults of the test: it looked for "Trip (1)" where "Trip (2)" is right, and it asked for a file and left at once, so our window rightly closed. Both corrected, with a new check that the window goes when the browser goes |

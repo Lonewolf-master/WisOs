@@ -1,0 +1,3 @@
+module org.wisos.copies
+plugin wisoscopies
+classname CopiesPlugin

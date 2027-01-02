@@ -278,7 +278,10 @@ say files-peek sh -c "echo '$(ours state)' | grep -q ' peek '"; echo "WISOS-ASK 
 ours choose note.txt; ours act copy; sleep 1; ours go "file://$T/Inner"; sleep 2; ours act paste; sleep 4; say files-copy cmp $T/note.txt $T/Inner/note.txt
 # The same name: it must ask, and until then both stay as they are.
 ours go "file://$T"; sleep 2; ours choose same.txt; ours act copy; sleep 1; ours go "file://$T/Inner"; sleep 2; ours act paste; sleep 4; echo "WISOS-ASK picture files-same-name"; sleep 4
-say files-same-name sh -c "grep -qx other $T/Inner/same.txt && grep -qx mine $T/same.txt"; echo "WISOS-ASK keys esc"; sleep 2
+say files-same-name sh -c "grep -qx other $T/Inner/same.txt && grep -qx mine $T/same.txt"; say files-asks-ours pgrep -u wisos -f shell/ask.qml; echo "WISOS-ASK keys ret"; sleep 4
+say files-keeps-both sh -c "grep -qx other $T/Inner/same.txt && test \$(grep -lx mine $T/Inner/same*.txt | wc -l) = 1"
+# Deleting for good asks first, and Esc leaves everything as it is.
+ours choose same.txt; ours act del; sleep 4; echo "WISOS-ASK picture files-delete"; sleep 4; say files-delete-asks pgrep -u wisos -f shell/ask.qml; echo "WISOS-ASK keys esc"; sleep 3; say files-delete-stays test -f $T/Inner/same.txt
 # A disk of 3 MB, and a file of 6 MB that is moved there.
 truncate -s 3M /run/small.img; mkfs.ext4 -q /run/small.img; mkdir -p /mnt/small; mount -o loop /run/small.img /mnt/small; chown wisos /mnt/small
 ours go "file://$T"; sleep 2; ours choose big.bin; ours act cut; sleep 1; ours go file:///mnt/small; sleep 2; ours act paste; sleep 6; echo "WISOS-ASK picture files-full-disk"; sleep 4
@@ -674,7 +677,7 @@ echo "WISOS-INFO for comparison, KDE's own desktop, just started: $(awk '/^Pss:/
 journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=plasma-plasmashell.service | grep -vE 'kf.i18n|kf.runner' | tail -n 60
 echo "WISOS-SHELL done"
 """
-CHECKS = 202
+CHECKS = 206
 
 
 def main():

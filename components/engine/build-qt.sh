@@ -1,6 +1,6 @@
 #!/bin/bash
 # Compiles the parts of WisOs that are written in C++ for Qt into TARGET, for this kind of processor.
-# Usage: build-qt.sh TARGET_FOLDER     Needs g++, pkg-config, qt6-base-dev, qt6-declarative-dev and libwayland-dev.
+# Usage: build-qt.sh TARGET_FOLDER     Needs g++, pkg-config, qt6-base-dev, qt6-declarative-dev, libwayland-dev and libkf6kio-dev.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 target="$(mkdir -p "$1" && cd "$1" && pwd)"
@@ -27,7 +27,15 @@ read -ra plain <<<"$(pkg-config --cflags --libs Qt6Core Qt6DBus)"
 g++ "${safe[@]}" -fPIC -pie "$here/qt/clipboard.cpp" -o "$work/wisos-clipboard" "${plain[@]}"
 g++ "${safe[@]}" -fPIC -pie "$here/qt/folders.cpp" -o "$work/wisos-folders" "${plain[@]}"
 g++ "${safe[@]}" -fPIC -pie "$here/qt/chooser.cpp" -o "$work/wisos-chooser" "${plain[@]}"
-strip "$work/libwisosengine.so" "$work/wisos-clipboard" "$work/wisos-folders" "$work/wisos-chooser"
+# Who asks when files are copied. KDE's libraries bring no pkg-config files; their headers stand side by side.
+kde=()
+for one in /usr/include/KF6/*/; do kde+=(-isystem "${one%/}"); done
+"$(pkg-config --variable=libexecdir Qt6Core)/moc" "$here/qt/copies/copies.cpp" "${headers[@]}" -o "$work/copies.moc"
+read -ra wide <<<"$(pkg-config --cflags --libs Qt6Quick Qt6Widgets)"
+g++ "${safe[@]}" -fPIC -shared -I"$work" "${kde[@]}" "$here/qt/copies/copies.cpp" -o "$work/libwisoscopies.so" \
+    "${wide[@]}" -lKF6KIOWidgets -lKF6KIOCore -lKF6JobWidgets -lKF6CoreAddons -lKF6ConfigCore
+strip "$work/libwisoscopies.so" "$work/libwisosengine.so" "$work/wisos-clipboard" "$work/wisos-folders" "$work/wisos-chooser"
 install -D -m 0755 -t "$target/usr/bin" "$work/wisos-clipboard" "$work/wisos-folders" "$work/wisos-chooser"
 folder="$target/usr/lib/$(gcc -print-multiarch)/qt6/qml/org/wisos/engine"
 install -D -m 0644 -t "$folder" "$work/libwisosengine.so" "$here/qt/qmldir"
+install -D -m 0644 -t "${folder%/engine}/copies" "$work/libwisoscopies.so" "$here/qt/copies/qmldir"

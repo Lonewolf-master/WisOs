@@ -1,6 +1,7 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.private.desktopcontainment.folder as Folder
+import org.wisos.copies
 
 // A folder of the Dock, opened: its newest files. KDE's own part reads and opens them.
 Column {

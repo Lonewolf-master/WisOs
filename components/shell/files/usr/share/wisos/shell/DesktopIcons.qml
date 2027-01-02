@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import org.kde.kirigami as Kirigami
 import org.kde.private.desktopcontainment.folder as Folder
+import org.wisos.copies
 import "desk.js" as Rules
 
 // The files on the desktop. KDE's own part does the work: opening, sorting, its

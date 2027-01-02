@@ -2,6 +2,7 @@ import QtQuick
 import org.kde.draganddrop as DragDrop
 import org.kde.kirigami as Kirigami
 import org.kde.private.desktopcontainment.folder as Folder
+import org.wisos.copies
 
 // One folder as a grid, a list, a column or a gallery. KDE's engine reads it and does
 // all work on files: copying, moving, the bin, undoing. Nothing here touches a file.
