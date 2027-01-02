@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 05:10 UTC (2 Jan) | Window test of 736db3a: Documents passed, Archives failed | The test never built our Rust helpers, so Archives could not read the file. They are built there now |
 | 05:05 UTC (2 Jan) | Full build of 45f7024 and six Android tests started | Repairs for what failed in 85a0ed0. The PC slept from about 01:00 to 05:00 UTC, so nobody read the results sooner, and 0.2.0 was not ready at 6:00 |
 | 05:05 UTC (2 Jan) | Full build of 85a0ed0: image, both start tests and the long desktop test (180 of 180) passed. Android, both install tests and the portable SSD failed | Install and SSD: the test took an open question window for the desktop. Android: the test read a copied text too soon. Repair: gave up at once when a disk was busy; it now waits up to 10 s. Open: a stall after a new text size with Android open, without a graphics card |
 | 00:52 UTC (2 Jan) | Android test of image 30c23be again: 4 of 5 ended PCs failed, 1 passed | Not a dead desktop: in one of them it answered again a little later, by itself. Without a graphics card KWin draws with the processor; its two drawing threads are at 97 % while Android sends new pictures all the time, and the test PC has two processors. The next round measures what makes it expensive |
