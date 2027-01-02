@@ -39,6 +39,14 @@ class Profiles(unittest.TestCase):
             self.assertIn("Android", shown.getvalue())
             self.assertNotIn("macos", shown.getvalue().lower())
 
+    def test_an_installed_wisos_does_not_say_it_cannot_be_installed(self):
+        for installed, said in ((False, True), (True, False)):
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown):
+                hw.show(hw.evaluate(pc(ram=3.8, cores=2), FEATURES), installed)
+            self.assertEqual("cannot be installed" in shown.getvalue(), said)
+            self.assertEqual("less than WisOs needs" in shown.getvalue(), not said)
+
     def test_macos_stays_locked_on_any_hardware(self):
         self.assertEqual(verdicts(pc(ram=3.8, cores=2))["macos_vm"], "locked")
         self.assertEqual(verdicts(pc(ram=512.0, cores=64, disk=9000.0))["macos_vm"], "locked")

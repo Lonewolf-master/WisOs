@@ -98,7 +98,7 @@ def evaluate(facts, features):
     return {"supported": supported, "facts": facts, "features": report, "notes": notes}
 
 
-def show(result):
+def show(result, installed=False):
     f = result["facts"]
     print(f"This PC: {f['cores']} CPU threads, {f['ram']:g} GiB RAM, "
           f"disk {f['disk_name'] or 'none'} {f['disk']:g} GiB, VM support {'yes' if f['kvm'] else 'no'}\n")
@@ -119,7 +119,9 @@ def show(result):
     for note in result["notes"]:
         print(f"\nNote: {note}")
     if not result["supported"]:
-        print("\nWisOs cannot be installed on this PC.")
+        # Said on a WisOs that is installed here already, "cannot be installed" would be nonsense.
+        print("\nThis PC has less than WisOs needs. It may be slow, and some parts stay off." if installed
+              else "\nWisOs cannot be installed on this PC.")
 
 
 def installer_page(result):
@@ -177,7 +179,8 @@ def main(argv=None):
     if args.json:
         print(json.dumps(result, indent=2))
     else:
-        show(result)
+        here = Path("/etc/wisos-release").exists() and not Path("/run/live/medium").exists()
+        show(result, installed=here and not args.facts)
     return 0 if result["supported"] else 2
 
 

@@ -119,6 +119,7 @@ What is finished, what is being tested and what comes next. Read this first when
 - **Stillness** shows only the time; the widgets step aside.
 - **Lock screen:** after a wrong password you can go on typing at once; no letter is lost.
 - **Privacy and design questions** show what you chose before.
+- **About this PC** on an installed WisOs no longer says that WisOs cannot be installed.
 - **About this PC** no longer lists macOS, and the backup window shows only the backup.
 - **Message after a crash:** when the system misses a crash at first, it looks again after 10 seconds.
 - **New README** with pictures, download and install steps.

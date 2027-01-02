@@ -6,6 +6,7 @@ What the coding agent did, what it found and what went wrong. Newest first. Time
 ## 29 December 2026
 | Time | Activity | Result |
 |---|---|---|
+| 10:27 UTC (2 Jan) | Next version: "About this PC" | On an installed WisOs with little memory it said that WisOs cannot be installed. It now says that the PC has less than WisOs needs |
 | 09:53 UTC (2 Jan) | Next version: joined with the repairs of 0.2.0 | The two open faults in Archives and the file chooser were faults of the test: it looked for "Trip (1)" where "Trip (2)" is right, and it asked for a file and left at once, so our window rightly closed. Both corrected, with a new check that the window goes when the browser goes |
 | 09:50 UTC (2 Jan) | Merged 0.2.0 into main (pull request 20) | Every test of 84a0c54 passed: start and install with BIOS and UEFI, Android, signed updates, portable SSD, 185 checks of the desktop. GitHub builds and publishes it now |
 | 08:52 UTC (2 Jan) | Read the tests of c32ce74 | Full build: every test passed. Desktop test: 183 of 185. The menu of the older designs still began with Dolphin, because it saves its first programs before a layout can name ours; now set in the file KDE reads at that moment. The Terminal check counted the Clock's window while it was closing: corrected in the test |
